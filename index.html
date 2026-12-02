@@ -88,6 +88,22 @@ input[type=text]:focus{outline:none;border-color:var(--blue)}
 pre.report{white-space:pre-wrap;background:var(--bg);border:1px solid var(--border);border-radius:12px;padding:12px;font-size:13px;max-height:340px;overflow:auto}
 .big{font-size:48px;text-align:center}
 @media (max-width:480px){.lt{font-size:22px}.scene{height:160px}.scene .it{font-size:46px}}
+input[type=password]{width:100%;background:var(--bg);color:var(--text);border:2px solid var(--border);border-radius:12px;padding:12px;font-size:18px}
+input[type=password]:focus{outline:none;border-color:var(--blue)}
+.field{font-size:16px!important;margin-bottom:10px}
+.tabs{display:flex;gap:6px;margin-bottom:14px}
+.tabs button{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(12px,3.6vw,16px)!important;padding:10px 4px!important;background:var(--card);color:var(--muted);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-weight:600}
+.tabs button.on{background:var(--card2);color:var(--text);border-color:var(--accent)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chips button{background:var(--card2);color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:4px 12px;font-size:14px}
+.chips button.on{color:#111;background:var(--accent);border-color:var(--accent)}
+.lv{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:1px 6px;margin-right:4px;color:#111}
+.lv-A1{background:#7ee2a8}.lv-A2{background:#a8d8ff}.lv-B1{background:#f4c430}.lv-B2{background:#ff9aa6}.lv-{background:#999}
+table.lb{width:100%;border-collapse:collapse;font-size:15px}
+table.lb th{color:var(--muted);font-weight:600;text-align:left;padding:6px 4px;border-bottom:1px solid var(--border);font-size:13px}
+table.lb td{padding:8px 4px;border-bottom:1px solid var(--border)}
+table.lb tr.me td{color:var(--accent);font-weight:700}
+.num{text-align:right!important}
 </style>
 </head>
 <body>
@@ -96,34 +112,85 @@ pre.report{white-space:pre-wrap;background:var(--bg);border:1px solid var(--bord
   <header>
     <h1>🇱🇹 LT <span>Quest</span></h1>
     <div class="pill">⭐ <b id="xp">0</b> XP</div>
+    <div class="pill hidden" id="mePill">👤 <b id="meNick"></b></div>
     <button class="btn ghost small" id="homeBtn">🏠</button>
   </header>
 
+  <!-- AUTH -->
+  <section id="auth" class="hidden">
+    <div class="card" style="max-width:420px;margin:30px auto">
+      <div class="big">🇱🇹</div>
+      <h2 style="text-align:center;margin:6px 0 4px">Sveiki!</h2>
+      <p class="muted" style="text-align:center;margin-top:0">Войди или создай аккаунт — прогресс будет сохраняться на любом устройстве.</p>
+      <input type="text" id="authNick" class="field" placeholder="ник" autocomplete="username" autocapitalize="off" spellcheck="false">
+      <input type="password" id="authPass" class="field" placeholder="пароль" autocomplete="current-password">
+      <div class="row">
+        <button class="btn" id="loginBtn">Войти</button>
+        <button class="btn ghost" id="registerBtn">Создать аккаунт</button>
+      </div>
+      <div class="muted" id="authMsg" style="margin-top:10px;min-height:22px"></div>
+      <p class="muted" style="font-size:13px">Не используй пароль от почты или банка — придумай отдельный.</p>
+      <button class="btn ghost small" id="guestBtn">Играть как гость (прогресс только в этом браузере)</button>
+    </div>
+  </section>
+
   <!-- HOME -->
-  <section id="home">
+  <section id="home" class="hidden">
     <div class="note hidden" id="banner" style="margin:0 0 14px"></div>
     <div class="card hidden" id="resumeCard" style="border-color:var(--accent)"></div>
-    <div class="card">
-      <div class="task">1. Вставь пак от ChatGPT</div>
-      <textarea id="packInput" placeholder='Вставь сюда JSON-пак, который выдал ChatGPT (можно прямо с ```json ... ```)'></textarea>
-      <div class="row" style="margin-top:10px">
-        <button class="btn" id="loadBtn">▶ Загрузить и играть</button>
-        <button class="btn ghost small hidden" id="lastBtn">↩ Последний вставленный</button>
-        <label class="btn ghost small">📂 из файла<input type="file" id="fileInput" accept=".json,.txt" hidden></label>
-        <span class="muted" id="loadErr"></span>
+    <div class="tabs" id="tabs">
+      <button data-tab="lessons" class="on">📚 Уроки</button>
+      <button data-tab="add">➕ Новый</button>
+      <button data-tab="rating">🏆 Топ</button>
+      <button data-tab="profile">👤 Я</button>
+    </div>
+
+    <div class="tab" id="tab-lessons">
+      <div class="card">
+        <div class="chips" id="levelChips"></div>
+        <div class="row" style="margin-bottom:10px">
+          <input type="text" id="lessonSearch" placeholder="поиск по названию или автору" style="font-size:15px;flex:1;width:auto">
+          <select id="lessonSort" class="btn ghost small"><option value="new">новые</option><option value="popular">популярные</option><option value="mine">мои</option><option value="todo">не пройденные</option></select>
+        </div>
+        <div class="packlist" id="packList"></div>
       </div>
     </div>
-    <div class="card">
-      <div class="task" id="storeLabel">Мои паки (только в этом браузере)</div>
-      <div class="packlist" id="packList"></div>
-      <div class="row" style="margin-top:6px">
-        <button class="btn ghost small" id="exportBtn">⬇ Экспорт всего</button>
-        <label class="btn ghost small">⬆ Импорт<input type="file" id="importInput" accept=".json" hidden></label>
-        <span class="muted" style="font-size:13px">— перенести паки и прогресс между компьютером и облаком</span>
+
+    <div class="tab hidden" id="tab-add">
+      <div class="card">
+        <div class="task">Вставь урок (JSON) от ChatGPT</div>
+        <textarea id="packInput" placeholder='Вставь сюда JSON, который выдал ChatGPT (можно прямо с ```json ... ```)'></textarea>
+        <div class="row" style="margin-top:10px">
+          <button class="btn" id="loadBtn">▶ Добавить и играть</button>
+          <button class="btn ghost small hidden" id="lastBtn">↩ Последний вставленный</button>
+          <label class="btn ghost small">📂 из файла<input type="file" id="fileInput" accept=".json,.txt" hidden></label>
+        </div>
+        <div class="muted" id="loadErr" style="margin-top:8px"></div>
+        <p class="muted" style="font-size:14px" id="addHint"></p>
+      </div>
+      <div class="card">
+        <div class="task">Нет урока? Попроси ChatGPT</div>
+        <p class="muted" style="font-size:14px;margin-top:0">Скопируй промпт, вставь его в новый чат ChatGPT и напиши «дай пак». Он будет выдавать уроки и разбирать твои отчёты.</p>
+        <button class="btn ghost small" id="promptBtn">📋 Скопировать промпт для ChatGPT</button>
+        <textarea id="promptBox" class="hidden" readonly style="margin-top:10px"></textarea>
       </div>
     </div>
-    <div class="card" id="cloudCard"></div>
-    <p class="muted" style="font-size:14px">Как это работает: ChatGPT выдаёт пак → ты играешь → в конце копируешь отчёт и вставляешь обратно в ChatGPT. Весь прогресс ведёт ChatGPT.</p>
+
+    <div class="tab hidden" id="tab-rating">
+      <div class="card"><div class="task">🏆 Рейтинг игроков</div><div id="lbBox" class="muted">…</div></div>
+    </div>
+
+    <div class="tab hidden" id="tab-profile">
+      <div class="card" id="profileCard"></div>
+      <div class="card">
+        <div class="task">Перенос прогресса</div>
+        <div class="row">
+          <button class="btn ghost small" id="exportBtn">⬇ Экспорт</button>
+          <label class="btn ghost small">⬆ Импорт<input type="file" id="importInput" accept=".json" hidden></label>
+        </div>
+        <p class="muted" style="font-size:13px">Импорт заменяет твой прогресс прогрессом из файла, а уроки из файла добавляет в базу.</p>
+      </div>
+    </div>
   </section>
 
   <!-- PLAY -->
@@ -168,63 +235,86 @@ const STARTER = {
   ]
 };
 
+// ================== НАСТРОЙКА ==================
+// URL веб-приложения Apps Script (…/exec). Пусто → игра работает только в гостевом режиме.
+const CLOUD_URL = "";
+
 // ---------- storage (best-effort) ----------
 const store = {
   get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const $ = s => document.querySelector(s);
-// When opened via server.py (http://127.0.0.1:8765) everything is saved to game/data/.
-// When opened as file:// we fall back to browser storage and show a warning.
-// Where data lives:
-//  CLOUD — Google Sheet via Apps Script (url + secret key kept only in this browser)
-//  LOCAL — server.py on this computer (game/data/)
-//  else  — browser storage only
-// A link like  …/#connect=<apps-script-url>|<key>  connects a device in one tap.
-(function(){
-  const m = location.hash.match(/^#connect=([^|]+)\|(.+)$/);
-  if (m){
-    store.set("ltq_cloud", {url: decodeURIComponent(m[1]), key: decodeURIComponent(m[2])});
-    history.replaceState(null, "", location.pathname + location.search);
-  }
-})();
-const CLOUD = store.get("ltq_cloud", null);
-const LOCAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
-const API = !!CLOUD || LOCAL;
-let packs = [], lastInput = "";
-let progress = { xp:0, sentences:{}, sessions:[], packs:{} };
+STARTER.id = "starter"; STARTER.author = "LT Quest";
+
+// ---------- helpers ----------
+const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]} return a };
+const tokens = s => s.split(/\s+/).map(w=>w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"")).filter(Boolean);
+const norm = s => s.toLowerCase().replace(/[.,!?;:…„"«»“()\-]/g,"").replace(/\s+/g," ").trim();
+const plain = s => norm(s).normalize("NFD").replace(/[̀-ͯ]/g,"");
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+function glossFor(s, w){
+  const g = s.words||{};
+  if (g[w]) return g[w];
+  const k = Object.keys(g).find(k=>k.toLowerCase()===w.toLowerCase());
+  return k ? g[k] : null;
+}
+// Same estimate as assessLevel_ in gas/Code.gs (server is authoritative in cloud mode).
+function assessLevel(sentences){
+  const SUB = "kad kuris kuri kurie kurios kurį kurią kurio kuriame nes jeigu jei kai nors todėl kadangi tačiau lyg kol".split(" ");
+  let words=0, letters=0, long=0, sub=0, commas=0;
+  sentences.forEach(s=>{
+    const w = s.lt.split(/\s+/).map(x=>x.replace(/[^\p{L}]/gu,"")).filter(Boolean);
+    words += w.length; letters += w.reduce((a,x)=>a+x.length,0);
+    if (w.length>7) long++;
+    if (w.some(x=>SUB.includes(x.toLowerCase()))) sub++;
+    commas += (s.lt.match(/,/g)||[]).length;
+  });
+  const n = sentences.length||1, W = words/n, L = letters/Math.max(words,1);
+  const score = 0.45*(W-3) + 0.5*(L-5.5) + 2*(long/n) + 2*(sub/n) + 0.6*(commas/n);
+  return { level: score<1?"A1":score<2.5?"A2":score<6.5?"B1":"B2", score: Math.round(score*100)/100 };
+}
+const sentKey = l => (l.sentences||[]).map(s=>s.lt.toLowerCase()).sort().join("|");
+const lessonEmoji = l => l.emoji || (((l.sentences||[])[0]||{}).emoji||[])[0] || "📘";
+const lessonCount = l => l.count != null ? l.count : (l.sentences||[]).length;
+const levelBadge = lv => `<span class="lv lv-${esc(lv||"")}">${esc(lv||"?")}</span>`;
+function banner(html){ const b=$("#banner"); b.innerHTML=html; b.classList.toggle("hidden",!html); }
+
+// ---------- state ----------
+let AUTH = store.get("ltq_auth", null);       // {token, nick}
+let CLOUD = false;                            // logged in to the shared Google Sheet
+let lessons = [];                             // cloud: index (no sentences); guest: full lessons
+const lessonCache = {};
+let lastInput = "";
+const emptyProgress = () => ({ xp:0, sentences:{}, sessions:[], packs:{} });
+let progress = emptyProgress();
 let xp = 0;
-async function cloudCall(cfg, path, body){
+let savedSession = null, saveChain = Promise.resolve();
+let G = null;
+
+// ---------- server ----------
+async function call(path, body){
   let r;
   try {
-    r = await fetch(cfg.url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body: JSON.stringify({key:cfg.key, path, body: body === undefined ? null : body})});
-  } catch(e){ throw new Error("нет связи с таблицей (интернет? правильная ссылка?)"); }
+    r = await fetch(CLOUD_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify({path, token: AUTH && AUTH.token, body: body || {}})});
+  } catch(e){ throw new Error("нет связи с сервером — проверь интернет"); }
   let j;
-  try { j = await r.json(); } catch(e){ throw new Error("таблица ответила не так — проверь ссылку и что доступ к веб-приложению «Все»"); }
-  if (j.error) throw new Error(j.error === "wrong key" ? "неверный ключ" : j.error);
-  return j;
-}
-async function api(path, body){
-  if (CLOUD) return cloudCall(CLOUD, path, body);
-  const r = await fetch("/api/"+path, body===undefined ? {} :
-    {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
-  const j = await r.json();
+  try { j = await r.json(); } catch(e){ throw new Error("сервер ответил непонятно — попробуй ещё раз"); }
+  if (j.error === "auth"){ AUTH = null; CLOUD = false; store.set("ltq_auth", null); throw new Error("нужно войти заново"); }
   if (j.error) throw new Error(j.error);
   return j;
 }
-function banner(html){ const b=$("#banner"); b.innerHTML=html; b.classList.toggle("hidden",!html); }
-let saveTimer = null;
-function saveProgress(now){
+
+// ---------- saving ----------
+function saveProgress(){
   progress.xp = xp;
-  clearTimeout(saveTimer);
-  const go = () => API ? api("progress", progress).catch(e=>banner("⚠️ Не сохранилось в data/progress.json: "+esc(e.message))) : store.set("ltq_progress", progress);
-  now ? go() : (saveTimer = setTimeout(go, 800));
+  if (CLOUD) return call("progress", {progress}).catch(e=>banner("⚠️ Прогресс не сохранился: "+esc(e.message)));
+  store.set("ltq_progress", progress);
+  return Promise.resolve();
 }
-// ---- unfinished game: saved after every step ----
-let savedSession = null, saveChain = Promise.resolve();
 function persistSession(data){
-  if (API) saveChain = saveChain.then(()=>api("session", {session:data})).catch(e=>banner("⚠️ Шаг не сохранился: "+esc(e.message)));
+  if (CLOUD) saveChain = saveChain.then(()=>call("session", {session:data, xp})).catch(e=>banner("⚠️ Шаг не сохранился: "+esc(e.message)));
   else store.set("ltq_session", data);
 }
 function saveSession(){
@@ -241,36 +331,278 @@ function resumeGame(){
   if (G.pendingAdvance){ G.pendingAdvance = false; G.pos++; }  // answer already counted
   show("play"); next();
 }
+function saveLastInput(text){
+  lastInput = text;
+  if (CLOUD) call("last-input", {text}).catch(()=>{}); else store.set("ltq_last", text);
+}
 
+// ---------- start-up ----------
 async function init(){
-  if (API){
-    try { const s = await api("state"); packs = s.packs||[]; savedSession = s.session||null; if (s.progress) progress = {...progress, ...s.progress}; lastInput = s.lastInput||""; }
-    catch(e){ banner("⚠️ Не удалось загрузить сохранения: "+esc(e.message)); }
-    $("#storeLabel").textContent = CLOUD ? "Мои паки (☁️ Google-таблица)" : "Мои паки (💻 папка game/data)";
+  banner("");
+  if (CLOUD_URL && !AUTH && !store.get("ltq_guest", false)) return showAuth();
+  CLOUD = !!(CLOUD_URL && AUTH);
+  $("#mePill").classList.toggle("hidden", !AUTH);
+  $("#meNick").textContent = AUTH ? AUTH.nick : "";
+  progress = emptyProgress(); savedSession = null; lastInput = ""; lessons = [];
+  if (CLOUD){
+    show("home"); $("#packList").innerHTML = `<div class="muted">⏳ загружаю…</div>`;
+    try {
+      const s = await call("state");
+      lessons = s.lessons || []; savedSession = s.session || null; lastInput = s.lastInput || "";
+      if (s.progress) progress = {...progress, ...s.progress};
+    } catch(e){
+      if (!AUTH) return init();
+      banner("⚠️ Не удалось загрузить: "+esc(e.message));
+    }
   } else {
-    packs = store.get("ltq_packs", []);
-    progress = {...progress, ...store.get("ltq_progress", {xp: store.get("ltq_xp",0)})};
-    lastInput = store.get("ltq_last", "");
-    savedSession = store.get("ltq_session", null);
-    banner("💾 Сейчас прогресс хранится только в этом браузере. Подключи Google-таблицу ниже ☁️ — и всё будет сохраняться в ней, с любого устройства.");
+    lessons = store.get("ltq_packs", []).map(l => l.id ? l : {...l, id:"g"+Math.random().toString(36).slice(2,9), author:"я", ...assessLevel(l.sentences)});
+    progress = {...progress, ...store.get("ltq_progress", {})};
+    lastInput = store.get("ltq_last", ""); savedSession = store.get("ltq_session", null);
+    banner(CLOUD_URL ? `👤 Ты играешь как гость — прогресс хранится только в этом браузере. <a href="#" id="toLogin" style="color:var(--blue)">Войти или создать аккаунт</a>`
+                     : "💾 Прогресс хранится только в этом браузере.");
+    const tl = $("#toLogin"); if (tl) tl.onclick = e => { e.preventDefault(); store.set("ltq_guest", false); showAuth(); };
   }
-  renderCloud();
   xp = progress.xp||0; $("#xp").textContent = xp;
   renderHome();
 }
 
-// ---------- helpers ----------
-const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]} return a };
-const tokens = s => s.split(/\s+/).map(w=>w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"")).filter(Boolean);
-const norm = s => s.toLowerCase().replace(/[.,!?;:…„"«»“()\-]/g,"").replace(/\s+/g," ").trim();
-const plain = s => norm(s).normalize("NFD").replace(/[̀-ͯ]/g,"");
-const esc = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-function glossFor(s, w){
-  const g = s.words||{};
-  if (g[w]) return g[w];
-  const k = Object.keys(g).find(k=>k.toLowerCase()===w.toLowerCase());
-  return k ? g[k] : null;
+// ---------- auth ----------
+function showAuth(){ show("auth"); $("#authMsg").textContent = ""; setTimeout(()=>$("#authNick").focus(), 50); }
+async function doAuth(kind){
+  const nick = $("#authNick").value.trim(), password = $("#authPass").value;
+  if (!nick || !password){ $("#authMsg").textContent = "введи ник и пароль"; return; }
+  $("#authMsg").textContent = "⏳ …"; $("#loginBtn").disabled = $("#registerBtn").disabled = true;
+  try {
+    const r = await call(kind, {nick, password});
+    AUTH = {token:r.token, nick:r.nick}; store.set("ltq_auth", AUTH); store.set("ltq_guest", false);
+    $("#authPass").value = "";
+    await init();
+    await offerGuestTransfer();
+  } catch(e){ $("#authMsg").textContent = "⚠️ " + e.message; }
+  finally { $("#loginBtn").disabled = $("#registerBtn").disabled = false; }
 }
+$("#loginBtn").onclick = () => doAuth("login");
+$("#registerBtn").onclick = () => doAuth("register");
+$("#authPass").onkeydown = e => { if (e.key === "Enter") doAuth("login"); };
+$("#guestBtn").onclick = () => { store.set("ltq_guest", true); init(); };
+async function logout(){
+  if (!confirm("Выйти из аккаунта на этом устройстве?")) return;
+  try { await call("logout"); } catch(e){}
+  AUTH = null; store.set("ltq_auth", null); store.set("ltq_guest", false);
+  init();
+}
+// progress made as a guest → move into the account once
+async function offerGuestTransfer(){
+  const gp = store.get("ltq_progress", null), gl = store.get("ltq_packs", []);
+  const games = gp && gp.sessions ? gp.sessions.length : 0;
+  if (!CLOUD || (!games && !gl.length) || progress.sessions.length) return;
+  if (!confirm(`Перенести в аккаунт то, что ты делал как гость? (${games} игр, ${gp ? gp.xp||0 : 0} XP, ${gl.length} уроков)`)) return;
+  await importData({packs: gl, progress: gp});
+  ["ltq_progress","ltq_packs","ltq_session","ltq_last"].forEach(k=>store.set(k, null));
+}
+
+// ---------- lessons ----------
+function metaOf(L){ return {id:L.id, emoji:lessonEmoji(L), pack:L.pack, level:L.level, score:L.score, author:L.author, count:L.sentences.length, created:L.created||"", plays:0}; }
+async function addLesson(raw){
+  if (CLOUD){
+    const r = await call("add-lesson", {pack: raw});
+    const L = r.lesson; lessonCache[L.id] = L;
+    if (!lessons.some(x=>x.id===L.id)) lessons.unshift(metaOf(L));
+    return {lesson:L, duplicate:r.duplicate};
+  }
+  const ex = lessons.find(x=>sentKey(x)===sentKey(raw));
+  if (ex) return {lesson:ex, duplicate:true};
+  const L = {...raw, id:"g"+Date.now().toString(36), author:"я", declaredLevel: raw.level||"", created:new Date().toISOString(), ...assessLevel(raw.sentences)};
+  delete L.count;
+  lessons.unshift(L); store.set("ltq_packs", lessons.slice(0,100));
+  return {lesson:L, duplicate:false};
+}
+async function loadLesson(meta){
+  if (meta.sentences) return meta;
+  if (lessonCache[meta.id]) return lessonCache[meta.id];
+  const r = await call("lesson", {id: meta.id});
+  return lessonCache[meta.id] = r.lesson;
+}
+async function playLesson(meta){
+  try { banner("⏳ открываю урок…"); const L = await loadLesson(meta); banner(""); startGame(L); }
+  catch(e){ banner("⚠️ "+esc(e.message)); }
+}
+const isMine = l => AUTH ? String(l.author||"").toLowerCase() === AUTH.nick.toLowerCase() : l.author === "я";
+async function deleteLesson(l){
+  if (!confirm(`Удалить урок «${l.pack}»${CLOUD?" из общей базы":""}?`)) return;
+  try {
+    if (CLOUD) await call("delete-lesson", {id:l.id});
+    lessons = lessons.filter(x=>x.id!==l.id);
+    if (!CLOUD) store.set("ltq_packs", lessons);
+    renderLessons();
+  } catch(e){ banner("⚠️ "+esc(e.message)); }
+}
+function parsePack(raw){
+  let t = raw.trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a<0||b<0) throw new Error("Не вижу JSON в тексте");
+  const p = JSON.parse(t.slice(a,b+1));
+  if (!Array.isArray(p.sentences) || !p.sentences.length) throw new Error("В уроке нет sentences");
+  p.sentences = p.sentences.filter(s=>s && s.lt && s.ru);
+  if (!p.sentences.length) throw new Error("Нет предложений с lt и ru");
+  if (!p.pack) p.pack = "Урок " + new Date().toLocaleDateString("ru");
+  return p;
+}
+
+// ---------- home ----------
+let filt = {level:"all", q:"", sort:"new"}, activeTab = "lessons";
+function show(id){ ["auth","home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); window.scrollTo(0,0) }
+function setTab(t){
+  activeTab = t;
+  document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t));
+  document.querySelectorAll(".tab").forEach(el=>el.classList.toggle("hidden", el.id!=="tab-"+t));
+  if (t==="rating") renderRating();
+  if (t==="profile") renderProfile();
+  if (t==="lessons") renderLessons();
+}
+document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
+$("#homeBtn").onclick = () => { if (!$("#auth").classList.contains("hidden")) return; renderHome(); };
+
+function renderHome(){
+  show("home");
+  $("#lastBtn").classList.toggle("hidden", !lastInput);
+  $("#addHint").textContent = CLOUD ? "Урок попадёт в общую базу: уровень определится автоматически, и им смогут пользоваться все игроки."
+                                    : "Урок сохранится в этом браузере.";
+  const rc = $("#resumeCard");
+  if (savedSession && savedSession.pos < savedSession.queue.length){
+    const ss = savedSession;
+    rc.innerHTML = `<div class="row"><div style="flex:1"><div class="task" style="margin:0">⏸ Незаконченная игра</div>
+      <b>${esc(ss.pack.pack)}</b><br><span class="muted" style="font-size:13px">шаг ${ss.pos+1} из ${ss.queue.length} · ${ss.correct}/${ss.answered} правильно · комбо ${ss.combo}</span></div>
+      <button class="btn" id="resumeBtn">▶ Продолжить</button></div>`;
+    rc.classList.remove("hidden");
+    $("#resumeBtn").onclick = resumeGame;
+  } else rc.classList.add("hidden");
+  setTab(activeTab);
+}
+
+function renderLessons(){
+  $("#levelChips").innerHTML = ["all","A1","A2","B1","B2"].map(l=>`<button data-l="${l}" class="${filt.level===l?"on":""}">${l==="all"?"Все уровни":l}</button>`).join("");
+  $("#levelChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{ filt.level=b.dataset.l; renderLessons(); });
+  const myStat = l => (progress.packs||{})[l.id] || (progress.packs||{})[l.pack];
+  let list = [...lessons];
+  if (!list.some(x=>x.id==="starter" || sentKey(x)===sentKey(STARTER))) list.push({...STARTER, ...assessLevel(STARTER.sentences)});
+  if (filt.level!=="all") list = list.filter(l=>l.level===filt.level);
+  const q = filt.q.toLowerCase();
+  if (q) list = list.filter(l=>(l.pack+" "+(l.author||"")).toLowerCase().includes(q));
+  if (filt.sort==="popular") list.sort((a,b)=>(b.plays||0)-(a.plays||0));
+  if (filt.sort==="mine") list = list.filter(isMine);
+  if (filt.sort==="todo") list = list.filter(l=>!myStat(l));
+  $("#packList").innerHTML = list.length ? list.map((l,i)=>{
+    const st = myStat(l);
+    const mine = st ? ` · <span style="color:var(--green)">твой лучший ${st.best}%</span>` : "";
+    return `<div class="pk"><span style="font-size:26px">${esc(lessonEmoji(l))}</span>
+      <div><b>${esc(l.pack)}</b><br><span class="muted" style="font-size:13px">${levelBadge(l.level)} ${esc(l.author||"")} · ${lessonCount(l)} предл.${l.plays?` · сыграно ${l.plays}×`:""}${mine}</span></div>
+      <button class="btn small" data-i="${i}">Играть</button>
+      ${isMine(l)?`<button class="btn ghost small" data-del="${i}" title="Удалить">✕</button>`:""}</div>`;
+  }).join("") : `<div class="muted">Ничего не нашлось. Добавь свой урок во вкладке «➕ Новый».</div>`;
+  $("#packList").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>playLesson(list[+b.dataset.i]));
+  $("#packList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>deleteLesson(list[+b.dataset.del]));
+}
+$("#lessonSearch").oninput = e => { filt.q = e.target.value; renderLessons(); };
+$("#lessonSort").onchange = e => { filt.sort = e.target.value; renderLessons(); };
+
+async function renderRating(){
+  const box = $("#lbBox");
+  if (!CLOUD_URL){ box.textContent = "Рейтинг появится, когда игра подключена к общей таблице."; return; }
+  box.textContent = "⏳ загружаю…";
+  try {
+    const {players} = await call("leaderboard");
+    if (!players.length){ box.textContent = "Пока никого — будь первым!"; return; }
+    const me = AUTH ? AUTH.nick : "";
+    box.innerHTML = `<table class="lb"><tr><th>#</th><th>Игрок</th><th class="num">XP</th><th class="num">Игр</th><th class="num">Точность</th><th class="num">Освоено</th></tr>
+      ${players.map((p,i)=>`<tr class="${p.nick===me?"me":""}"><td>${i<3?["🥇","🥈","🥉"][i]:i+1}</td><td>${esc(p.nick)}</td><td class="num">${p.xp}</td><td class="num">${p.games}</td><td class="num">${p.acc==null?"—":p.acc+"%"}</td><td class="num">${p.mastered}</td></tr>`).join("")}</table>`;
+  } catch(e){ box.textContent = "⚠️ " + e.message; }
+}
+
+function renderProfile(){
+  const s = progress.sessions||[];
+  const acc = s.length ? Math.round(s.reduce((a,x)=>a+(x.pct||0),0)/s.length) : null;
+  const mastered = Object.values(progress.sentences||{}).filter(x=>x.lastResult==="ок").length;
+  const stats = `<div class="row" style="gap:18px;margin:10px 0">
+      <div><div class="muted" style="font-size:13px">XP</div><b style="font-size:22px">${xp}</b></div>
+      <div><div class="muted" style="font-size:13px">Игр</div><b style="font-size:22px">${s.length}</b></div>
+      <div><div class="muted" style="font-size:13px">Точность</div><b style="font-size:22px">${acc==null?"—":acc+"%"}</b></div>
+      <div><div class="muted" style="font-size:13px">Освоено фраз</div><b style="font-size:22px">${mastered}</b></div></div>`;
+  if (AUTH){
+    $("#profileCard").innerHTML = `<div class="task">Аккаунт</div><b style="font-size:20px">👤 ${esc(AUTH.nick)}</b>${stats}
+      <button class="btn ghost small" id="logoutBtn">Выйти</button>`;
+    $("#logoutBtn").onclick = logout;
+  } else {
+    $("#profileCard").innerHTML = `<div class="task">Гость</div><div class="muted">Прогресс хранится только в этом браузере.</div>${stats}
+      ${CLOUD_URL?`<button class="btn small" id="toAuthBtn">Войти или создать аккаунт</button>`:""}`;
+    const b = $("#toAuthBtn"); if (b) b.onclick = () => { store.set("ltq_guest", false); showAuth(); };
+  }
+}
+
+// ---------- add lesson ----------
+$("#lastBtn").onclick = () => { $("#packInput").value = lastInput; };
+$("#loadBtn").onclick = async () => {
+  const raw = $("#packInput").value;
+  if (!raw.trim()) return;
+  saveLastInput(raw);
+  let p;
+  try { p = parsePack(raw); } catch(e){ $("#loadErr").textContent = "⚠️ " + e.message; return; }
+  $("#loadErr").textContent = "⏳ добавляю…"; $("#loadBtn").disabled = true;
+  try {
+    const r = await addLesson(p);
+    $("#packInput").value = ""; $("#loadErr").textContent = "";
+    banner(r.duplicate
+      ? `ℹ️ Такой урок уже есть: «${esc(r.lesson.pack)}» (автор ${esc(r.lesson.author||"?")}) — используем его.`
+      : `✅ Урок «${esc(r.lesson.pack)}» добавлен${CLOUD?" в общую базу":""} · уровень ${levelBadge(r.lesson.level)}`);
+    startGame(r.lesson);
+  } catch(e){ $("#loadErr").textContent = "⚠️ " + e.message; }
+  finally { $("#loadBtn").disabled = false; }
+};
+$("#fileInput").onchange = async e => {
+  const f = e.target.files[0]; if(!f) return;
+  $("#packInput").value = await f.text(); e.target.value = ""; $("#loadBtn").click();
+};
+$("#promptBtn").onclick = async () => {
+  try {
+    const r = await fetch("PLAYER_PROMPT.md"); if (!r.ok) throw 0;
+    const t = await r.text();
+    const box = $("#promptBox"); box.value = t; box.classList.remove("hidden");
+    try { await navigator.clipboard.writeText(t); $("#promptBtn").textContent = "✅ Скопировано — вставь в ChatGPT"; }
+    catch(e){ box.select(); $("#promptBtn").textContent = "Выделено — нажми Ctrl+C"; }
+  } catch(e){ $("#promptBtn").textContent = "⚠️ не получилось загрузить промпт"; }
+};
+
+// ---------- export / import ----------
+$("#exportBtn").onclick = () => {
+  const data = { ltQuestBackup: 1, exportedAt: new Date().toISOString(),
+    packs: lessons.filter(l=>l.sentences && l.id!=="starter"), progress: {...progress, xp} };
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}));
+  a.download = `lt-quest-backup-${new Date().toISOString().slice(0,10)}.json`;
+  document.body.appendChild(a); a.click(); a.remove();
+};
+async function importData(d){
+  banner("⏳ Переношу…");
+  let added = 0;
+  for (const p of (d.packs||[])) { try { await addLesson(p); added++; } catch(e){} }
+  if (d.progress){
+    progress = {...emptyProgress(), ...d.progress}; xp = progress.xp||0; $("#xp").textContent = xp;
+    await saveProgress();
+  }
+  banner(`✅ Перенесено: ${added} уроков, ${progress.sessions.length} игр, ${xp} XP`);
+  renderHome();
+}
+$("#importInput").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const d = JSON.parse(await f.text());
+    if (!d.ltQuestBackup) throw new Error("это не файл экспорта LT Quest");
+    const pr = d.progress || {sessions:[]};
+    if (confirm(`Импортировать ${(d.packs||[]).length} уроков и прогресс (${(pr.sessions||[]).length} игр, ${pr.xp||0} XP)? Твой текущий прогресс будет заменён.`))
+      await importData(d);
+  } catch(err){ banner("⚠️ Импорт не удался: "+esc(err.message)); }
+  e.target.value = "";
+};
 
 // ---------- TTS ----------
 let ltVoice = null;
@@ -284,140 +616,7 @@ function say(text){
   speechSynthesis.speak(u);
 }
 
-// ---------- parse pack ----------
-function parsePack(raw){
-  let t = raw.trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
-  const a = t.indexOf("{"), b = t.lastIndexOf("}");
-  if (a<0||b<0) throw new Error("Не вижу JSON в тексте");
-  const p = JSON.parse(t.slice(a,b+1));
-  if (!Array.isArray(p.sentences) || !p.sentences.length) throw new Error("В паке нет sentences");
-  p.sentences = p.sentences.filter(s=>s && s.lt && s.ru);
-  if (!p.pack) p.pack = "Пак " + new Date().toLocaleDateString("ru");
-  return p;
-}
-async function savePack(p){
-  packs = packs.filter(x=>x.pack!==p.pack);
-  packs.unshift(p);
-  if (API){
-    try { p._file = (await api("pack", {pack:p})).file; }
-    catch(e){ banner("⚠️ Пак не сохранился в файл: "+esc(e.message)); }
-  } else store.set("ltq_packs", packs.slice(0,30));
-}
-function saveLastInput(text){
-  lastInput = text;
-  if (API) api("last-input", {text}).catch(()=>{}); else store.set("ltq_last", text);
-}
-
-// ---------- home ----------
-function renderHome(){
-  show("home");
-  const list = [STARTER, ...packs.filter(p=>p.pack!==STARTER.pack)];
-  $("#lastBtn").classList.toggle("hidden", !lastInput);
-  const rc = $("#resumeCard");
-  if (savedSession && savedSession.pos < savedSession.queue.length){
-    const ss = savedSession;
-    rc.innerHTML = `<div class="row"><div style="flex:1"><div class="task" style="margin:0">⏸ Незаконченная игра</div>
-      <b>${esc(ss.pack.pack)}</b><br><span class="muted" style="font-size:13px">шаг ${ss.pos+1} из ${ss.queue.length} · ${ss.correct}/${ss.answered} правильно · ⭐ комбо ${ss.combo}</span></div>
-      <button class="btn" id="resumeBtn">▶ Продолжить</button></div>`;
-    rc.classList.remove("hidden");
-    $("#resumeBtn").onclick = resumeGame;
-  } else rc.classList.add("hidden");
-  $("#packList").innerHTML = list.map((p,i)=>{
-    const st = (progress.packs||{})[p.pack];
-    const extra = st ? ` · сыграно ${st.plays}× · лучший ${st.best}%` : " · ещё не играл";
-    return `
-    <div class="pk"><span style="font-size:26px">${esc(((p.sentences[0]||{}).emoji||["📘"])[0])}</span>
-    <div><b>${esc(p.pack)}</b><br><span class="muted" style="font-size:13px">${esc(p.level||"")} · ${p.sentences.length} предложений${extra}</span></div>
-    <button class="btn small" data-i="${i}">Играть</button>
-    ${i>0?`<button class="btn ghost small" data-del="${i}" title="Удалить (файл уйдёт в data/trash)">✕</button>`:""}</div>`}).join("");
-  $("#packList").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>startGame(list[+b.dataset.i]));
-  $("#packList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{
-    const p=list[+b.dataset.del];
-    if (!confirm(`Удалить пак «${p.pack}»?`)) return;
-    packs=packs.filter(x=>x!==p);
-    if (API){ if (p._file) api("delete-pack",{file:p._file}).catch(e=>banner("⚠️ "+esc(e.message))); }
-    else store.set("ltq_packs",packs);
-    renderHome();
-  });
-}
-function show(id){ ["home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); window.scrollTo(0,0) }
-$("#homeBtn").onclick = renderHome;
-$("#lastBtn").onclick = () => { $("#packInput").value = lastInput; };
-
-// ---------- cloud (Google Sheet) connection ----------
-function renderCloud(){
-  const c = $("#cloudCard");
-  if (CLOUD){
-    c.innerHTML = `<div class="row"><div style="flex:1"><b>☁️ Google-таблица подключена</b><br>
-      <span class="muted" style="font-size:13px">Всё сохраняется в таблицу. На другом устройстве открой ссылку для подключения.</span></div>
-      <button class="btn ghost small" id="phoneLinkBtn">📱 Ссылка для другого устройства</button>
-      <button class="btn ghost small" id="disconnectBtn">Отключить</button></div>
-      <div id="phoneLink" class="hidden" style="margin-top:10px"></div>`;
-    $("#phoneLinkBtn").onclick = async () => {
-      const link = location.origin + location.pathname + "#connect=" + encodeURIComponent(CLOUD.url) + "|" + encodeURIComponent(CLOUD.key);
-      const box = $("#phoneLink"); box.classList.remove("hidden");
-      box.innerHTML = `<div class="note">🔐 В ссылке твой секретный ключ — отправь её только себе (например, в «Избранное» Telegram) и никому не показывай.</div>
-        <textarea readonly style="min-height:70px;margin-top:8px">${esc(link)}</textarea>`;
-      try { await navigator.clipboard.writeText(link); $("#phoneLinkBtn").textContent = "✅ Скопировано"; } catch(e){ box.querySelector("textarea").select(); }
-    };
-    $("#disconnectBtn").onclick = () => {
-      if (!confirm("Отключить таблицу на этом устройстве? Данные в таблице останутся.")) return;
-      store.set("ltq_cloud", null); location.reload();
-    };
-  } else {
-    c.innerHTML = `<div class="task">☁️ Подключить Google-таблицу</div>
-      <div class="muted" style="font-size:14px;margin-bottom:8px">Ссылка веб-приложения (…/exec) и ключ — из настройки таблицы (см. gas/SETUP.md в репозитории).</div>
-      <input type="text" id="cloudUrl" placeholder="https://script.google.com/macros/s/…/exec" style="font-size:15px;margin-bottom:8px">
-      <input type="text" id="cloudKey" placeholder="ключ" style="font-size:15px">
-      <div class="row" style="margin-top:10px"><button class="btn" id="connectBtn">Подключить</button><span class="muted" id="connectMsg"></span></div>`;
-    $("#connectBtn").onclick = async () => {
-      const cfg = {url: $("#cloudUrl").value.trim(), key: $("#cloudKey").value.trim()};
-      if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(cfg.url)) { $("#connectMsg").textContent = "⚠️ ссылка должна начинаться с https://script.google.com/"; return; }
-      $("#connectMsg").textContent = "⏳ проверяю…";
-      try {
-        await cloudCall(cfg, "state");
-        store.set("ltq_cloud", cfg);
-        if (!store.get("ltq_cloud", null)) throw new Error("браузер не даёт сохранить настройки (приватный режим?)");
-        location.reload();
-      } catch(e){ $("#connectMsg").textContent = "⚠️ " + e.message; }
-    };
-  }
-}
-$("#exportBtn").onclick = () => {
-  const data = { ltQuestBackup: 1, exportedAt: new Date().toISOString(),
-    packs: packs.map(p => { const c = {...p}; delete c._file; delete c._updated; return c; }), progress: {...progress, xp} };
-  const a = document.createElement("a");
-  a.href = URL.createObjectURL(new Blob([JSON.stringify(data, null, 2)], {type:"application/json"}));
-  a.download = `lt-quest-backup-${new Date().toISOString().slice(0,10)}.json`;
-  document.body.appendChild(a); a.click(); a.remove();
-};
-$("#importInput").onchange = async e => {
-  const f = e.target.files[0]; if (!f) return;
-  try {
-    const d = JSON.parse(await f.text());
-    if (!d.ltQuestBackup) throw new Error("это не файл экспорта LT Quest");
-    if (!confirm(`Импортировать ${d.packs.length} паков и прогресс (${d.progress.sessions.length} игр, ${d.progress.xp} XP)? Текущий прогресс здесь будет заменён.`)) return;
-    banner("⏳ Импорт…");
-    for (const p of d.packs) await savePack(p);
-    progress = {...progress, ...d.progress}; xp = progress.xp||0; $("#xp").textContent = xp;
-    saveProgress(true);
-    banner("✅ Импорт готов"); renderHome();
-  } catch(err){ banner("⚠️ Импорт не удался: "+esc(err.message)); }
-  e.target.value = "";
-};
-$("#loadBtn").onclick = () => {
-  const raw = $("#packInput").value;
-  if (raw.trim()) saveLastInput(raw);
-  try { const p = parsePack(raw); savePack(p); $("#packInput").value=""; $("#loadErr").textContent=""; startGame(p); }
-  catch(e){ $("#loadErr").textContent = "⚠️ " + e.message; }
-};
-$("#fileInput").onchange = async e => {
-  const f = e.target.files[0]; if(!f) return;
-  $("#packInput").value = await f.text(); $("#loadBtn").click();
-};
-
 // ---------- game ----------
-let G = null;
 function startGame(pack, onlyIdx){
   if (savedSession && savedSession.pos < savedSession.queue.length &&
       !confirm(`Есть незаконченная игра «${savedSession.pack.pack}». Начать новую вместо неё?`)) return;
@@ -634,7 +833,7 @@ function grade(s, res, kind, got, hints=0){
   $("#contBtn").onclick = advance; $("#contBtn").focus();
 }
 
-function addXP(n){ xp+=n; $("#xp").textContent=xp; saveProgress(true); }
+function addXP(n){ xp+=n; $("#xp").textContent=xp; if (!CLOUD){ progress.xp=xp; store.set("ltq_progress", progress); } } // cloud: XP goes with the step save
 function comboFlash(n){ const c=$("#combo"); c.textContent=`🔥 Комбо ×${n}`; c.classList.add("show"); setTimeout(()=>c.classList.remove("show"),900); }
 function confetti(){ const e=["🎉","⭐","🇱🇹","✨","🥳","☕"]; for(let i=0;i<40;i++){ const d=document.createElement("div"); d.className="confetti"; d.textContent=e[i%e.length]; d.style.left=Math.random()*100+"vw"; d.style.animationDelay=Math.random()*.6+"s"; document.body.appendChild(d); setTimeout(()=>d.remove(),2400);} }
 
@@ -653,7 +852,7 @@ function finish(){
 
   const lines = [];
   lines.push("📊 LT-QUEST REPORT");
-  lines.push(`Пак: ${G.pack.pack}${G.pack.level?" ("+G.pack.level+")":""}`);
+  lines.push(`Урок: ${G.pack.pack}${G.pack.level?" ("+G.pack.level+")":""}${G.pack.author?" · автор "+G.pack.author:""}`);
   lines.push(`Дата: ${new Date().toISOString().slice(0,10)} · ~${mins} мин`);
   lines.push(`Точность: ${G.correct}/${G.answered} (${pct}%)`);
   lines.push("");
@@ -662,7 +861,7 @@ function finish(){
   if (shaky.length){ lines.push(""); lines.push(`🟡 Почти (диакритика или с подсказкой) (${shaky.length}):`); shaky.forEach(x=>lines.push(`- ${x.s.lt} — ${x.errors.join("; ")}`)); }
   if (weak.length){ lines.push(""); lines.push(`❌ Ошибки (${weak.length}):`); weak.forEach(x=>lines.push(`- ${x.s.lt} (${x.s.ru}) — ${x.errors.join("; ")}`)); }
   lines.push("");
-  lines.push("Обнови мой прогресс и дай следующий пак.");
+  lines.push("Обнови мой прогресс и дай следующий урок.");
   $("#report").textContent = lines.join("\n");
 
   // ---- persist progress ----
@@ -673,14 +872,16 @@ function finish(){
     r.lastResult = x.bad ? "ошибка" : x.errors.length ? "почти" : "ок";
     progress.sentences[x.s.lt] = r;
   });
-  progress.sessions.push({date:new Date().toISOString(), pack:G.pack.pack, correct:G.correct, answered:G.answered, pct, mins,
+  const key = G.pack.id || G.pack.pack;
+  progress.sessions.push({date:new Date().toISOString(), pack:G.pack.pack, lessonId:G.pack.id||"", correct:G.correct, answered:G.answered, pct, mins,
     weak: weak.map(x=>x.s.lt)});
-  const ps = progress.packs[G.pack.pack] || {plays:0, best:0};
+  const ps = progress.packs[key] || {plays:0, best:0};
   ps.plays++; ps.best = Math.max(ps.best, pct); ps.last = today;
-  progress.packs[G.pack.pack] = ps;
-  saveProgress(true);
-  if (API) api("report", {pack:G.pack.pack, text:lines.join("\n")}).catch(()=>{});
-
+  progress.packs[key] = ps;
+  saveProgress();
+  const meta = lessons.find(l=>l.id===G.pack.id); if (meta) meta.plays = (meta.plays||0)+1;
+  if (CLOUD) call("report", {lessonId:G.pack.id||"", pack:G.pack.pack, level:G.pack.level||"", text:lines.join("\n"),
+    game:{pct, correct:G.correct, answered:G.answered, mins, weak:weak.map(x=>x.s.lt)}}).catch(()=>{});
   $("#doneEmoji").textContent = pct>=90?"🏆":pct>=70?"🎉":"💪";
   $("#doneTitle").textContent = pct>=90?"Puiku!":pct>=70?"Gerai!":"Dar kartą!";
   $("#doneSub").textContent = `${pct}% правильных · ${mastered.length}/${stats.length} предложений без ошибок`;
