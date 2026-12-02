@@ -16,6 +16,8 @@ const NICK_RE = /^[\p{L}\p{N}_\-]{3,20}$/u;
 const TOKEN_DAYS = 90;
 const MAX_FAILS = 8, LOCK_MIN = 15;
 const LESSONS_PER_DAY = 20;
+// личные лимиты уроков в день (ник маленькими буквами → лимит)
+const LESSONS_PER_DAY_FOR = { 'greatgleb': 100 };
 const MAX_REQUEST = 400000;
 
 const HEAD = {
@@ -266,7 +268,8 @@ function addLesson_(me, raw) {
   const cache = CacheService.getScriptCache();
   const ck = 'lc:' + me.id + ':' + new Date().toISOString().slice(0, 10);
   const cnt = Number(cache.get(ck) || 0);
-  if (cnt >= LESSONS_PER_DAY) throw new Error('лимит: не больше ' + LESSONS_PER_DAY + ' уроков в день');
+  const limit = LESSONS_PER_DAY_FOR[me.id] || LESSONS_PER_DAY;
+  if (cnt >= limit) throw new Error('лимит: не больше ' + limit + ' уроков в день');
   cache.put(ck, String(cnt + 1), 21600);
 
   const lv = assessLevel_(p.sentences);
