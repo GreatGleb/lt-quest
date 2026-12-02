@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
 <title>LT Quest</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 3'><rect width='3' height='1' fill='%23FDB913'/><rect y='1' width='3' height='1' fill='%23006A44'/><rect y='2' width='3' height='1' fill='%23C1272D'/></svg>">
 <style>
@@ -608,12 +609,35 @@ $("#importInput").onchange = async e => {
 let ltVoice = null;
 function pickVoice(){ try{ ltVoice = speechSynthesis.getVoices().find(v=>/^lt/i.test(v.lang)) || null }catch(e){} }
 if ("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function say(text){
+function sayBrowser(text, slow){
   if (!("speechSynthesis" in window)) return;
   speechSynthesis.cancel();
   const u = new SpeechSynthesisUtterance(text);
-  u.lang = "lt-LT"; if (ltVoice) u.voice = ltVoice; u.rate = .85;
+  u.lang = "lt-LT"; if (ltVoice) u.voice = ltVoice; u.rate = slow ? .6 : .85;
   speechSynthesis.speak(u);
+}
+// Google Translate voice (unofficial endpoint; needs no Referer → <meta name="referrer" content="no-referrer">).
+// Falls back to the browser voice if it fails.
+const ttsCache = new Map();
+let ttsAudio = null, gttsBroken = false;
+function say(text, slow){
+  text = String(text||"").trim().slice(0,200);
+  if (!text) return;
+  try { if (ttsAudio) ttsAudio.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch(e){}
+  if (gttsBroken) return sayBrowser(text, slow);
+  let a = ttsCache.get(text);
+  if (!a){
+    a = new Audio("https://translate.google.com/translate_tts?ie=UTF-8&tl=lt&client=tw-ob&q=" + encodeURIComponent(text));
+    a.preload = "auto";
+    ttsCache.set(text, a);
+  }
+  ttsAudio = a;
+  a.currentTime = 0;
+  a.playbackRate = slow ? 0.7 : 1;
+  let fellBack = false;
+  const fallback = () => { if (fellBack) return; fellBack = true; ttsCache.delete(text); if (a.error) gttsBroken = true; sayBrowser(text, slow); };
+  a.onerror = fallback;
+  a.play().catch(e => { if (e.name !== "AbortError" && e.name !== "NotAllowedError") fallback(); });
 }
 
 // ---------- game ----------
@@ -681,10 +705,12 @@ function renderLearn(s){
     ${s.note?`<div class="note">💡 ${esc(s.note)}</div>`:""}
     <div class="row" style="margin-top:16px">
       <button class="btn ghost" id="sayBtn">🔊 Послушать</button>
+      <button class="btn ghost" id="slowBtn">🐢 Медленно</button>
       <button class="btn" id="nextBtn">Понятно →</button>
     </div>`;
   wireScene(); wireWords(s);
   $("#sayBtn").onclick = ()=>say(s.lt);
+  $("#slowBtn").onclick = ()=>say(s.lt, true);
   $("#nextBtn").onclick = advance;
   $("#nextBtn").focus();
 }
