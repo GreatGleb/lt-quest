@@ -122,6 +122,7 @@ pre.report{white-space:pre-wrap;background:var(--bg);border:1px solid var(--bord
         <span class="muted" style="font-size:13px">— перенести паки и прогресс между компьютером и облаком</span>
       </div>
     </div>
+    <div class="card" id="cloudCard"></div>
     <p class="muted" style="font-size:14px">Как это работает: ChatGPT выдаёт пак → ты играешь → в конце копируешь отчёт и вставляешь обратно в ChatGPT. Весь прогресс ведёт ChatGPT.</p>
   </section>
 
@@ -175,17 +176,37 @@ const store = {
 const $ = s => document.querySelector(s);
 // When opened via server.py (http://127.0.0.1:8765) everything is saved to game/data/.
 // When opened as file:// we fall back to browser storage and show a warning.
-// Inside Google Apps Script (cloud) we talk to Code.gs via google.script.run.
-const GAS = typeof google !== "undefined" && google.script && google.script.run;
-const API = !!GAS || location.protocol.startsWith("http");
+// Where data lives:
+//  CLOUD — Google Sheet via Apps Script (url + secret key kept only in this browser)
+//  LOCAL — server.py on this computer (game/data/)
+//  else  — browser storage only
+// A link like  …/#connect=<apps-script-url>|<key>  connects a device in one tap.
+(function(){
+  const m = location.hash.match(/^#connect=([^|]+)\|(.+)$/);
+  if (m){
+    store.set("ltq_cloud", {url: decodeURIComponent(m[1]), key: decodeURIComponent(m[2])});
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+})();
+const CLOUD = store.get("ltq_cloud", null);
+const LOCAL = /^(127\.0\.0\.1|localhost)$/.test(location.hostname);
+const API = !!CLOUD || LOCAL;
 let packs = [], lastInput = "";
 let progress = { xp:0, sentences:{}, sessions:[], packs:{} };
 let xp = 0;
+async function cloudCall(cfg, path, body){
+  let r;
+  try {
+    r = await fetch(cfg.url, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
+      body: JSON.stringify({key:cfg.key, path, body: body === undefined ? null : body})});
+  } catch(e){ throw new Error("нет связи с таблицей (интернет? правильная ссылка?)"); }
+  let j;
+  try { j = await r.json(); } catch(e){ throw new Error("таблица ответила не так — проверь ссылку и что доступ к веб-приложению «Все»"); }
+  if (j.error) throw new Error(j.error === "wrong key" ? "неверный ключ" : j.error);
+  return j;
+}
 async function api(path, body){
-  if (GAS) return new Promise((res, rej) => google.script.run
-    .withSuccessHandler(j => j && j.error ? rej(new Error(j.error)) : res(j))
-    .withFailureHandler(e => rej(e instanceof Error ? e : new Error(String(e))))
-    .api(path, body === undefined ? null : body));
+  if (CLOUD) return cloudCall(CLOUD, path, body);
   const r = await fetch("/api/"+path, body===undefined ? {} :
     {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(body)});
   const j = await r.json();
@@ -225,14 +246,15 @@ async function init(){
   if (API){
     try { const s = await api("state"); packs = s.packs||[]; savedSession = s.session||null; if (s.progress) progress = {...progress, ...s.progress}; lastInput = s.lastInput||""; }
     catch(e){ banner("⚠️ Не удалось загрузить сохранения: "+esc(e.message)); }
-    $("#storeLabel").textContent = GAS ? "Мои паки (☁️ Google Sheets)" : "Мои паки (💻 папка game/data)";
+    $("#storeLabel").textContent = CLOUD ? "Мои паки (☁️ Google-таблица)" : "Мои паки (💻 папка game/data)";
   } else {
     packs = store.get("ltq_packs", []);
     progress = {...progress, ...store.get("ltq_progress", {xp: store.get("ltq_xp",0)})};
     lastInput = store.get("ltq_last", "");
     savedSession = store.get("ltq_session", null);
-    banner("💾 Сейчас прогресс хранится только в браузере. Чтобы всё сохранялось в файлы в папке <b>game/data/</b>, запусти игру через <b>game/start.sh</b> (адрес будет http://127.0.0.1:8765), или открой облачную версию (Google Sheets).");
+    banner("💾 Сейчас прогресс хранится только в этом браузере. Подключи Google-таблицу ниже ☁️ — и всё будет сохраняться в ней, с любого устройства.");
   }
+  renderCloud();
   xp = progress.xp||0; $("#xp").textContent = xp;
   renderHome();
 }
@@ -321,6 +343,46 @@ function renderHome(){
 function show(id){ ["home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); window.scrollTo(0,0) }
 $("#homeBtn").onclick = renderHome;
 $("#lastBtn").onclick = () => { $("#packInput").value = lastInput; };
+
+// ---------- cloud (Google Sheet) connection ----------
+function renderCloud(){
+  const c = $("#cloudCard");
+  if (CLOUD){
+    c.innerHTML = `<div class="row"><div style="flex:1"><b>☁️ Google-таблица подключена</b><br>
+      <span class="muted" style="font-size:13px">Всё сохраняется в таблицу. На другом устройстве открой ссылку для подключения.</span></div>
+      <button class="btn ghost small" id="phoneLinkBtn">📱 Ссылка для другого устройства</button>
+      <button class="btn ghost small" id="disconnectBtn">Отключить</button></div>
+      <div id="phoneLink" class="hidden" style="margin-top:10px"></div>`;
+    $("#phoneLinkBtn").onclick = async () => {
+      const link = location.origin + location.pathname + "#connect=" + encodeURIComponent(CLOUD.url) + "|" + encodeURIComponent(CLOUD.key);
+      const box = $("#phoneLink"); box.classList.remove("hidden");
+      box.innerHTML = `<div class="note">🔐 В ссылке твой секретный ключ — отправь её только себе (например, в «Избранное» Telegram) и никому не показывай.</div>
+        <textarea readonly style="min-height:70px;margin-top:8px">${esc(link)}</textarea>`;
+      try { await navigator.clipboard.writeText(link); $("#phoneLinkBtn").textContent = "✅ Скопировано"; } catch(e){ box.querySelector("textarea").select(); }
+    };
+    $("#disconnectBtn").onclick = () => {
+      if (!confirm("Отключить таблицу на этом устройстве? Данные в таблице останутся.")) return;
+      store.set("ltq_cloud", null); location.reload();
+    };
+  } else {
+    c.innerHTML = `<div class="task">☁️ Подключить Google-таблицу</div>
+      <div class="muted" style="font-size:14px;margin-bottom:8px">Ссылка веб-приложения (…/exec) и ключ — из настройки таблицы (см. gas/SETUP.md в репозитории).</div>
+      <input type="text" id="cloudUrl" placeholder="https://script.google.com/macros/s/…/exec" style="font-size:15px;margin-bottom:8px">
+      <input type="text" id="cloudKey" placeholder="ключ" style="font-size:15px">
+      <div class="row" style="margin-top:10px"><button class="btn" id="connectBtn">Подключить</button><span class="muted" id="connectMsg"></span></div>`;
+    $("#connectBtn").onclick = async () => {
+      const cfg = {url: $("#cloudUrl").value.trim(), key: $("#cloudKey").value.trim()};
+      if (!/^https:\/\/script\.google(usercontent)?\.com\//.test(cfg.url)) { $("#connectMsg").textContent = "⚠️ ссылка должна начинаться с https://script.google.com/"; return; }
+      $("#connectMsg").textContent = "⏳ проверяю…";
+      try {
+        await cloudCall(cfg, "state");
+        store.set("ltq_cloud", cfg);
+        if (!store.get("ltq_cloud", null)) throw new Error("браузер не даёт сохранить настройки (приватный режим?)");
+        location.reload();
+      } catch(e){ $("#connectMsg").textContent = "⚠️ " + e.message; }
+    };
+  }
+}
 $("#exportBtn").onclick = () => {
   const data = { ltQuestBackup: 1, exportedAt: new Date().toISOString(),
     packs: packs.map(p => { const c = {...p}; delete c._file; delete c._updated; return c; }), progress: {...progress, xp} };

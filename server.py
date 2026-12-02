@@ -93,7 +93,7 @@ class H(SimpleHTTPRequestHandler):
                 "lastInput": last.read_text(encoding="utf-8") if last.exists() else "",
             })
         if self.path in ("/", ""):
-            self.path = "/lt-quest.html"
+            self.path = "/index.html"
         return super().do_GET()
 
     def do_POST(self):

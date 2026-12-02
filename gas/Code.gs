@@ -1,6 +1,7 @@
 /**
  * LT Quest — облачный бэкенд в Google Sheets (Apps Script).
- * Открывает игру как веб-приложение и хранит всё в этой таблице:
+ * Сайт игры живёт на GitHub Pages и шлёт сюда запросы (POST с секретным ключом).
+ * Всё хранится в этой таблице:
  *   _state   — служебный лист (JSON в base64): паки, прогресс, незаконченная игра. НЕ редактируй руками.
  *   Прогресс — по каждому предложению: сколько раз правильно/ошибок, когда последний раз
  *   Игры     — история всех сыгранных игр
@@ -8,13 +9,44 @@
  *   Отчёты   — все отчёты в конце игры
  */
 
-function doGet() {
-  return HtmlService.createHtmlOutputFromFile('index')
-    .setTitle('LT Quest')
-    .addMetaTag('viewport', 'width=device-width, initial-scale=1');
+/** Запусти ОДИН раз в редакторе (▶ Выполнить → setup): создаст секретный ключ и покажет его в журнале. */
+function setup() {
+  const props = PropertiesService.getScriptProperties();
+  let key = props.getProperty('API_KEY');
+  if (!key) {
+    key = (Utilities.getUuid() + Utilities.getUuid()).replace(/-/g, '');
+    props.setProperty('API_KEY', key);
+  }
+  ['_state', 'Прогресс', 'Игры', 'Паки'].forEach(n => sheet_(n));
+  sheet_('Отчёты', ['Дата', 'Пак', 'Отчёт']);
+  Logger.log('🔑 Ключ для игры: ' + key);
 }
 
-// Единая точка входа: игра вызывает google.script.run.api(path, body)
+/** Сменить ключ (если он куда-то утёк): после этого подключи устройства заново. */
+function resetKey() {
+  PropertiesService.getScriptProperties().deleteProperty('API_KEY');
+  setup();
+}
+
+function json_(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// Проверка, что развертывание живо (без ключа ничего не отдаёт)
+function doGet() {
+  return json_({ ok: true, app: 'lt-quest' });
+}
+
+// Игра шлёт: POST text/plain {"key": "...", "path": "state|pack|...", "body": {...}}
+function doPost(e) {
+  let req;
+  try { req = JSON.parse(e.postData.contents); } catch (err) { return json_({ error: 'bad request' }); }
+  const key = PropertiesService.getScriptProperties().getProperty('API_KEY');
+  if (!key) return json_({ error: 'no key: run setup() in the Apps Script editor' });
+  if (!req || req.key !== key) return json_({ error: 'wrong key' });
+  return json_(api(req.path, req.body));
+}
+
 function api(path, body) {
   try {
     if (path === 'state') return readState_();
