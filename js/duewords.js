@@ -45,12 +45,35 @@ function dueGloss(el){
   if (el.classList.contains("fresh")) return " · ✓ освежено сегодня";
   return "";
 }
-// the legend above the text, only when something is marked: «🔁 Бирюзовым — пора повторить (N) · ✓ Зелёным — освежено (M)»
+// the legend above the text, only when something is marked: two pills — «● 2 слова пора повторить» · «✓ 1 освежено сегодня»
+const wordsWord = n => n%10===1&&n%100!==11 ? "слово" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "слова" : "слов";
 function fillDueLegend(){
   const box = $("#dueLegend"); if (!box) return;
   const count = cls => new Set([...document.querySelectorAll(`#stage .w.${cls}`)].map(e => dueKey(e.dataset.w))).size;
   const n = count("due"), f = count("fresh");
-  box.innerHTML = [n ? `<span class="k-due">🔁 Бирюзовым</span> — слова, которые пора повторить (${n})` : "",
-                   f ? `<span class="k-fresh">✓ Зелёным</span> — освежено сегодня (${f})` : ""].filter(Boolean).join(" · ");
+  box.innerHTML = (n ? `<span class="dl-due"><i class="dl-dot"></i><span><b>${n} ${wordsWord(n)}</b> пора повторить</span></span>` : "") +
+                  (f ? `<span class="dl-fresh">✓ ${f} освежено сегодня</span>` : "");
   box.classList.toggle("hidden", !n && !f);
+  if (n) showDueTip();
+}
+// once per device: a bubble under the first teal word explains it. Closed by «Понятно» or by tapping any word.
+const DUE_TIP_KEY = "ltq_tip_due";
+function showDueTip(){
+  if (store.get(DUE_TIP_KEY, false) || $("#dueTip")) return;
+  const w = document.querySelector("#stage .w.due"), card = $("#stage").closest(".stage-card");
+  if (!w || !card) return;
+  const tip = document.createElement("div");
+  tip.id = "dueTip"; tip.className = "due-tip";
+  tip.innerHTML = `<b>🔁 Пора повторить</b><span>Бирюзовым — слова из фраз, которые пора освежить. Нажми на слово — услышишь его.</span>
+    <button class="btn small" id="dueTipOk">Понятно</button>`;
+  $("#stage").appendChild(tip);                       // inside #stage: gone with the step; positioned in .stage-card
+  const cr = card.getBoundingClientRect(), wr = w.getBoundingClientRect(), tw = tip.offsetWidth;
+  const center = wr.left - cr.left + wr.width / 2;
+  const left = Math.max(8, Math.min(center - tw / 2, cr.width - tw - 8));
+  tip.style.top = (wr.bottom - cr.top + 12) + "px";
+  tip.style.left = left + "px";
+  tip.style.setProperty("--ax", Math.max(14, Math.min(center - left - 6, tw - 26)) + "px");
+  const close = () => { store.set(DUE_TIP_KEY, true); tip.remove(); };
+  $("#dueTipOk").onclick = close;
+  document.querySelectorAll("#stage .w").forEach(x => x.addEventListener("click", close, {once: true}));
 }
