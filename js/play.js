@@ -56,7 +56,7 @@ function next(){
 // (it is a whole text: the card scrolls and the navbar sticks to the bottom of the screen instead).
 function fitStage(){
   const card = $(".stage-card"), w = card.clientWidth;
-  if (!w || (G.fitW === w && G.fitH != null)) { card.style.minHeight = G.fitH ? G.fitH + "px" : ""; return; }
+  if (!w || (G.fitW === w && G.fitH != null)) return applyStageHeight();
   const real = $("#stage"), box = card.cloneNode(false);
   box.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;width:" + card.offsetWidth + "px;min-height:0";
   real.id = "stage-real"; box.innerHTML = '<div id="stage"></div>'; document.body.appendChild(box);
@@ -82,9 +82,22 @@ function fitStage(){
     box.remove(); real.id = "stage";
   }
   G.fitW = w; G.fitH = h;
+  applyStageHeight();
+}
+// ...but never taller than the screen: then the navbar would cover the card's bottom and every step would
+// need a scroll. Capped, the card fills the screen down to the navbar; only a card whose own content
+// does not fit grows past it (and the navbar sticks to the bottom while you scroll).
+function applyStageHeight(){
+  const card = $(".stage-card"), nav = $(".navbar");
+  const top = card.getBoundingClientRect().top + scrollY;
+  const room = innerHeight - top - nav.offsetHeight - 14 /* card→navbar gap */ - 16 /* navbar→screen bottom (.wrap padding) */;
+  const h = Math.min(G.fitH || 0, Math.max(room, 0));
   card.style.minHeight = h ? h + "px" : "";
 }
-addEventListener("resize", () => { if (G && !$("#play").classList.contains("hidden")) fitStage(); });
+addEventListener("resize", () => {
+  // a phone keyboard opening also resizes the window: keep the card as it is then, no jump while typing
+  if (G && !$("#play").classList.contains("hidden") && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) fitStage();
+});
 function advance(){ goTo(G.pos + 1); }
 function goTo(i){
   // the phrase that is playing is NOT cut off: it plays to the end, or until the next card starts its own sound
