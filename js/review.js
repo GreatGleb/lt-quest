@@ -64,17 +64,32 @@ function reviewSentence(card){
   if (!ru || !tokens(card.lt).length) return null;
   return { s: {...(s || {}), lt: card.lt, ru}, src, card };
 }
-// exercise for a phrase in review / problems / warm-up: 🔗 match only for a YOUNG card (interval < 7 days — a passive answer
-// can't take it further anyway) whose sentence has ≥ 3 translated words and a decoy, half of the time; else build / type.
-// The decoys are chosen now and kept in the sentence (s.matchDecoys), so a resumed warm-up shows the same ones.
+// exercise for a phrase in review / problems / warm-up. A YOUNG card (interval < 7 days — a passive answer can't take it
+// further anyway) picks at random among: 🔗 match (≥ 3 translated words and a decoy), 🎧 listen (sound on, not paused)
+// and the active one (build, or type for one word). An older card gets only the active one.
+// The match decoys are chosen now and kept in the sentence (s.matchDecoys), so a resumed warm-up shows the same ones.
 const MATCH_YOUNG = 7;
 function reviewExercise(s, src, card, others){
-  if (tokens(s.lt).length < 2) return "type";
-  if (card && card.interval < MATCH_YOUNG && Math.random() < 0.5){
-    const pairs = matchWords(s), d = pairs.length >= 3 ? matchDecoys(s, [...(src || []), ...others], pairs) : [];
-    if (d.length){ s.matchDecoys = d; return "match"; }
+  const base = tokens(s.lt).length < 2 ? "type" : "build", opts = [];
+  if (card && card.interval < MATCH_YOUNG){
+    const pairs = base === "build" ? matchWords(s) : [], d = pairs.length >= 3 ? matchDecoys(s, [...(src || []), ...others], pairs) : [];
+    if (d.length) opts.push("match");
+    if (listenOn()) opts.push("listen");
+    opts.push(base);
+    const ex = opts[Math.floor(Math.random() * opts.length)];
+    if (ex === "match") s.matchDecoys = d;
+    return ex;
   }
-  return "build";
+  return base;
+}
+// a 🎧 step that can't be played (🔇 pressed, sound off, paused) becomes build / type for the same phrase, keeping its place;
+// in review mode / warm-up the build gets its distractor tiles too
+function listenFallback(step){
+  const s = step.s, multi = tokens(s.lt).length > 1;
+  step.type = multi ? "build" : "type";
+  if (!multi) return;
+  if (G && G.review && !G.reviewPools[s.lt]) G.reviewPools[s.lt] = [s, {lt: reviewDistractors(s, [], G.reviewSents.filter(x => x !== s)).join(" ")}];
+  if (step.warm && !s.distract) s.distract = reviewDistractors(s, [], (G.warm || []).filter(x => x !== s));
 }
 async function pickReview(mode = "review"){
   const target = REVIEW_MIN + Math.floor(Math.random() * (REVIEW_MAX - REVIEW_MIN + 1));

@@ -31,7 +31,9 @@ function setSound(m){
   const c = $("#combo");
   c.textContent = {normal:"🔊 Звук: обычная скорость", slow:"🐢 Медленно — везде", off:"🔇 Без звука"}[m];
   c.classList.add("show"); clearTimeout(setSound.t); setSound.t = setTimeout(()=>c.classList.remove("show"), 1100);
-  if (m === "off"){ stopStory(); stopSound(); }
+  if (m === "off"){ stopStory(); stopSound();
+    const st = G && G.queue[G.pos];
+    if (st && st.type === "listen" && !(G.answers && G.answers[G.pos]) && !$("#play").classList.contains("hidden")) next(); }
   else if (G && G.queue[G.pos] && G.queue[G.pos].type === "learn") say(G.queue[G.pos].s.lt);  // let them hear the change
 }
 $("#soundCtl").onclick = () => setSound({normal:"slow", slow:"off", off:"normal"}[soundMode]);

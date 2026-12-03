@@ -5,6 +5,10 @@
 function startGame(pack, onlyIdx, warm){
   const sents = pack.sentences.map((s,i)=>({...s, i})).filter(s=>!onlyIdx||onlyIdx.includes(s.i));
   const queue = [];
+  // 🎧 listening replaces "type" for every second sentence of 2+ words (the lesson keeps its length; build stays the
+  // active answer for SRS). Not when the sound is off or listening is paused.
+  let multi = 0;
+  const listenNext = s => tokens(s.lt).length > 1 && multi++ % 2 === 1 && listenOn();
   if (pack.story && !onlyIdx){
     // story: read the whole thing first, then practise every sentence
     queue.push({type:"read"});
@@ -12,7 +16,7 @@ function startGame(pack, onlyIdx, warm){
     sents.forEach(s=>{
       if (matchable(s, pack.sentences)) ex.push({type:"match", s});   // 🔗 pairs: only with ≥ 3 translated words
       if (tokens(s.lt).length>1) ex.push({type:"build", s});
-      ex.push({type:"type", s});
+      ex.push({type: listenNext(s) ? "listen" : "type", s});   // 🎧 instead of ⌨️ for every 2nd sentence of 2+ words
     });
     queue.push(...shuffle(ex));
   } else
@@ -24,7 +28,7 @@ function startGame(pack, onlyIdx, warm){
     chunk.forEach(s=>{
       if (matchable(s, pack.sentences)) ex.push({type:"match", s});   // 🔗 pairs: only with ≥ 3 translated words
       if (tokens(s.lt).length>1) ex.push({type:"build", s});
-      ex.push({type:"type", s});
+      ex.push({type: listenNext(s) ? "listen" : "type", s});   // 🎧 instead of ⌨️ for every 2nd sentence of 2+ words
     });
     queue.push(...shuffle(ex));
   }
@@ -38,13 +42,13 @@ function startGame(pack, onlyIdx, warm){
   show("play"); next();
 }
 
-const EXERCISE = {match:1, build:1, type:1};
+const EXERCISE = {match:1, build:1, type:1, listen:1};
 // XP for a lesson is given only for its FIRST full completion: answers collect it in G.xpPending, finish() adds it
 // if the lesson was never finished before. A dropped attempt gives nothing; a replay / mistakes run / 2nd attempt — 0.
 const lessonFinished = p => { const ps = progress.packs || {}; return !!((p.id && ps[p.id]) || ps[p.pack]); };
 const noXP = () => !!G && !G.review && lessonFinished(G.pack);
-const STEP_ICON = {read:"📖", learn:"🆕", match:"🔗", build:"🧩", type:"⌨️"};
-const STEP_NAME = {read:"Чтение истории", learn:"Новая фраза", match:"Пары", build:"Собери", type:"Впиши слово"};
+const STEP_ICON = {read:"📖", learn:"🆕", match:"🔗", build:"🧩", type:"⌨️", listen:"🎧"};
+const STEP_NAME = {read:"Чтение истории", learn:"Новая фраза", match:"Пары", build:"Собери", type:"Впиши слово", listen:"На слух"};
 function next(){
   if (G.pos >= G.queue.length) return tryFinish();
   G.answers = G.answers || {}; G.seen = G.seen || {};
@@ -53,8 +57,10 @@ function next(){
   renderPlaybar();
   window.scrollTo(0,0);
   const step = G.queue[G.pos];
+  if (step.type === "listen" && !listenOn() && !G.answers[G.pos]) listenFallback(step);   // 🔇 / paused → build / type
   if (G.review) reviewBeforeStep(step);     // review mode: distractor tiles for this phrase
-  renderStep(step, () => ({read:renderRead, learn:renderLearn, match:renderMatch, build:renderBuild, type:renderType})[step.type](step.s));
+  renderStep(step, () => ({read:renderRead, learn:renderLearn, match:renderMatch, build:renderBuild, type:renderType, listen:renderListen})[step.type](step.s));
+  if (EXERCISE[step.type] && listenOffHTML()){ $("#stage").insertAdjacentHTML("afterbegin", listenOffHTML()); wireListenOff($("#stage")); }
   warmChip(step);                            // warm-up: "🔁 Разминка · фраза k из n" / "📘 Урок"
   if (G.pos === warmCount() && noXP()) $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit" id="noXpNote">🔁 Повторное прохождение — без XP</div>`);
   const prev = G.answers[G.pos];

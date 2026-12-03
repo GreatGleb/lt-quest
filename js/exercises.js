@@ -241,6 +241,32 @@ function renderBuild(s){
   };
 }
 
+// ---------- typing helpers (shared by "type" and "listen") ----------
+const LT_KEYS = "ąčęėįšųūž";
+const ltKeysHTML = () => `<div class="row" style="margin-top:8px" id="ltkeys">${LT_KEYS.split("").map(c=>`<button class="btn ghost small" data-c="${c}">${c}</button>`).join("")}</div>`;
+// typed in Russian layout? convert by key position: тщкшг → noriu (and show the tip #layoutTip)
+function wireRuLayout(inp){
+  const RU = "йцукенгшщзфывапролдячсмить", EN = "qwertyuiopasdfghjklzxcvbnm";
+  inp.oninput = () => {
+    if (!/[а-яё]/i.test(inp.value)) return;
+    const p = inp.selectionStart;
+    inp.value = inp.value.replace(/[а-яё]/gi, ch => {
+      const i = RU.indexOf(ch.toLowerCase());
+      if (i < 0) return "";
+      return ch === ch.toLowerCase() ? EN[i] : EN[i].toUpperCase();
+    });
+    inp.setSelectionRange(p, p);
+    $("#layoutTip").classList.remove("hidden");
+  };
+}
+// the Lithuanian letter buttons insert into the field getInput() returns (the focused one)
+function wireLtKeys(getInput){
+  document.querySelectorAll("#ltkeys [data-c]").forEach(b=>b.onclick=()=>{
+    const inp = getInput();
+    const p = inp.selectionStart; inp.value = inp.value.slice(0,p)+b.dataset.c+inp.value.slice(inp.selectionEnd); inp.focus(); inp.setSelectionRange(p+1,p+1);
+  });
+}
+
 function renderType(s){
   const words = tokens(s.lt);
   // hide the most "interesting" word: prefer glossed & longest
@@ -265,25 +291,13 @@ function renderType(s){
     <div style="margin-top:14px"><input type="text" id="typeIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="слово…"></div>
     <div class="muted" style="font-size:13px;margin-top:6px">Печатай латиницей; литовские буквы — кнопками ниже.
       <span id="layoutTip" class="hidden" style="color:var(--accent)">Русская раскладка → перевёл в латиницу автоматически ✨</span></div>
-    <div class="row" style="margin-top:8px" id="ltkeys">${"ąčęėįšųūž".split("").map(c=>`<button class="btn ghost small" data-c="${c}">${c}</button>`).join("")}</div>
+    ${ltKeysHTML()}
     <div class="tiles hidden" id="letters" style="margin-top:10px"></div>
     <div class="row" style="margin-top:12px"><button class="btn" id="checkBtn">Проверить</button><button class="btn ghost small" id="hintBtn">💡 Подсказка</button><button class="btn ghost small" id="skipBtn">Не знаю</button></div>
     <div id="fb"></div>`;
   wireScene();
   const inp = $("#typeIn"); inp.focus();
-  // typed in Russian layout? convert by key position: тщкшг → noriu
-  const RU = "йцукенгшщзфывапролдячсмить", EN = "qwertyuiopasdfghjklzxcvbnm";
-  inp.oninput = () => {
-    if (!/[а-яё]/i.test(inp.value)) return;
-    const p = inp.selectionStart;
-    inp.value = inp.value.replace(/[а-яё]/gi, ch => {
-      const i = RU.indexOf(ch.toLowerCase());
-      if (i < 0) return "";
-      return ch === ch.toLowerCase() ? EN[i] : EN[i].toUpperCase();
-    });
-    inp.setSelectionRange(p, p);
-    $("#layoutTip").classList.remove("hidden");
-  };
+  wireRuLayout(inp);
   let hints = 0;
   $("#hintBtn").onclick = () => {
     hints++;
@@ -300,9 +314,7 @@ function renderType(s){
     }
     inp.focus();
   };
-  document.querySelectorAll("#ltkeys [data-c]").forEach(b=>b.onclick=()=>{
-    const p = inp.selectionStart; inp.value = inp.value.slice(0,p)+b.dataset.c+inp.value.slice(inp.selectionEnd); inp.focus(); inp.setSelectionRange(p+1,p+1);
-  });
+  wireLtKeys(() => inp);
   const check = (skip) => {
     const v = skip ? "" : inp.value.trim();
     let res = "bad";
@@ -317,3 +329,103 @@ function renderType(s){
   // Enter = "Проверить". preventDefault so the same keystroke can't also press "Дальше" once focus moves there.
   inp.onkeydown = e => { if (e.key !== "Enter") return; e.preventDefault(); if (!e.repeat && !inp.disabled && inp.value.trim()) check(false); };
 }
+
+// ---------- listen: "🎧 Напиши, что услышал" — Lithuanian audio only, no translation until the check ----------
+// 1–3 words: the whole phrase is typed. 4+ words: known words stay on their places and 1 (4–5 words) or 2 (6+) hard
+// ones are blanks: not function words / short ones (duewords.js DUE_STOP), not names inside the phrase, not forms the
+// player already knows (in an SRS card with interval ≥ 7 days); the longest first. All known → 1 blank, the longest word.
+// Can't listen now (🔇) → listening pauses for 1 hour and the step becomes build / type (review.js listenFallback).
+const LISTEN_PAUSE_KEY = "ltq_listen_off", LISTEN_PAUSE_MS = 3600 * 1000, LISTEN_KNOWN_DAYS = 7;
+const listenPausedUntil = () => +store.get(LISTEN_PAUSE_KEY, 0) || 0;
+const listenOn = () => soundMode !== "off" && Date.now() >= listenPausedUntil();
+function knownForms(){
+  const k = new Set();
+  Object.values(SRS.deck).forEach(c => { if (c.interval >= LISTEN_KNOWN_DAYS) tokens(c.lt).forEach(w => k.add(norm(w))); });
+  return k;
+}
+/** null for a short phrase (type all of it), else the indexes (in tokens) of the words to hide, in phrase order. */
+function listenBlanks(s){
+  const words = tokens(s.lt);
+  if (words.length <= 3) return null;
+  const known = knownForms();
+  const meaningful = ({w}) => { const p = plain(w); return p.length >= 3 && !DUE_STOP.has(p); };
+  const all = words.map((w, i) => ({w, i}));
+  const hard = all.filter(x => meaningful(x) && !(x.i > 0 && /^[A-ZĄČĘĖĮŠŲŪŽ]/.test(x.w)) && !known.has(norm(x.w)));
+  const pool = hard.length ? hard : (all.filter(meaningful).length ? all.filter(meaningful) : all);
+  const n = hard.length && words.length >= 6 ? 2 : 1;
+  return [...pool].sort((a, b) => b.w.length - a.w.length || a.i - b.i).slice(0, n).map(x => x.i).sort((a, b) => a - b);
+}
+function renderListen(s){
+  const blanks = listenBlanks(s), words = tokens(s.lt);
+  let k = -1;
+  const line = blanks ? s.lt.split(/(\s+)/).map(part => {
+    if (/^\s+$/.test(part)) return part;
+    k++;
+    if (!blanks.includes(k)) return esc(part);
+    const punct = (part.match(/[.,!?;:…"»“)]+$/) || [""])[0];
+    return `<input type="text" class="lgap" data-k="${k}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${Math.max(5, words[k].length + 3)}ch">${esc(punct)}`;
+  }).join("") : "";
+  $("#stage").innerHTML = `
+    <div class="task">🎧 Напиши, что услышал</div>
+    <div class="listen-play"><button class="lbig sndbtn" id="lSay" title="Повторить">🔊</button>
+      <button class="btn ghost small sndbtn" id="lSlow">🐢 Медленно</button></div>
+    ${blanks ? `<div class="lt listen-lt">${line}</div>`
+             : `<input type="text" id="lIn" class="linput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="пиши по-литовски…">`}
+    <div class="muted" style="font-size:13px;margin-top:6px">Печатай латиницей; литовские буквы — кнопками ниже.
+      <span id="layoutTip" class="hidden" style="color:var(--accent)">Русская раскладка → перевёл в латиницу автоматически ✨</span></div>
+    ${ltKeysHTML()}
+    <div class="row" style="margin-top:12px"><button class="btn" id="checkBtn">Проверить</button><button class="btn ghost small" id="skipBtn">Не знаю</button></div>
+    <button class="linkbtn" id="noListenBtn">🔇 Не могу сейчас слушать</button>
+    <div id="fb"></div>`;
+  $("#noListenBtn").onclick = pauseListening;
+  applySoundUI();
+  const inputs = blanks ? [...document.querySelectorAll(".lgap")] : [$("#lIn")];
+  const targets = blanks ? blanks.map(i => words[i]) : [s.lt];
+  let last = inputs[0];
+  inputs.forEach((inp, i) => {
+    wireRuLayout(inp);
+    inp.onfocus = () => { last = inp; };
+    // Enter: in a blank → the next empty one; when all are filled → "Проверить". The keystroke never presses "Дальше".
+    inp.onkeydown = e => {
+      if (e.key !== "Enter") return;
+      e.preventDefault();
+      if (e.repeat || inp.disabled) return;
+      const empty = inputs.find(x => !x.value.trim());
+      if (empty) { if (inp.value.trim()) empty.focus(); return; }
+      check(false);
+    };
+  });
+  wireLtKeys(() => last);
+  // after 🔊 / 🐢 the cursor goes back to the field — the player keeps typing what they just heard
+  $("#lSay").onclick = () => { say(s.lt); if (!last.disabled) last.focus(); };
+  $("#lSlow").onclick = () => { say(s.lt, true); if (!last.disabled) last.focus(); };
+  inputs[0].focus();
+  const check = (skip) => {
+    const vals = inputs.map(x => skip ? "" : x.value.trim());
+    const res1 = vals.map((v, i) => norm(v) === norm(targets[i]) ? "ok" : v && plain(v) === plain(targets[i]) ? "meh" : "bad");
+    const res = res1.includes("bad") ? "bad" : res1.includes("meh") ? "meh" : "ok";
+    inputs.forEach((x, i) => { x.disabled = true; x.classList.add(res1[i]); });
+    ["#checkBtn","#skipBtn","#ltkeys","#noListenBtn"].forEach(q => { const e = $(q); if (e) e.remove(); });
+    say(s.lt);
+    grade(s, res, "на слух «" + targets.join(" … ") + "»", skip || !vals.some(Boolean) ? "(не знаю)" : vals.join(" … "));
+  };
+  $("#checkBtn").onclick = () => check(false);
+  $("#skipBtn").onclick = () => check(true);
+  say(s.lt);   // the phrase plays at once
+}
+// 🔇 "Не могу сейчас слушать": listening off for an hour; this step and every not answered listening step of the
+// lesson / review become build / type; the step is drawn again. "Включить" (listenResume) turns it back on.
+function pauseListening(){
+  store.set(LISTEN_PAUSE_KEY, Date.now() + LISTEN_PAUSE_MS);
+  if (G) G.queue.forEach((q, i) => { if (q.type === "listen" && !(G.answers && G.answers[i])) listenFallback(q); });
+  stopSound(); saveSession(); next();
+}
+function listenResume(){ store.set(LISTEN_PAUSE_KEY, 0); document.querySelectorAll(".listen-off").forEach(e => e.remove()); }
+// "🎧 Аудирование выключено до 14:30 · Включить" — over the exercises and on the home screen while it is paused
+function listenOffHTML(){
+  const until = listenPausedUntil();
+  if (until <= Date.now() || soundMode === "off") return "";
+  return `<div class="listen-off">🎧 Аудирование выключено до ${new Date(until).toLocaleTimeString("ru", {hour: "2-digit", minute: "2-digit"})}
+    <button class="linkbtn" data-listen-on>Включить</button></div>`;
+}
+function wireListenOff(root){ (root || document).querySelectorAll("[data-listen-on]").forEach(b => b.onclick = listenResume); }

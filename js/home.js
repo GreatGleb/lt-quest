@@ -44,6 +44,7 @@ function renderHome(){
   } else rc.classList.add("hidden");
   renderUnsent();
   renderDue();
+  $("#listenOffHome").innerHTML = listenOffHTML(); wireListenOff($("#listenOffHome"));
   setTab(activeTab);
 }
 // SRS (js/review.js): "🔁 Повторить сегодня (N)" — phrases due today; "⚠️ Прогнать проблемные (N)" — phrases with
