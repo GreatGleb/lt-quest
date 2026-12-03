@@ -330,6 +330,64 @@ function renderType(s){
   inp.onkeydown = e => { if (e.key !== "Enter") return; e.preventDefault(); if (!e.repeat && !inp.disabled && inp.value.trim()) check(false); };
 }
 
+// ---------- translate: "✍️ Переведи на литовский" — only the Russian phrase, the whole Lithuanian one is typed ----------
+// Only in review / problems / warm-up, for mature phrases (interval ≥ 7 days) of 1–4 words (reviewExercise).
+// No Lithuanian on the screen and no sound before the check (the sound would give the answer away).
+// 💡 1st: skeleton — the first letter of each word, the rest as "_" ("K_____ m___ k_____."); 2nd: the first word in full.
+// Check: case / punctuation don't matter; no diacritics → "meh"; the same words in another order → "meh" (Lithuanian
+// word order is free), the right order is shown; anything else → "bad". Right with a hint → "hint" in SRS.
+const TRANSLATE_MAX = 4;
+function translateSkeleton(lt, full){   // full: how many first words are shown in full
+  let k = -1;
+  return lt.split(/(\s+)/).map(part => {
+    if (/^\s+$/.test(part)) return part;
+    k++;
+    if (k < full) return part;
+    return part.replace(/[^\s.,!?;:…"»“„«()\-]/g, (c, i) => i === part.search(/[^.,!?;:…"»“„«()\-]/) ? c : "_");
+  }).join("");
+}
+const sameWords = (a, b, f) => { const x = f(a).split(" ").sort().join(" "), y = f(b).split(" ").sort().join(" "); return !!x && x === y; };
+function renderTranslate(s){
+  $("#stage").innerHTML = `
+    <div class="task">✍️ Переведи на литовский</div>
+    <div class="tr-ru">${esc(s.ru)}</div>
+    <div class="tr-hint hidden" id="trHint"></div>
+    <input type="text" id="trIn" class="linput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="пиши по-литовски…">
+    <div class="muted" style="font-size:13px;margin-top:6px">Печатай латиницей; литовские буквы — кнопками ниже.
+      <span id="layoutTip" class="hidden" style="color:var(--accent)">Русская раскладка → перевёл в латиницу автоматически ✨</span></div>
+    ${ltKeysHTML()}
+    <div class="row" style="margin-top:12px"><button class="btn" id="checkBtn">Проверить</button><button class="btn ghost small" id="hintBtn">💡 Подсказка</button><button class="btn ghost small" id="skipBtn">Не знаю</button></div>
+    <div id="fb"></div>`;
+  const inp = $("#trIn"); inp.focus();
+  wireRuLayout(inp);
+  wireLtKeys(() => inp);
+  let hints = 0;
+  $("#hintBtn").onclick = () => {
+    hints++;
+    const h = $("#trHint"); h.classList.remove("hidden");
+    h.textContent = translateSkeleton(s.lt, hints === 1 ? 0 : 1);
+    if (hints >= 2 || tokens(s.lt).length < 2) $("#hintBtn").remove();
+    inp.focus();
+  };
+  const check = (skip) => {
+    const v = skip ? "" : inp.value.trim();
+    let res = "bad";
+    if (norm(v) === norm(s.lt)) res = "ok";
+    else if (v && plain(v) === plain(s.lt)) res = "meh";
+    const order = res === "bad" && !!v && sameWords(v, s.lt, plain);
+    if (order) res = "meh";
+    inp.disabled = true; inp.classList.add(res);
+    ["#checkBtn","#skipBtn","#ltkeys","#hintBtn"].forEach(q => { const e = $(q); if (e) e.remove(); });
+    say(s.lt);   // the sound only now, together with the answer
+    grade(s, res, "перевод «" + s.ru + "»", v || "(не знаю)", hints && res !== "bad" ? hints : 0);
+    const f = $("#fb .feedback");   // the right order is shown below it (the solution line)
+    if (order && !hints && f && f.firstChild) f.firstChild.textContent = "Почти! Слова верные, порядок другой ↔";
+  };
+  $("#checkBtn").onclick = () => check(false);
+  $("#skipBtn").onclick = () => check(true);
+  inp.onkeydown = e => { if (e.key !== "Enter") return; e.preventDefault(); if (!e.repeat && !inp.disabled && inp.value.trim()) check(false); };
+}
+
 // ---------- listen: "🎧 Напиши, что услышал" — Lithuanian audio only, no translation until the check ----------
 // 1–3 words: the whole phrase is typed. 4+ words: known words stay on their places and 1 (4–5 words) or 2 (6+) hard
 // ones are blanks: not function words / short ones (duewords.js DUE_STOP), not names inside the phrase, not forms the

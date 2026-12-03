@@ -66,7 +66,7 @@ function reviewSentence(card){
 }
 // exercise for a phrase in review / problems / warm-up. A YOUNG card (interval < 7 days — a passive answer can't take it
 // further anyway) picks at random among: 🔗 match (≥ 3 translated words and a decoy), 🎧 listen (sound on, not paused)
-// and the active one (build, or type for one word). An older card gets only the active one.
+// and the active one (build, or type for one word). An older card gets the active one, or ✍️ translate for 1–4 words.
 // The match decoys are chosen now and kept in the sentence (s.matchDecoys), so a resumed warm-up shows the same ones.
 const MATCH_YOUNG = 7;
 function reviewExercise(s, src, card, others){
@@ -80,6 +80,9 @@ function reviewExercise(s, src, card, others){
     if (ex === "match") s.matchDecoys = d;
     return ex;
   }
+  // ✍️ a MATURE card of 1–4 words (needs a Russian translation): 50/50 the active one or the translation into Lithuanian.
+  // The active one stays first, so a low Math.random() keeps build / type.
+  if (card && s.ru && tokens(s.lt).length <= TRANSLATE_MAX) return Math.random() < 0.5 ? base : "translate";
   return base;
 }
 // a 🎧 step that can't be played (🔇 pressed, sound off, paused) becomes build / type for the same phrase, keeping its place;

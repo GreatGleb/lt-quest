@@ -42,13 +42,13 @@ function startGame(pack, onlyIdx, warm){
   show("play"); next();
 }
 
-const EXERCISE = {match:1, build:1, type:1, listen:1};
+const EXERCISE = {match:1, build:1, type:1, listen:1, translate:1};
 // XP for a lesson is given only for its FIRST full completion: answers collect it in G.xpPending, finish() adds it
 // if the lesson was never finished before. A dropped attempt gives nothing; a replay / mistakes run / 2nd attempt — 0.
 const lessonFinished = p => { const ps = progress.packs || {}; return !!((p.id && ps[p.id]) || ps[p.pack]); };
 const noXP = () => !!G && !G.review && lessonFinished(G.pack);
-const STEP_ICON = {read:"📖", learn:"🆕", match:"🔗", build:"🧩", type:"⌨️", listen:"🎧"};
-const STEP_NAME = {read:"Чтение истории", learn:"Новая фраза", match:"Пары", build:"Собери", type:"Впиши слово", listen:"На слух"};
+const STEP_ICON = {read:"📖", learn:"🆕", match:"🔗", build:"🧩", type:"⌨️", listen:"🎧", translate:"✍️"};
+const STEP_NAME = {read:"Чтение истории", learn:"Новая фраза", match:"Пары", build:"Собери", type:"Впиши слово", listen:"На слух", translate:"Перевод"};
 function next(){
   if (G.pos >= G.queue.length) return tryFinish();
   G.answers = G.answers || {}; G.seen = G.seen || {};
@@ -59,7 +59,7 @@ function next(){
   const step = G.queue[G.pos];
   if (step.type === "listen" && !listenOn() && !G.answers[G.pos]) listenFallback(step);   // 🔇 / paused → build / type
   if (G.review) reviewBeforeStep(step);     // review mode: distractor tiles for this phrase
-  renderStep(step, () => ({read:renderRead, learn:renderLearn, match:renderMatch, build:renderBuild, type:renderType, listen:renderListen})[step.type](step.s));
+  renderStep(step, () => ({read:renderRead, learn:renderLearn, match:renderMatch, build:renderBuild, type:renderType, listen:renderListen, translate:renderTranslate})[step.type](step.s));
   if (EXERCISE[step.type] && listenOffHTML()){ $("#stage").insertAdjacentHTML("afterbegin", listenOffHTML()); wireListenOff($("#stage")); }
   warmChip(step);                            // warm-up: "🔁 Разминка · фраза k из n" / "📘 Урок"
   if (G.pos === warmCount() && noXP()) $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit" id="noXpNote">🔁 Повторное прохождение — без XP</div>`);

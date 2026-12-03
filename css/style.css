@@ -246,3 +246,6 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
 .listen-off{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:7px 12px;border-radius:12px;font-size:13px;
   color:var(--muted);background:var(--card2);border:1px solid var(--border)}
 .listen-off .linkbtn{color:#3ee0c4;font-size:13px}
+/* ✍️ translate RU → LT */
+.tr-ru{font-size:26px;font-weight:700;line-height:1.35;margin:4px 0 14px}
+.tr-hint{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:19px;letter-spacing:.05em;color:var(--accent);margin:-6px 0 12px;word-break:break-word}
