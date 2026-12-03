@@ -43,6 +43,7 @@ function next(){
   renderPlaybar();
   window.scrollTo(0,0);
   const step = G.queue[G.pos];
+  if (G.review) reviewBeforeStep(step);     // review mode: distractor tiles for this phrase
   ({read:renderRead, learn:renderLearn, pick:renderPick, build:renderBuild, type:renderType})[step.type](step.s);
   const prev = G.answers[G.pos];
   if (prev && EXERCISE[step.type]){
@@ -78,6 +79,7 @@ $("#prevStepBtn").onclick = () => goTo(G.pos - 1);
 $("#nextStepBtn").onclick = () => goTo(G.pos + 1);
 $("#exitBtn").onclick = exitGame;
 function exitGame(){
+  if (G.review) return exitReview();          // review mode: no attempt to keep
   stopStory(); stopSound(); closeSteps(); saveSession();
   if (!AT.attempts.some(a=>a.aid === G.aid)){
     const b = $("#banner"), note = "ℹ️ Ты не ответил ни на одно задание — эта попытка не сохранена.";
@@ -106,6 +108,7 @@ $("#stepsSheet").onclick = e => { if (e.target.id === "stepsSheet") closeSteps()
 $("#restartBtn").onclick = () => goTo(0);
 $("#finishNowBtn").onclick = () => { closeSteps(); tryFinish(); };
 function tryFinish(){
+  if (G.review) return finishReview();        // review mode: its own end screen, never finish()
   const skipped = G.queue.map((s,i)=>i).filter(i=>EXERCISE[G.queue[i].type] && !G.answers[i]);
   if (skipped.length && !confirm(`Пропущено заданий: ${skipped.length}. Закончить урок всё равно?\n(Отмена — перейти к первому пропущенному)`)){
     G.pos = skipped[0]; return next();
@@ -143,6 +146,7 @@ function grade(s, res, kind, got, hints=0){
     const cur = G.queue[G.pos];
     if (!cur.retry && !cur.retryAdded){ cur.retryAdded = true; G.queue.push({type:cur.type, s:cur.s, retry:true}); }
   }
+  if (G.review){ gain = G.queue[G.pos].retry ? 0 : REVIEW_XP[hints ? "hint" : res]; combo = 0; }   // review: own XP, no combo
   G.answered++;
   if (okd){ G.correct++; st.ok++; } else st.bad++;
   if (err) st.errors.push(err);
@@ -152,6 +156,7 @@ function grade(s, res, kind, got, hints=0){
     if (res==="ok" && !hints && combo>=3) comboFlash(combo);
   }
   G.answers[G.pos] = {res, okd, err};
+  if (G.review) reviewAnswered(s, res, hints, prev);   // review mode: the answer goes to SRS
   renderPlaybar();
   G.pendingAdvance = true; saveSession();  // answer counted → on resume go to the next step
   const msg = {ok:["Teisingai! ✅","Puiku! 🎉","Šaunu! 💪","Labai gerai! ⭐"][Math.random()*4|0], meh: hints ? "Есть, с подсказкой 👍" : "Почти! Проверь буквы с хвостиками 😉", bad:"Ne visai… 😅"}[res];

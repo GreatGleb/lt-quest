@@ -46,11 +46,14 @@ function renderHome(){
   renderDue();
   setTab(activeTab);
 }
-// SRS: how many phrases are due today (next_review <= today). Only a note for now — not clickable yet.
+// SRS: how many phrases are due today (next_review <= today) — a button that opens the review (js/review.js);
+// next to it, how many were reviewed today (progress.reviews).
 function renderDue(){
-  const n = SRS.due(SRS.deck).length, el = $("#dueNote");
-  el.innerHTML = n ? `🔁 Повторить сегодня <b>(${n > 99 ? "99+" : n})</b>` : "";
-  el.classList.toggle("hidden", !n);
+  const n = reviewDue().length, done = reviewedToday(), el = $("#dueNote");   // without phrases that can't be shown
+  el.innerHTML = (n ? `<button class="due-btn" id="dueBtn">🔁 Повторить сегодня <b>(${n > 99 ? "99+" : n})</b></button>` : "") +
+    (done ? `<span class="due-done">${n ? " · " : "✅ "}повторено сегодня: ${done} ${phrasesWord(done)}</span>` : "");
+  el.classList.toggle("hidden", !n && !done);
+  if (n) $("#dueBtn").onclick = () => startReview();
 }
 
 function renderLessons(){

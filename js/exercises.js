@@ -143,7 +143,7 @@ function renderPick(s){
 function renderBuild(s){
   const words = tokens(s.lt);
   const pool = [...new Set(G.pack.sentences.flatMap(x=>tokens(x.lt)))].filter(w=>!words.some(v=>v.toLowerCase()===w.toLowerCase()));
-  const extra = shuffle(pool).slice(0, Math.min(3, Math.max(1, words.length-1)));
+  const extra = shuffle(pool).slice(0, G.review ? 3 : Math.min(3, Math.max(1, words.length-1)));   // review: pool = its 2–3 chosen distractors
   const tiles = shuffle([...words, ...extra]);
   let picked = [];
   $("#stage").innerHTML = `

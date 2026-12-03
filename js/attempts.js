@@ -55,7 +55,7 @@ function pruneAttempts(keepAid){
 }
 function tick(){ const now = Date.now(); G.elapsedMs = (G.elapsedMs||0) + (now - (G.segStart||now)); G.segStart = now; }
 function saveSession(){
-  if (!G) return;
+  if (!G || G.review) return;                   // review mode is not a lesson attempt
   tick();
   G.savedAt = new Date().toISOString();
   const exists = AT.attempts.some(a=>a.aid === G.aid);
