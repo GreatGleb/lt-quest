@@ -59,7 +59,13 @@ body[data-screen=play] header{display:none}
 .seg{flex:1;height:8px;border-radius:4px;background:var(--card2);transition:height .15s,background .2s}
 .seg.seen{background:#4d5770}.seg.ok{background:var(--green)}.seg.meh{background:var(--accent)}.seg.bad{background:var(--red)}
 .seg.cur{height:16px;box-shadow:0 0 0 2px var(--text)}
-.pb-count{flex:none;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:12px;height:38px;padding:0 10px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.pb-count{align-self:center;background:none;color:var(--muted);border:0;padding:2px 10px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.pb-count:hover{color:var(--text)}
+.navbar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:12px;margin:14px -16px -16px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--border)}
+.nav-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.nav-arrow{flex:none;width:64px;height:56px;display:grid;place-items:center;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:16px;font-size:34px;line-height:1;padding-bottom:4px;cursor:pointer}
+.nav-arrow:disabled{opacity:.3;cursor:default}
+.nav-arrow:not(:disabled):hover,.nav-arrow:not(:disabled):active{border-color:var(--accent)}
 .sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
 .sheet-card{width:100%;max-width:720px;max-height:80vh;overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:20px 20px 0 0;padding:16px}
 .step-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:15px;cursor:pointer}
@@ -267,14 +273,16 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
           <button data-snd="off" title="Без звука">🔇</button>
         </div>
       </div>
-      <div class="pb-row">
-        <button class="icon-btn" id="prevStepBtn" title="Предыдущий шаг (←)">‹</button>
-        <div class="segs" id="segs"></div>
-        <button class="pb-count" id="stepsBtn" title="Все шаги">1/1 ▾</button>
-        <button class="icon-btn" id="nextStepBtn" title="Следующий шаг (→)">›</button>
-      </div>
     </div>
     <div class="card" id="stage"></div>
+    <div class="navbar">
+      <button class="nav-arrow" id="prevStepBtn" title="Предыдущий шаг (←)" aria-label="Назад">‹</button>
+      <div class="nav-mid">
+        <div class="segs" id="segs"></div>
+        <button class="pb-count" id="stepsBtn" title="Все шаги">1/1 ▾</button>
+      </div>
+      <button class="nav-arrow" id="nextStepBtn" title="Следующий шаг (→)" aria-label="Вперёд">›</button>
+    </div>
   </section>
 
   <!-- STEPS SHEET -->
