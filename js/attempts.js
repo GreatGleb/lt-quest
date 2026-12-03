@@ -1,0 +1,106 @@
+// LT Quest — unfinished attempts (up to 3 per lesson), resume / delete
+
+// ---------- unfinished attempts (several per lesson) ----------
+const MAX_ATTEMPTS_PER_LESSON = 3, MAX_ATTEMPTS_TOTAL = 20;
+const lessonKey = p => p.id || p.pack;
+const attemptAnswers = a => Object.keys(a.answers || {}).length;
+function compactAttempt(g){
+  const stats = {};
+  Object.values(g.stats).forEach(st=>{ stats[st.s.i] = {ok:st.ok, bad:st.bad, errors:st.errors}; });
+  return {aid:g.aid, key:lessonKey(g.pack), queue:g.queue.map(q=>({t:q.type, i:q.s?q.s.i:-1, r:q.retry?1:0, ra:q.retryAdded?1:0})),
+    stats, answers:g.answers||{}, seen:g.seen||{}, pos:g.pos, combo:g.combo, correct:g.correct, answered:g.answered,
+    elapsedMs:g.elapsedMs||0, startedAt:g.startedAt, savedAt:g.savedAt, xpStart:g.xpStart, onlyMistakes:!!g.onlyMistakes, pendingAdvance:!!g.pendingAdvance};
+}
+function expandAttempt(a){
+  const pack = AT.packs[a.key];
+  const sents = pack.sentences.map((s,i)=>({...s, i}));
+  const stats = {};
+  Object.keys(a.stats).forEach(i=>{ stats[i] = {s:sents[i], ...a.stats[i]}; });
+  return {...a, pack, stats, total:a.queue.length,
+    queue: a.queue.map(q=>{ const o = {type:q.t}; if (q.i >= 0) o.s = sents[q.i]; if (q.r) o.retry = true; if (q.ra) o.retryAdded = true; return o; })};
+}
+// old single-session format → attempts
+function loadAttempts(raw){
+  if (raw && raw.v === 2) return {v:2, packs:raw.packs||{}, attempts:raw.attempts||[]};
+  const out = {v:2, packs:{}, attempts:[]};
+  if (raw && raw.queue && raw.pack && raw.pos < raw.queue.length){
+    raw.aid = raw.aid || "a" + Date.now().toString(36);
+    raw.answers = raw.answers || {};
+    if (!attemptAnswers(raw) && raw.answered) raw.answers = {legacy:{res:"ok"}};   // keep it visible
+    out.packs[lessonKey(raw.pack)] = raw.pack;
+    out.attempts.push(compactAttempt(raw));
+  }
+  return out;
+}
+function persistAttempts(){
+  const used = new Set(AT.attempts.map(a=>a.key));
+  Object.keys(AT.packs).forEach(k=>{ if (!used.has(k)) delete AT.packs[k]; });
+  const data = AT.attempts.length ? AT : null;
+  // the retry button re-sends the current state (AT), so it never brings back stale data
+  if (CLOUD) saveChain = saveChain.then(()=>withLoader(saveBox(), "сохраняю…",
+      () => call("session", {session: AT.attempts.length ? AT : null, xp}), {fail:"Шаг не сохранился, попробуй ещё раз", wait:false}))
+    .catch(e=>{ if (!e.net) banner("⚠️ Шаг не сохранился: "+esc(e.message)); });
+  else store.set("ltq_session", data);
+}
+// keep at most N per lesson (and overall): drop the ones with the fewest answers, never the current one
+function pruneAttempts(keepAid){
+  const drop = (list, max) => {
+    const extra = list.length - max;
+    if (extra <= 0) return;
+    list.filter(a=>a.aid !== keepAid).sort((a,b)=>attemptAnswers(a)-attemptAnswers(b) || String(a.savedAt).localeCompare(String(b.savedAt)))
+      .slice(0, extra).forEach(a=>{ AT.attempts = AT.attempts.filter(x=>x !== a); });
+  };
+  [...new Set(AT.attempts.map(a=>a.key))].forEach(k=>drop(AT.attempts.filter(a=>a.key===k), MAX_ATTEMPTS_PER_LESSON));
+  drop(AT.attempts, MAX_ATTEMPTS_TOTAL);
+}
+function tick(){ const now = Date.now(); G.elapsedMs = (G.elapsedMs||0) + (now - (G.segStart||now)); G.segStart = now; }
+function saveSession(){
+  if (!G) return;
+  tick();
+  G.savedAt = new Date().toISOString();
+  const exists = AT.attempts.some(a=>a.aid === G.aid);
+  if (!exists && !attemptAnswers(G)) return;          // nothing answered yet → don't keep an empty attempt
+  AT.packs[lessonKey(G.pack)] = G.pack;
+  const c = compactAttempt(G);
+  const i = AT.attempts.findIndex(a=>a.aid === G.aid);
+  if (i >= 0) AT.attempts[i] = c; else AT.attempts.push(c);
+  pruneAttempts(G.aid);
+  persistAttempts();
+}
+function dropAttempt(aid){
+  const had = AT.attempts.length;
+  AT.attempts = AT.attempts.filter(a=>a.aid !== aid);
+  if (AT.attempts.length !== had) persistAttempts();
+}
+function clearSession(){ if (G) dropAttempt(G.aid); }
+function attemptsFor(l){ const k = lessonKey(l); return AT.attempts.filter(a=>a.key === k).sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt))); }
+function resumeAttempt(aid){
+  const a = AT.attempts.find(x=>x.aid === aid);
+  if (!a || !AT.packs[a.key]) return banner("⚠️ Попытка не найдена");
+  closeAttempts();
+  G = expandAttempt(a); G.segStart = Date.now();
+  if (G.pendingAdvance){ G.pendingAdvance = false; G.pos++; }  // answer already counted
+  show("play"); next();
+}
+const attemptLine = a => `${Math.min(a.pos+1, a.queue.length)}/${a.queue.length} · ${a.correct}/${a.answered} верно${a.onlyMistakes?" · 🎯 ошибки":""}`;
+const attemptDate = a => { if (!a.savedAt) return ""; const d = dayOf(a.savedAt); return (d===todayKey()?"сегодня":d===dayOf(Date.now()-86400000)?"вчера":new Date(a.savedAt).toLocaleDateString("ru",{day:"numeric",month:"short"})) + " " + new Date(a.savedAt).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"}); };
+function openAttempts(l){
+  const list = attemptsFor(l);
+  $("#attemptsTitle").textContent = l.pack;
+  $("#attemptsList").innerHTML = list.map(a=>`<div class="step-item" style="cursor:default">
+      <div class="si-t"><b>▶ ${esc(attemptLine(a))}</b><br><span class="muted" style="font-size:13px">${esc(attemptDate(a))}</span></div>
+      <button class="btn small" data-res="${a.aid}">Продолжить</button>
+      <button class="btn ghost small" data-delat="${a.aid}" title="Удалить попытку">✕</button></div>`).join("");
+  $("#attemptsList").querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>resumeAttempt(b.dataset.res));
+  $("#attemptsList").querySelectorAll("[data-delat]").forEach(b=>b.onclick=()=>{
+    if (!confirm("Удалить эту попытку?")) return;
+    dropAttempt(b.dataset.delat); if (attemptsFor(l).length) openAttempts(l); else closeAttempts(); renderHome();
+  });
+  $("#attemptsNew").onclick = () => playLesson(l, true, statusBox($("#attemptsSheet .sheet-card")));
+  $("#attemptsSheet").classList.remove("hidden");
+}
+function closeAttempts(){ $("#attemptsSheet").classList.add("hidden"); }
+function saveLastInput(text){
+  lastInput = text;
+  if (CLOUD) call("last-input", {text}).catch(()=>{}); else store.set("ltq_last", text);
+}

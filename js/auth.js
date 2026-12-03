@@ -1,0 +1,67 @@
+// LT Quest — start-up (init) and accounts
+
+// ---------- start-up ----------
+async function init(){
+  banner("");
+  if (CLOUD_URL && !AUTH && !store.get("ltq_guest", false)) return showAuth();
+  CLOUD = !!(CLOUD_URL && AUTH);
+  $("#mePill").classList.toggle("hidden", !AUTH);
+  $("#meNick").textContent = AUTH ? AUTH.nick : "";
+  progress = emptyProgress(); AT = loadAttempts(null); lastInput = ""; lessons = []; ADMIN = false;
+  if (CLOUD){
+    show("home"); $("#packList").innerHTML = "";
+    try {
+      const s = await withLoader($("#packList"), "загружаю уроки и прогресс…", () => call("state"));
+      lessons = s.lessons || []; AT = loadAttempts(s.session); lastInput = s.lastInput || "";
+      ADMIN = !!(s.me && s.me.admin);
+      if (s.progress) progress = {...progress, ...s.progress};
+    } catch(e){
+      if (!AUTH) return init();
+      banner("⚠️ Не удалось загрузить: "+esc(e.message));
+    }
+  } else {
+    lessons = store.get("ltq_packs", []).map(l => l.id ? l : {...l, id:"g"+Math.random().toString(36).slice(2,9), author:"я", ...assessLevel(l.sentences)});
+    progress = {...progress, ...store.get("ltq_progress", {})};
+    lastInput = store.get("ltq_last", ""); AT = loadAttempts(store.get("ltq_session", null));
+    banner(CLOUD_URL ? `👤 Ты играешь как гость — прогресс хранится только в этом браузере. <a href="#" id="toLogin" style="color:var(--blue)">Войти или создать аккаунт</a>`
+                     : "💾 Прогресс хранится только в этом браузере.");
+    const tl = $("#toLogin"); if (tl) tl.onclick = e => { e.preventDefault(); store.set("ltq_guest", false); showAuth(); };
+  }
+  xp = progress.xp||0; $("#xp").textContent = xp;
+  renderHome();
+}
+
+// ---------- auth ----------
+function showAuth(){ show("auth"); $("#authMsg").textContent = ""; setTimeout(()=>$("#authNick").focus(), 50); }
+async function doAuth(kind){
+  const nick = $("#authNick").value.trim(), password = $("#authPass").value;
+  if (!nick || !password){ $("#authMsg").textContent = "введи ник и пароль"; return; }
+  $("#authMsg").textContent = ""; $("#loginBtn").disabled = $("#registerBtn").disabled = true;
+  try {
+    const r = await withLoader($("#authMsg"), kind === "login" ? "вхожу…" : "создаю аккаунт…", () => call(kind, {nick, password}));
+    AUTH = {token:r.token, nick:r.nick}; store.set("ltq_auth", AUTH); store.set("ltq_guest", false);
+    $("#authPass").value = "";
+    await init();
+    await offerGuestTransfer();
+  } catch(e){ $("#authMsg").textContent = "⚠️ " + e.message; }
+  finally { $("#loginBtn").disabled = $("#registerBtn").disabled = false; }
+}
+$("#loginBtn").onclick = () => doAuth("login");
+$("#registerBtn").onclick = () => doAuth("register");
+$("#authPass").onkeydown = e => { if (e.key === "Enter") doAuth("login"); };
+$("#guestBtn").onclick = () => { store.set("ltq_guest", true); init(); };
+async function logout(){
+  if (!confirm("Выйти из аккаунта на этом устройстве?")) return;
+  try { await call("logout"); } catch(e){}
+  AUTH = null; store.set("ltq_auth", null); store.set("ltq_guest", false);
+  init();
+}
+// progress made as a guest → move into the account once
+async function offerGuestTransfer(){
+  const gp = store.get("ltq_progress", null), gl = store.get("ltq_packs", []);
+  const games = gp && gp.sessions ? gp.sessions.length : 0;
+  if (!CLOUD || (!games && !gl.length) || progress.sessions.length) return;
+  if (!confirm(`Перенести в аккаунт то, что ты делал как гость? (${games} игр, ${gp ? gp.xp||0 : 0} XP, ${gl.length} уроков)`)) return;
+  await importData({packs: gl, progress: gp});
+  ["ltq_progress","ltq_packs","ltq_session","ltq_last"].forEach(k=>store.set(k, null));
+}
