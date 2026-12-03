@@ -48,10 +48,16 @@ input[type=text]:focus{outline:none;border-color:var(--blue)}
 .muted{color:var(--muted)}
 .progress{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;margin-bottom:14px}
 body[data-screen=play] header{display:none}
-.playbar{position:sticky;top:0;z-index:5;margin:-16px -16px 14px;padding:10px 16px 8px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
-.pb-row{display:flex;align-items:center;gap:8px}
+.playbar{position:sticky;top:0;z-index:5;margin:-16px -16px 10px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;background:linear-gradient(var(--bg) 70%,transparent)}
+.pb-row{display:flex;align-items:center;gap:4px}
+.x-btn{flex:none;width:48px;height:48px;display:grid;place-items:center;background:none;color:var(--muted);border:0;border-radius:50%;padding:0;cursor:pointer;transition:background .15s,color .15s,transform .1s;-webkit-tap-highlight-color:transparent}
+.x-btn svg{width:30px;height:30px}
+.x-btn:hover,.x-btn:focus-visible{background:var(--card2);color:var(--text);outline:none}
+.x-btn:active{transform:scale(.9)}
+.x-btn.snd{font-size:20px;line-height:1}
+.x-btn.snd.off{opacity:.55}
 .pb-row+.pb-row{margin-top:8px}
-.pb-title{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-title{flex:1;min-width:0;text-align:center;font-size:15px;font-weight:600;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .icon-btn{flex:none;width:38px;height:38px;display:grid;place-items:center;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:12px;font-size:20px;line-height:1;cursor:pointer}
 .icon-btn:disabled{opacity:.35;cursor:default}
 .icon-btn:not(:disabled):hover{border-color:var(--accent)}
@@ -73,9 +79,6 @@ body[data-screen=play] header{display:none}
 .step-item .si-n{color:var(--muted);width:24px;flex:none;text-align:right}
 .step-item .si-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .revisit{font-size:13px;color:var(--muted);margin:-4px 0 10px}
-.sound{display:flex;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:3px;gap:2px}
-.sound button{background:none;border:0;border-radius:9px;padding:6px 9px;font-size:18px;line-height:1;opacity:.45;cursor:pointer}
-.sound button.on{background:var(--card2);opacity:1;box-shadow:inset 0 0 0 1px var(--accent)}
 .progress>div{height:100%;background:linear-gradient(90deg,var(--green),var(--accent));transition:width .4s}
 
 /* scene */
@@ -265,13 +268,9 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
   <section id="play" class="hidden">
     <div class="playbar">
       <div class="pb-row">
-        <button class="icon-btn" id="exitBtn" title="Выйти на главную — прогресс сохранится (Esc)">✕</button>
+        <button class="x-btn" id="exitBtn" title="Выйти на главную — прогресс сохранится (Esc)" aria-label="Выйти"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <div class="pb-title" id="pbTitle"></div>
-        <div class="sound" id="soundCtl" role="group" aria-label="Звук">
-          <button data-snd="normal" title="Звук: обычная скорость">🔊</button>
-          <button data-snd="slow" title="Звук: медленно везде">🐢</button>
-          <button data-snd="off" title="Без звука">🔇</button>
-        </div>
+        <button class="x-btn snd" id="soundCtl" aria-label="Звук"></button>
       </div>
     </div>
     <div class="card" id="stage"></div>
@@ -922,7 +921,10 @@ let ttsAudio = null, gttsBroken = false;
 let soundMode = ["normal","slow","off"].includes(store.get("ltq_sound","normal")) ? store.get("ltq_sound","normal") : "normal";
 function stopSound(){ try { if (ttsAudio) ttsAudio.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch(e){} }
 function applySoundUI(){
-  document.querySelectorAll("#soundCtl button").forEach(b=>b.classList.toggle("on", b.dataset.snd===soundMode));
+  const sc = $("#soundCtl");
+  sc.textContent = {normal:"🔊", slow:"🐢", off:"🔇"}[soundMode];
+  sc.title = {normal:"Звук: обычный — нажми для медленного", slow:"Звук: медленно — нажми, чтобы выключить", off:"Без звука — нажми, чтобы включить"}[soundMode];
+  sc.classList.toggle("off", soundMode==="off");
   document.querySelectorAll(".sndbtn").forEach(b=>b.classList.toggle("hidden", soundMode==="off"));
   const slowBtn = $("#slowBtn"); if (slowBtn) slowBtn.classList.toggle("hidden", soundMode!=="normal");
 }
@@ -934,7 +936,7 @@ function setSound(m){
   if (m === "off"){ stopStory(); stopSound(); }
   else if (G && G.queue[G.pos] && G.queue[G.pos].type === "learn") say(G.queue[G.pos].s.lt);  // let them hear the change
 }
-document.querySelectorAll("#soundCtl button").forEach(b=>b.onclick=()=>setSound(b.dataset.snd));
+$("#soundCtl").onclick = () => setSound({normal:"slow", slow:"off", off:"normal"}[soundMode]);
 applySoundUI();
 
 function say(text, slow){
