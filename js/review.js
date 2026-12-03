@@ -1,6 +1,7 @@
 // LT Quest — review mode: the SRS phrases due today, one exercise each, in their own lesson context.
 // Not a lesson: no attempt is kept, finish() is never called, so progress.sentences / sessions / packs,
-// the «Прогресс» sheet and the reports stay as they are. Answers → SRS.answerCard, XP → progress.xp,
+// the «Прогресс» sheet and the reports stay as they are. Answers → SRS.answerCard (saved even if the round is abandoned),
+// XP → progress.xp only when the round reaches its end screen (finishReview),
 // count of reviewed phrases → progress.reviews {"YYYY-MM-DD": n} (last 30 days). An orphan phrase (lesson deleted)
 // is shown with the ru kept in its SRS card.
 // Exercise screens are the lesson ones (renderBuild / renderType + grade) — they see G.review and do the rest here.
@@ -95,7 +96,8 @@ function listenFallback(step){
   if (step.warm && !s.distract) s.distract = reviewDistractors(s, [], (G.warm || []).filter(x => x !== s));
 }
 async function pickReview(mode = "review"){
-  const target = REVIEW_MIN + Math.floor(Math.random() * (REVIEW_MAX - REVIEW_MIN + 1));
+  // the first round of the day of the day goal's kind has exactly its size (js/streak.js), others 12–20
+  const target = goalRoundSize(mode) || REVIEW_MIN + Math.floor(Math.random() * (REVIEW_MAX - REVIEW_MIN + 1));
   const due = REVIEW_MODES[mode].cards(), items = [];
   for (let k = 0; k < due.length && items.length < target; ){
     const chunk = due.slice(k, k + target - items.length); k += chunk.length;
@@ -156,7 +158,7 @@ function startReviewGame(items, mode = "review"){
     pools[st.s.lt] = [st.s, {lt: reviewDistractors(st.s, items[k].src, sents.filter(x => x !== st.s)).join(" ")}]; });
   G = { review:true, reviewMode:mode, reviewSents:sents, reviewPools:pools, reviewResults:{}, reviewCount:0,
         aid:"r"+Date.now().toString(36), pack:{pack:REVIEW_MODES[mode].title, sentences:sents}, queue, pos:0, total:queue.length,
-        stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now(), xpStart:xp,
+        stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now(), xpStart:xp, xpPending:0,
         answers:{}, seen:{} };
   sents.forEach(s => G.stats[s.i] = {s, ok:0, bad:0, errors:[]});
   banner(""); show("play"); next();
@@ -199,7 +201,9 @@ function finishReview(){
   G.pos = G.queue.length; renderPlaybar();
   if (!G.reviewDone){
     G.reviewDone = true;
-    if (G.reviewSents.every(s => G.reviewResults[s.lt])) addXP(REVIEW_DONE_XP);
+    // XP of the round (collected by its answers in G.xpPending) only now, at its end screen; an abandoned round gives 0
+    const gain = (G.xpPending || 0) + (G.reviewSents.every(s => G.reviewResults[s.lt]) ? REVIEW_DONE_XP : 0);
+    if (gain) addXP(gain);
     if (G.reviewCount) markActivity(true);
     if (G.reviewCount || xp !== G.xpStart) reviewSave();
   }
@@ -296,7 +300,7 @@ function warmChip(step){
   } else if (G.pos === n) $("#stage").insertAdjacentHTML("afterbegin", `<div class="warm-chip lesson">📘 Урок</div>`);
 }
 // one answer in the warm-up (called by grade): the first answer of a phrase → SRS + "повторено сегодня";
-// all phrases answered → +WARM_DONE_XP and the SRS cards are saved (also on exit, if something is not saved yet)
+// all phrases answered → its XP (warmPay) and the SRS cards are saved (also on exit, if something is not saved yet)
 function warmAnswered(s, res, hints, prev){
   if (prev || G.warmResults[s.lt]) return;
   const r = hints ? "hint" : res;
@@ -304,8 +308,16 @@ function warmAnswered(s, res, hints, prev){
   srsReviewed(s.lt, G.queue[G.pos].type, r);
   G.warmUnsaved = true;
   if (G.warm.every(x => G.warmResults[x.lt])){
-    addXP(WARM_DONE_XP);
+    warmPay(true);
     warmSave();
   } else if (!CLOUD) warmSave();
+}
+// XP of the warm-up (collected in G.warmXp) is given once, when the warm-up is complete (+WARM_DONE_XP), or —
+// without the bonus — when the lesson is finished with a warm-up phrase skipped. An abandoned warm-up gives 0.
+function warmPay(bonus){
+  if (!G || G.warmPaid) return;
+  G.warmPaid = true;
+  const n = (G.warmXp || 0) + (bonus ? WARM_DONE_XP : 0);
+  if (n) addXP(n);
 }
 function warmSave(){ if (G && G.warmUnsaved){ G.warmUnsaved = false; reviewSave(); } }

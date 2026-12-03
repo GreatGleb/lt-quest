@@ -158,6 +158,7 @@ function finish(){
   tick(); // finalize elapsed time
   // XP: only the first full completion of a lesson gets the XP collected by its answers (before clearSession(),
   // so the step save that goes with it already carries the new XP)
+  if ((G.warm || []).length) warmPay(false);   // warm-up with a skipped phrase: its XP comes with the lesson
   const firstTime = !lessonFinished(G.pack);
   const xpGained = firstTime ? (G.xpPending || 0) : 0;
   if (xpGained) addXP(xpGained);

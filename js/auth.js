@@ -3,6 +3,7 @@
 // ---------- start-up ----------
 async function init(){
   banner("");
+  goalHold = true;                     // day goal: only once the SRS cards are loaded / seeded (below)
   if (CLOUD_URL && !AUTH && !store.get("ltq_guest", false)) return showAuth();
   CLOUD = !!(CLOUD_URL && AUTH);
   $("#mePill").classList.toggle("hidden", !AUTH);
@@ -30,6 +31,7 @@ async function init(){
                      : "💾 Прогресс хранится только в этом браузере.");
     const tl = $("#toLogin"); if (tl) tl.onclick = e => { e.preventDefault(); store.set("ltq_guest", false); showAuth(); };
   }
+  if (CLOUD) goalMergeLocal();          // goal / streak answers not on the server yet (js/streak.js)
   xp = progress.xp||0; $("#xp").textContent = xp;
   renderHome();
   // SRS: one-time cards for phrases already learned (only when the server keeps the «SRS» sheet);
@@ -37,6 +39,7 @@ async function init(){
   const seeded = srsServer && SRS.seed(progress);
   const filled = srsServer && SRS.fillRu(lt => ((progress.sentences || {})[lt] || {}).ru);
   if (seeded) renderDue();
+  goalHold = false; renderGoal();
   if ((seeded || filled) && CLOUD) saveProgress();
 }
 

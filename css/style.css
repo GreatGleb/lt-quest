@@ -249,3 +249,17 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
 /* ✍️ translate RU → LT */
 .tr-ru{font-size:26px;font-weight:700;line-height:1.35;margin:4px 0 14px}
 .tr-hint{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:19px;letter-spacing:.05em;color:var(--accent);margin:-6px 0 12px;word-break:break-word}
+/* 🔥 Серия + 🎯 Цель дня (js/streak.js) */
+.goal-card{padding:12px 14px}
+.streak-line{font-size:17px;font-weight:600}
+.streak-line.lit{color:#ff8a1f}
+.streak-line.dim{color:var(--muted)}
+.streak-line.dim b,.streak-line.off{color:var(--text)}
+.streak-line.dim,.streak-line.off{filter:saturate(.35)}
+.streak-best{font-size:14px;font-weight:500;color:var(--muted)}
+.streak-hint{font-size:13px;color:var(--accent);margin-top:2px}
+.goal-line{font-size:14px;margin-top:8px}
+.goal-bar{position:relative;height:20px;border-radius:999px;background:var(--card2);overflow:hidden;margin-top:6px}
+.goal-bar i{position:absolute;left:0;top:0;bottom:0;background:#ff8a1f;border-radius:999px;transition:width .3s}
+.goal-bar.full i{background:var(--green)}
+.goal-bar span{position:relative;display:block;text-align:center;font-size:12px;font-weight:700;line-height:20px}

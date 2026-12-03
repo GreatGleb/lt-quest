@@ -43,6 +43,7 @@ function renderHome(){
     rc.querySelectorAll("[data-delat]").forEach(b=>b.onclick=()=>{ if (confirm("Удалить эту попытку?")){ dropAttempt(b.dataset.delat); renderHome(); } });
   } else rc.classList.add("hidden");
   renderUnsent();
+  renderGoal();                              // 🔥 Серия + 🎯 Цель дня (js/streak.js)
   renderDue();
   $("#listenOffHome").innerHTML = listenOffHTML(); wireListenOff($("#listenOffHome"));
   setTab(activeTab);

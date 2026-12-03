@@ -99,7 +99,8 @@ $("#nextStepBtn").onclick = () => goTo(G.pos + 1);
 $("#exitBtn").onclick = exitGame;
 function exitGame(){
   if (G.review) return exitReview();          // review mode: no attempt to keep
-  warmSave();                                 // warm-up answers not saved yet → SRS + XP now
+  // warm-up SRS answers + day goal / streak → saved now (sessions don't change, «Прогресс» is not rebuilt)
+  if (G.warmUnsaved || Object.keys(G.answers || {}).length){ G.warmUnsaved = false; reviewSave(); }
   stopStory(); stopSound(); closeSteps(); saveSession();
   if (!AT.attempts.some(a=>a.aid === G.aid)){
     const b = $("#banner"), note = "ℹ️ Ты не ответил ни на одно задание — эта попытка не сохранена.";
@@ -168,13 +169,15 @@ function grade(s, res, kind, got, hints=0){
     if (!cur.retry && !cur.retryAdded && !cur.warm){ cur.retryAdded = true; G.queue.push({type:cur.type, s:cur.s, retry:true}); }
   }
   if (G.review){ gain = G.queue[G.pos].retry ? 0 : REVIEW_XP[hints ? "hint" : res]; combo = 0; }   // review: own XP, no combo
-  if (W){ gain = REVIEW_XP[hints ? "hint" : res]; combo = G.combo; }   // warm-up: review XP (given now), combo untouched
+  if (W){ gain = REVIEW_XP[hints ? "hint" : res]; combo = G.combo; }   // warm-up: review XP, combo untouched
   if (!W){ G.answered++; if (okd) G.correct++; }
   if (okd) st.ok++; else st.bad++;
   if (err) st.errors.push(err);
   if (!prev){                                   // XP and combo only for the first answer of a step
     G.combo = combo;
-    if (gain){ if (G.review || W) addXP(gain); else G.xpPending = (G.xpPending||0) + gain; }   // lesson: XP waits for finish()
+    // XP waits for the end: lesson → finish(), review / problems round → finishReview(), warm-up → warmPay()
+    if (gain){ if (W) G.warmXp = (G.warmXp||0) + gain; else G.xpPending = (G.xpPending||0) + gain; }
+    goalTick();                                 // 🎯 day goal: one more exercise done today (js/streak.js)
     if (res==="ok" && !hints && combo>=3) comboFlash(combo);
   }
   G.answers[G.pos] = {res, okd, err};
