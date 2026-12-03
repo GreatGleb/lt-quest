@@ -13,10 +13,11 @@
 //   next_review,            // ISO date "YYYY-MM-DD" (local day of the player)
 //   interval,               // days
 //   ease,                   // growth factor, 1.3…3.0
-//   last_result,            // "ok" | "bad" | ""
+//   last_result,            // "ok" | "meh" (forgot diacritics) | "hint" (answered with a hint) | "bad" | ""
 //   error_count, review_count,
 //   added, last_review,     // ISO dates
-//   active_ok               // correct answers in ACTIVE exercises (build, type, translation)
+//   active_ok,              // clean correct answers in ACTIVE exercises (build, type, translation)
+//   hint_count              // answers given with a hint
 // }
 
 const SRS = (() => {
@@ -59,18 +60,20 @@ const SRS = (() => {
     return deck[lt] = {
       lt, lesson_id: lessonId || "", added: today,
       next_review: addDays(today, 1), interval: 1, ease: P.START_EASE,
-      last_result: "", last_review: "", error_count: 0, review_count: 0, active_ok: 0
+      last_result: "", last_review: "", error_count: 0, review_count: 0, active_ok: 0, hint_count: 0
     };
   }
 
   /**
    * Apply one answer. exercise = a WEIGHTS key or a number 0…1.
+   * mark: "" — clean answer; "meh" — right but without diacritics (grows as usual, not counted in active_ok);
+   *       "hint" — right with a hint: interval does NOT grow, error_count stays, hint_count+1.
    * - wrong  → interval 1, review tomorrow, error_count+1, ease down.
    * - right  → interval grows by ease, scaled by the exercise weight; passive answers alone stop at PASSIVE_CAP.
    * - The interval grows at most once per day (one lesson has several exercises on the same sentence),
    *   and a correct answer BEFORE the card is due counts only partly (you saw it recently, recall was easy).
    */
-  function answer(deck, lt, correct, exercise, today = dayKey()){
+  function answer(deck, lt, correct, exercise, today = dayKey(), mark = ""){
     const c = deck[lt];
     if (!c) return null;
     const w = weightOf(exercise);
@@ -87,8 +90,14 @@ const SRS = (() => {
       return c;
     }
 
-    c.last_result = "ok";
-    if (ACTIVE(w)) c.active_ok++;
+    if (mark === "hint"){
+      c.hint_count = (c.hint_count || 0) + 1;
+      c.last_result = "hint";
+      if (!sameDay) c.next_review = addDays(today, c.interval);   // same interval, counted from today
+      return c;
+    }
+    c.last_result = mark === "meh" ? "meh" : "ok";
+    if (ACTIVE(w) && mark !== "meh") c.active_ok++;
     if (sameDay) return c;                                  // already moved today
 
     // reviewed early → only the part of the interval that actually passed counts
@@ -121,7 +130,7 @@ const SRS = (() => {
   // ---------- the player's deck + saving ----------
   let deck = {};                 // lt → card
   const dirty = new Set();       // lt of cards changed since the last successful cloud save
-  const FIELDS = ["lt","lesson_id","next_review","interval","ease","last_result","error_count","review_count","added","last_review","active_ok"];
+  const FIELDS = ["lt","lesson_id","next_review","interval","ease","last_result","error_count","review_count","added","last_review","active_ok","hint_count"];
   const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
   const changed = lt => { dirty.add(lt); if (typeof CLOUD !== "undefined" && !CLOUD) store.set("ltq_srs", deck); };
 
@@ -132,7 +141,7 @@ const SRS = (() => {
       if (!r || !r.lt || !DAY_RE.test(r.next_review)) return;
       const c = {};
       FIELDS.forEach(f => c[f] = r[f]);
-      ["interval","error_count","review_count","active_ok"].forEach(f => c[f] = Number(c[f]) || 0);
+      ["interval","error_count","review_count","active_ok","hint_count"].forEach(f => c[f] = Number(c[f]) || 0);
       c.ease = Number(c.ease) || P.START_EASE; c.interval = Math.max(1, c.interval);
       ["lesson_id","last_result","added","last_review"].forEach(f => c[f] = c[f] == null ? "" : String(c[f]));
       deck[c.lt] = c;
@@ -141,12 +150,13 @@ const SRS = (() => {
   }
 
   /**
-   * One-time start: cards for phrases already answered right in past lessons (progress.sentences, ok > 0).
+   * One-time start (deck still empty): cards for phrases already answered right in past lessons (progress.sentences, ok > 0).
    * They join the queue gradually: SEED_PER_DAY per day from today, weaker phrases (more mistakes) first.
    * lesson_id is taken from the latest session that had the phrase. Returns how many cards were created.
    */
   const SEED_PER_DAY = 15;
   function seed(progress, today = dayKey()){
+    if (Object.keys(deck).length) return 0;    // one-time: only while the deck is still empty
     const sents = (progress && progress.sentences) || {};
     const lessonOf = {};
     (progress.sessions || []).forEach(s => (s.results || []).forEach(r => { if (s.lessonId) lessonOf[r.lt] = s.lessonId; }));
@@ -164,12 +174,53 @@ const SRS = (() => {
   /** For the game (later): a sentence was met in a lesson / answered in an exercise. */
   function addCard(sentence, lessonId, today){ const lt = sentence.lt || sentence, had = !!deck[lt];
     const c = add(deck, sentence, lessonId, today); if (c && !had) changed(c.lt); return c; }
-  function answerCard(lt, correct, exercise, today){ const c = answer(deck, lt, correct, exercise, today); if (c) changed(lt); return c; }
+  function answerCard(lt, correct, exercise, today, mark){ const c = answer(deck, lt, correct, exercise, today, mark); if (c) changed(lt); return c; }
+
+  /**
+   * A finished lesson → SRS. Called from finish() with the FINAL answers (re-answers already undone by grade()).
+   * Only active steps count: "build" and "type". "pick" (choose the translation) is ignored.
+   * One result per sentence for the whole lesson:
+   *   any wrong answer (even if fixed later on the retry) → "bad"; else any hint → "hint";
+   *   else any diacritics slip → "meh"; else "ok".
+   * A sentence new to the deck: card created, first review tomorrow — the lesson itself is the first
+   * encounter, not a review (review_count stays 0), but its result is recorded (errors, hints, last_result).
+   * A sentence already in the deck → a normal review via answer().
+   */
+  const LESSON_STEPS = { build: 1, type: 1 };
+  const HINT_RE = /с подсказкой$/;          // grade() writes "…: ответил «…» с подсказкой" for hinted answers
+  function lessonResults(queue, answers){
+    const by = {};
+    (queue || []).forEach((step, i) => {
+      const a = answers && answers[i];
+      if (!a || !step || !step.s || !LESSON_STEPS[step.type]) return;
+      const r = by[step.s.lt] || (by[step.s.lt] = { lt: step.s.lt, exercise: step.type, bad: false, hint: false, meh: false });
+      if (!a.okd) r.bad = true;
+      else if (a.res === "meh"){ if (HINT_RE.test(a.err || "")) r.hint = true; else r.meh = true; }
+    });
+    return Object.values(by).map(r => ({ lt: r.lt, exercise: r.exercise,
+      result: r.bad ? "bad" : r.hint ? "hint" : r.meh ? "meh" : "ok" }));
+  }
+  function recordLesson(queue, answers, lessonId, today = dayKey()){
+    return lessonResults(queue, answers).map(r => {
+      const isNew = !deck[r.lt];
+      const c = add(deck, r.lt, lessonId, today);
+      if (!isNew) answer(deck, r.lt, r.result !== "bad", r.exercise, today, r.result === "ok" || r.result === "bad" ? "" : r.result);
+      else {
+        c.last_review = today; c.last_result = r.result;
+        if (r.result === "bad"){ c.error_count++; c.ease = Math.max(P.MIN_EASE, round2(c.ease - P.EASE_DOWN)); }
+        if (r.result === "hint") c.hint_count++;
+        if (r.result === "ok") c.active_ok++;
+      }
+      if (!c.lesson_id && lessonId) c.lesson_id = lessonId;
+      changed(r.lt);
+      return { ...r, isNew };
+    });
+  }
 
   /** Cards to send with the next "progress" request; savedCards() after the server confirmed. */
   const pending = (max = 500) => [...dirty].filter(lt => deck[lt]).slice(0, max).map(lt => ({ ...deck[lt] }));
   function savedCards(sent){ sent.forEach(c => { if (deck[c.lt] && JSON.stringify(deck[c.lt]) === JSON.stringify(c)) dirty.delete(c.lt); }); }
 
   return { P, WEIGHTS, weightOf, dayKey, addDays, add, answer, due, isMastered,
-           load, seed, addCard, answerCard, pending, savedCards, get deck(){ return deck; } };
+           load, seed, addCard, answerCard, lessonResults, recordLesson, pending, savedCards, get deck(){ return deck; } };
 })();

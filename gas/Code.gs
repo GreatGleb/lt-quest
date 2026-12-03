@@ -32,7 +32,7 @@ const HEAD = {
   'Прогресс': ['Ник', 'Литовский', 'Русский', 'Правильно', 'Ошибок', 'Игр', 'Последний раз', 'Результат'],
   'Отчёты':   ['Дата', 'Ник', 'Урок', 'Отчёт'],
   'Отчёты за день': ['День', 'Ник', 'Уроков', 'Точность', 'Минут', 'XP', 'Отправлено в ChatGPT', 'Отчёт', 'key'],
-  'SRS':      ['ник', 'предложение', 'lesson_id', 'next_review', 'interval', 'ease', 'last_result', 'error_count', 'review_count', 'added', 'last_review', 'active_ok'],
+  'SRS':      ['ник', 'предложение', 'lesson_id', 'next_review', 'interval', 'ease', 'last_result', 'error_count', 'review_count', 'added', 'last_review', 'active_ok', 'hint_count'],
   '_auth':    ['id', 'Ник', 'salt', 'hash', 'Создан', 'fails', 'lockUntil'],
   '_tokens':  ['token', 'id', 'Ник', 'Создан'],
   '_data':    ['key', 'data…'],
@@ -415,7 +415,8 @@ function rebuildPlayerProgress_(nick, sents) {
   if (all.length) sh.getRange(2, 1, all.length, 8).setValues(all);
 }
 // ---------- SRS: лист «SRS», одна строка = игрок × фраза ----------
-const SRS_COLS = 12, SRS_MAX = 500;
+const SRS_COLS = 13, SRS_MAX = 500;
+const SRS_RESULTS = ['ok', 'meh', 'hint', 'bad'];
 const DAY_RE_ = /^\d{4}-\d{2}-\d{2}$/;
 // Даты храним текстом "2026-12-04" (с ' впереди), чтобы таблица не превращала их в дату со сдвигом часового пояса.
 function srsDay_(v) {
@@ -425,6 +426,8 @@ function srsDay_(v) {
 }
 function srsRows_() {
   const sh = sheet_('SRS'), last = sh.getLastRow();
+  // лист создан до колонки hint_count — дописываем заголовок
+  if (sh.getRange(1, 13).getValue() !== 'hint_count') sh.getRange(1, 13).setValue('hint_count').setFontWeight('bold');
   return { sh: sh, rows: last > 1 ? sh.getRange(2, 1, last - 1, SRS_COLS).getValues() : [] };
 }
 function loadSrs_(me) {
@@ -432,7 +435,7 @@ function loadSrs_(me) {
     lt: String(r[1]).replace(/^'/, ''), lesson_id: String(r[2]), next_review: srsDay_(r[3]),
     interval: Number(r[4]) || 1, ease: Number(r[5]) || 2.5, last_result: String(r[6]),
     error_count: Number(r[7]) || 0, review_count: Number(r[8]) || 0,
-    added: srsDay_(r[9]), last_review: srsDay_(r[10]), active_ok: Number(r[11]) || 0
+    added: srsDay_(r[9]), last_review: srsDay_(r[10]), active_ok: Number(r[11]) || 0, hint_count: Number(r[12]) || 0
   })).filter(c => c.next_review);
 }
 /** Записывает присланные карточки: есть строка (ник + фраза) — обновляем её, нет — добавляем в конец. */
@@ -449,9 +452,10 @@ function saveSrs_(me, cards) {
     const vals = [me.nick, cell_(lt), str_(c.lesson_id, 40), "'" + next,
       Math.max(1, Math.min(3650, Math.round(Number(c.interval) || 1))),
       Math.max(1.3, Math.min(3, Number(c.ease) || 2.5)),
-      c.last_result === 'ok' || c.last_result === 'bad' ? c.last_result : '',
+      SRS_RESULTS.indexOf(c.last_result) >= 0 ? c.last_result : '',
       Math.max(0, Math.floor(Number(c.error_count) || 0)), Math.max(0, Math.floor(Number(c.review_count) || 0)),
-      d(c.added), d(c.last_review), Math.max(0, Math.floor(Number(c.active_ok) || 0))];
+      d(c.added), d(c.last_review), Math.max(0, Math.floor(Number(c.active_ok) || 0)),
+      Math.max(0, Math.floor(Number(c.hint_count) || 0))];
     if (rowOf[lt] > 0) sh.getRange(rowOf[lt], 1, 1, SRS_COLS).setValues([vals]);
     else if (rowOf[lt] < 0) add[-rowOf[lt] - 1] = vals;          // та же фраза дважды в одном запросе
     else { add.push(vals); rowOf[lt] = -add.length; }

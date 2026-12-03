@@ -196,6 +196,9 @@ function finish(){
   ps.plays++; ps.best = Math.max(ps.best, pct); ps.last = day;
   progress.packs[key] = ps;
   const meta = lessons.find(l=>l.id===G.pack.id); if (meta) meta.plays = (meta.plays||0)+1;
+  // SRS: after the usual progress — one result per sentence from the final build/type answers (pick is not counted).
+  // Goes to the sheet «SRS» with the pushProgress() below (guest: localStorage).
+  try { SRS.recordLesson(G.queue, G.answers, G.pack.id || ""); } catch(e){ console.error("SRS", e); }
   // rid = id of this result: a retried save carries the same rid, so the server writes it only once
   const reportBody = {rid: G.aid + "-" + now.getTime().toString(36), lessonId:G.pack.id||"", pack:G.pack.pack, level:G.pack.level||"", text:report,
     game:{pct, correct:G.correct, answered:G.answered, mins, weak:weak.map(x=>x.s.lt)}};
