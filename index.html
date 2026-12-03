@@ -285,6 +285,16 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
     </div>
   </section>
 
+  <!-- ATTEMPTS SHEET -->
+  <div class="sheet hidden" id="attemptsSheet">
+    <div class="sheet-card">
+      <div class="row" style="margin-bottom:10px"><b style="flex:1;font-size:18px" id="attemptsTitle"></b><button class="icon-btn" id="attemptsClose">✕</button></div>
+      <div class="muted" style="font-size:14px;margin-bottom:8px">Начатые попытки этого урока:</div>
+      <div id="attemptsList"></div>
+      <button class="btn ghost" id="attemptsNew" style="margin-top:8px">↺ Начать новую попытку</button>
+    </div>
+  </div>
+
   <!-- STEPS SHEET -->
   <div class="sheet hidden" id="stepsSheet">
     <div class="sheet-card">
@@ -397,7 +407,9 @@ let lastInput = "";
 const emptyProgress = () => ({ xp:0, sentences:{}, sessions:[], packs:{} });
 let progress = emptyProgress();
 let xp = 0;
-let savedSession = null, saveChain = Promise.resolve();
+let saveChain = Promise.resolve();
+// Unfinished attempts: {v:2, packs:{lessonKey: pack}, attempts:[compact attempt…]} — up to 3 per lesson
+let AT = {v:2, packs:{}, attempts:[]};
 let G = null;
 
 // ---------- server ----------
@@ -421,24 +433,103 @@ function saveProgress(){
   store.set("ltq_progress", progress);
   return Promise.resolve();
 }
-function persistSession(data){
+// ---------- unfinished attempts (several per lesson) ----------
+const MAX_ATTEMPTS_PER_LESSON = 3, MAX_ATTEMPTS_TOTAL = 20;
+const lessonKey = p => p.id || p.pack;
+const attemptAnswers = a => Object.keys(a.answers || {}).length;
+function compactAttempt(g){
+  const stats = {};
+  Object.values(g.stats).forEach(st=>{ stats[st.s.i] = {ok:st.ok, bad:st.bad, errors:st.errors}; });
+  return {aid:g.aid, key:lessonKey(g.pack), queue:g.queue.map(q=>({t:q.type, i:q.s?q.s.i:-1, r:q.retry?1:0, ra:q.retryAdded?1:0})),
+    stats, answers:g.answers||{}, seen:g.seen||{}, pos:g.pos, combo:g.combo, correct:g.correct, answered:g.answered,
+    elapsedMs:g.elapsedMs||0, startedAt:g.startedAt, savedAt:g.savedAt, xpStart:g.xpStart, onlyMistakes:!!g.onlyMistakes, pendingAdvance:!!g.pendingAdvance};
+}
+function expandAttempt(a){
+  const pack = AT.packs[a.key];
+  const sents = pack.sentences.map((s,i)=>({...s, i}));
+  const stats = {};
+  Object.keys(a.stats).forEach(i=>{ stats[i] = {s:sents[i], ...a.stats[i]}; });
+  return {...a, pack, stats, total:a.queue.length,
+    queue: a.queue.map(q=>{ const o = {type:q.t}; if (q.i >= 0) o.s = sents[q.i]; if (q.r) o.retry = true; if (q.ra) o.retryAdded = true; return o; })};
+}
+// old single-session format → attempts
+function loadAttempts(raw){
+  if (raw && raw.v === 2) return {v:2, packs:raw.packs||{}, attempts:raw.attempts||[]};
+  const out = {v:2, packs:{}, attempts:[]};
+  if (raw && raw.queue && raw.pack && raw.pos < raw.queue.length){
+    raw.aid = raw.aid || "a" + Date.now().toString(36);
+    raw.answers = raw.answers || {};
+    if (!attemptAnswers(raw) && raw.answered) raw.answers = {legacy:{res:"ok"}};   // keep it visible
+    out.packs[lessonKey(raw.pack)] = raw.pack;
+    out.attempts.push(compactAttempt(raw));
+  }
+  return out;
+}
+function persistAttempts(){
+  const used = new Set(AT.attempts.map(a=>a.key));
+  Object.keys(AT.packs).forEach(k=>{ if (!used.has(k)) delete AT.packs[k]; });
+  const data = AT.attempts.length ? AT : null;
   if (CLOUD) saveChain = saveChain.then(()=>call("session", {session:data, xp})).catch(e=>banner("⚠️ Шаг не сохранился: "+esc(e.message)));
   else store.set("ltq_session", data);
 }
+// keep at most N per lesson (and overall): drop the ones with the fewest answers, never the current one
+function pruneAttempts(keepAid){
+  const drop = (list, max) => {
+    const extra = list.length - max;
+    if (extra <= 0) return;
+    list.filter(a=>a.aid !== keepAid).sort((a,b)=>attemptAnswers(a)-attemptAnswers(b) || String(a.savedAt).localeCompare(String(b.savedAt)))
+      .slice(0, extra).forEach(a=>{ AT.attempts = AT.attempts.filter(x=>x !== a); });
+  };
+  [...new Set(AT.attempts.map(a=>a.key))].forEach(k=>drop(AT.attempts.filter(a=>a.key===k), MAX_ATTEMPTS_PER_LESSON));
+  drop(AT.attempts, MAX_ATTEMPTS_TOTAL);
+}
+function tick(){ const now = Date.now(); G.elapsedMs = (G.elapsedMs||0) + (now - (G.segStart||now)); G.segStart = now; }
 function saveSession(){
   if (!G) return;
-  const now = Date.now();
-  G.elapsedMs = (G.elapsedMs||0) + (now - (G.segStart||now)); G.segStart = now;
+  tick();
   G.savedAt = new Date().toISOString();
-  savedSession = G;
-  persistSession(G);
+  const exists = AT.attempts.some(a=>a.aid === G.aid);
+  if (!exists && !attemptAnswers(G)) return;          // nothing answered yet → don't keep an empty attempt
+  AT.packs[lessonKey(G.pack)] = G.pack;
+  const c = compactAttempt(G);
+  const i = AT.attempts.findIndex(a=>a.aid === G.aid);
+  if (i >= 0) AT.attempts[i] = c; else AT.attempts.push(c);
+  pruneAttempts(G.aid);
+  persistAttempts();
 }
-function clearSession(){ savedSession = null; persistSession(null); }
-function resumeGame(){
-  G = savedSession; G.segStart = Date.now();
+function dropAttempt(aid){
+  const had = AT.attempts.length;
+  AT.attempts = AT.attempts.filter(a=>a.aid !== aid);
+  if (AT.attempts.length !== had) persistAttempts();
+}
+function clearSession(){ if (G) dropAttempt(G.aid); }
+function attemptsFor(l){ const k = lessonKey(l); return AT.attempts.filter(a=>a.key === k).sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt))); }
+function resumeAttempt(aid){
+  const a = AT.attempts.find(x=>x.aid === aid);
+  if (!a || !AT.packs[a.key]) return banner("⚠️ Попытка не найдена");
+  closeAttempts();
+  G = expandAttempt(a); G.segStart = Date.now();
   if (G.pendingAdvance){ G.pendingAdvance = false; G.pos++; }  // answer already counted
   show("play"); next();
 }
+const attemptLine = a => `${Math.min(a.pos+1, a.queue.length)}/${a.queue.length} · ${a.correct}/${a.answered} верно${a.onlyMistakes?" · 🎯 ошибки":""}`;
+const attemptDate = a => { if (!a.savedAt) return ""; const d = dayOf(a.savedAt); return (d===todayKey()?"сегодня":d===dayOf(Date.now()-86400000)?"вчера":new Date(a.savedAt).toLocaleDateString("ru",{day:"numeric",month:"short"})) + " " + new Date(a.savedAt).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"}); };
+function openAttempts(l){
+  const list = attemptsFor(l);
+  $("#attemptsTitle").textContent = l.pack;
+  $("#attemptsList").innerHTML = list.map(a=>`<div class="step-item" style="cursor:default">
+      <div class="si-t"><b>▶ ${esc(attemptLine(a))}</b><br><span class="muted" style="font-size:13px">${esc(attemptDate(a))}</span></div>
+      <button class="btn small" data-res="${a.aid}">Продолжить</button>
+      <button class="btn ghost small" data-delat="${a.aid}" title="Удалить попытку">✕</button></div>`).join("");
+  $("#attemptsList").querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>resumeAttempt(b.dataset.res));
+  $("#attemptsList").querySelectorAll("[data-delat]").forEach(b=>b.onclick=()=>{
+    if (!confirm("Удалить эту попытку?")) return;
+    dropAttempt(b.dataset.delat); if (attemptsFor(l).length) openAttempts(l); else closeAttempts(); renderHome();
+  });
+  $("#attemptsNew").onclick = () => { closeAttempts(); playLesson(l, true); };
+  $("#attemptsSheet").classList.remove("hidden");
+}
+function closeAttempts(){ $("#attemptsSheet").classList.add("hidden"); }
 function saveLastInput(text){
   lastInput = text;
   if (CLOUD) call("last-input", {text}).catch(()=>{}); else store.set("ltq_last", text);
@@ -451,12 +542,12 @@ async function init(){
   CLOUD = !!(CLOUD_URL && AUTH);
   $("#mePill").classList.toggle("hidden", !AUTH);
   $("#meNick").textContent = AUTH ? AUTH.nick : "";
-  progress = emptyProgress(); savedSession = null; lastInput = ""; lessons = []; ADMIN = false;
+  progress = emptyProgress(); AT = loadAttempts(null); lastInput = ""; lessons = []; ADMIN = false;
   if (CLOUD){
     show("home"); $("#packList").innerHTML = `<div class="muted">⏳ загружаю…</div>`;
     try {
       const s = await call("state");
-      lessons = s.lessons || []; savedSession = s.session || null; lastInput = s.lastInput || "";
+      lessons = s.lessons || []; AT = loadAttempts(s.session); lastInput = s.lastInput || "";
       ADMIN = !!(s.me && s.me.admin);
       if (s.progress) progress = {...progress, ...s.progress};
     } catch(e){
@@ -466,7 +557,7 @@ async function init(){
   } else {
     lessons = store.get("ltq_packs", []).map(l => l.id ? l : {...l, id:"g"+Math.random().toString(36).slice(2,9), author:"я", ...assessLevel(l.sentences)});
     progress = {...progress, ...store.get("ltq_progress", {})};
-    lastInput = store.get("ltq_last", ""); savedSession = store.get("ltq_session", null);
+    lastInput = store.get("ltq_last", ""); AT = loadAttempts(store.get("ltq_session", null));
     banner(CLOUD_URL ? `👤 Ты играешь как гость — прогресс хранится только в этом браузере. <a href="#" id="toLogin" style="color:var(--blue)">Войти или создать аккаунт</a>`
                      : "💾 Прогресс хранится только в этом браузере.");
     const tl = $("#toLogin"); if (tl) tl.onclick = e => { e.preventDefault(); store.set("ltq_guest", false); showAuth(); };
@@ -532,7 +623,10 @@ async function loadLesson(meta){
   const r = await call("lesson", {id: meta.id});
   return lessonCache[meta.id] = r.lesson;
 }
-async function playLesson(meta){
+async function playLesson(meta, fresh){
+  const att = attemptsFor(meta);
+  if (!fresh && att.length === 1) return resumeAttempt(att[0].aid);
+  if (!fresh && att.length > 1) return openAttempts(meta);
   try { banner("⏳ открываю урок…"); const L = await loadLesson(meta); banner(""); startGame(L); }
   catch(e){ banner("⚠️ "+esc(e.message)); }
 }
@@ -616,13 +710,19 @@ function renderHome(){
   $("#addHint").textContent = CLOUD ? "Урок попадёт в общую базу: уровень определится автоматически, и им смогут пользоваться все игроки."
                                     : "Урок сохранится в этом браузере.";
   const rc = $("#resumeCard");
-  if (savedSession && savedSession.pos < savedSession.queue.length){
-    const ss = savedSession;
-    rc.innerHTML = `<div class="row"><div style="flex:1"><div class="task" style="margin:0">⏸ Незаконченная игра</div>
-      <b>${esc(ss.pack.pack)}</b><br><span class="muted" style="font-size:13px">шаг ${ss.pos+1} из ${ss.queue.length} · ${ss.correct}/${ss.answered} правильно · комбо ${ss.combo}</span></div>
-      <button class="btn" id="resumeBtn">▶ Продолжить</button></div>`;
+  const started = [...AT.attempts].filter(a=>AT.packs[a.key]).sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)));
+  if (started.length){
+    const shown = started.slice(0, 5);
+    rc.innerHTML = `<div class="task">⏸ Начатые уроки</div><div class="packlist">` + shown.map((a,k)=>{
+      const p = AT.packs[a.key];
+      return `<div class="pk"><span style="font-size:24px">${esc(lessonEmoji(p))}</span>
+        <div><b>${esc(p.pack)}</b><br><span class="muted" style="font-size:13px">${esc(attemptLine(a))} · ${esc(attemptDate(a))}</span></div>
+        <button class="btn small"${k===0?' id="resumeBtn"':""} data-res="${a.aid}">▶</button>
+        <button class="btn ghost small" data-delat="${a.aid}" title="Удалить попытку">✕</button></div>`;
+    }).join("") + `</div>` + (started.length > 5 ? `<div class="muted" style="font-size:13px">и ещё ${started.length-5} — в списке уроков</div>` : "");
     rc.classList.remove("hidden");
-    $("#resumeBtn").onclick = resumeGame;
+    rc.querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>resumeAttempt(b.dataset.res));
+    rc.querySelectorAll("[data-delat]").forEach(b=>b.onclick=()=>{ if (confirm("Удалить эту попытку?")){ dropAttempt(b.dataset.delat); renderHome(); } });
   } else rc.classList.add("hidden");
   renderUnsent();
   setTab(activeTab);
@@ -642,13 +742,17 @@ function renderLessons(){
   if (filt.sort==="todo") list = list.filter(l=>!myStat(l));
   $("#packList").innerHTML = list.length ? list.map((l,i)=>{
     const st = myStat(l);
+    const att = attemptsFor(l);
     const mine = st ? ` · <span style="color:var(--green)">твой лучший ${st.best}%</span>` : "";
     return `<div class="pk"><span style="font-size:26px">${esc(lessonEmoji(l))}</span>
       <div><b>${esc(l.pack)}</b><br><span class="muted" style="font-size:13px">${levelBadge(l.level)}${l.story?` <span class="lv lv-story">📖 история</span>`:""} ${esc(l.author||"")} · ${lessonCount(l)} предл.${l.plays?` · сыграно ${l.plays}×`:""}${mine}</span></div>
-      <button class="btn small" data-i="${i}">Играть</button>
-      ${isMine(l)?`<button class="btn ghost small" data-del="${i}" title="Удалить">✕</button>`:""}</div>`;
+      ${att.length ? `<button class="btn small" data-i="${i}" title="Продолжить">▶ ${att[0].pos+1}/${att[0].queue.length}${att.length>1?` <span style="opacity:.7">+${att.length-1}</span>`:""}</button>
+        <button class="btn ghost small" data-new="${i}" title="Начать заново (старая попытка сохранится)">↺</button>`
+        : `<button class="btn small" data-i="${i}">Играть</button>`}
+      ${isMine(l)?`<button class="btn ghost small" data-del="${i}" title="Удалить урок из базы">🗑</button>`:""}</div>`;
   }).join("") : `<div class="muted">Ничего не нашлось. Добавь свой урок во вкладке «➕ Новый».</div>`;
   $("#packList").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>playLesson(list[+b.dataset.i]));
+  $("#packList").querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>playLesson(list[+b.dataset.new], true));
   $("#packList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>deleteLesson(list[+b.dataset.del]));
 }
 $("#lessonSearch").oninput = e => { filt.q = e.target.value; renderLessons(); };
@@ -857,8 +961,6 @@ function say(text, slow){
 
 // ---------- game ----------
 function startGame(pack, onlyIdx){
-  if (savedSession && savedSession.pos < savedSession.queue.length &&
-      !confirm(`Есть незаконченная игра «${savedSession.pack.pack}». Начать новую вместо неё?`)) return;
   const sents = pack.sentences.map((s,i)=>({...s, i})).filter(s=>!onlyIdx||onlyIdx.includes(s.i));
   const queue = [];
   if (pack.story && !onlyIdx){
@@ -884,7 +986,7 @@ function startGame(pack, onlyIdx){
     });
     queue.push(...shuffle(ex));
   }
-  G = { pack, queue, pos:0, total:queue.length, stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now(), xpStart:xp, onlyMistakes:!!onlyIdx };
+  G = { aid:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), pack, queue, pos:0, total:queue.length, stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now(), xpStart:xp, onlyMistakes:!!onlyIdx };
   sents.forEach(s=>G.stats[s.i]={s, ok:0, bad:0, errors:[]});
   show("play"); next();
 }
@@ -932,7 +1034,14 @@ $("#segs").onclick = e => {
 $("#prevStepBtn").onclick = () => goTo(G.pos - 1);
 $("#nextStepBtn").onclick = () => goTo(G.pos + 1);
 $("#exitBtn").onclick = exitGame;
-function exitGame(){ stopStory(); stopSound(); closeSteps(); saveSession(); renderHome(); }
+function exitGame(){
+  stopStory(); stopSound(); closeSteps(); saveSession();
+  if (!AT.attempts.some(a=>a.aid === G.aid)){
+    const b = $("#banner"), note = "ℹ️ Ты не ответил ни на одно задание — эта попытка не сохранена.";
+    banner(b.classList.contains("hidden") || !b.innerHTML ? note : b.innerHTML + "<br>" + note);
+  }
+  renderHome();
+}
 function openSteps(){
   $("#stepsList").innerHTML = G.queue.map((s,i)=>{
     const st = stepStatus(i);
@@ -947,6 +1056,8 @@ function openSteps(){
 }
 function closeSteps(){ $("#stepsSheet").classList.add("hidden"); }
 $("#stepsBtn").onclick = openSteps;
+$("#attemptsClose").onclick = closeAttempts;
+$("#attemptsSheet").onclick = e => { if (e.target.id === "attemptsSheet") closeAttempts(); };
 $("#sheetClose").onclick = closeSteps;
 $("#stepsSheet").onclick = e => { if (e.target.id === "stepsSheet") closeSteps(); };
 $("#restartBtn").onclick = () => goTo(0);
@@ -1396,7 +1507,7 @@ let repMode = "day";
 function finish(){
   const stats = Object.values(G.stats);
   const pct = G.answered? Math.round(100*G.correct/G.answered):0;
-  saveSession(); // finalize elapsed time
+  tick(); // finalize elapsed time
   const mins = Math.max(1, Math.round(G.elapsedMs/60000));
   clearSession();
   const mastered = stats.filter(x=>x.bad===0 && x.errors.length===0);
