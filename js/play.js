@@ -27,12 +27,16 @@ function startGame(pack, onlyIdx){
     });
     queue.push(...shuffle(ex));
   }
-  G = { aid:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), pack, queue, pos:0, total:queue.length, stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now(), xpStart:xp, onlyMistakes:!!onlyIdx };
+  G = { aid:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), pack, queue, pos:0, total:queue.length, stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now(), xpStart:xp, xpPending:0, onlyMistakes:!!onlyIdx };
   sents.forEach(s=>G.stats[s.i]={s, ok:0, bad:0, errors:[]});
   show("play"); next();
 }
 
 const EXERCISE = {pick:1, build:1, type:1};
+// XP for a lesson is given only for its FIRST full completion: answers collect it in G.xpPending, finish() adds it
+// if the lesson was never finished before. A dropped attempt gives nothing; a replay / mistakes run / 2nd attempt — 0.
+const lessonFinished = p => { const ps = progress.packs || {}; return !!((p.id && ps[p.id]) || ps[p.pack]); };
+const noXP = () => !!G && !G.review && lessonFinished(G.pack);
 const STEP_ICON = {read:"📖", learn:"🆕", pick:"👀", build:"🧩", type:"⌨️"};
 const STEP_NAME = {read:"Чтение истории", learn:"Новая фраза", pick:"Выбор", build:"Собери", type:"Впиши слово"};
 function next(){
@@ -45,6 +49,7 @@ function next(){
   const step = G.queue[G.pos];
   if (G.review) reviewBeforeStep(step);     // review mode: distractor tiles for this phrase
   ({read:renderRead, learn:renderLearn, pick:renderPick, build:renderBuild, type:renderType})[step.type](step.s);
+  if (G.pos === 0 && noXP()) $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit" id="noXpNote">🔁 Повторное прохождение — без XP</div>`);
   const prev = G.answers[G.pos];
   if (prev && EXERCISE[step.type]){
     $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit">↩ Ты уже отвечал здесь: ${prev.res==="ok"?"✅ верно":prev.res==="meh"?"🟡 почти":"❌ ошибка"}. Можно ответить ещё раз — засчитается новый ответ (без XP).</div>`);
@@ -66,7 +71,7 @@ function stepStatus(i){
 }
 function renderPlaybar(){
   const n = G.queue.length;
-  $("#pbTitle").textContent = G.pack.pack;
+  $("#pbTitle").textContent = G.pack.pack + (noXP() ? " · без XP" : "");
   $("#stepsBtn").textContent = `${Math.min(G.pos+1, n)}/${n} ▾`;
   $("#prevStepBtn").disabled = G.pos <= 0;
   $("#segs").innerHTML = G.queue.map((s,i)=>`<div class="seg ${stepStatus(i)}${i===G.pos?" cur":""}" data-i="${i}" title="${i+1}. ${STEP_NAME[s.type]}"></div>`).join("");
@@ -152,7 +157,7 @@ function grade(s, res, kind, got, hints=0){
   if (err) st.errors.push(err);
   if (!prev){                                   // XP and combo only for the first answer of a step
     G.combo = combo;
-    if (gain) addXP(gain);
+    if (gain){ if (G.review) addXP(gain); else G.xpPending = (G.xpPending||0) + gain; }   // lesson: XP waits for finish()
     if (res==="ok" && !hints && combo>=3) comboFlash(combo);
   }
   G.answers[G.pos] = {res, okd, err};

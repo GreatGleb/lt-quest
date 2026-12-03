@@ -156,6 +156,11 @@ function finish(){
   const stats = Object.values(G.stats);
   const pct = G.answered? Math.round(100*G.correct/G.answered):0;
   tick(); // finalize elapsed time
+  // XP: only the first full completion of a lesson gets the XP collected by its answers (before clearSession(),
+  // so the step save that goes with it already carries the new XP)
+  const firstTime = !lessonFinished(G.pack);
+  const xpGained = firstTime ? (G.xpPending || 0) : 0;
+  if (xpGained) addXP(xpGained);
   const mins = Math.max(1, Math.round(G.elapsedMs/60000));
   const secs = Math.round(G.elapsedMs/1000);   // exact lesson time, open → finish (pauses while exited not counted)
   clearSession();
@@ -163,7 +168,6 @@ function finish(){
   const shaky = stats.filter(x=>x.bad===0 && x.errors.length>0);
   const weak = stats.filter(x=>x.bad>0).sort((a,b)=>b.bad-a.bad);
   G.weakIdx = [...weak,...shaky].map(x=>x.s.i);
-  const xpGained = G.xpStart != null ? Math.max(0, xp - G.xpStart) : 0;
   const now = new Date(), day = dayOf(now);
 
   const lines = [];
@@ -205,7 +209,7 @@ function finish(){
 
   $("#doneEmoji").textContent = pct>=90?"🏆":pct>=70?"🎉":"💪";
   $("#doneTitle").textContent = pct>=90?"Puiku!":pct>=70?"Gerai!":"Dar kartą!";
-  $("#doneSub").textContent = `${pct}% правильных · ${mastered.length}/${stats.length} предложений без ошибок · +${xpGained} XP`;
+  $("#doneSub").textContent = `${pct}% правильных · ${mastered.length}/${stats.length} предложений без ошибок · ${firstTime ? `+${xpGained} XP` : "повторное прохождение — без XP"}`;
   $("#doneTime").textContent = `⏱ Урок пройден за ${fmtDur(secs)}`;
   $("#doneSave").innerHTML = "";
   $("#mistakesBtn").classList.toggle("hidden", !G.weakIdx.length);

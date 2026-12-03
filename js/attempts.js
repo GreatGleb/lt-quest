@@ -9,7 +9,7 @@ function compactAttempt(g){
   Object.values(g.stats).forEach(st=>{ stats[st.s.i] = {ok:st.ok, bad:st.bad, errors:st.errors}; });
   return {aid:g.aid, key:lessonKey(g.pack), queue:g.queue.map(q=>({t:q.type, i:q.s?q.s.i:-1, r:q.retry?1:0, ra:q.retryAdded?1:0})),
     stats, answers:g.answers||{}, seen:g.seen||{}, pos:g.pos, combo:g.combo, correct:g.correct, answered:g.answered,
-    elapsedMs:g.elapsedMs||0, startedAt:g.startedAt, savedAt:g.savedAt, xpStart:g.xpStart, onlyMistakes:!!g.onlyMistakes, pendingAdvance:!!g.pendingAdvance};
+    elapsedMs:g.elapsedMs||0, startedAt:g.startedAt, savedAt:g.savedAt, xpStart:g.xpStart, xpPending:g.xpPending||0, onlyMistakes:!!g.onlyMistakes, pendingAdvance:!!g.pendingAdvance};
 }
 function expandAttempt(a){
   const pack = AT.packs[a.key];
