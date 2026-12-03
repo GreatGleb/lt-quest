@@ -52,11 +52,12 @@ const STEP_NAME = {read:"Чтение истории", learn:"Новая фра�
 function next(){
   if (G.pos >= G.queue.length) return tryFinish();
   G.answers = G.answers || {}; G.seen = G.seen || {};
+  const step = G.queue[G.pos];
+  if (!G.seen[G.pos]) wordsSeen(step);       // 📖 «Прочитано»: first view of a learn card / story (js/vocab.js)
   G.seen[G.pos] = true;
   saveSession();
   renderPlaybar();
   window.scrollTo(0,0);
-  const step = G.queue[G.pos];
   if (step.type === "listen" && !listenOn() && !G.answers[G.pos]) listenFallback(step);   // 🔇 / paused → build / type
   if (G.review) reviewBeforeStep(step);     // review mode: distractor tiles for this phrase
   renderStep(step, () => ({read:renderRead, learn:renderLearn, match:renderMatch, build:renderBuild, type:renderType, listen:renderListen, translate:renderTranslate})[step.type](step.s));
@@ -178,6 +179,7 @@ function grade(s, res, kind, got, hints=0){
     // XP waits for the end: lesson → finish(), review / problems round → finishReview(), warm-up → warmPay()
     if (gain){ if (W) G.warmXp = (G.warmXp||0) + gain; else G.xpPending = (G.xpPending||0) + gain; }
     goalTick();                                 // 🎯 day goal: one more exercise done today (js/streak.js)
+    wordsRead(s.lt);                            // 📖 «Прочитано»: words of this phrase (js/vocab.js)
     if (res==="ok" && !hints && combo>=3) comboFlash(combo);
   }
   G.answers[G.pos] = {res, okd, err};

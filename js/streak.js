@@ -1,4 +1,4 @@
-// LT Quest — home card «🔥 Серия + 🎯 Цель дня».
+// LT Quest — home card «🔥 Серия + 🎯 Цель дня» (its bottom part — vocabulary — is js/vocab.js).
 // progress.dayGoal = {day, kind:"review"|"problems"|"lesson", target (≥ 12, all done → 15), done, items?, lesson?, round?} — set at the first home
 //   render of the day, then FIXED until midnight. Any first answer of an exercise step today (lesson, warm-up, review,
 //   problems; retry steps too, a re-answer of the same step not) → done+1 (play.js grade → goalTick).
@@ -83,7 +83,7 @@ function goalTick(){
 // guest: the whole progress in localStorage; cloud: a mirror of goal + streak (server gets them with the next save)
 function goalStore(){
   if (!CLOUD){ progress.xp = xp; store.set("ltq_progress", progress); return; }
-  if (AUTH) store.set("ltq_goal_" + AUTH.nick, {dayGoal: progress.dayGoal, streak: progress.streak});
+  if (AUTH) store.set("ltq_goal_" + AUTH.nick, {dayGoal: progress.dayGoal, streak: progress.streak, words: progress.words});
 }
 // cloud start (auth.js init): take the mirror where it is newer than what the server has
 function goalMergeLocal(){
@@ -92,6 +92,8 @@ function goalMergeLocal(){
   const g = progress.dayGoal, lg = m.dayGoal, s = progress.streak, ls = m.streak;
   if (lg && (!g || lg.day > g.day || (lg.day === g.day && (lg.done || 0) > (g.done || 0)))) progress.dayGoal = lg;
   if (ls && (!s || String(ls.last || "") > String(s.last || ""))) progress.streak = ls;
+  const w = progress.words, lw = m.words;                    // 📖 «Прочитано» (js/vocab.js): the bigger one
+  if (lw && (!w || (lw.read || 0) > (w.read || 0))) progress.words = {read: lw.read || 0};
 }
 
 // ---------- card ----------
@@ -111,6 +113,8 @@ function renderGoal(){
       (s.best ? `<span class="streak-best"> · рекорд ${s.best}</span>` : "") + `</div>` +
     (!lit && n ? `<div class="streak-hint">сделай занятие сегодня, чтобы не потерять серию</div>` : "") +
     `<div class="goal-line" id="goalLine">🎯 Цель дня · ${full ? "✓ Цель дня выполнена!" : what}</div>
-    <div class="goal-bar${full ? " full" : ""}"><i style="width:${pct}%"></i><span id="goalNum">${Math.min(g.done, g.target)} / ${g.target}</span></div>`;
+    <div class="goal-bar${full ? " full" : ""}"><i style="width:${pct}%"></i><span id="goalNum">${Math.min(g.done, g.target)} / ${g.target}</span></div>` +
+    vocabHTML();                               // 🎓 Выучено / Уникальных / Прочитано (js/vocab.js)
+  wireVocab();
   el.classList.remove("hidden");
 }

@@ -166,6 +166,21 @@
     </div>
   </div>
 
+  <!-- VOCABULARY SHEET (js/vocab.js) -->
+  <div class="sheet hidden" id="vocabSheet">
+    <div class="sheet-card">
+      <div class="row" style="margin-bottom:10px"><b style="flex:1;font-size:18px">🎓 Словарь</b><button class="icon-btn" id="vocabClose">✕</button></div>
+      <div id="vocabScale"></div>
+      <div class="vocab-left" id="vocabLeft"></div>
+      <div class="vocab-help">
+        <p><b>🎓 Выучено</b> — слова из фраз, которые ты помнишь надолго: фраза повторяется реже чем раз в 3 недели, и ты хотя бы раз сам её собрал или написал.</p>
+        <p><b>Уникальных</b> — сколько разных слов ты уже встречал во фразах уроков.</p>
+        <p><b>Прочитано</b> — сколько слов ты прочитал всего, с повторами: новые фразы, истории, задания уроков, разминки и повторения.</p>
+        <p class="muted">Это ориентиры: набрать число не значит гарантированно получить уровень. Для B2 обычно ориентируются на 4000–5000 слов; в литовских документах CEFR официальных чисел словаря для B2–C2 нет. Уникальные и выученные считаются по точным формам, как в LingQ (kavą и kavos — два разных слова).</p>
+      </div>
+    </div>
+  </div>
+
   <!-- REPORT -->
   <section id="done" class="hidden">
     <div class="card">
@@ -208,6 +223,7 @@
 <script src="js/report.js"></script>
 <script src="js/review.js"></script>
 <script src="js/streak.js"></script>
+<script src="js/vocab.js"></script>
 <script src="js/duewords.js"></script>
 <script>init();</script>
 <div class="ld-toast" id="homeSave"></div>
