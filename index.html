@@ -165,6 +165,16 @@ table.lb th{color:var(--muted);font-weight:600;text-align:left;padding:6px 4px;b
 table.lb td{padding:8px 4px;border-bottom:1px solid var(--border)}
 table.lb tr.me td{color:var(--accent);font-weight:700}
 .num{text-align:right!important}
+/* loaders for Google Sheets requests: only inside their own area */
+.ldbox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
+.ldbox:empty{display:none}
+.ldbox.small{font-size:12px;justify-content:center;margin-top:2px}
+.packlist .pk{flex-wrap:wrap}
+.packlist .pk .ldbox,.sheet-card .ldbox{flex:1 1 100%;margin-top:4px}
+.ld{display:inline-flex;align-items:center;gap:8px}
+.ld.err{color:var(--red)}.ld.ok{color:var(--green)}
+.spin{width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;flex:none}
+@keyframes spin{to{transform:rotate(360deg)}}
 </style>
 </head>
 <body>
@@ -198,6 +208,7 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
   <!-- HOME -->
   <section id="home" class="hidden">
     <div class="note hidden" id="banner" style="margin:0 0 14px"></div>
+    <div class="ldbox" id="homeSave" style="margin:0 0 10px"></div>
     <div class="card hidden" id="resumeCard" style="border-color:var(--accent)"></div>
     <div class="card hidden" id="unsentCard" style="border-color:var(--blue)"></div>
     <div class="tabs" id="tabs">
@@ -272,6 +283,7 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
         <div class="pb-title" id="pbTitle"></div>
         <button class="x-btn snd" id="soundCtl" aria-label="Звук"></button>
       </div>
+      <div class="ldbox small" id="playSave"></div>
     </div>
     <div class="card" id="stage"></div>
     <div class="navbar">
@@ -312,6 +324,8 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
       <div class="big" id="doneEmoji">🏆</div>
       <h2 style="text-align:center;margin:6px 0" id="doneTitle"></h2>
       <p class="muted" style="text-align:center" id="doneSub"></p>
+      <p style="text-align:center;margin:-4px 0 8px;font-weight:600" id="doneTime"></p>
+      <div class="ldbox" id="doneSave" style="justify-content:center"></div>
       <div class="task" style="margin-top:16px">Отчёт для ChatGPT</div>
       <div class="row" id="repSwitch" style="margin-bottom:10px">
         <button class="btn small" data-rep="day">📅 За день · <span id="dayCount"></span></button>
@@ -412,23 +426,58 @@ let AT = {v:2, packs:{}, attempts:[]};
 let G = null;
 
 // ---------- server ----------
-async function call(path, body){
-  let r;
+const REQ_TIMEOUT = 15000, LOADER_DELAY = 300;
+// connection problems / timeouts are marked .net — the UI offers a retry for them
+const netError = m => Object.assign(new Error(m), {net:true});
+async function call(path, body, timeout = REQ_TIMEOUT){
+  const ctl = new AbortController(), timer = setTimeout(()=>ctl.abort(), timeout);
+  let r, j;
   try {
-    r = await fetch(CLOUD_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"},
-      body: JSON.stringify({path, token: AUTH && AUTH.token, body: body || {}})});
-  } catch(e){ throw new Error("нет связи с сервером — проверь интернет"); }
-  let j;
-  try { j = await r.json(); } catch(e){ throw new Error("сервер ответил непонятно — попробуй ещё раз"); }
+    try {
+      r = await fetch(CLOUD_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal: ctl.signal,
+        body: JSON.stringify({path, token: AUTH && AUTH.token, body: body || {}})});
+    } catch(e){ throw netError(e.name === "AbortError" ? "сервер не ответил за 15 секунд" : "нет связи с сервером — проверь интернет"); }
+    try { j = await r.json(); }
+    catch(e){ throw netError(e.name === "AbortError" ? "сервер не ответил за 15 секунд" : "сервер ответил непонятно — попробуй ещё раз"); }
+  } finally { clearTimeout(timer); }
   if (j.error === "auth"){ AUTH = null; CLOUD = false; store.set("ltq_auth", null); throw new Error("нужно войти заново"); }
   if (j.error) throw new Error(j.error);
   return j;
 }
 
+// Runs fn() — a Google Sheets request — and shows its state inside `box` only (never over the whole page):
+// a spinner if it takes longer than 300 ms; on a connection error / 15 s timeout a message with a retry button.
+// wait=true (loading): the promise waits until a retry succeeds. wait=false (background save): it rejects,
+// but the retry button keeps working. Other errors (wrong password etc.) clear the box and reject as before.
+function withLoader(box, text, fn, {fail = "Не удалось загрузить, попробуй ещё раз", wait = true, okText = ""} = {}){
+  return new Promise((resolve, reject) => {
+    let settled = false;
+    const run = () => {
+      if (!box) return Promise.resolve().then(fn).then(v=>{ settled = true; resolve(v); }, reject);
+      const t = setTimeout(()=>{ box.innerHTML = `<span class="ld"><i class="spin"></i>${esc(text)}</span>`; }, LOADER_DELAY);
+      return Promise.resolve().then(fn).then(v=>{
+        clearTimeout(t); box.innerHTML = okText ? `<span class="ld ok">${esc(okText)}</span>` : "";
+        if (!settled){ settled = true; resolve(v); }
+      }, e=>{
+        clearTimeout(t);
+        if (!e.net){ box.innerHTML = ""; if (!settled){ settled = true; reject(e); } return; }
+        box.innerHTML = `<span class="ld err">⚠️ ${esc(fail)}</span> <button class="btn ghost small ld-retry">↻ Повторить</button>`;
+        box.querySelector(".ld-retry").onclick = run;
+        if (!wait && !settled){ settled = true; reject(e); }
+      });
+    };
+    run();
+  });
+}
+// status line of the screen that is open now (for background saves)
+const saveBox = () => $(document.body.dataset.screen === "play" ? "#playSave" : document.body.dataset.screen === "done" ? "#doneSave" : "#homeSave");
+
 // ---------- saving ----------
+const pushProgress = () => { progress.xp = xp; return call("progress", {progress}); };
 function saveProgress(){
   progress.xp = xp;
-  if (CLOUD) return call("progress", {progress}).catch(e=>banner("⚠️ Прогресс не сохранился: "+esc(e.message)));
+  if (CLOUD) return withLoader(saveBox(), "сохраняю прогресс…", pushProgress, {fail:"Не удалось сохранить, попробуй ещё раз", wait:false})
+    .catch(e=>{ if (!e.net) banner("⚠️ Прогресс не сохранился: "+esc(e.message)); });
   store.set("ltq_progress", progress);
   return Promise.resolve();
 }
@@ -468,7 +517,10 @@ function persistAttempts(){
   const used = new Set(AT.attempts.map(a=>a.key));
   Object.keys(AT.packs).forEach(k=>{ if (!used.has(k)) delete AT.packs[k]; });
   const data = AT.attempts.length ? AT : null;
-  if (CLOUD) saveChain = saveChain.then(()=>call("session", {session:data, xp})).catch(e=>banner("⚠️ Шаг не сохранился: "+esc(e.message)));
+  // the retry button re-sends the current state (AT), so it never brings back stale data
+  if (CLOUD) saveChain = saveChain.then(()=>withLoader(saveBox(), "сохраняю…",
+      () => call("session", {session: AT.attempts.length ? AT : null, xp}), {fail:"Шаг не сохранился, попробуй ещё раз", wait:false}))
+    .catch(e=>{ if (!e.net) banner("⚠️ Шаг не сохранился: "+esc(e.message)); });
   else store.set("ltq_session", data);
 }
 // keep at most N per lesson (and overall): drop the ones with the fewest answers, never the current one
@@ -525,7 +577,7 @@ function openAttempts(l){
     if (!confirm("Удалить эту попытку?")) return;
     dropAttempt(b.dataset.delat); if (attemptsFor(l).length) openAttempts(l); else closeAttempts(); renderHome();
   });
-  $("#attemptsNew").onclick = () => { closeAttempts(); playLesson(l, true); };
+  $("#attemptsNew").onclick = () => playLesson(l, true, statusBox($("#attemptsSheet .sheet-card")));
   $("#attemptsSheet").classList.remove("hidden");
 }
 function closeAttempts(){ $("#attemptsSheet").classList.add("hidden"); }
@@ -543,9 +595,9 @@ async function init(){
   $("#meNick").textContent = AUTH ? AUTH.nick : "";
   progress = emptyProgress(); AT = loadAttempts(null); lastInput = ""; lessons = []; ADMIN = false;
   if (CLOUD){
-    show("home"); $("#packList").innerHTML = `<div class="muted">⏳ загружаю…</div>`;
+    show("home"); $("#packList").innerHTML = "";
     try {
-      const s = await call("state");
+      const s = await withLoader($("#packList"), "загружаю уроки и прогресс…", () => call("state"));
       lessons = s.lessons || []; AT = loadAttempts(s.session); lastInput = s.lastInput || "";
       ADMIN = !!(s.me && s.me.admin);
       if (s.progress) progress = {...progress, ...s.progress};
@@ -570,9 +622,9 @@ function showAuth(){ show("auth"); $("#authMsg").textContent = ""; setTimeout(()
 async function doAuth(kind){
   const nick = $("#authNick").value.trim(), password = $("#authPass").value;
   if (!nick || !password){ $("#authMsg").textContent = "введи ник и пароль"; return; }
-  $("#authMsg").textContent = "⏳ …"; $("#loginBtn").disabled = $("#registerBtn").disabled = true;
+  $("#authMsg").textContent = ""; $("#loginBtn").disabled = $("#registerBtn").disabled = true;
   try {
-    const r = await call(kind, {nick, password});
+    const r = await withLoader($("#authMsg"), kind === "login" ? "вхожу…" : "создаю аккаунт…", () => call(kind, {nick, password}));
     AUTH = {token:r.token, nick:r.nick}; store.set("ltq_auth", AUTH); store.set("ltq_guest", false);
     $("#authPass").value = "";
     await init();
@@ -622,11 +674,22 @@ async function loadLesson(meta){
   const r = await call("lesson", {id: meta.id});
   return lessonCache[meta.id] = r.lesson;
 }
-async function playLesson(meta, fresh){
+// a status line inside `parent` (e.g. a lesson row) for loaders
+function statusBox(parent){
+  if (!parent) return null;
+  let b = parent.querySelector(":scope > .ldbox");
+  if (!b){ b = document.createElement("div"); b.className = "ldbox"; parent.appendChild(b); }
+  return b;
+}
+async function playLesson(meta, fresh, box){
   const att = attemptsFor(meta);
   if (!fresh && att.length === 1) return resumeAttempt(att[0].aid);
   if (!fresh && att.length > 1) return openAttempts(meta);
-  try { banner("⏳ открываю урок…"); const L = await loadLesson(meta); banner(""); startGame(L); }
+  try {
+    const L = await withLoader(box || $("#homeSave"), "открываю урок…", () => loadLesson(meta));
+    if (!$("#play").classList.contains("hidden")) return;   // already playing something else meanwhile
+    closeAttempts(); startGame(L);
+  }
   catch(e){ banner("⚠️ "+esc(e.message)); }
 }
 const isMine = l => AUTH ? String(l.author||"").toLowerCase() === AUTH.nick.toLowerCase() : l.author === "я";
@@ -750,8 +813,8 @@ function renderLessons(){
         : `<button class="btn small" data-i="${i}">Играть</button>`}
       ${isMine(l)?`<button class="btn ghost small" data-del="${i}" title="Удалить урок из базы">🗑</button>`:""}</div>`;
   }).join("") : `<div class="muted">Ничего не нашлось. Добавь свой урок во вкладке «➕ Новый».</div>`;
-  $("#packList").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>playLesson(list[+b.dataset.i]));
-  $("#packList").querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>playLesson(list[+b.dataset.new], true));
+  $("#packList").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>playLesson(list[+b.dataset.i], false, statusBox(b.closest(".pk"))));
+  $("#packList").querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>playLesson(list[+b.dataset.new], true, statusBox(b.closest(".pk"))));
   $("#packList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>deleteLesson(list[+b.dataset.del]));
 }
 $("#lessonSearch").oninput = e => { filt.q = e.target.value; renderLessons(); };
@@ -760,9 +823,9 @@ $("#lessonSort").onchange = e => { filt.sort = e.target.value; renderLessons(); 
 async function renderRating(){
   const box = $("#lbBox");
   if (!CLOUD_URL){ box.textContent = "Рейтинг появится, когда игра подключена к общей таблице."; return; }
-  box.textContent = "⏳ загружаю…";
+  box.textContent = "";
   try {
-    const {players} = await call("leaderboard");
+    const {players} = await withLoader(box, "загружаю рейтинг…", () => call("leaderboard"));
     if (!players.length){ box.textContent = "Пока никого — будь первым!"; return; }
     const me = AUTH ? AUTH.nick : "";
     box.innerHTML = `<table class="lb"><tr><th>#</th><th>Игрок</th><th class="num">XP</th><th class="num">Игр</th><th class="num">Точность</th><th class="num">Освоено</th></tr>
@@ -825,7 +888,7 @@ async function adminImport(list){
     msg.textContent = `⏳ ${i}/${list.length}…`;
     const part = list.slice(i, i+5);
     try {
-      const r = await call("admin-import", {lessons: part});
+      const r = await call("admin-import", {lessons: part}, 60000);   // bulk write: allow longer than 15 s
       ["added","updated","unchanged","errors"].forEach(k=>total[k].push(...(r[k]||[])));
     } catch(e){ part.forEach(p=>total.errors.push({pack:p.pack, error:e.message})); }
   }
@@ -844,10 +907,10 @@ $("#loadBtn").onclick = async () => {
   let p;
   const isText = !looksLikeJson(raw);
   if (!isText){ try { p = parsePack(raw); } catch(e){ $("#loadErr").textContent = "⚠️ " + e.message; return; } }
-  $("#loadErr").textContent = isText ? "⏳ перевожу историю через Google…" : "⏳ добавляю…"; $("#loadBtn").disabled = true;
+  $("#loadErr").textContent = isText ? "⏳ перевожу историю через Google…" : ""; $("#loadBtn").disabled = true;
   try {
-    if (isText){ p = await packFromText(raw); $("#loadErr").textContent = "⏳ добавляю…"; }
-    const r = await addLesson(p);
+    if (isText){ p = await packFromText(raw); $("#loadErr").textContent = ""; }
+    const r = await withLoader($("#loadErr"), "добавляю урок…", () => addLesson(p));
     $("#packInput").value = ""; $("#loadErr").textContent = "";
     banner(r.duplicate
       ? `ℹ️ Такой урок уже есть: «${esc(r.lesson.pack)}» (автор ${esc(r.lesson.author||"?")}) — используем его.`
@@ -1012,7 +1075,9 @@ function next(){
 }
 function advance(){ goTo(G.pos + 1); }
 function goTo(i){
-  stopStory(); stopSound(); closeSteps();
+  // the phrase that is playing is NOT cut off: it plays to the end, or until the next card starts its own sound
+  // (say() stops the previous audio itself). A story read-through stops after the current phrase.
+  stopStory(); closeSteps();
   G.pendingAdvance = false;
   G.pos = Math.max(0, Math.min(i, G.queue.length));
   next();
@@ -1074,7 +1139,9 @@ function tryFinish(){
   finish();
 }
 document.addEventListener("keydown", e => {
-  if ($("#play").classList.contains("hidden") || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if ($("#play").classList.contains("hidden")) return;
+  if (e.key === "Enter" && e.repeat){ e.preventDefault(); return; }   // held Enter must not skip steps
+  if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.key === "ArrowLeft" && G.pos > 0) goTo(G.pos - 1);
   else if (e.key === "ArrowRight") goTo(G.pos + 1);
   else if (e.key === "Escape") { if (!$("#stepsSheet").classList.contains("hidden")) closeSteps(); else exitGame(); }
@@ -1324,7 +1391,8 @@ function renderType(s){
   };
   $("#checkBtn").onclick = ()=>check(false);
   $("#skipBtn").onclick = ()=>check(true);
-  inp.onkeydown = e => { if(e.key==="Enter" && inp.value.trim()) check(false) };
+  // Enter = "Проверить". preventDefault so the same keystroke can't also press "Дальше" once focus moves there.
+  inp.onkeydown = e => { if (e.key !== "Enter") return; e.preventDefault(); if (!e.repeat && !inp.disabled && inp.value.trim()) check(false); };
 }
 
 function grade(s, res, kind, got, hints=0){
@@ -1355,8 +1423,19 @@ function grade(s, res, kind, got, hints=0){
   G.pendingAdvance = true; saveSession();  // answer counted → on resume go to the next step
   const msg = {ok:["Teisingai! ✅","Puiku! 🎉","Šaunu! 💪","Labai gerai! ⭐"][Math.random()*4|0], meh: hints ? "Есть, с подсказкой 👍" : "Почти! Проверь буквы с хвостиками 😉", bad:"Ne visai… 😅"}[res];
   $("#fb").innerHTML = `<div class="feedback ${res}">${msg}<div class="sol"><b>${esc(s.lt)}</b> — ${esc(s.ru)}</div>${s.note&&res!=="ok"?`<div class="sol">💡 ${esc(s.note)}</div>`:""}</div>
-    <div class="row" style="margin-top:12px"><button class="btn" id="contBtn">Дальше →</button></div>`;
-  $("#contBtn").onclick = advance; $("#contBtn").focus();
+    <div class="row" style="margin-top:12px">
+      <button class="btn ghost sndbtn" id="sayBtn">🔊 Ещё раз</button>
+      <button class="btn ghost sndbtn" id="slowBtn">🐢 Медленно</button>
+      <button class="btn" id="contBtn">Дальше →</button></div>`;
+  // sound buttons appear only after the answer — before it, hearing the phrase would give the answer away
+  $("#sayBtn").onclick = () => say(s.lt);
+  $("#slowBtn").onclick = () => say(s.lt, true);
+  applySoundUI();
+  // the result stays on screen until "Дальше" / a second Enter; a keyboard press arriving together with
+  // the check itself (detail 0 = keyboard) is ignored, mouse/touch clicks always work
+  const shownAt = Date.now();
+  $("#contBtn").onclick = e => { if (e.detail === 0 && Date.now() - shownAt < 400) return; advance(); };
+  $("#contBtn").focus();
 }
 
 function addXP(n){ xp+=n; $("#xp").textContent=xp; if (!CLOUD){ progress.xp=xp; store.set("ltq_progress", progress); } } // cloud: XP goes with the step save
@@ -1475,6 +1554,15 @@ function renderUnsent(){
     <button class="btn small" id="sendUnsentBtn">📋 Скопировать отчёт</button></div>`;
   $("#sendUnsentBtn").onclick = async e => { if (await copyAndMark(reportFor(groups), groups.flatMap(g=>g[1]), e.target)) setTimeout(renderUnsent, 1500); };
 }
+// "🕐 10:05 → 10:17" (start → finish). Start = saved `started`; for older lessons it is worked out from the duration.
+const hhmm = d => new Date(d).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"});
+function lessonWhen(s){
+  const end = new Date(s.date);
+  const start = s.started ? new Date(s.started) : s.secs != null ? new Date(end - s.secs*1000) : null;
+  if (!start) return `🕐 закончен в ${hhmm(end)}`;
+  const startDay = dayOf(start) !== dayOf(end) ? start.toLocaleDateString("ru",{day:"numeric",month:"short"}) + " " : "";
+  return `🕐 ${startDay}${hhmm(start)} → ${hhmm(end)}`;
+}
 function renderHistory(){
   const box = $("#historyBox"), m = sessionsByDay();
   const days = [...m.keys()].sort().reverse();
@@ -1488,8 +1576,8 @@ function renderHistory(){
         <span style="font-size:13px;color:${sent?"var(--green)":"var(--accent)"}">${sent?"✅ отправлено":"📮 не отправлено"}</span></div>
       <div class="row" style="margin-top:10px"><button class="btn small" data-copyday="${day}">📋 Отчёт за день</button></div>
       <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Уроки (${sess.length})</summary>
-        ${sess.map(s=>`<div class="pk" style="margin-top:8px"><div><b>${esc(s.pack)}</b>${s.mistakesOnly?" 🎯":""}<br>
-            <span class="muted" style="font-size:13px">${new Date(s.date).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})} · ${s.pct}%${s.sent?" · 📨 отправлен":""}</span></div>
+        ${[...sess].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(s=>`<div class="pk" style="margin-top:8px"><div><b>${esc(s.pack)}</b>${s.mistakesOnly?" 🎯":""}<br>
+            <span class="muted" style="font-size:13px">${lessonWhen(s)} · ${s.pct}%${s.secs!=null?` · ⏱ ${fmtDur(s.secs)}`:""}${s.sent?" · 📨 отправлен":""}</span></div>
             <button class="btn ghost small" data-copyles="${s._i}" title="Скопировать отчёт урока">📋</button></div>
           <details><summary class="muted" style="cursor:pointer;font-size:13px">показать отчёт</summary><pre class="report">${esc(lessonReport(s))}</pre></details>`).join("")}
       </details></div>`;
@@ -1511,6 +1599,7 @@ function finish(){
   const pct = G.answered? Math.round(100*G.correct/G.answered):0;
   tick(); // finalize elapsed time
   const mins = Math.max(1, Math.round(G.elapsedMs/60000));
+  const secs = Math.round(G.elapsedMs/1000);   // exact lesson time, open → finish (pauses while exited not counted)
   clearSession();
   const mastered = stats.filter(x=>x.bad===0 && x.errors.length===0);
   const shaky = stats.filter(x=>x.bad===0 && x.errors.length>0);
@@ -1521,7 +1610,7 @@ function finish(){
 
   const lines = [];
   lines.push(`📊 Урок: ${G.pack.pack}${G.pack.level?" ("+G.pack.level+")":""}${G.pack.author?" · автор "+G.pack.author:""}${G.pack.story?" · 📖 история":""}${G.onlyMistakes?" · 🎯 повтор ошибок":""}`);
-  lines.push(`Время: ${day} ${now.toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})} · ~${mins} мин · +${xpGained} XP`);
+  lines.push(`Время: ${day} ${now.toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})} · урок шёл ${fmtDur(secs)} · +${xpGained} XP`);
   lines.push(`Точность: ${G.correct}/${G.answered} (${pct}%)`);
   lines.push("");
   lines.push(`✅ Без ошибок (${mastered.length}):`);
@@ -1538,7 +1627,8 @@ function finish(){
     progress.sentences[x.s.lt] = r;
   });
   progress.sessions.push({date:now.toISOString(), day, pack:G.pack.pack, lessonId:G.pack.id||"", level:G.pack.level||"",
-    correct:G.correct, answered:G.answered, pct, mins, xpGained, mistakesOnly:!!G.onlyMistakes,
+    started: G.startedAt ? new Date(G.startedAt).toISOString() : "",
+    correct:G.correct, answered:G.answered, pct, mins, secs, xpGained, mistakesOnly:!!G.onlyMistakes,
     weak: weak.map(x=>x.s.lt),
     results: stats.map(x=>({lt:x.s.lt, ru:x.s.ru, st: x.bad ? "bad" : x.errors.length ? "meh" : "ok", errors:x.errors.slice(0,6)})),
     report});
@@ -1547,19 +1637,37 @@ function finish(){
   const ps = progress.packs[key] || {plays:0, best:0};
   ps.plays++; ps.best = Math.max(ps.best, pct); ps.last = day;
   progress.packs[key] = ps;
-  saveProgress();
   const meta = lessons.find(l=>l.id===G.pack.id); if (meta) meta.plays = (meta.plays||0)+1;
-  if (CLOUD) call("report", {lessonId:G.pack.id||"", pack:G.pack.pack, level:G.pack.level||"", text:report,
-    game:{pct, correct:G.correct, answered:G.answered, mins, weak:weak.map(x=>x.s.lt)}}).catch(()=>{});
-  pushDayReport(day);
+  // rid = id of this result: a retried save carries the same rid, so the server writes it only once
+  const reportBody = {rid: G.aid + "-" + now.getTime().toString(36), lessonId:G.pack.id||"", pack:G.pack.pack, level:G.pack.level||"", text:report,
+    game:{pct, correct:G.correct, answered:G.answered, mins, weak:weak.map(x=>x.s.lt)}};
 
   $("#doneEmoji").textContent = pct>=90?"🏆":pct>=70?"🎉":"💪";
   $("#doneTitle").textContent = pct>=90?"Puiku!":pct>=70?"Gerai!":"Dar kartą!";
   $("#doneSub").textContent = `${pct}% правильных · ${mastered.length}/${stats.length} предложений без ошибок · +${xpGained} XP`;
+  $("#doneTime").textContent = `⏱ Урок пройден за ${fmtDur(secs)}`;
+  $("#doneSave").innerHTML = "";
   $("#mistakesBtn").classList.toggle("hidden", !G.weakIdx.length);
   repMode = "day";
   renderDoneReport();
   show("done"); if (pct>=70) confetti();
+
+  // save the result: progress + lesson report. Shown in the result card; a retry re-sends only what failed.
+  if (CLOUD){
+    const sent = {progress:false, report:false};
+    withLoader($("#doneSave"), "сохраняю результат…", async () => {
+      if (!sent.progress){ await pushProgress(); sent.progress = true; }
+      if (!sent.report){ await call("report", reportBody); sent.report = true; }
+    }, {fail:"Не удалось сохранить результат, попробуй ещё раз", okText:"☁️ Результат сохранён", wait:false})
+      .catch(e=>{ if (!e.net) banner("⚠️ Результат не сохранился: "+esc(e.message)); });
+  } else saveProgress();
+  pushDayReport(day);
+}
+// 754 s → "12 мин 34 сек"
+function fmtDur(secs){
+  secs = Math.max(0, Math.round(secs||0));
+  const m = Math.floor(secs/60), s = secs%60;
+  return m ? `${m} мин ${s} сек` : `${s} сек`;
 }
 function doneSessions(){
   const cur = {...progress.sessions[G.sessIndex], _i:G.sessIndex};

@@ -409,6 +409,12 @@ function rebuildPlayerProgress_(nick, sents) {
 }
 function saveReport_(me, b) {
   const g = b.game || {};
+  // Защита от дублей: игра присылает id результата (rid). Если запрос повторили (например, после таймаута,
+  // а первый раз всё-таки записался) — второй раз не пишем. Последние 50 id игрока лежат в скрытом листе _data.
+  const rid = str_(b.rid, 60);
+  const ridKey = 'r:' + me.id;
+  const seen = rid ? (getData_(ridKey) || []) : [];
+  if (rid && seen.indexOf(rid) >= 0) return { ok: true, duplicate: true };
   sheet_('Отчёты').appendRow([new Date(), me.nick, cell_(str_(b.pack, 80)), cell_(str_(b.text, 20000))]);
   sheet_('Игры').appendRow([new Date(), me.nick, cell_(str_(b.pack, 80)), str_(b.level, 5), (Number(g.pct) || 0) / 100,
     Number(g.correct) || 0, Number(g.answered) || 0, Number(g.mins) || 0, cell_(str_((g.weak || []).join(' | '), 2000))]);
@@ -418,6 +424,7 @@ function saveReport_(me, b) {
     const row = findRow_(sh, str_(b.lessonId, 40));
     if (row) sh.getRange(row, 9).setValue((Number(sh.getRange(row, 9).getValue()) || 0) + 1);
   }
+  if (rid) { seen.push(rid); setData_(ridKey, seen.slice(-50)); }
   return { ok: true };
 }
 // Один отчёт на игрока за день: строка обновляется (а не добавляется) после каждого урока
