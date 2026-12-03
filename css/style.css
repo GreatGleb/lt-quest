@@ -170,7 +170,12 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
 .due-note b{color:var(--blue)}
 .due-btn{background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:999px;padding:7px 14px;font-weight:600}
 .due-btn:hover,.due-btn:focus-visible{border-color:var(--blue)}
+.due-row{display:flex;flex-wrap:wrap;gap:8px}
+.due-btn.problems{border-color:rgba(244,166,48,.55)}
+.due-btn.problems b{color:var(--accent)}
+.due-btn.problems:hover,.due-btn.problems:focus-visible{border-color:var(--accent)}
 .due-done{font-size:14px;font-weight:500;color:var(--muted)}
+.due-row + .due-done{margin-top:8px}
 /* review mode: end of the round */
 .review-done{text-align:center;padding:10px 0}
 .review-count{margin-top:12px;font-size:15px}

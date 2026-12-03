@@ -46,14 +46,18 @@ function renderHome(){
   renderDue();
   setTab(activeTab);
 }
-// SRS: how many phrases are due today (next_review <= today) — a button that opens the review (js/review.js);
-// next to it, how many were reviewed today (progress.reviews).
+// SRS (js/review.js): "🔁 Повторить сегодня (N)" — phrases due today; "⚠️ Прогнать проблемные (N)" — phrases with
+// mistakes whose last answer was not clean; under them, how many were reviewed today (progress.reviews).
+// A button is hidden when its number is 0.
 function renderDue(){
-  const n = reviewDue().length, done = reviewedToday(), el = $("#dueNote");   // without phrases that can't be shown
-  el.innerHTML = (n ? `<button class="due-btn" id="dueBtn">🔁 Повторить сегодня <b>(${n > 99 ? "99+" : n})</b></button>` : "") +
-    (done ? `<span class="due-done">${n ? " · " : "✅ "}повторено сегодня: ${done} ${phrasesWord(done)}</span>` : "");
-  el.classList.toggle("hidden", !n && !done);
+  const n = reviewDue().length, p = problemCards().length, done = reviewedToday(), el = $("#dueNote");
+  const num = k => k > 99 ? "99+" : k;
+  el.innerHTML = (n || p ? `<div class="due-row">${n ? `<button class="due-btn" id="dueBtn">🔁 Повторить сегодня <b>(${num(n)})</b></button>` : ""}` +
+      `${p ? `<button class="due-btn problems" id="problemsBtn">⚠️ Прогнать проблемные <b>(${num(p)})</b></button>` : ""}</div>` : "") +
+    (done ? `<div class="due-done">✅ повторено сегодня: ${done} ${phrasesWord(done)}</div>` : "");
+  el.classList.toggle("hidden", !n && !p && !done);
   if (n) $("#dueBtn").onclick = () => startReview();
+  if (p) $("#problemsBtn").onclick = () => startReview(false, "problems");
 }
 
 function renderLessons(){

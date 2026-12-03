@@ -4,6 +4,8 @@
 // count of reviewed phrases → progress.reviews {"YYYY-MM-DD": n} (last 30 days). An orphan phrase (lesson deleted)
 // is shown with the ru kept in its SRS card.
 // Exercise screens are the lesson ones (renderBuild / renderType + grade) — they see G.review and do the rest here.
+// Two modes of the same screen (G.reviewMode): "review" — phrases due today; "problems" — phrases with mistakes
+// whose last answer was not clean. Everything else (exercises, SRS, XP, saving) is shared.
 
 const REVIEW_MIN = 12, REVIEW_MAX = 20;               // phrases per round: random in this range, fixed at the start
 const REVIEW_XP = {ok:5, meh:3, hint:2, bad:0};        // per phrase, first answer only (a retry in the round gives 0)
@@ -23,6 +25,19 @@ let reviewBusy = false;
 const phrasesWord = n => n%10===1&&n%100!==11 ? "фраза" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "фразы" : "фраз";
 const reviewedToday = () => ((progress.reviews || {})[todayKey()]) || 0;
 const reviewDue = () => SRS.due(SRS.deck).filter(c => !reviewSkip.has(c.lt));
+// "problem" phrase: had mistakes AND the last answer was not clean (wrong / hint / no diacritics).
+// A clean answer takes it off the list, a new mistake brings it back. Most mistakes first, then the longest unseen.
+const isProblem = c => c.error_count > 0 && c.last_result !== "ok";
+const problemCards = () => Object.values(SRS.deck).filter(c => isProblem(c) && !reviewSkip.has(c.lt))
+  .sort((a, b) => b.error_count - a.error_count || String(a.last_review).localeCompare(String(b.last_review))).map(c => ({...c}));
+const problemsShown = new Set();   // problem phrases already shown in this run ("Ещё N" never brings them back)
+const REVIEW_MODES = {
+  review:   { title: "🔁 Повторение", loading: "собираю фразы для повтора…", empty: "ℹ️ Сейчас нечего повторять.",
+              cards: () => reviewDue(), allDone: "Готово, на сегодня всё!", badLeft: "вернётся завтра|вернутся завтра" },
+  problems: { title: "⚠️ Проблемные", loading: "собираю проблемные фразы…", empty: "ℹ️ Проблемных фраз нет.",
+              cards: () => problemCards().filter(c => !problemsShown.has(c.lt)), allDone: "Готово, проблемные прогнаны!",
+              badLeft: "осталась в проблемных|остались в проблемных" }
+};
 
 // ---------- where a phrase comes from ----------
 async function reviewLesson(id){
@@ -49,9 +64,9 @@ function reviewSentence(card){
   if (!ru || !tokens(card.lt).length) return null;
   return { s: {...(s || {}), lt: card.lt, ru}, src };
 }
-async function pickReview(){
+async function pickReview(mode = "review"){
   const target = REVIEW_MIN + Math.floor(Math.random() * (REVIEW_MAX - REVIEW_MIN + 1));
-  const due = reviewDue(), items = [];
+  const due = REVIEW_MODES[mode].cards(), items = [];
   for (let k = 0; k < due.length && items.length < target; ){
     const chunk = due.slice(k, k + target - items.length); k += chunk.length;
     await Promise.all([...new Set(chunk.map(c => c.lesson_id).filter(Boolean))].map(reviewLesson));
@@ -60,6 +75,7 @@ async function pickReview(){
   // a card still without a translation takes it from its lesson (saved with the next save)
   const ruOf = {}; items.forEach(it => { ruOf[it.s.lt] = it.s.ru; });
   SRS.fillRu(lt => ruOf[lt]);
+  if (mode === "problems") items.forEach(it => problemsShown.add(it.s.lt));
   return items;
 }
 
@@ -87,26 +103,29 @@ function reviewDistractors(s, src, others){
 }
 
 // ---------- start ----------
-async function startReview(more){
+// more: "Ещё N → продолжить" from the end screen; mode: "review" | "problems"
+async function startReview(more, mode = "review"){
   if (reviewBusy) return;
   reviewBusy = true;
+  const M = REVIEW_MODES[mode];
+  if (!more) problemsShown.clear();        // a new run from home starts over
   try {
-    const items = await withLoader(more ? $("#playSave") : $("#homeSave"), "собираю фразы для повтора…", pickReview);
+    const items = await withLoader(more ? $("#playSave") : $("#homeSave"), M.loading, () => pickReview(mode));
     if (!more && !$("#play").classList.contains("hidden")) return;   // something else was opened meanwhile
-    if (!items.length){ banner("ℹ️ Сейчас нечего повторять."); renderHome(); return; }
-    startReviewGame(items);
+    if (!items.length){ banner(M.empty); renderHome(); return; }
+    startReviewGame(items, mode);
   } catch(e){ banner("⚠️ " + esc(e.message)); if (more) renderHome(); }
   finally { reviewBusy = false; }
 }
-function startReviewGame(items){
+function startReviewGame(items, mode = "review"){
   const sents = items.map((it, i) => ({...it.s, i}));
   const queue = sents.map(s => ({type: tokens(s.lt).length > 1 ? "build" : "type", s}));
   // renderBuild takes its extra tiles from G.pack.sentences → for each build step: the phrase + exactly its distractors
   const pools = {};
   queue.forEach((st, k) => { if (st.type === "build")
     pools[st.s.lt] = [st.s, {lt: reviewDistractors(st.s, items[k].src, sents.filter(x => x !== st.s)).join(" ")}]; });
-  G = { review:true, reviewSents:sents, reviewPools:pools, reviewResults:{}, reviewCount:0,
-        aid:"r"+Date.now().toString(36), pack:{pack:"🔁 Повторение", sentences:sents}, queue, pos:0, total:queue.length,
+  G = { review:true, reviewMode:mode, reviewSents:sents, reviewPools:pools, reviewResults:{}, reviewCount:0,
+        aid:"r"+Date.now().toString(36), pack:{pack:REVIEW_MODES[mode].title, sentences:sents}, queue, pos:0, total:queue.length,
         stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now(), xpStart:xp,
         answers:{}, seen:{} };
   sents.forEach(s => G.stats[s.i] = {s, ok:0, bad:0, errors:[]});
@@ -156,17 +175,18 @@ function finishReview(){
   }
   const res = Object.values(G.reviewResults), n = res.length;
   const good = res.filter(r => r !== "bad").length, bad = n - good;
-  const left = reviewDue().length, gained = Math.max(0, xp - G.xpStart), today = reviewedToday();
+  const M = REVIEW_MODES[G.reviewMode || "review"], [left1, leftN] = M.badLeft.split("|");
+  const left = M.cards().length, gained = Math.max(0, xp - G.xpStart), today = reviewedToday();
   $("#stage").innerHTML = `<div class="review-done">
     <div style="font-size:56px">${left ? "✅" : "🎉"}</div>
-    <h2 style="margin:6px 0">${left ? "Заход пройден" : "Готово, на сегодня всё!"}</h2>
+    <h2 style="margin:6px 0">${left ? "Заход пройден" : M.allDone}</h2>
     <div class="muted">${n ? `Верно ${good} из ${n} · +${gained} XP` : "Ни одной фразы не отвечено"}</div>
-    ${bad ? `<div class="muted" style="margin-top:4px">❌ ${bad} ${phrasesWord(bad)} с ошибкой — ${bad%10===1&&bad%100!==11 ? "вернётся" : "вернутся"} завтра</div>` : ""}
+    ${bad ? `<div class="muted" style="margin-top:4px">❌ ${bad} ${phrasesWord(bad)} с ошибкой — ${bad%10===1&&bad%100!==11 ? left1 : leftN}</div>` : ""}
     <div class="review-count">🔁 Повторено сегодня: <b>${today}</b> ${phrasesWord(today)}</div>
     <div class="row" style="justify-content:center;margin-top:16px">
       ${left ? `<button class="btn" id="revMoreBtn">Ещё ${left} → продолжить</button>` : ""}
       <button class="btn${left ? " ghost" : ""}" id="revHomeBtn">На главную</button></div></div>`;
-  if (left) $("#revMoreBtn").onclick = () => startReview(true);
+  if (left) $("#revMoreBtn").onclick = () => startReview(true, G.reviewMode);
   $("#revHomeBtn").onclick = exitReview;
   ($("#revMoreBtn") || $("#revHomeBtn")).focus();
 }
