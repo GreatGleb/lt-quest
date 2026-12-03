@@ -33,7 +33,7 @@ async function init(){
   xp = progress.xp||0; $("#xp").textContent = xp;
   renderHome();
   // SRS: one-time cards for phrases already learned (only when the server keeps the «SRS» sheet)
-  if (srsServer && SRS.seed(progress) && CLOUD) saveProgress();
+  if (srsServer && SRS.seed(progress)){ renderDue(); if (CLOUD) saveProgress(); }
 }
 
 // ---------- auth ----------

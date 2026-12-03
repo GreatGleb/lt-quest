@@ -43,7 +43,14 @@ function renderHome(){
     rc.querySelectorAll("[data-delat]").forEach(b=>b.onclick=()=>{ if (confirm("Удалить эту попытку?")){ dropAttempt(b.dataset.delat); renderHome(); } });
   } else rc.classList.add("hidden");
   renderUnsent();
+  renderDue();
   setTab(activeTab);
+}
+// SRS: how many phrases are due today (next_review <= today). Only a note for now — not clickable yet.
+function renderDue(){
+  const n = SRS.due(SRS.deck).length, el = $("#dueNote");
+  el.innerHTML = n ? `🔁 Повторить сегодня <b>(${n > 99 ? "99+" : n})</b>` : "";
+  el.classList.toggle("hidden", !n);
 }
 
 function renderLessons(){

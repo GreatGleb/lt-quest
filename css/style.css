@@ -165,3 +165,6 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
 .ld.err{color:var(--red)}.ld.ok{color:var(--green)}
 .spin{width:14px;height:14px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* SRS: "🔁 Повторить сегодня (N)" on home — a plain note for now (becomes a button in the next step) */
+.due-note{margin:0 0 12px 4px;font-size:15px;font-weight:600;color:var(--text)}
+.due-note b{color:var(--blue)}
