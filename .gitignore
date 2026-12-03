@@ -2,3 +2,4 @@ data/
 __pycache__/
 *.tmp
 lt-quest-backup-*.json
+tests/
