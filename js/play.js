@@ -132,12 +132,13 @@ function grade(s, res, kind, got, hints=0){
     if (prev.okd){ G.correct--; st.ok--; } else st.bad--;
     if (prev.err){ const j = st.errors.indexOf(prev.err); if (j >= 0) st.errors.splice(j, 1); }
   }
-  let err = null, okd = true, gain = 0;
-  if (hints){ res = "meh"; G.combo = 0; gain = 4; err = `${kind}: ответил «${got}» с подсказкой`; }
-  else if (res==="ok"){ G.combo++; gain = 10 + Math.min(G.combo,5)*2; if (G.combo>=3) comboFlash(G.combo); }
-  else if (res==="meh"){ G.combo = 0; gain = 5; err = `${kind}: «${got}» — забыл диакритику`; }
+  // a re-answer of an earlier step gives no XP and leaves the combo alone (no inflation, no restore, no reset)
+  let err = null, okd = true, gain = 0, combo = G.combo;
+  if (hints){ res = "meh"; combo = 0; gain = 4; err = `${kind}: ответил «${got}» с подсказкой`; }
+  else if (res==="ok"){ combo++; gain = 10 + Math.min(combo,5)*2; }
+  else if (res==="meh"){ combo = 0; gain = 5; err = `${kind}: «${got}» — забыл диакритику`; }
   else {
-    okd = false; G.combo = 0; err = `${kind}: «${got}»`;
+    okd = false; combo = 0; err = `${kind}: «${got}»`;
     // retry this sentence later in the round (once per step)
     const cur = G.queue[G.pos];
     if (!cur.retry && !cur.retryAdded){ cur.retryAdded = true; G.queue.push({type:cur.type, s:cur.s, retry:true}); }
@@ -145,7 +146,11 @@ function grade(s, res, kind, got, hints=0){
   G.answered++;
   if (okd){ G.correct++; st.ok++; } else st.bad++;
   if (err) st.errors.push(err);
-  if (!prev && gain) addXP(gain);               // XP only for the first answer of a step
+  if (!prev){                                   // XP and combo only for the first answer of a step
+    G.combo = combo;
+    if (gain) addXP(gain);
+    if (res==="ok" && !hints && combo>=3) comboFlash(combo);
+  }
   G.answers[G.pos] = {res, okd, err};
   renderPlaybar();
   G.pendingAdvance = true; saveSession();  // answer counted → on resume go to the next step
