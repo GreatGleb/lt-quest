@@ -55,7 +55,6 @@
   <!-- HOME -->
   <section id="home" class="hidden">
     <div class="note hidden" id="banner" style="margin:0 0 14px"></div>
-    <div class="ldbox" id="homeSave" style="margin:0 0 10px"></div>
     <div class="card hidden" id="resumeCard" style="border-color:var(--accent)"></div>
     <div class="card hidden" id="unsentCard" style="border-color:var(--blue)"></div>
     <div class="tabs" id="tabs">
@@ -130,9 +129,8 @@
         <div class="pb-title" id="pbTitle"></div>
         <button class="x-btn snd" id="soundCtl" aria-label="Звук"></button>
       </div>
-      <div class="ldbox small" id="playSave"></div>
     </div>
-    <div class="card" id="stage"></div>
+    <div class="card stage-card"><div class="ld-mini" id="playSave"></div><div id="stage"></div></div>
     <div class="navbar">
       <button class="nav-arrow" id="prevStepBtn" title="Предыдущий шаг (←)" aria-label="Назад">‹</button>
       <div class="nav-mid">
@@ -172,7 +170,7 @@
       <h2 style="text-align:center;margin:6px 0" id="doneTitle"></h2>
       <p class="muted" style="text-align:center" id="doneSub"></p>
       <p style="text-align:center;margin:-4px 0 8px;font-weight:600" id="doneTime"></p>
-      <div class="ldbox" id="doneSave" style="justify-content:center"></div>
+      <div class="ldbox ld-reserve" id="doneSave" style="justify-content:center"></div>
       <div class="task" style="margin-top:16px">Отчёт для ChatGPT</div>
       <div class="row" id="repSwitch" style="margin-bottom:10px">
         <button class="btn small" data-rep="day">📅 За день · <span id="dayCount"></span></button>
@@ -205,5 +203,6 @@
 <script src="js/exercises.js"></script>
 <script src="js/report.js"></script>
 <script>init();</script>
+<div class="ld-toast" id="homeSave"></div>
 </body>
 </html>

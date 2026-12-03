@@ -103,14 +103,18 @@ function withLoader(box, text, fn, {fail = "Не удалось загрузит
     let settled = false;
     const run = () => {
       if (!box) return Promise.resolve().then(fn).then(v=>{ settled = true; resolve(v); }, reject);
-      const t = setTimeout(()=>{ box.innerHTML = `<span class="ld"><i class="spin"></i>${esc(text)}</span>`; }, LOADER_DELAY);
+      // small boxes (corner of the lesson card, inside a lesson line) = just a small spinner, its text in the tooltip
+      const mini = box.classList.contains("ld-mini"), small = mini || box.classList.contains("ld-inline");
+      const t = setTimeout(()=>{ box.innerHTML = small ? `<span class="ld" title="${esc(text)}"><i class="spin"></i></span>`
+                                                     : `<span class="ld"><i class="spin"></i>${esc(text)}</span>`; }, LOADER_DELAY);
       return Promise.resolve().then(fn).then(v=>{
         clearTimeout(t); box.innerHTML = okText ? `<span class="ld ok">${esc(okText)}</span>` : "";
         if (!settled){ settled = true; resolve(v); }
       }, e=>{
         clearTimeout(t);
         if (!e.net){ box.innerHTML = ""; if (!settled){ settled = true; reject(e); } return; }
-        box.innerHTML = `<span class="ld err">⚠️ ${esc(fail)}</span> <button class="btn ghost small ld-retry">↻ Повторить</button>`;
+        box.innerHTML = small ? `<button class="ld-retry ld-err-chip" title="${esc(fail)}">⚠️ ${esc(mini ? "не сохранилось" : fail)} ↻</button>`
+                              : `<span class="ld err">⚠️ ${esc(fail)}</span> <button class="btn ghost small ld-retry">↻ Повторить</button>`;
         box.querySelector(".ld-retry").onclick = run;
         if (!wait && !settled){ settled = true; reject(e); }
       });
@@ -118,8 +122,15 @@ function withLoader(box, text, fn, {fail = "Не удалось загрузит
     run();
   });
 }
-// status line of the screen that is open now (for background saves)
-const saveBox = () => $(document.body.dataset.screen === "play" ? "#playSave" : document.body.dataset.screen === "done" ? "#doneSave" : "#homeSave");
+// where a background save shows its state, for the screen that is open now:
+// lesson → small spinner in the card corner; results → under the lesson time;
+// home → in the line of that lesson in "⏸ Начатые уроки" (else a small pill at the bottom of the screen)
+function saveBox(aid){
+  const scr = document.body.dataset.screen;
+  if (scr === "play") return $("#playSave");
+  if (scr === "done") return $("#doneSave");
+  return (aid && document.querySelector(`#resumeCard [data-save="${aid}"]`)) || $("#homeSave");
+}
 
 // ---------- saving ----------
 const pushProgress = () => { progress.xp = xp; return call("progress", {progress}); };

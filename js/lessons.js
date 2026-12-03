@@ -22,9 +22,16 @@ async function loadLesson(meta){
   const r = await call("lesson", {id: meta.id});
   return lessonCache[meta.id] = r.lesson;
 }
-// a status line inside `parent` (e.g. a lesson row) for loaders
+// where to show a loader for `parent`: in a lesson row — inline at the end of its grey info line (nothing moves);
+// elsewhere — a status line at the bottom of `parent`
 function statusBox(parent){
   if (!parent) return null;
+  const info = parent.classList.contains("pk") && parent.querySelector(":scope > div .muted");
+  if (info){
+    let s = info.querySelector(":scope > .ld-inline");
+    if (!s){ s = document.createElement("span"); s.className = "ld-inline"; info.appendChild(s); }
+    return s;
+  }
   let b = parent.querySelector(":scope > .ldbox");
   if (!b){ b = document.createElement("div"); b.className = "ldbox"; parent.appendChild(b); }
   return b;

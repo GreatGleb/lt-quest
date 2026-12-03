@@ -27,7 +27,7 @@ function renderHome(){
     rc.innerHTML = `<div class="task">⏸ Начатые уроки</div><div class="packlist">` + shown.map((a,k)=>{
       const p = AT.packs[a.key];
       return `<div class="pk"><span style="font-size:24px">${esc(lessonEmoji(p))}</span>
-        <div><b>${esc(p.pack)}</b><br><span class="muted" style="font-size:13px">${esc(attemptLine(a))} · ${esc(attemptDate(a))}</span></div>
+        <div><b>${esc(p.pack)}</b><br><span class="muted" style="font-size:13px">${esc(attemptLine(a))} · ${esc(attemptDate(a))}<span class="ld-inline" data-save="${a.aid}"></span></span></div>
         <button class="btn small"${k===0?' id="resumeBtn"':""} data-res="${a.aid}">▶</button>
         <button class="btn ghost small" data-delat="${a.aid}" title="Удалить попытку">✕</button></div>`;
     }).join("") + `</div>` + (started.length > 5 ? `<div class="muted" style="font-size:13px">и ещё ${started.length-5} — в списке уроков</div>` : "");

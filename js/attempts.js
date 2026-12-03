@@ -32,12 +32,12 @@ function loadAttempts(raw){
   }
   return out;
 }
-function persistAttempts(){
+function persistAttempts(aid){   // aid: the attempt being saved — its row on the home screen shows the loader
   const used = new Set(AT.attempts.map(a=>a.key));
   Object.keys(AT.packs).forEach(k=>{ if (!used.has(k)) delete AT.packs[k]; });
   const data = AT.attempts.length ? AT : null;
   // the retry button re-sends the current state (AT), so it never brings back stale data
-  if (CLOUD) saveChain = saveChain.then(()=>withLoader(saveBox(), "сохраняю…",
+  if (CLOUD) saveChain = saveChain.then(()=>withLoader(saveBox(aid), "сохраняю…",
       () => call("session", {session: AT.attempts.length ? AT : null, xp}), {fail:"Шаг не сохранился, попробуй ещё раз", wait:false}))
     .catch(e=>{ if (!e.net) banner("⚠️ Шаг не сохранился: "+esc(e.message)); });
   else store.set("ltq_session", data);
@@ -65,7 +65,7 @@ function saveSession(){
   const i = AT.attempts.findIndex(a=>a.aid === G.aid);
   if (i >= 0) AT.attempts[i] = c; else AT.attempts.push(c);
   pruneAttempts(G.aid);
-  persistAttempts();
+  persistAttempts(G.aid);
 }
 function dropAttempt(aid){
   const had = AT.attempts.length;

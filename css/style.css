@@ -143,7 +143,21 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
 /* loaders for Google Sheets requests: only inside their own area */
 .ldbox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
 .ldbox:empty{display:none}
-.ldbox.small{font-size:12px;justify-content:center;margin-top:2px}
+/* lesson card: tiny spinner in the top-right corner, inside the card padding — takes no space */
+.stage-card{position:relative}
+.ld-mini{position:absolute;top:6px;right:12px;z-index:2;font-size:11px;opacity:.75}
+.ld-mini .spin{width:11px;height:11px;border-width:2px}
+/* inside a text line (lesson rows) */
+.ld-inline{font-size:12px}
+.ld-inline:not(:empty){margin-left:6px}
+.ld-inline .ld{display:inline-flex;gap:5px;vertical-align:-2px}
+.ld-inline .spin{width:11px;height:11px}
+.ld-err-chip{background:none;border:0;padding:0;color:var(--red);font:inherit;font-size:12px;cursor:pointer;text-decoration:underline dotted}
+/* results card: the place is kept, so the report below does not jump */
+.ldbox.ld-reserve,.ldbox.ld-reserve:empty{display:flex;min-height:22px}
+/* fallback for saves on the home screen: a small pill at the bottom, over the page */
+.ld-toast{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:9;background:var(--card2);border:1px solid var(--border);border-radius:999px;padding:5px 12px;font-size:13px;color:var(--muted)}
+.ld-toast:empty{display:none}
 .packlist .pk{flex-wrap:wrap}
 .packlist .pk .ldbox,.sheet-card .ldbox{flex:1 1 100%;margin-top:4px}
 .ld{display:inline-flex;align-items:center;gap:8px}
