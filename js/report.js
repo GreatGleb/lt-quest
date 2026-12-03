@@ -200,7 +200,7 @@ function finish(){
   ps.plays++; ps.best = Math.max(ps.best, pct); ps.last = day;
   progress.packs[key] = ps;
   const meta = lessons.find(l=>l.id===G.pack.id); if (meta) meta.plays = (meta.plays||0)+1;
-  // SRS: after the usual progress — one result per sentence from the final build/type answers (pick is not counted).
+  // SRS: after the usual progress — one result per sentence from the final build/type/match answers (srs.js lessonResults).
   // Goes to the sheet «SRS» with the pushProgress() below (guest: localStorage).
   // Warm-up steps are not lesson results (they were already answered to SRS) → left out (null keeps the indexes).
   try { SRS.recordLesson(G.queue.map(q=>q.warm ? null : q), G.answers, G.pack.id || ""); } catch(e){ console.error("SRS", e); }

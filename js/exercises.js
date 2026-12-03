@@ -1,4 +1,4 @@
-// LT Quest — step screens: scene, story reading, learn / pick / build / type
+// LT Quest — step screens: scene, story reading, learn / match / build / type
 
 function sceneHTML(s){
   const bg = "bg-" + (["cafe","forest","home","city","lake","shop","street","school","night","beach","work"].includes(s.scene)?s.scene:"default");
@@ -126,23 +126,88 @@ function renderLearn(s){
   say(s.lt);   // new phrase → play it right away (unless sound is off)
 }
 
-function renderPick(s){
-  const others = shuffle(G.pack.sentences.filter(x=>x.lt!==s.lt)).slice(0,3).map(x=>x.lt);
-  const opts = shuffle([s.lt, ...others]);
-  $("#stage").innerHTML = `
-    <div class="task">👀 Какое предложение про эту картинку?</div>
-    ${sceneHTML(s)}
-    <div class="ru" style="margin-bottom:12px">${esc(s.ru)}</div>
-    <div id="opts">${opts.map(o=>`<button class="choice">${esc(o)}</button>`).join("")}</div>
-    <div id="fb"></div>`;
-  wireScene();
-  document.querySelectorAll(".choice").forEach(b=>b.onclick=()=>{
-    const ok = b.textContent===s.lt;
-    document.querySelectorAll(".choice").forEach(x=>{x.disabled=true; if(x.textContent===s.lt) x.classList.add("ok")});
-    if(!ok) b.classList.add("bad");
-    say(s.lt);
-    grade(s, ok?"ok":"bad", "выбор", b.textContent);
+// ---------- match: "🔗 Соедини пары" — the words of ONE sentence ↔ their translations + 1–2 decoys ----------
+// The pairs come from the sentence's own "words"; a tile shows a short translation (cleanGloss), the full one stays
+// in the result. A sentence gets this step only with ≥ 3 translated words and at least one decoy (matchable).
+const MATCH_MAX = 6;
+/** "кофе — род. п. (kava)" → "кофе"; "здравствуйте (вежл./мн.ч.)" → "здравствуйте"; long ones end with "…". */
+function cleanGloss(g){
+  let t = String(g || "").split(/\s+[—–-]\s+/)[0].replace(/\([^)]*\)/g, " ").split(/[;,]/)[0].replace(/\s+/g, " ").trim();
+  return t.length > 22 ? t.slice(0, 21).trim() + "…" : t;
+}
+/** [{w, tr}] in sentence order: translated words, no repeated word or translation, at most MATCH_MAX (longest kept). */
+function matchWords(s){
+  const seenW = new Set(), seenT = new Set(), out = [];
+  tokens(s.lt).forEach((w, i) => {
+    const tr = cleanGloss(glossFor(s, w)), kw = w.toLowerCase(), kt = tr.toLowerCase();
+    if (!tr || seenW.has(kw) || seenT.has(kt)) return;
+    seenW.add(kw); seenT.add(kt); out.push({w, tr, i});
   });
+  if (out.length <= MATCH_MAX) return out;
+  const keep = new Set([...out].sort((a, b) => b.w.length - a.w.length).slice(0, MATCH_MAX).map(x => x.i));
+  return out.filter(x => keep.has(x.i));
+}
+/** 1 decoy for 3 pairs, 2 for more: translations from other sentences (same lesson first), never equal to a right one. */
+function matchDecoys(s, sources, pairs){
+  pairs = pairs || matchWords(s);
+  const right = new Set(pairs.map(p => p.tr.toLowerCase())), seen = new Set(), cands = [];
+  const avg = pairs.reduce((n, p) => n + p.tr.length, 0) / (pairs.length || 1);
+  (sources || []).forEach((x, k) => {
+    if (!x || x.lt === s.lt) return;
+    Object.values(x.words || {}).forEach(g => {
+      const tr = cleanGloss(g), kt = tr.toLowerCase();
+      if (!tr || right.has(kt) || seen.has(kt)) return;
+      seen.add(kt); cands.push({tr, score: -k * 0.01 - Math.abs(tr.length - avg) * 0.1 + Math.random() * 0.5});
+    });
+  });
+  return cands.sort((a, b) => b.score - a.score).slice(0, pairs.length >= 4 ? 2 : 1).map(c => c.tr);
+}
+const matchable = (s, sources) => { const p = matchWords(s); return p.length >= 3 && matchDecoys(s, sources, p).length > 0; };
+
+function renderMatch(s){
+  const pairs = matchWords(s);
+  const decoys = s.matchDecoys || matchDecoys(s, G.pack.sentences, pairs);   // review / warm-up: chosen when the round was made
+  const right = shuffle([...pairs.map((p, k) => ({tr: p.tr, k})), ...decoys.map(tr => ({tr, k: -1}))]);
+  $("#stage").innerHTML = `
+    <div class="task">🔗 Соедини пары</div>
+    <div class="match-lt">${(s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:""}${esc(s.lt)}</div>
+    <div class="row" style="margin:8px 0 14px">
+      <button class="btn ghost small sndbtn" id="mSay">🔊 Повторить</button>
+      <button class="btn ghost small sndbtn" id="mSlow">🐢 Медленно</button>
+    </div>
+    <div class="match">
+      <div class="mcol" id="mLeft">${pairs.map((p, k) => `<button class="mt lt-t" data-k="${k}">${esc(p.w)}</button>`).join("")}</div>
+      <div class="mcol" id="mRight">${right.map((r, j) => `<button class="mt" data-j="${j}">${esc(r.tr)}</button>`).join("")}</div>
+    </div>
+    <div class="match-left muted" id="mLeftNote"></div>
+    <div id="fb"></div>`;
+  $("#mSay").onclick = () => say(s.lt);
+  $("#mSlow").onclick = () => say(s.lt, true);
+  applySoundUI();
+  let selL = null, selR = null, done = 0;
+  const wrong = [];
+  const L = [...document.querySelectorAll("#mLeft .mt")], R = [...document.querySelectorAll("#mRight .mt")];
+  const mark = () => { L.forEach(b => b.classList.toggle("sel", b === selL)); R.forEach(b => b.classList.toggle("sel", b === selR)); };
+  const check = () => {
+    if (!selL || !selR) return mark();
+    const a = selL, b = selR; selL = selR = null; mark();
+    if (right[+b.dataset.j].k === +a.dataset.k){
+      [a, b].forEach(x => { x.classList.add("ok"); x.disabled = true; });
+      if (++done === pairs.length) finish();
+    } else {
+      wrong.push(`${a.textContent} → ${b.textContent}`);
+      [a, b].forEach(x => { x.classList.remove("bad"); void x.offsetWidth; x.classList.add("bad"); setTimeout(() => x.classList.remove("bad"), 600); });
+    }
+  };
+  // tapping a Lithuanian word selects it AND plays it (hearing the word doesn't give its translation away)
+  L.forEach(b => b.onclick = () => { if (b.disabled) return; say(b.textContent); selL = selL === b ? null : b; check(); });
+  R.forEach(b => b.onclick = () => { if (b.disabled) return; selR = selR === b ? null : b; check(); });
+  const finish = () => {
+    R.filter(b => !b.disabled).forEach(b => { b.classList.add("extra"); b.disabled = true; });   // the decoys: faded, "лишние"
+    $("#mLeftNote").textContent = decoys.length ? "Все пары найдены · зачёркнутые — лишние" : "Все пары найдены";
+    say(s.lt);
+    grade(s, wrong.length ? "bad" : "ok", "пары", wrong.length ? wrong.join("; ") : "все пары");
+  };
 }
 
 function renderBuild(s){

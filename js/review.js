@@ -62,7 +62,19 @@ function reviewSentence(card){
   }
   const ru = (s && s.ru) || card.ru;
   if (!ru || !tokens(card.lt).length) return null;
-  return { s: {...(s || {}), lt: card.lt, ru}, src };
+  return { s: {...(s || {}), lt: card.lt, ru}, src, card };
+}
+// exercise for a phrase in review / problems / warm-up: 🔗 match only for a YOUNG card (interval < 7 days — a passive answer
+// can't take it further anyway) whose sentence has ≥ 3 translated words and a decoy, half of the time; else build / type.
+// The decoys are chosen now and kept in the sentence (s.matchDecoys), so a resumed warm-up shows the same ones.
+const MATCH_YOUNG = 7;
+function reviewExercise(s, src, card, others){
+  if (tokens(s.lt).length < 2) return "type";
+  if (card && card.interval < MATCH_YOUNG && Math.random() < 0.5){
+    const pairs = matchWords(s), d = pairs.length >= 3 ? matchDecoys(s, [...(src || []), ...others], pairs) : [];
+    if (d.length){ s.matchDecoys = d; return "match"; }
+  }
+  return "build";
 }
 async function pickReview(mode = "review"){
   const target = REVIEW_MIN + Math.floor(Math.random() * (REVIEW_MAX - REVIEW_MIN + 1));
@@ -119,7 +131,7 @@ async function startReview(more, mode = "review"){
 }
 function startReviewGame(items, mode = "review"){
   const sents = items.map((it, i) => ({...it.s, i}));
-  const queue = sents.map(s => ({type: tokens(s.lt).length > 1 ? "build" : "type", s}));
+  const queue = sents.map((s, k) => ({type: reviewExercise(s, items[k].src, items[k].card, sents.filter(x => x !== s)), s}));
   // renderBuild takes its extra tiles from G.pack.sentences → for each build step: the phrase + exactly its distractors
   const pools = {};
   queue.forEach((st, k) => { if (st.type === "build")
@@ -209,7 +221,8 @@ const WARM_DONE_XP = 5;                               // every warm-up phrase an
 const WARM_GAP_MS = 6 * 3600 * 1000;
 const WARM_LOAD_MS = 4000;                            // lessons of the phrases not loaded by then → translation from the card
 
-const lessonStepCount = p => (p.story ? 1 : 0) + (p.sentences || []).reduce((n, s) => n + (p.story ? 0 : 1) + 2 + (tokens(s.lt).length > 1 ? 1 : 0), 0);
+const lessonStepCount = p => (p.story ? 1 : 0) + (p.sentences || []).reduce((n, s) =>
+  n + (p.story ? 0 : 1) + 1 + (matchable(s, p.sentences) ? 1 : 0) + (tokens(s.lt).length > 1 ? 1 : 0), 0);
 function warmupBlocked(){
   const la = progress.lastActivity;
   return !!(la && la.reviewed && Date.now() - Date.parse(la.at) > WARM_GAP_MS);
@@ -233,7 +246,8 @@ async function pickWarmup(pack){
     const sents = items.map(it => it.s);
     return items.map((it, k) => {
       const s = {...it.s, i: "w" + k, warm: true};
-      if (tokens(s.lt).length > 1) s.distract = reviewDistractors(s, it.src, sents.filter(x => x !== it.s));
+      s.ex = reviewExercise(s, it.src, it.card, sents.filter(x => x !== it.s));   // build / type / match
+      if (s.ex === "build") s.distract = reviewDistractors(s, it.src, sents.filter(x => x !== it.s));
       return s;
     });
   } catch(e){ console.error("warm-up", e); return []; }

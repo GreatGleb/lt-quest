@@ -10,7 +10,7 @@ function startGame(pack, onlyIdx, warm){
     queue.push({type:"read"});
     const ex = [];
     sents.forEach(s=>{
-      ex.push({type:"pick", s});
+      if (matchable(s, pack.sentences)) ex.push({type:"match", s});   // 🔗 pairs: only with ≥ 3 translated words
       if (tokens(s.lt).length>1) ex.push({type:"build", s});
       ex.push({type:"type", s});
     });
@@ -22,7 +22,7 @@ function startGame(pack, onlyIdx, warm){
     chunk.forEach(s=>queue.push({type:"learn", s}));
     const ex = [];
     chunk.forEach(s=>{
-      ex.push({type:"pick", s});
+      if (matchable(s, pack.sentences)) ex.push({type:"match", s});   // 🔗 pairs: only with ≥ 3 translated words
       if (tokens(s.lt).length>1) ex.push({type:"build", s});
       ex.push({type:"type", s});
     });
@@ -30,7 +30,7 @@ function startGame(pack, onlyIdx, warm){
   }
   const own = new Set(pack.sentences.map(s=>s.lt));
   const W = onlyIdx ? [] : (warm || []).filter(s=>!own.has(s.lt));
-  queue.unshift(...W.map(s=>({type: tokens(s.lt).length>1 ? "build" : "type", s, warm:true})));
+  queue.unshift(...W.map(s=>({type: s.ex || (tokens(s.lt).length>1 ? "build" : "type"), s, warm:true})));
   G = { aid:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), pack, queue, pos:0, total:queue.length, stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now(), xpStart:xp, xpPending:0, onlyMistakes:!!onlyIdx,
         warm:W, warmStats:{}, warmResults:{} };
   sents.forEach(s=>G.stats[s.i]={s, ok:0, bad:0, errors:[]});
@@ -38,13 +38,13 @@ function startGame(pack, onlyIdx, warm){
   show("play"); next();
 }
 
-const EXERCISE = {pick:1, build:1, type:1};
+const EXERCISE = {match:1, build:1, type:1};
 // XP for a lesson is given only for its FIRST full completion: answers collect it in G.xpPending, finish() adds it
 // if the lesson was never finished before. A dropped attempt gives nothing; a replay / mistakes run / 2nd attempt — 0.
 const lessonFinished = p => { const ps = progress.packs || {}; return !!((p.id && ps[p.id]) || ps[p.pack]); };
 const noXP = () => !!G && !G.review && lessonFinished(G.pack);
-const STEP_ICON = {read:"📖", learn:"🆕", pick:"👀", build:"🧩", type:"⌨️"};
-const STEP_NAME = {read:"Чтение истории", learn:"Новая фраза", pick:"Выбор", build:"Собери", type:"Впиши слово"};
+const STEP_ICON = {read:"📖", learn:"🆕", match:"🔗", build:"🧩", type:"⌨️"};
+const STEP_NAME = {read:"Чтение истории", learn:"Новая фраза", match:"Пары", build:"Собери", type:"Впиши слово"};
 function next(){
   if (G.pos >= G.queue.length) return tryFinish();
   G.answers = G.answers || {}; G.seen = G.seen || {};
@@ -54,7 +54,7 @@ function next(){
   window.scrollTo(0,0);
   const step = G.queue[G.pos];
   if (G.review) reviewBeforeStep(step);     // review mode: distractor tiles for this phrase
-  renderStep(step, () => ({read:renderRead, learn:renderLearn, pick:renderPick, build:renderBuild, type:renderType})[step.type](step.s));
+  renderStep(step, () => ({read:renderRead, learn:renderLearn, match:renderMatch, build:renderBuild, type:renderType})[step.type](step.s));
   warmChip(step);                            // warm-up: "🔁 Разминка · фраза k из n" / "📘 Урок"
   if (G.pos === warmCount() && noXP()) $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit" id="noXpNote">🔁 Повторное прохождение — без XP</div>`);
   const prev = G.answers[G.pos];

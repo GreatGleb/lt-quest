@@ -15,6 +15,8 @@ function compactAttempt(g){
     stats, answers:g.answers||{}, seen:g.seen||{}, pos:g.pos, combo:g.combo, correct:g.correct, answered:g.answered,
     elapsedMs:g.elapsedMs||0, startedAt:g.startedAt, savedAt:g.savedAt, xpStart:g.xpStart, xpPending:g.xpPending||0, onlyMistakes:!!g.onlyMistakes, pendingAdvance:!!g.pendingAdvance};
 }
+// "pick" (choose the translation) is gone: a step of an attempt saved before → 🔗 match if the sentence has it, else build / type
+const pickToNew = (s, sents) => !s ? "type" : matchable(s, sents) ? "match" : tokens(s.lt).length > 1 ? "build" : "type";
 function expandAttempt(a){
   const pack = AT.packs[a.key];
   const sents = pack.sentences.map((s,i)=>({...s, i}));
@@ -25,7 +27,7 @@ function expandAttempt(a){
   const warmStats = {};
   Object.keys(a.warmStats||{}).forEach(i=>{ if (wOf[i]) warmStats[i] = {s:wOf[i], ...a.warmStats[i]}; });
   return {...a, pack, stats, total:a.queue.length, warm:W, warmStats, warmResults:a.warmResults||{},
-    queue: a.queue.map(q=>{ const o = {type:q.t}; if (q.w){ o.s = wOf[q.i]; o.warm = true; } else if (q.i >= 0) o.s = sents[q.i]; if (q.r) o.retry = true; if (q.ra) o.retryAdded = true; return o; })};
+    queue: a.queue.map(q=>{ const o = {type: q.t === "pick" ? pickToNew(sents[q.i], sents) : q.t}; if (q.w){ o.s = wOf[q.i]; o.warm = true; } else if (q.i >= 0) o.s = sents[q.i]; if (q.r) o.retry = true; if (q.ra) o.retryAdded = true; return o; })};
 }
 // old single-session format → attempts
 function loadAttempts(raw){

@@ -38,8 +38,8 @@ const SRS = (() => {
     type:      1.0,   // ⌨️ type the missing word (exists, step type "type")
     translate: 1.0,   // future: write the translation
     listen:    0.6,   // future: audio recognition
-    match:     0.5,   // future: matching pairs
-    pick:      0.4    // 👀 choose the translation (exists, step type "pick"; will be removed)
+    match:     0.5,   // 🔗 match the words of a sentence with their translations (step type "match")
+    pick:      0.4    // 👀 choose the translation (removed from the game; kept only for old data)
   };
   const ACTIVE = w => w >= 1;
   const weightOf = ex => typeof ex === "number" ? Math.max(0, Math.min(1, ex)) : (WEIGHTS[ex] ?? 0.5);
@@ -179,7 +179,9 @@ const SRS = (() => {
 
   /**
    * A finished lesson → SRS. Called from finish() with the FINAL answers (re-answers already undone by grade()).
-   * Only active steps count: "build" and "type". "pick" (choose the translation) is ignored.
+   * Steps that count: "build", "type" (active) and "match" (🔗 pairs, passive). The exercise written to the card is the
+   * active one when the sentence had an answered build/type step in the lesson, else "match" (weight 0.5: ≤ 7 days,
+   * active_ok doesn't grow) — so a passive step never replaces an active answer. A mistake in any of them = "bad".
    * One result per sentence for the whole lesson:
    *   any wrong answer (even if fixed later on the retry) → "bad"; else any hint → "hint";
    *   else any diacritics slip → "meh"; else "ok".
@@ -187,7 +189,7 @@ const SRS = (() => {
    * encounter, not a review (review_count stays 0), but its result is recorded (errors, hints, last_result).
    * A sentence already in the deck → a normal review via answer().
    */
-  const LESSON_STEPS = { build: 1, type: 1 };
+  const LESSON_STEPS = { build: 1, type: 1, match: 1 };
   const HINT_RE = /с подсказкой$/;          // grade() writes "…: ответил «…» с подсказкой" for hinted answers
   function lessonResults(queue, answers){
     const by = {};
@@ -195,6 +197,7 @@ const SRS = (() => {
       const a = answers && answers[i];
       if (!a || !step || !step.s || !LESSON_STEPS[step.type]) return;
       const r = by[step.s.lt] || (by[step.s.lt] = { lt: step.s.lt, ru: step.s.ru || "", exercise: step.type, bad: false, hint: false, meh: false });
+      if (ACTIVE(weightOf(step.type)) && !ACTIVE(weightOf(r.exercise))) r.exercise = step.type;   // active beats passive
       if (!a.okd) r.bad = true;
       else if (a.res === "meh"){ if (HINT_RE.test(a.err || "")) r.hint = true; else r.meh = true; }
     });
@@ -211,7 +214,7 @@ const SRS = (() => {
         c.last_review = today; c.last_result = r.result;
         if (r.result === "bad"){ c.error_count++; c.ease = Math.max(P.MIN_EASE, round2(c.ease - P.EASE_DOWN)); }
         if (r.result === "hint") c.hint_count++;
-        if (r.result === "ok") c.active_ok++;
+        if (r.result === "ok" && ACTIVE(weightOf(r.exercise))) c.active_ok++;
       }
       if (!c.lesson_id && lessonId) c.lesson_id = lessonId;
       changed(r.lt);
