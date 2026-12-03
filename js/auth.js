@@ -8,6 +8,7 @@ async function init(){
   $("#mePill").classList.toggle("hidden", !AUTH);
   $("#meNick").textContent = AUTH ? AUTH.nick : "";
   progress = emptyProgress(); AT = loadAttempts(null); lastInput = ""; lessons = []; ADMIN = false;
+  SRS.load([]); let srsServer = false;
   if (CLOUD){
     show("home"); $("#packList").innerHTML = "";
     try {
@@ -15,6 +16,7 @@ async function init(){
       lessons = s.lessons || []; AT = loadAttempts(s.session); lastInput = s.lastInput || "";
       ADMIN = !!(s.me && s.me.admin);
       if (s.progress) progress = {...progress, ...s.progress};
+      SRS.load(s.srs || []); srsServer = Array.isArray(s.srs);
     } catch(e){
       if (!AUTH) return init();
       banner("⚠️ Не удалось загрузить: "+esc(e.message));
@@ -22,6 +24,7 @@ async function init(){
   } else {
     lessons = store.get("ltq_packs", []).map(l => l.id ? l : {...l, id:"g"+Math.random().toString(36).slice(2,9), author:"я", ...assessLevel(l.sentences)});
     progress = {...progress, ...store.get("ltq_progress", {})};
+    SRS.load(store.get("ltq_srs", {})); srsServer = true;
     lastInput = store.get("ltq_last", ""); AT = loadAttempts(store.get("ltq_session", null));
     banner(CLOUD_URL ? `👤 Ты играешь как гость — прогресс хранится только в этом браузере. <a href="#" id="toLogin" style="color:var(--blue)">Войти или создать аккаунт</a>`
                      : "💾 Прогресс хранится только в этом браузере.");
@@ -29,6 +32,8 @@ async function init(){
   }
   xp = progress.xp||0; $("#xp").textContent = xp;
   renderHome();
+  // SRS: one-time cards for phrases already learned (only when the server keeps the «SRS» sheet)
+  if (srsServer && SRS.seed(progress) && CLOUD) saveProgress();
 }
 
 // ---------- auth ----------

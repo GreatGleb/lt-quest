@@ -1,0 +1,175 @@
+// LT Quest — SRS (spaced repetition) core. No DOM.
+// NOT connected to exercises yet: nothing calls addCard/answerCard, so play works exactly as before.
+//
+// What is repeated is a SENTENCE from a lesson (its `lt` is the key, as in progress.sentences),
+// so a review can show the same phrase with the same audio, picture and lesson context.
+//
+// Storage: cloud — sheet «SRS» in the Google Sheet, one row per player × sentence. The cards changed
+// since the last save go with the usual "progress" request (body.srs) and come back with "state" (s.srs).
+// Guest — localStorage "ltq_srs". progress / progress.sentences are not changed.
+//
+// card = {
+//   lt, lesson_id,          // the sentence and the lesson it came from (to load audio/emoji/words)
+//   next_review,            // ISO date "YYYY-MM-DD" (local day of the player)
+//   interval,               // days
+//   ease,                   // growth factor, 1.3…3.0
+//   last_result,            // "ok" | "bad" | ""
+//   error_count, review_count,
+//   added, last_review,     // ISO dates
+//   active_ok               // correct answers in ACTIVE exercises (build, type, translation)
+// }
+
+const SRS = (() => {
+  const P = {
+    START_EASE: 2.5, MIN_EASE: 1.3, MAX_EASE: 3.0,
+    EASE_UP: 0.05,        // correct (scaled by exercise weight)
+    EASE_DOWN: 0.2,       // wrong
+    MAX_INTERVAL: 180,    // days
+    PASSIVE_CAP: 7,       // passive exercises alone can't push a card beyond 7 days
+    MASTERED_DAYS: 21     // interval from which a card counts as learned (only with active answers)
+  };
+
+  // How much one correct answer is worth. Active production = 1, passive recognition < 1.
+  // Unknown exercise types count as passive (0.5) so they never inflate progress.
+  const WEIGHTS = {
+    build:     1.0,   // 🧩 build the sentence from words (exists, step type "build")
+    type:      1.0,   // ⌨️ type the missing word (exists, step type "type")
+    translate: 1.0,   // future: write the translation
+    listen:    0.6,   // future: audio recognition
+    match:     0.5,   // future: matching pairs
+    pick:      0.4    // 👀 choose the translation (exists, step type "pick"; will be removed)
+  };
+  const ACTIVE = w => w >= 1;
+  const weightOf = ex => typeof ex === "number" ? Math.max(0, Math.min(1, ex)) : (WEIGHTS[ex] ?? 0.5);
+
+  // ---- local days "YYYY-MM-DD" (same format as dayOf in report.js) ----
+  const p2 = n => String(n).padStart(2, "0");
+  const dayKey = (d = new Date()) => { d = new Date(d); return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`; };
+  const addDays = (day, n) => { const [y, m, d] = day.split("-").map(Number); return dayKey(new Date(y, m - 1, d + n)); };
+  const daysBetween = (a, b) => {
+    const t = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
+    return Math.round((t(b) - t(a)) / 86400000);
+  };
+
+  /** New card for a sentence met in a lesson: first review tomorrow. Existing card is returned untouched. */
+  function add(deck, sentence, lessonId = "", today = dayKey()){
+    const lt = typeof sentence === "string" ? sentence : sentence.lt;
+    if (!lt) return null;
+    if (deck[lt]) return deck[lt];
+    return deck[lt] = {
+      lt, lesson_id: lessonId || "", added: today,
+      next_review: addDays(today, 1), interval: 1, ease: P.START_EASE,
+      last_result: "", last_review: "", error_count: 0, review_count: 0, active_ok: 0
+    };
+  }
+
+  /**
+   * Apply one answer. exercise = a WEIGHTS key or a number 0…1.
+   * - wrong  → interval 1, review tomorrow, error_count+1, ease down.
+   * - right  → interval grows by ease, scaled by the exercise weight; passive answers alone stop at PASSIVE_CAP.
+   * - The interval grows at most once per day (one lesson has several exercises on the same sentence),
+   *   and a correct answer BEFORE the card is due counts only partly (you saw it recently, recall was easy).
+   */
+  function answer(deck, lt, correct, exercise, today = dayKey()){
+    const c = deck[lt];
+    if (!c) return null;
+    const w = weightOf(exercise);
+    const sameDay = c.last_review === today;
+    c.review_count++;
+    c.last_review = today;
+
+    if (!correct){
+      c.error_count++;
+      c.last_result = "bad";
+      c.interval = 1;
+      c.ease = Math.max(P.MIN_EASE, round2(c.ease - P.EASE_DOWN));
+      c.next_review = addDays(today, 1);
+      return c;
+    }
+
+    c.last_result = "ok";
+    if (ACTIVE(w)) c.active_ok++;
+    if (sameDay) return c;                                  // already moved today
+
+    // reviewed early → only the part of the interval that actually passed counts
+    const elapsed = Math.max(0, daysBetween(addDays(c.next_review, -c.interval), today));
+    const base = Math.min(c.interval, Math.max(1, elapsed));
+    const growth = 1 + (c.ease - 1) * w;                    // active 2.5×, passive 0.5 → 1.75×
+    let next = Math.max(c.interval + (w >= 0.5 ? 1 : 0), Math.round(base * growth));
+    next = Math.min(next, P.MAX_INTERVAL);
+    if (!ACTIVE(w) && next > P.PASSIVE_CAP) next = Math.max(c.interval, P.PASSIVE_CAP);
+
+    c.interval = next;
+    c.ease = Math.min(P.MAX_EASE, round2(c.ease + P.EASE_UP * w));
+    c.next_review = addDays(today, next);
+    return c;
+  }
+  const round2 = x => Math.round(x * 100) / 100;
+
+  /** Cards with next_review <= today: most overdue first, then the ones with more errors. */
+  function due(deck, today = dayKey(), limit = Infinity){
+    return Object.entries(deck)
+      .filter(([, c]) => c.next_review <= today)
+      .map(([, c]) => ({ ...c, overdue: daysBetween(c.next_review, today) }))
+      .sort((a, b) => b.overdue - a.overdue || b.error_count - a.error_count)
+      .slice(0, limit);
+  }
+
+  /** Learned = long interval reached AND at least one active correct answer (recognition alone is not enough). */
+  const isMastered = c => c.interval >= P.MASTERED_DAYS && c.active_ok > 0;
+
+  // ---------- the player's deck + saving ----------
+  let deck = {};                 // lt → card
+  const dirty = new Set();       // lt of cards changed since the last successful cloud save
+  const FIELDS = ["lt","lesson_id","next_review","interval","ease","last_result","error_count","review_count","added","last_review","active_ok"];
+  const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
+  const changed = lt => { dirty.add(lt); if (typeof CLOUD !== "undefined" && !CLOUD) store.set("ltq_srs", deck); };
+
+  /** Replace the deck with cards from the server (rows of sheet «SRS») or from localStorage. */
+  function load(cards){
+    deck = {}; dirty.clear();
+    (Array.isArray(cards) ? cards : Object.values(cards || {})).forEach(r => {
+      if (!r || !r.lt || !DAY_RE.test(r.next_review)) return;
+      const c = {};
+      FIELDS.forEach(f => c[f] = r[f]);
+      ["interval","error_count","review_count","active_ok"].forEach(f => c[f] = Number(c[f]) || 0);
+      c.ease = Number(c.ease) || P.START_EASE; c.interval = Math.max(1, c.interval);
+      ["lesson_id","last_result","added","last_review"].forEach(f => c[f] = c[f] == null ? "" : String(c[f]));
+      deck[c.lt] = c;
+    });
+    return deck;
+  }
+
+  /**
+   * One-time start: cards for phrases already answered right in past lessons (progress.sentences, ok > 0).
+   * They join the queue gradually: SEED_PER_DAY per day from today, weaker phrases (more mistakes) first.
+   * lesson_id is taken from the latest session that had the phrase. Returns how many cards were created.
+   */
+  const SEED_PER_DAY = 15;
+  function seed(progress, today = dayKey()){
+    const sents = (progress && progress.sentences) || {};
+    const lessonOf = {};
+    (progress.sessions || []).forEach(s => (s.results || []).forEach(r => { if (s.lessonId) lessonOf[r.lt] = s.lessonId; }));
+    const todo = Object.keys(sents)
+      .filter(lt => sents[lt] && sents[lt].ok > 0 && !deck[lt])
+      .sort((a, b) => (sents[b].bad || 0) - (sents[a].bad || 0) || (sents[a].last || "").localeCompare(sents[b].last || ""));
+    todo.forEach((lt, i) => {
+      const c = add(deck, lt, lessonOf[lt] || "", today);
+      c.next_review = addDays(today, Math.floor(i / SEED_PER_DAY));
+      changed(lt);
+    });
+    return todo.length;
+  }
+
+  /** For the game (later): a sentence was met in a lesson / answered in an exercise. */
+  function addCard(sentence, lessonId, today){ const lt = sentence.lt || sentence, had = !!deck[lt];
+    const c = add(deck, sentence, lessonId, today); if (c && !had) changed(c.lt); return c; }
+  function answerCard(lt, correct, exercise, today){ const c = answer(deck, lt, correct, exercise, today); if (c) changed(lt); return c; }
+
+  /** Cards to send with the next "progress" request; savedCards() after the server confirmed. */
+  const pending = (max = 500) => [...dirty].filter(lt => deck[lt]).slice(0, max).map(lt => ({ ...deck[lt] }));
+  function savedCards(sent){ sent.forEach(c => { if (deck[c.lt] && JSON.stringify(deck[c.lt]) === JSON.stringify(c)) dirty.delete(c.lt); }); }
+
+  return { P, WEIGHTS, weightOf, dayKey, addDays, add, answer, due, isMastered,
+           load, seed, addCard, answerCard, pending, savedCards, get deck(){ return deck; } };
+})();

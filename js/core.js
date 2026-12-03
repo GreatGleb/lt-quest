@@ -133,7 +133,15 @@ function saveBox(aid){
 }
 
 // ---------- saving ----------
-const pushProgress = () => { progress.xp = xp; return call("progress", {progress}); };
+// body.srs = SRS cards changed since the last save (sheet «SRS»); the server answers {srs: n} when it stored them.
+// An older server ignores body.srs and doesn't answer srs → the cards stay pending and go with the next save.
+const pushProgress = async () => {
+  progress.xp = xp;
+  const srs = typeof SRS !== "undefined" ? SRS.pending() : [];
+  const r = await call("progress", srs.length ? {progress, srs} : {progress});
+  if (srs.length && r && r.srs != null) SRS.savedCards(srs);
+  return r;
+};
 function saveProgress(){
   progress.xp = xp;
   if (CLOUD) return withLoader(saveBox(), "сохраняю прогресс…", pushProgress, {fail:"Не удалось сохранить, попробуй ещё раз", wait:false})

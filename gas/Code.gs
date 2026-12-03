@@ -9,6 +9,7 @@
  *   Прогресс — по каждому игроку и предложению: правильно/ошибок
  *   Отчёты   — отчёты для ChatGPT (по уроку)
  *   Отчёты за день — один отчёт на игрока за день, обновляется после каждого урока
+ *   SRS      — интервальное повторение: строка на игрока × фразу, когда её показать снова
  * Служебные (скрыты, руками не трогать): _auth, _tokens, _data, _lessons
  */
 
@@ -31,6 +32,7 @@ const HEAD = {
   'Прогресс': ['Ник', 'Литовский', 'Русский', 'Правильно', 'Ошибок', 'Игр', 'Последний раз', 'Результат'],
   'Отчёты':   ['Дата', 'Ник', 'Урок', 'Отчёт'],
   'Отчёты за день': ['День', 'Ник', 'Уроков', 'Точность', 'Минут', 'XP', 'Отправлено в ChatGPT', 'Отчёт', 'key'],
+  'SRS':      ['ник', 'предложение', 'lesson_id', 'next_review', 'interval', 'ease', 'last_result', 'error_count', 'review_count', 'added', 'last_review', 'active_ok'],
   '_auth':    ['id', 'Ник', 'salt', 'hash', 'Создан', 'fails', 'lockUntil'],
   '_tokens':  ['token', 'id', 'Ник', 'Создан'],
   '_data':    ['key', 'data…'],
@@ -73,7 +75,11 @@ function route_(path, b, token) {
     case 'logout': return locked_(() => { deleteRowByKey_(sheet_('_tokens'), token); return { ok: true }; });
     case 'add-lesson': return locked_(() => addLesson_(me, b.pack));
     case 'delete-lesson': return locked_(() => deleteLesson_(me, b.id));
-    case 'progress': return locked_(() => saveProgress_(me, b.progress));
+    case 'progress': return locked_(() => {
+      const out = saveProgress_(me, b.progress);
+      if (Array.isArray(b.srs)) out.srs = saveSrs_(me, b.srs);
+      return out;
+    });
     case 'session': return locked_(() => saveSession_(me, b.session, b.xp));
     case 'last-input': return locked_(() => { setData_('l:' + me.id, String(b.text || '').slice(0, 50000)); return { ok: true }; });
     case 'report': return locked_(() => saveReport_(me, b));
@@ -367,6 +373,7 @@ function state_(me) {
     progress: progress || (xp ? { xp: xp } : null),
     session: getData_('s:' + me.id),
     lastInput: getData_('l:' + me.id) || '',
+    srs: loadSrs_(me),
     lessons: lessonIndex_()
   };
 }
@@ -407,6 +414,53 @@ function rebuildPlayerProgress_(nick, sents) {
   if (last > 1) sh.getRange(2, 1, last - 1, 8).clearContent();
   if (all.length) sh.getRange(2, 1, all.length, 8).setValues(all);
 }
+// ---------- SRS: лист «SRS», одна строка = игрок × фраза ----------
+const SRS_COLS = 12, SRS_MAX = 500;
+const DAY_RE_ = /^\d{4}-\d{2}-\d{2}$/;
+// Даты храним текстом "2026-12-04" (с ' впереди), чтобы таблица не превращала их в дату со сдвигом часового пояса.
+function srsDay_(v) {
+  if (v instanceof Date) return Utilities.formatDate(v, Session.getScriptTimeZone(), 'yyyy-MM-dd');
+  const s = String(v || '').replace(/^'/, '');
+  return DAY_RE_.test(s) ? s : '';
+}
+function srsRows_() {
+  const sh = sheet_('SRS'), last = sh.getLastRow();
+  return { sh: sh, rows: last > 1 ? sh.getRange(2, 1, last - 1, SRS_COLS).getValues() : [] };
+}
+function loadSrs_(me) {
+  return srsRows_().rows.filter(r => String(r[0]).toLowerCase() === me.id && r[1]).map(r => ({
+    lt: String(r[1]).replace(/^'/, ''), lesson_id: String(r[2]), next_review: srsDay_(r[3]),
+    interval: Number(r[4]) || 1, ease: Number(r[5]) || 2.5, last_result: String(r[6]),
+    error_count: Number(r[7]) || 0, review_count: Number(r[8]) || 0,
+    added: srsDay_(r[9]), last_review: srsDay_(r[10]), active_ok: Number(r[11]) || 0
+  })).filter(c => c.next_review);
+}
+/** Записывает присланные карточки: есть строка (ник + фраза) — обновляем её, нет — добавляем в конец. */
+function saveSrs_(me, cards) {
+  const t = srsRows_(), sh = t.sh;
+  const rowOf = {};
+  t.rows.forEach((r, i) => { if (String(r[0]).toLowerCase() === me.id) rowOf[String(r[1]).replace(/^'/, '')] = i + 2; });
+  const add = [];
+  let n = 0;
+  cards.slice(0, SRS_MAX).forEach(c => {
+    const lt = str_(c && c.lt, 200), next = srsDay_(c && c.next_review);
+    if (!lt || !next) return;
+    const d = s => { const x = srsDay_(s); return x ? "'" + x : ''; };
+    const vals = [me.nick, cell_(lt), str_(c.lesson_id, 40), "'" + next,
+      Math.max(1, Math.min(3650, Math.round(Number(c.interval) || 1))),
+      Math.max(1.3, Math.min(3, Number(c.ease) || 2.5)),
+      c.last_result === 'ok' || c.last_result === 'bad' ? c.last_result : '',
+      Math.max(0, Math.floor(Number(c.error_count) || 0)), Math.max(0, Math.floor(Number(c.review_count) || 0)),
+      d(c.added), d(c.last_review), Math.max(0, Math.floor(Number(c.active_ok) || 0))];
+    if (rowOf[lt] > 0) sh.getRange(rowOf[lt], 1, 1, SRS_COLS).setValues([vals]);
+    else if (rowOf[lt] < 0) add[-rowOf[lt] - 1] = vals;          // та же фраза дважды в одном запросе
+    else { add.push(vals); rowOf[lt] = -add.length; }
+    n++;
+  });
+  if (add.length) sh.getRange(sh.getLastRow() + 1, 1, add.length, SRS_COLS).setValues(add);
+  return n;
+}
+
 function saveReport_(me, b) {
   const g = b.game || {};
   // Защита от дублей: игра присылает id результата (rid). Если запрос повторили (например, после таймаута,
