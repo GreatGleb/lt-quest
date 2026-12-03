@@ -32,8 +32,12 @@ async function init(){
   }
   xp = progress.xp||0; $("#xp").textContent = xp;
   renderHome();
-  // SRS: one-time cards for phrases already learned (only when the server keeps the «SRS» sheet)
-  if (srsServer && SRS.seed(progress)){ renderDue(); if (CLOUD) saveProgress(); }
+  // SRS: one-time cards for phrases already learned (only when the server keeps the «SRS» sheet);
+  // cards without a translation copy it from progress.sentences (read only) — for phrases whose lesson is gone
+  const seeded = srsServer && SRS.seed(progress);
+  const filled = srsServer && SRS.fillRu(lt => ((progress.sentences || {})[lt] || {}).ru);
+  if (seeded) renderDue();
+  if ((seeded || filled) && CLOUD) saveProgress();
 }
 
 // ---------- auth ----------

@@ -1,7 +1,8 @@
 // LT Quest — review mode: the SRS phrases due today, one exercise each, in their own lesson context.
 // Not a lesson: no attempt is kept, finish() is never called, so progress.sentences / sessions / packs,
 // the «Прогресс» sheet and the reports stay as they are. Answers → SRS.answerCard, XP → progress.xp,
-// count of reviewed phrases → progress.reviews {"YYYY-MM-DD": n} (last 30 days).
+// count of reviewed phrases → progress.reviews {"YYYY-MM-DD": n} (last 30 days). An orphan phrase (lesson deleted)
+// is shown with the ru kept in its SRS card.
 // Exercise screens are the lesson ones (renderBuild / renderType + grade) — they see G.review and do the rest here.
 
 const REVIEW_MIN = 12, REVIEW_MAX = 20;               // phrases per round: random in this range, fixed at the start
@@ -35,7 +36,7 @@ async function reviewLesson(id){
   return reviewLessons[id] = L;
 }
 // The sentence with its emoji / words / note: from its own lesson, else from any lesson we have that has the same lt,
-// else an orphan {lt, ru} with ru from progress.sentences (read only). No ru anywhere → null (skipped).
+// else an orphan {lt, ru} with ru kept in the SRS card. No ru anywhere → null (skipped).
 function reviewSentence(card){
   const pools = [reviewLessons[card.lesson_id], ...Object.values(reviewLessons), ...Object.values(lessonCache),
                  ...lessons, ...Object.values(AT.packs), STARTER];
@@ -44,7 +45,7 @@ function reviewSentence(card){
     const x = P && (P.sentences || []).find(y => y.lt === card.lt);
     if (x){ s = x; src = P.sentences; break; }
   }
-  const ru = (s && s.ru) || ((progress.sentences || {})[card.lt] || {}).ru;
+  const ru = (s && s.ru) || card.ru;
   if (!ru || !tokens(card.lt).length) return null;
   return { s: {...(s || {}), lt: card.lt, ru}, src };
 }
@@ -56,6 +57,9 @@ async function pickReview(){
     await Promise.all([...new Set(chunk.map(c => c.lesson_id).filter(Boolean))].map(reviewLesson));
     chunk.forEach(c => { const r = reviewSentence(c); if (r) items.push(r); else reviewSkip.add(c.lt); });
   }
+  // a card still without a translation takes it from its lesson (saved with the next save)
+  const ruOf = {}; items.forEach(it => { ruOf[it.s.lt] = it.s.ru; });
+  SRS.fillRu(lt => ruOf[lt]);
   return items;
 }
 
