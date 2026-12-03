@@ -14,6 +14,13 @@ function setTab(t){
 }
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 $("#homeBtn").onclick = () => { if (!$("#auth").classList.contains("hidden")) return; renderHome(); };
+// the logo (flag + "LT Quest") → home page, "Уроки" tab. A real link, so Ctrl/middle-click still opens a new tab.
+$("#logoLink").onclick = e => {
+  if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+  e.preventDefault();
+  if (!$("#auth").classList.contains("hidden")) return;   // not logged in yet — stay on the login screen
+  activeTab = "lessons"; renderHome();
+};
 
 function renderHome(){
   show("home");
