@@ -1,5 +1,5 @@
 // LT Quest — home card «🔥 Серия + 🎯 Цель дня».
-// progress.dayGoal = {day, kind:"review"|"problems"|"lesson", target, done, lesson?, round?} — set at the first home
+// progress.dayGoal = {day, kind:"review"|"problems"|"lesson", target (≥ 12, all done → 15), done, items?, lesson?, round?} — set at the first home
 //   render of the day, then FIXED until midnight. Any first answer of an exercise step today (lesson, warm-up, review,
 //   problems; retry steps too, a re-answer of the same step not) → done+1 (play.js grade → goalTick).
 // progress.streak = {count, best, last:"YYYY-MM-DD"} — a day counts when done reaches target (no freeze).
@@ -31,8 +31,9 @@ function streakCount(){
 const streakShown = () => { const s = streakState(); return s.last === todayKey() || s.last === yesterdayKey() ? s.count : 0; };
 
 // ---------- day goal ----------
-// size of a review / problems goal: < 12 → all of them; else random 12…min(20, n)
-const goalSize = n => n < GOAL_MIN ? n : GOAL_MIN + Math.floor(Math.random() * (Math.min(GOAL_MAX, n) - GOAL_MIN + 1));
+// size of a review / problems goal: random 12…min(20, n); never below 12 — with fewer phrases the rest is made up
+// in a lesson (a day must not close with a single answer)
+const goalSize = n => n <= GOAL_MIN ? GOAL_MIN : GOAL_MIN + Math.floor(Math.random() * (Math.min(GOAL_MAX, n) - GOAL_MIN + 1));
 // exercise steps of a lesson (as startGame builds them; no read / learn screens): 🔗 match if it has one, 🧩 build for
 // 2+ words, ⌨️ type / 🎧 listen always
 const lessonExercises = p => (p.sentences || []).reduce((n, s) =>
@@ -54,9 +55,10 @@ function dayGoal(){
   let g = progress.dayGoal;
   if (g && g.day === t) return g;
   const due = reviewDue().length, prob = problemCards().length;
-  if (due) g = {kind: "review", target: goalSize(due)};
-  else if (prob) g = {kind: "problems", target: goalSize(prob)};
-  else { const L = goalLesson(); g = {kind: "lesson", target: L ? Math.max(1, goalLessonSize(L)) : GOAL_ALL_DONE, lesson: L ? L.pack : ""}; }
+  // items: how many phrases there are to review now (< target → the hint adds "+ N заданий в уроке")
+  if (due) g = {kind: "review", target: goalSize(due), items: Math.min(due, GOAL_MAX)};
+  else if (prob) g = {kind: "problems", target: goalSize(prob), items: Math.min(prob, GOAL_MAX)};
+  else { const L = goalLesson(); g = {kind: "lesson", target: L ? Math.max(GOAL_MIN, goalLessonSize(L)) : GOAL_ALL_DONE, lesson: L ? L.pack : ""}; }
   progress.dayGoal = g = {day: t, ...g, done: 0};
   goalStore();
   return g;
@@ -99,8 +101,10 @@ function renderGoal(){
   const s = streakState(), g = dayGoal(), n = streakShown(), t = todayKey();
   const lit = s.last === t, full = g.done >= g.target;
   const pct = Math.min(100, Math.round(100 * g.done / g.target));
-  const what = g.kind === "review" ? `🔁 повтори ${g.target} ${plural(g.target, "фразу", "фразы", "фраз")}`
-    : g.kind === "problems" ? `⚠️ прогони ${g.target} ${plural(g.target, "проблемную фразу", "проблемные фразы", "проблемных фраз")}`
+  const k = Math.min(g.items || g.target, g.target), rest = g.target - k;
+  const plus = rest ? ` + ${rest} ${plural(rest, "задание", "задания", "заданий")} в уроке` : "";
+  const what = g.kind === "review" ? `🔁 повтори ${k} ${plural(k, "фразу", "фразы", "фраз")}${plus}`
+    : g.kind === "problems" ? `⚠️ прогони ${k} ${plural(k, "проблемную фразу", "проблемные фразы", "проблемных фраз")}${plus}`
     : `📘 ${g.target} ${plural(g.target, "задание", "задания", "заданий")}${g.lesson ? ` · «${esc(g.lesson)}»` : ""}`;
   el.innerHTML = `<div class="streak-line ${lit ? "lit" : n ? "dim" : "off"}" id="streakLine">` +
       (n ? `🔥 <b>${n}</b> ${plural(n, "день", "дня", "дней")} подряд` : "🔥 Начни серию сегодня") +
