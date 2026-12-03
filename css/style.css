@@ -82,6 +82,13 @@ body[data-screen=play] header{display:none}
 .lt{font-size:26px;font-weight:700;line-height:1.35}
 .lt .w{cursor:pointer;border-bottom:2px dotted var(--border);padding:0 1px}
 .lt .w:hover,.lt .w.on{border-color:var(--accent);color:var(--accent)}
+/* due words (duewords.js): teal = «пора повторить» (same colour as the warm-up), pale green = «освежено сегодня» */
+.lt .w.due{background:rgba(62,224,196,.16);border-bottom:2px solid #3ee0c4;border-radius:4px 4px 0 0}
+.lt .w.fresh{border-bottom:2px solid rgba(62,207,122,.6)}
+.lt .w.due:hover,.lt .w.due.on{color:#3ee0c4;border-color:#3ee0c4}
+.due-legend{font-size:13px;color:var(--muted);margin:0 0 10px;line-height:1.5}
+.due-legend .k-due{color:#3ee0c4;font-weight:600}
+.due-legend .k-fresh{color:var(--green);font-weight:600}
 .ru{font-size:18px;color:var(--muted);margin-top:6px}
 .gloss{min-height:28px;margin-top:10px;color:var(--accent);font-size:16px}
 .story{display:flex;flex-direction:column;gap:8px}

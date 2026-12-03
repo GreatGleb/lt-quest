@@ -7,18 +7,20 @@ function sceneHTML(s){
   return `<div class="scene ${bg}">${sky?`<span class="sky">${sky}</span>`:""}${items.map(e=>`<span class="it">${esc(e)}</span>`).join("")}</div>`;
 }
 function wireScene(){ document.querySelectorAll(".scene .it").forEach(el=>el.onclick=()=>{el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}) }
-function ltWords(s){
+// dw: dueWords() (duewords.js) — marks the words of phrases due / refreshed today; reading screens only
+function ltWords(s, dw){
   return s.lt.split(/(\s+)/).map(part=>{
     if (/^\s+$/.test(part)) return part;
     const w = part.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"");
-    return `<span class="w" data-w="${esc(w)}">${esc(part)}</span>`;
+    const m = wordMark(s, w, dw);
+    return `<span class="w${m?" "+m.cls:""}" data-w="${esc(w)}"${m?` data-due="${esc(m.lt)}"`:""}>${esc(part)}</span>`;
   }).join("");
 }
 function wireWords(s){
   document.querySelectorAll(".lt .w").forEach(el=>el.onclick=()=>{
     document.querySelectorAll(".lt .w").forEach(x=>x.classList.remove("on")); el.classList.add("on");
     const g = glossFor(s, el.dataset.w);
-    $("#gloss").textContent = el.dataset.w + " — " + (g || "спроси у ChatGPT 🙂");
+    $("#gloss").textContent = el.dataset.w + " — " + (g || "спроси у ChatGPT 🙂") + dueGloss(el);
     say(el.dataset.w);
   });
 }
@@ -59,7 +61,7 @@ async function playStory(from){
   if (run === storyRun) stopStory();
 }
 function renderRead(){
-  const sents = G.pack.sentences;
+  const sents = G.pack.sentences, dw = dueWords();
   $("#stage").innerHTML = `
     <div class="task">📖 История · читай, нажимай на слова и 🔊</div>
     <h2 style="margin:2px 0 12px">${esc(G.pack.pack)}</h2>
@@ -67,9 +69,10 @@ function renderRead(){
       <button class="btn sndbtn" id="playAllBtn">▶ Слушать всю историю</button>
       <button class="btn ghost small" id="allRuBtn">Показать весь перевод</button>
     </div>
+    <div class="due-legend hidden" id="dueLegend"></div>
     <div class="story">${sents.map((s,k)=>`<div class="sent" data-k="${k}">
         <button class="sbtn sndbtn" data-say="${k}" title="Озвучить фразу">🔊</button>
-        <div class="sbody"><div class="lt slt">${(s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:""}${ltWords(s)}</div>
+        <div class="sbody"><div class="lt slt">${(s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:""}${ltWords(s, dw)}</div>
           <div class="sru hidden">${esc(s.ru)}</div></div>
         <button class="sbtn" data-ru="${k}" title="Перевод">RU</button></div>`).join("")}</div>
     ${G.pack.source==="text"?`<div class="note">🤖 Перевод машинный (Google Translate) — может быть неточным.</div>`:""}
@@ -80,7 +83,7 @@ function renderRead(){
     el.querySelectorAll(".w").forEach(w=>w.onclick=()=>{
       stopStory();
       document.querySelectorAll(".w.on").forEach(x=>x.classList.remove("on")); w.classList.add("on");
-      $("#gloss").textContent = w.dataset.w + " — " + (glossFor(s, w.dataset.w) || "спроси у ChatGPT 🙂");
+      $("#gloss").textContent = w.dataset.w + " — " + (glossFor(s, w.dataset.w) || "спроси у ChatGPT 🙂") + dueGloss(w);
       say(w.dataset.w);
     });
   });
@@ -97,13 +100,15 @@ function renderRead(){
   $("#playAllBtn").onclick = () => { if ($("#playAllBtn").textContent.startsWith("⏹")) { stopStory(); stopSound(); } else playStory(0); };
   $("#nextBtn").onclick = advance;
   applySoundUI();
+  fillDueLegend();
 }
 
 function renderLearn(s){
   $("#stage").innerHTML = `
     <div class="task">🆕 Новое предложение · нажимай на слова</div>
     ${sceneHTML(s)}
-    <div class="lt">${ltWords(s)}</div>
+    <div class="due-legend hidden" id="dueLegend"></div>
+    <div class="lt">${ltWords(s, dueWords())}</div>
     <div class="ru">${esc(s.ru)}</div>
     <div class="gloss" id="gloss"></div>
     ${s.note?`<div class="note">💡 ${esc(s.note)}</div>`:""}
@@ -112,7 +117,7 @@ function renderLearn(s){
       <button class="btn ghost sndbtn" id="slowBtn">🐢 Медленно</button>
       <button class="btn" id="nextBtn">Понятно →</button>
     </div>`;
-  wireScene(); wireWords(s);
+  wireScene(); wireWords(s); fillDueLegend();
   $("#sayBtn").onclick = ()=>say(s.lt);
   $("#slowBtn").onclick = ()=>say(s.lt, true);
   $("#nextBtn").onclick = advance;
