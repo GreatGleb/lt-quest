@@ -7,7 +7,8 @@
  *   Уроки    — общая база уроков: уровень (определяется автоматически), автор, сколько раз сыграно
  *   Игры     — история всех игр всех игроков
  *   Прогресс — по каждому игроку и предложению: правильно/ошибок
- *   Отчёты   — отчёты для ChatGPT
+ *   Отчёты   — отчёты для ChatGPT (по уроку)
+ *   Отчёты за день — один отчёт на игрока за день, обновляется после каждого урока
  * Служебные (скрыты, руками не трогать): _auth, _tokens, _data, _lessons
  */
 
@@ -26,6 +27,7 @@ const HEAD = {
   'Игры':     ['Дата', 'Ник', 'Урок', 'Уровень', 'Точность', 'Правильно', 'Всего', 'Минут', 'Ошибки'],
   'Прогресс': ['Ник', 'Литовский', 'Русский', 'Правильно', 'Ошибок', 'Игр', 'Последний раз', 'Результат'],
   'Отчёты':   ['Дата', 'Ник', 'Урок', 'Отчёт'],
+  'Отчёты за день': ['День', 'Ник', 'Уроков', 'Точность', 'Минут', 'XP', 'Отправлено в ChatGPT', 'Отчёт', 'key'],
   '_auth':    ['id', 'Ник', 'salt', 'hash', 'Создан', 'fails', 'lockUntil'],
   '_tokens':  ['token', 'id', 'Ник', 'Создан'],
   '_data':    ['key', 'data…'],
@@ -72,6 +74,7 @@ function route_(path, b, token) {
     case 'session': return locked_(() => saveSession_(me, b.session, b.xp));
     case 'last-input': return locked_(() => { setData_('l:' + me.id, String(b.text || '').slice(0, 50000)); return { ok: true }; });
     case 'report': return locked_(() => saveReport_(me, b));
+    case 'day-report': return locked_(() => saveDayReport_(me, b));
   }
   throw new Error('unknown path ' + path);
 }
@@ -355,6 +358,20 @@ function saveReport_(me, b) {
   }
   return { ok: true };
 }
+// Один отчёт на игрока за день: строка обновляется (а не добавляется) после каждого урока
+function saveDayReport_(me, b) {
+  const day = str_(b.day, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(day)) throw new Error('bad day');
+  const sh = sheet_('Отчёты за день');
+  const key = me.id + '|' + day;
+  let row = findRow_(sh, key, 9);
+  if (!row) row = sh.getLastRow() + 1;
+  sh.getRange(row, 1, 1, 9).setValues([["'" + day, me.nick, Number(b.lessons) || 0, (Number(b.pct) || 0) / 100,
+    Number(b.mins) || 0, Number(b.xp) || 0, b.sent ? 'да' : 'нет', cell_(str_(b.text, 45000)), key]]);
+  sh.getRange(row, 4).setNumberFormat('0%');
+  return { ok: true };
+}
+
 function leaderboard_() {
   const sh = sheet_('Игроки');
   const last = sh.getLastRow();

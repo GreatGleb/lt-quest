@@ -109,7 +109,8 @@ input[type=password]{width:100%;background:var(--bg);color:var(--text);border:2p
 input[type=password]:focus{outline:none;border-color:var(--blue)}
 .field{font-size:16px!important;margin-bottom:10px}
 .tabs{display:flex;gap:6px;margin-bottom:14px}
-.tabs button{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:clamp(12px,3.6vw,16px)!important;padding:10px 4px!important;background:var(--card);color:var(--muted);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-weight:600}
+.tabs button i{font-style:normal;font-size:20px;line-height:1.1}
+.tabs button{display:flex;flex-direction:column;align-items:center;gap:3px;flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px!important;padding:8px 2px!important;background:var(--card);color:var(--muted);border:1px solid var(--border);border-radius:12px;padding:10px 12px;font-weight:600}
 .tabs button.on{background:var(--card2);color:var(--text);border-color:var(--accent)}
 .chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
 .chips button{background:var(--card2);color:var(--muted);border:1px solid var(--border);border-radius:999px;padding:4px 12px;font-size:14px}
@@ -155,11 +156,13 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
   <section id="home" class="hidden">
     <div class="note hidden" id="banner" style="margin:0 0 14px"></div>
     <div class="card hidden" id="resumeCard" style="border-color:var(--accent)"></div>
+    <div class="card hidden" id="unsentCard" style="border-color:var(--blue)"></div>
     <div class="tabs" id="tabs">
-      <button data-tab="lessons" class="on">📚 Уроки</button>
-      <button data-tab="add">➕ Новый</button>
-      <button data-tab="rating">🏆 Топ</button>
-      <button data-tab="profile">👤 Я</button>
+      <button data-tab="lessons" class="on"><i>📚</i>Уроки</button>
+      <button data-tab="add"><i>➕</i>Новый</button>
+      <button data-tab="history"><i>📅</i>История</button>
+      <button data-tab="rating"><i>🏆</i>Топ</button>
+      <button data-tab="profile"><i>👤</i>Я</button>
     </div>
 
     <div class="tab" id="tab-lessons">
@@ -193,6 +196,8 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
       </div>
     </div>
 
+    <div class="tab hidden" id="tab-history"><div id="historyBox"></div></div>
+
     <div class="tab hidden" id="tab-rating">
       <div class="card"><div class="task">🏆 Рейтинг игроков</div><div id="lbBox" class="muted">…</div></div>
     </div>
@@ -222,13 +227,22 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
       <div class="big" id="doneEmoji">🏆</div>
       <h2 style="text-align:center;margin:6px 0" id="doneTitle"></h2>
       <p class="muted" style="text-align:center" id="doneSub"></p>
-      <div class="task" style="margin-top:16px">2. Скопируй и отправь в ChatGPT</div>
+      <div class="task" style="margin-top:16px">Отчёт для ChatGPT</div>
+      <div class="row" id="repSwitch" style="margin-bottom:10px">
+        <button class="btn small" data-rep="day">📅 За день · <span id="dayCount"></span></button>
+        <button class="btn small ghost" data-rep="lesson">Только этот урок</button>
+      </div>
       <pre class="report" id="report"></pre>
       <div class="row">
-        <button class="btn" id="copyBtn">📋 Скопировать отчёт</button>
-        <button class="btn ghost" id="againBtn">🔁 Ещё раз</button>
-        <button class="btn ghost" id="mistakesBtn">🎯 Только ошибки</button>
+        <button class="btn" id="copyBtn">📋 Скопировать для ChatGPT</button>
+        <span class="muted" id="sentMark" style="font-size:14px"></span>
       </div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost" id="mistakesBtn">🎯 Только ошибки</button>
+        <button class="btn ghost" id="againBtn">🔁 Ещё раз</button>
+        <button class="btn ghost" id="doneHomeBtn">🏠 Дальше</button>
+      </div>
+      <p class="muted" style="font-size:13px;margin-bottom:0">Можно не отправлять сейчас: все уроки и отчёты сохраняются во вкладке 📅 История.</p>
     </div>
   </section>
 </div>
@@ -474,6 +488,7 @@ function setTab(t){
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t));
   document.querySelectorAll(".tab").forEach(el=>el.classList.toggle("hidden", el.id!=="tab-"+t));
   if (t==="rating") renderRating();
+  if (t==="history") renderHistory();
   if (t==="profile") renderProfile();
   if (t==="lessons") renderLessons();
 }
@@ -494,6 +509,7 @@ function renderHome(){
     rc.classList.remove("hidden");
     $("#resumeBtn").onclick = resumeGame;
   } else rc.classList.add("hidden");
+  renderUnsent();
   setTab(activeTab);
 }
 
@@ -674,7 +690,7 @@ function startGame(pack, onlyIdx){
     });
     queue.push(...shuffle(ex));
   }
-  G = { pack, queue, pos:0, total:queue.length, stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now() };
+  G = { pack, queue, pos:0, total:queue.length, stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now(), xpStart:xp, onlyMistakes:!!onlyIdx };
   sents.forEach(s=>G.stats[s.i]={s, ok:0, bad:0, errors:[]});
   show("play"); next();
 }
@@ -879,7 +895,149 @@ function addXP(n){ xp+=n; $("#xp").textContent=xp; if (!CLOUD){ progress.xp=xp; 
 function comboFlash(n){ const c=$("#combo"); c.textContent=`🔥 Комбо ×${n}`; c.classList.add("show"); setTimeout(()=>c.classList.remove("show"),900); }
 function confetti(){ const e=["🎉","⭐","🇱🇹","✨","🥳","☕"]; for(let i=0;i<40;i++){ const d=document.createElement("div"); d.className="confetti"; d.textContent=e[i%e.length]; d.style.left=Math.random()*100+"vw"; d.style.animationDelay=Math.random()*.6+"s"; document.body.appendChild(d); setTimeout(()=>d.remove(),2400);} }
 
-// ---------- finish + report ----------
+// ---------- reports & history ----------
+// Every finished lesson is stored in progress.sessions with its full report (`report`) and
+// per-sentence results (`results`). Day reports are built from them; `sent` marks what went to ChatGPT.
+const pad2 = n => String(n).padStart(2,"0");
+const dayOf = d => { d = new Date(d); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; };
+const todayKey = () => dayOf(Date.now());
+function dayLabel(day){
+  if (day === todayKey()) return "Сегодня";
+  if (day === dayOf(Date.now()-86400000)) return "Вчера";
+  return new Date(day+"T12:00").toLocaleDateString("ru", {weekday:"short", day:"numeric", month:"long"});
+}
+const lessonsWord = n => n%10===1&&n%100!==11 ? "урок" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "урока" : "уроков";
+const isLegacy = s => !s.results;           // finished before reports existed — treat as already handled
+function sessionsByDay(){
+  const m = new Map();
+  (progress.sessions||[]).forEach((s,i)=>{ const d = s.day || dayOf(s.date); if (!m.has(d)) m.set(d, []); m.get(d).push({...s, _i:i}); });
+  return m;
+}
+function lessonReport(s){
+  return s.report || `📊 Урок: ${s.pack} · ${s.pct}% (${s.correct}/${s.answered})\n(подробностей нет — урок пройден до появления отчётов)`;
+}
+function summarize(sess){
+  const sum = k => sess.reduce((a,s)=>a+(Number(s[k])||0),0);
+  const correct = sum("correct"), answered = sum("answered");
+  const by = new Map();
+  sess.forEach(s=>(s.results||[]).forEach(r=>{
+    const e = by.get(r.lt) || {lt:r.lt, ru:r.ru, hist:[], errors:[]};
+    e.hist.push(r.st); (r.errors||[]).forEach(x=>{ if (!e.errors.includes(x)) e.errors.push(x); });
+    by.set(r.lt, e);
+  }));
+  const cat = {mastered:[], fixed:[], shaky:[], weak:[]};
+  by.forEach(e=>{
+    const last = e.hist[e.hist.length-1];
+    if (last==="bad") cat.weak.push(e);
+    else if (last==="meh") cat.shaky.push(e);
+    else if (e.hist.some(h=>h!=="ok")) cat.fixed.push(e);
+    else cat.mastered.push(e);
+  });
+  return {correct, answered, pct: answered ? Math.round(100*correct/answered) : 0, mins: sum("mins"), xp: sum("xpGained"), ...cat};
+}
+// groups: [[day, sessions[]], …] (oldest first)
+function reportFor(groups){
+  const all = groups.flatMap(g=>g[1]);
+  const sm = summarize(all);
+  const multi = groups.length > 1;
+  const L = [];
+  L.push(multi ? `📊 LT-QUEST: ОТЧЁТ ЗА ${groups.length} ДН. (${groups[0][0]} — ${groups[groups.length-1][0]})` : `📊 LT-QUEST: ОТЧЁТ ЗА ДЕНЬ ${groups[0][0]}`);
+  L.push(`${all.length} ${lessonsWord(all.length)} · точность ${sm.correct}/${sm.answered} (${sm.pct}%) · ~${sm.mins} мин · +${sm.xp} XP`);
+  L.push("");
+  groups.forEach(([day, sess])=>{
+    if (multi) L.push(`📅 ${day}:`);
+    sess.forEach(s=>L.push(`- ${s.pack}${s.level?" ("+s.level+")":""} — ${s.pct}%${s.mistakesOnly?" · 🎯 повтор ошибок":""}${s.sent?" · 📨 уже отправлялся":""}`));
+  });
+  const line = e => `- ${e.lt}${e.ru?" ("+e.ru+")":""}${e.errors.length?" — "+e.errors.slice(0,4).join("; "):""}`;
+  L.push("");
+  L.push(`✅ Освоено (${sm.mastered.length}):`); sm.mastered.forEach(e=>L.push(`- ${e.lt}`));
+  if (sm.fixed.length){ L.push(""); L.push(`🔁 Были ошибки, но исправил (${sm.fixed.length}):`); sm.fixed.forEach(e=>L.push(line(e))); }
+  if (sm.shaky.length){ L.push(""); L.push(`🟡 Почти (диакритика / подсказка) (${sm.shaky.length}):`); sm.shaky.forEach(e=>L.push(line(e))); }
+  if (sm.weak.length){ L.push(""); L.push(`❌ Ошибки (${sm.weak.length}):`); sm.weak.forEach(e=>L.push(line(e))); }
+  L.push(""); L.push("──────── Подробно по урокам ────────");
+  groups.forEach(([day, sess])=>{
+    if (multi){ L.push(""); L.push(`📅 ${day}`); }
+    sess.forEach((s,k)=>{ L.push(""); L.push(`#${k+1}${s.sent?" (📨 уже отправлялся)":""}`); L.push(lessonReport(s)); });
+  });
+  L.push(""); L.push(multi ? "Это отчёт за несколько дней. Обнови мой прогресс и дай следующий урок." : "Обнови мой прогресс и дай следующий урок.");
+  return L.join("\n");
+}
+function pushDayReport(day){
+  if (!CLOUD) return;
+  const sess = sessionsByDay().get(day) || [];
+  if (!sess.length) return;
+  const sm = summarize(sess);
+  call("day-report", {day, text: reportFor([[day, sess]]), lessons: sess.length, pct: sm.pct, mins: sm.mins, xp: sm.xp,
+    sent: sess.every(s=>s.sent)}).catch(()=>{});   // older backend without this endpoint → ignore
+}
+function markSent(sess){
+  const now = new Date().toISOString();
+  sess.forEach(s=>{ progress.sessions[s._i].sent = now; });
+  saveProgress();
+  [...new Set(sess.map(s=>s.day || dayOf(s.date)))].forEach(pushDayReport);
+}
+async function copyText(t){
+  try { await navigator.clipboard.writeText(t); return true; }
+  catch(e){
+    const ta = document.createElement("textarea"); ta.value = t; ta.style.cssText = "position:fixed;opacity:0;top:0";
+    document.body.appendChild(ta); ta.select(); let ok = false;
+    try { ok = document.execCommand("copy"); } catch(_){}
+    ta.remove(); return ok;
+  }
+}
+async function copyAndMark(text, sess, btn){
+  const old = btn.textContent;
+  const ok = await copyText(text);
+  btn.textContent = ok ? "✅ Скопировано — вставь в ChatGPT" : "⚠️ не скопировалось";
+  if (ok) markSent(sess);
+  setTimeout(()=>{ btn.textContent = old; }, 2200);
+  return ok;
+}
+function unsentGroups(){
+  const m = sessionsByDay();
+  return [...m.keys()].sort().map(d=>[d, m.get(d).filter(s=>!s.sent && !isLegacy(s))]).filter(g=>g[1].length);
+}
+function renderUnsent(){
+  const card = $("#unsentCard"), groups = unsentGroups();
+  const n = groups.reduce((a,g)=>a+g[1].length,0);
+  if (!n){ card.classList.add("hidden"); return; }
+  card.classList.remove("hidden");
+  card.innerHTML = `<div class="row"><div style="flex:1"><b>📮 Не отправлено в ChatGPT</b><br>
+    <span class="muted" style="font-size:13px">${n} ${lessonsWord(n)}${groups.length>1?` за ${groups.length} дн.`:""} — можно отправить одним отчётом</span></div>
+    <button class="btn small" id="sendUnsentBtn">📋 Скопировать отчёт</button></div>`;
+  $("#sendUnsentBtn").onclick = async e => { if (await copyAndMark(reportFor(groups), groups.flatMap(g=>g[1]), e.target)) setTimeout(renderUnsent, 1500); };
+}
+function renderHistory(){
+  const box = $("#historyBox"), m = sessionsByDay();
+  const days = [...m.keys()].sort().reverse();
+  if (!days.length){ box.innerHTML = `<div class="card muted">Пока пусто — пройди первый урок 🙂</div>`; return; }
+  box.innerHTML = days.slice(0, 90).map(day=>{
+    const sess = m.get(day), sm = summarize(sess);
+    const sent = sess.every(s=>s.sent || isLegacy(s));
+    return `<div class="card">
+      <div class="row"><div style="flex:1"><b style="font-size:18px">${esc(dayLabel(day))}</b> <span class="muted" style="font-size:13px">${day}</span><br>
+        <span class="muted" style="font-size:14px">${sess.length} ${lessonsWord(sess.length)} · ${sm.pct}% · ~${sm.mins} мин${sm.xp?` · +${sm.xp} XP`:""}</span></div>
+        <span style="font-size:13px;color:${sent?"var(--green)":"var(--accent)"}">${sent?"✅ отправлено":"📮 не отправлено"}</span></div>
+      <div class="row" style="margin-top:10px"><button class="btn small" data-copyday="${day}">📋 Отчёт за день</button></div>
+      <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Уроки (${sess.length})</summary>
+        ${sess.map(s=>`<div class="pk" style="margin-top:8px"><div><b>${esc(s.pack)}</b>${s.mistakesOnly?" 🎯":""}<br>
+            <span class="muted" style="font-size:13px">${new Date(s.date).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})} · ${s.pct}%${s.sent?" · 📨 отправлен":""}</span></div>
+            <button class="btn ghost small" data-copyles="${s._i}" title="Скопировать отчёт урока">📋</button></div>
+          <details><summary class="muted" style="cursor:pointer;font-size:13px">показать отчёт</summary><pre class="report">${esc(lessonReport(s))}</pre></details>`).join("")}
+      </details></div>`;
+  }).join("");
+  box.querySelectorAll("[data-copyday]").forEach(b=>b.onclick=async()=>{
+    const day = b.dataset.copyday, sess = sessionsByDay().get(day);
+    if (await copyAndMark(reportFor([[day, sess]]), sess, b)) setTimeout(renderHistory, 1500);
+  });
+  box.querySelectorAll("[data-copyles]").forEach(b=>b.onclick=async()=>{
+    const i = +b.dataset.copyles, s = {...progress.sessions[i], _i:i};
+    if (await copyAndMark(lessonReport(s) + "\n\nОбнови мой прогресс и дай следующий урок.", [s], b)) setTimeout(renderHistory, 1500);
+  });
+}
+
+// ---------- finish ----------
+let repMode = "day";
 function finish(){
   $("#bar").style.width="100%";
   const stats = Object.values(G.stats);
@@ -891,53 +1049,72 @@ function finish(){
   const shaky = stats.filter(x=>x.bad===0 && x.errors.length>0);
   const weak = stats.filter(x=>x.bad>0).sort((a,b)=>b.bad-a.bad);
   G.weakIdx = [...weak,...shaky].map(x=>x.s.i);
+  const xpGained = G.xpStart != null ? Math.max(0, xp - G.xpStart) : 0;
+  const now = new Date(), day = dayOf(now);
 
   const lines = [];
-  lines.push("📊 LT-QUEST REPORT");
-  lines.push(`Урок: ${G.pack.pack}${G.pack.level?" ("+G.pack.level+")":""}${G.pack.author?" · автор "+G.pack.author:""}`);
-  lines.push(`Дата: ${new Date().toISOString().slice(0,10)} · ~${mins} мин`);
+  lines.push(`📊 Урок: ${G.pack.pack}${G.pack.level?" ("+G.pack.level+")":""}${G.pack.author?" · автор "+G.pack.author:""}${G.onlyMistakes?" · 🎯 повтор ошибок":""}`);
+  lines.push(`Время: ${day} ${now.toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})} · ~${mins} мин · +${xpGained} XP`);
   lines.push(`Точность: ${G.correct}/${G.answered} (${pct}%)`);
   lines.push("");
   lines.push(`✅ Без ошибок (${mastered.length}):`);
   mastered.forEach(x=>lines.push(`- ${x.s.lt}`));
   if (shaky.length){ lines.push(""); lines.push(`🟡 Почти (диакритика или с подсказкой) (${shaky.length}):`); shaky.forEach(x=>lines.push(`- ${x.s.lt} — ${x.errors.join("; ")}`)); }
   if (weak.length){ lines.push(""); lines.push(`❌ Ошибки (${weak.length}):`); weak.forEach(x=>lines.push(`- ${x.s.lt} (${x.s.ru}) — ${x.errors.join("; ")}`)); }
-  lines.push("");
-  lines.push("Обнови мой прогресс и дай следующий урок.");
-  $("#report").textContent = lines.join("\n");
+  const report = lines.join("\n");
 
   // ---- persist progress ----
-  const today = new Date().toISOString().slice(0,10);
   stats.forEach(x=>{
     const r = progress.sentences[x.s.lt] || {ru:x.s.ru, ok:0, bad:0, seen:0};
-    r.ru = x.s.ru; r.ok += x.ok; r.bad += x.bad; r.seen++; r.last = today;
+    r.ru = x.s.ru; r.ok += x.ok; r.bad += x.bad; r.seen++; r.last = day;
     r.lastResult = x.bad ? "ошибка" : x.errors.length ? "почти" : "ок";
     progress.sentences[x.s.lt] = r;
   });
+  progress.sessions.push({date:now.toISOString(), day, pack:G.pack.pack, lessonId:G.pack.id||"", level:G.pack.level||"",
+    correct:G.correct, answered:G.answered, pct, mins, xpGained, mistakesOnly:!!G.onlyMistakes,
+    weak: weak.map(x=>x.s.lt),
+    results: stats.map(x=>({lt:x.s.lt, ru:x.s.ru, st: x.bad ? "bad" : x.errors.length ? "meh" : "ok", errors:x.errors.slice(0,6)})),
+    report});
+  G.sessIndex = progress.sessions.length - 1;
   const key = G.pack.id || G.pack.pack;
-  progress.sessions.push({date:new Date().toISOString(), pack:G.pack.pack, lessonId:G.pack.id||"", correct:G.correct, answered:G.answered, pct, mins,
-    weak: weak.map(x=>x.s.lt)});
   const ps = progress.packs[key] || {plays:0, best:0};
-  ps.plays++; ps.best = Math.max(ps.best, pct); ps.last = today;
+  ps.plays++; ps.best = Math.max(ps.best, pct); ps.last = day;
   progress.packs[key] = ps;
   saveProgress();
   const meta = lessons.find(l=>l.id===G.pack.id); if (meta) meta.plays = (meta.plays||0)+1;
-  if (CLOUD) call("report", {lessonId:G.pack.id||"", pack:G.pack.pack, level:G.pack.level||"", text:lines.join("\n"),
+  if (CLOUD) call("report", {lessonId:G.pack.id||"", pack:G.pack.pack, level:G.pack.level||"", text:report,
     game:{pct, correct:G.correct, answered:G.answered, mins, weak:weak.map(x=>x.s.lt)}}).catch(()=>{});
+  pushDayReport(day);
+
   $("#doneEmoji").textContent = pct>=90?"🏆":pct>=70?"🎉":"💪";
   $("#doneTitle").textContent = pct>=90?"Puiku!":pct>=70?"Gerai!":"Dar kartą!";
-  $("#doneSub").textContent = `${pct}% правильных · ${mastered.length}/${stats.length} предложений без ошибок`;
+  $("#doneSub").textContent = `${pct}% правильных · ${mastered.length}/${stats.length} предложений без ошибок · +${xpGained} XP`;
   $("#mistakesBtn").classList.toggle("hidden", !G.weakIdx.length);
+  repMode = "day";
+  renderDoneReport();
   show("done"); if (pct>=70) confetti();
 }
+function doneSessions(){
+  const cur = {...progress.sessions[G.sessIndex], _i:G.sessIndex};
+  const day = cur.day;
+  return {cur, day, sess: sessionsByDay().get(day) || [cur]};
+}
+function renderDoneReport(){
+  const {cur, day, sess} = doneSessions();
+  $("#dayCount").textContent = `${sess.length} ${lessonsWord(sess.length)}`;
+  document.querySelectorAll("#repSwitch button").forEach(b=>b.className = "btn small" + (b.dataset.rep===repMode ? "" : " ghost"));
+  $("#report").textContent = repMode==="day" ? reportFor([[day, sess]]) : lessonReport(cur) + "\n\nОбнови мой прогресс и дай следующий урок.";
+  const sent = repMode==="day" ? sess.every(s=>s.sent) : !!cur.sent;
+  $("#sentMark").textContent = sent ? (repMode==="day" ? "✅ день уже отправлен" : "✅ урок уже отправлен") : "";
+}
+document.querySelectorAll("#repSwitch button").forEach(b=>b.onclick=()=>{ repMode = b.dataset.rep; renderDoneReport(); });
 $("#copyBtn").onclick = async () => {
-  const t = $("#report").textContent;
-  try { await navigator.clipboard.writeText(t); $("#copyBtn").textContent="✅ Скопировано!"; }
-  catch(e){ const r=document.createRange(); r.selectNodeContents($("#report")); const s=getSelection(); s.removeAllRanges(); s.addRange(r); $("#copyBtn").textContent="Выделено — нажми Ctrl+C"; }
-  setTimeout(()=>$("#copyBtn").textContent="📋 Скопировать отчёт",2000);
+  const {cur, sess} = doneSessions();
+  if (await copyAndMark($("#report").textContent, repMode==="day" ? sess : [cur], $("#copyBtn"))) setTimeout(renderDoneReport, 2300);
 };
 $("#againBtn").onclick = () => startGame(G.pack);
 $("#mistakesBtn").onclick = () => startGame(G.pack, G.weakIdx);
+$("#doneHomeBtn").onclick = () => renderHome();
 
 init();
 </script>
