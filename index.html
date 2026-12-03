@@ -47,8 +47,26 @@ input[type=text]{width:100%;background:var(--bg);color:var(--text);border:2px so
 input[type=text]:focus{outline:none;border-color:var(--blue)}
 .muted{color:var(--muted)}
 .progress{height:8px;background:var(--card2);border-radius:99px;overflow:hidden;margin-bottom:14px}
-.playtop{display:flex;align-items:center;gap:12px;margin-bottom:14px}
-.playtop .progress{flex:1;margin:0}
+body[data-screen=play] header{display:none}
+.playbar{position:sticky;top:0;z-index:5;margin:-16px -16px 14px;padding:10px 16px 8px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-bottom:1px solid var(--border)}
+.pb-row{display:flex;align-items:center;gap:8px}
+.pb-row+.pb-row{margin-top:8px}
+.pb-title{flex:1;min-width:0;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.icon-btn{flex:none;width:38px;height:38px;display:grid;place-items:center;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:12px;font-size:20px;line-height:1;cursor:pointer}
+.icon-btn:disabled{opacity:.35;cursor:default}
+.icon-btn:not(:disabled):hover{border-color:var(--accent)}
+.segs{flex:1;display:flex;gap:2px;height:28px;align-items:center;cursor:pointer;min-width:0}
+.seg{flex:1;height:8px;border-radius:4px;background:var(--card2);transition:height .15s,background .2s}
+.seg.seen{background:#4d5770}.seg.ok{background:var(--green)}.seg.meh{background:var(--accent)}.seg.bad{background:var(--red)}
+.seg.cur{height:16px;box-shadow:0 0 0 2px var(--text)}
+.pb-count{flex:none;background:var(--card);color:var(--text);border:1px solid var(--border);border-radius:12px;height:38px;padding:0 10px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
+.sheet{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+.sheet-card{width:100%;max-width:720px;max-height:80vh;overflow:auto;background:var(--card);border:1px solid var(--border);border-radius:20px 20px 0 0;padding:16px}
+.step-item{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:var(--bg);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-bottom:6px;font-size:15px;cursor:pointer}
+.step-item.cur{border-color:var(--accent);background:var(--card2)}
+.step-item .si-n{color:var(--muted);width:24px;flex:none;text-align:right}
+.step-item .si-t{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.revisit{font-size:13px;color:var(--muted);margin:-4px 0 10px}
 .sound{display:flex;background:var(--card);border:1px solid var(--border);border-radius:12px;padding:3px;gap:2px}
 .sound button{background:none;border:0;border-radius:9px;padding:6px 9px;font-size:18px;line-height:1;opacity:.45;cursor:pointer}
 .sound button.on{background:var(--card2);opacity:1;box-shadow:inset 0 0 0 1px var(--accent)}
@@ -239,16 +257,37 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
 
   <!-- PLAY -->
   <section id="play" class="hidden">
-    <div class="playtop">
-      <div class="progress"><div id="bar" style="width:0"></div></div>
-      <div class="sound" id="soundCtl" role="group" aria-label="Звук">
-        <button data-snd="normal" title="Звук: обычная скорость">🔊</button>
-        <button data-snd="slow" title="Звук: медленно везде">🐢</button>
-        <button data-snd="off" title="Без звука">🔇</button>
+    <div class="playbar">
+      <div class="pb-row">
+        <button class="icon-btn" id="exitBtn" title="Выйти на главную — прогресс сохранится (Esc)">✕</button>
+        <div class="pb-title" id="pbTitle"></div>
+        <div class="sound" id="soundCtl" role="group" aria-label="Звук">
+          <button data-snd="normal" title="Звук: обычная скорость">🔊</button>
+          <button data-snd="slow" title="Звук: медленно везде">🐢</button>
+          <button data-snd="off" title="Без звука">🔇</button>
+        </div>
+      </div>
+      <div class="pb-row">
+        <button class="icon-btn" id="prevStepBtn" title="Предыдущий шаг (←)">‹</button>
+        <div class="segs" id="segs"></div>
+        <button class="pb-count" id="stepsBtn" title="Все шаги">1/1 ▾</button>
+        <button class="icon-btn" id="nextStepBtn" title="Следующий шаг (→)">›</button>
       </div>
     </div>
     <div class="card" id="stage"></div>
   </section>
+
+  <!-- STEPS SHEET -->
+  <div class="sheet hidden" id="stepsSheet">
+    <div class="sheet-card">
+      <div class="row" style="margin-bottom:10px"><b style="flex:1;font-size:18px">Шаги урока</b><button class="icon-btn" id="sheetClose">✕</button></div>
+      <div id="stepsList"></div>
+      <div class="row" style="margin-top:12px">
+        <button class="btn ghost small" id="restartBtn">↺ Сначала</button>
+        <button class="btn small" id="finishNowBtn">🏁 Закончить урок</button>
+      </div>
+    </div>
+  </div>
 
   <!-- REPORT -->
   <section id="done" class="hidden">
@@ -550,7 +589,7 @@ function parsePack(raw){
 
 // ---------- home ----------
 let filt = {level:"all", q:"", sort:"new"}, activeTab = "lessons";
-function show(id){ ["auth","home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); window.scrollTo(0,0) }
+function show(id){ ["auth","home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); document.body.dataset.screen = id; window.scrollTo(0,0) }
 function setTab(t){
   activeTab = t;
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t));
@@ -842,14 +881,83 @@ function startGame(pack, onlyIdx){
   show("play"); next();
 }
 
+const EXERCISE = {pick:1, build:1, type:1};
+const STEP_ICON = {read:"📖", learn:"🆕", pick:"👀", build:"🧩", type:"⌨️"};
+const STEP_NAME = {read:"Чтение истории", learn:"Новая фраза", pick:"Выбор", build:"Собери", type:"Впиши слово"};
 function next(){
-  if (G.pos >= G.queue.length) return finish();
+  if (G.pos >= G.queue.length) return tryFinish();
+  G.answers = G.answers || {}; G.seen = G.seen || {};
+  G.seen[G.pos] = true;
   saveSession();
-  $("#bar").style.width = (100*G.pos/G.queue.length)+"%";
+  renderPlaybar();
+  window.scrollTo(0,0);
   const step = G.queue[G.pos];
   ({read:renderRead, learn:renderLearn, pick:renderPick, build:renderBuild, type:renderType})[step.type](step.s);
+  const prev = G.answers[G.pos];
+  if (prev && EXERCISE[step.type]){
+    $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit">↩ Ты уже отвечал здесь: ${prev.res==="ok"?"✅ верно":prev.res==="meh"?"🟡 почти":"❌ ошибка"}. Можно ответить ещё раз — засчитается новый ответ (без XP).</div>`);
+  }
 }
-function advance(){ stopStory(); G.pendingAdvance = false; G.pos++; next(); }
+function advance(){ goTo(G.pos + 1); }
+function goTo(i){
+  stopStory(); stopSound(); closeSteps();
+  G.pendingAdvance = false;
+  G.pos = Math.max(0, Math.min(i, G.queue.length));
+  next();
+}
+function stepStatus(i){
+  const a = G.answers && G.answers[i];
+  if (a) return a.res;                       // ok | meh | bad
+  return G.seen && G.seen[i] && !EXERCISE[G.queue[i].type] ? "seen" : "";
+}
+function renderPlaybar(){
+  const n = G.queue.length;
+  $("#pbTitle").textContent = G.pack.pack;
+  $("#stepsBtn").textContent = `${Math.min(G.pos+1, n)}/${n} ▾`;
+  $("#prevStepBtn").disabled = G.pos <= 0;
+  $("#segs").innerHTML = G.queue.map((s,i)=>`<div class="seg ${stepStatus(i)}${i===G.pos?" cur":""}" data-i="${i}" title="${i+1}. ${STEP_NAME[s.type]}"></div>`).join("");
+}
+$("#segs").onclick = e => {
+  const r = $("#segs").getBoundingClientRect();
+  goTo(Math.floor((e.clientX - r.left) / r.width * G.queue.length));
+};
+$("#prevStepBtn").onclick = () => goTo(G.pos - 1);
+$("#nextStepBtn").onclick = () => goTo(G.pos + 1);
+$("#exitBtn").onclick = exitGame;
+function exitGame(){ stopStory(); stopSound(); closeSteps(); saveSession(); renderHome(); }
+function openSteps(){
+  $("#stepsList").innerHTML = G.queue.map((s,i)=>{
+    const st = stepStatus(i);
+    const mark = {ok:"✅", meh:"🟡", bad:"❌", seen:"👁"}[st] || "";
+    // exercises show the Russian side only — the Lithuanian text would give the answer away
+    const label = s.type==="read" ? STEP_NAME.read : s.type==="learn" ? `${STEP_NAME.learn}: ${s.s.lt}` : `${STEP_NAME[s.type]}: ${s.s.ru}`;
+    return `<button class="step-item${i===G.pos?" cur":""}" data-i="${i}"><span class="si-n">${i+1}</span><span>${STEP_ICON[s.type]}</span><span class="si-t">${esc(label)}${s.retry?" 🔁":""}</span><span>${mark}</span></button>`;
+  }).join("");
+  $("#stepsList").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>goTo(+b.dataset.i));
+  $("#stepsSheet").classList.remove("hidden");
+  const cur = $("#stepsList .cur"); if (cur) cur.scrollIntoView({block:"center"});
+}
+function closeSteps(){ $("#stepsSheet").classList.add("hidden"); }
+$("#stepsBtn").onclick = openSteps;
+$("#sheetClose").onclick = closeSteps;
+$("#stepsSheet").onclick = e => { if (e.target.id === "stepsSheet") closeSteps(); };
+$("#restartBtn").onclick = () => goTo(0);
+$("#finishNowBtn").onclick = () => { closeSteps(); tryFinish(); };
+function tryFinish(){
+  const skipped = G.queue.map((s,i)=>i).filter(i=>EXERCISE[G.queue[i].type] && !G.answers[i]);
+  if (skipped.length && !confirm(`Пропущено заданий: ${skipped.length}. Закончить урок всё равно?\n(Отмена — перейти к первому пропущенному)`)){
+    G.pos = skipped[0]; return next();
+  }
+  stopStory(); closeSteps();
+  G.pos = G.queue.length;
+  finish();
+}
+document.addEventListener("keydown", e => {
+  if ($("#play").classList.contains("hidden") || /INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
+  if (e.key === "ArrowLeft" && G.pos > 0) goTo(G.pos - 1);
+  else if (e.key === "ArrowRight") goTo(G.pos + 1);
+  else if (e.key === "Escape") { if (!$("#stepsSheet").classList.contains("hidden")) closeSteps(); else exitGame(); }
+});
 
 function sceneHTML(s){
   const bg = "bg-" + (["cafe","forest","home","city","lake","shop","street","school","night","beach","work"].includes(s.scene)?s.scene:"default");
@@ -1100,15 +1208,29 @@ function renderType(s){
 
 function grade(s, res, kind, got, hints=0){
   const st = G.stats[s.i];
-  G.answered++;
-  if (hints){ st.ok++; G.correct++; G.combo=0; addXP(4); st.errors.push(`${kind}: ответил «${got}» с подсказкой`); res="meh"; }
-  else if (res==="ok"){ st.ok++; G.correct++; G.combo++; addXP(10 + Math.min(G.combo,5)*2); if (G.combo>=3) comboFlash(G.combo); }
-  else if (res==="meh"){ st.ok++; G.correct++; G.combo=0; addXP(5); st.errors.push(`${kind}: «${got}» — забыл диакритику`); }
-  else { st.bad++; G.combo=0; st.errors.push(`${kind}: «${got}»`);
-         // retry this sentence later in the round (once)
-         const cur = G.queue[G.pos];
-         if (!cur.retry) G.queue.push({...cur, retry:true});
+  G.answers = G.answers || {};
+  const prev = G.answers[G.pos];
+  if (prev){                                   // answering this step again → undo the old answer
+    G.answered--;
+    if (prev.okd){ G.correct--; st.ok--; } else st.bad--;
+    if (prev.err){ const j = st.errors.indexOf(prev.err); if (j >= 0) st.errors.splice(j, 1); }
   }
+  let err = null, okd = true, gain = 0;
+  if (hints){ res = "meh"; G.combo = 0; gain = 4; err = `${kind}: ответил «${got}» с подсказкой`; }
+  else if (res==="ok"){ G.combo++; gain = 10 + Math.min(G.combo,5)*2; if (G.combo>=3) comboFlash(G.combo); }
+  else if (res==="meh"){ G.combo = 0; gain = 5; err = `${kind}: «${got}» — забыл диакритику`; }
+  else {
+    okd = false; G.combo = 0; err = `${kind}: «${got}»`;
+    // retry this sentence later in the round (once per step)
+    const cur = G.queue[G.pos];
+    if (!cur.retry && !cur.retryAdded){ cur.retryAdded = true; G.queue.push({type:cur.type, s:cur.s, retry:true}); }
+  }
+  G.answered++;
+  if (okd){ G.correct++; st.ok++; } else st.bad++;
+  if (err) st.errors.push(err);
+  if (!prev && gain) addXP(gain);               // XP only for the first answer of a step
+  G.answers[G.pos] = {res, okd, err};
+  renderPlaybar();
   G.pendingAdvance = true; saveSession();  // answer counted → on resume go to the next step
   const msg = {ok:["Teisingai! ✅","Puiku! 🎉","Šaunu! 💪","Labai gerai! ⭐"][Math.random()*4|0], meh: hints ? "Есть, с подсказкой 👍" : "Почти! Проверь буквы с хвостиками 😉", bad:"Ne visai… 😅"}[res];
   $("#fb").innerHTML = `<div class="feedback ${res}">${msg}<div class="sol"><b>${esc(s.lt)}</b> — ${esc(s.ru)}</div>${s.note&&res!=="ok"?`<div class="sol">💡 ${esc(s.note)}</div>`:""}</div>
@@ -1264,7 +1386,6 @@ function renderHistory(){
 // ---------- finish ----------
 let repMode = "day";
 function finish(){
-  $("#bar").style.width="100%";
   const stats = Object.values(G.stats);
   const pct = G.answered? Math.round(100*G.correct/G.answered):0;
   saveSession(); // finalize elapsed time
