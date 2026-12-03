@@ -204,6 +204,12 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
 
     <div class="tab hidden" id="tab-profile">
       <div class="card" id="profileCard"></div>
+      <div class="card hidden" id="adminCard" style="border-color:var(--accent)">
+        <div class="task">🛠 Админ: импорт уроков</div>
+        <p class="muted" style="font-size:14px;margin-top:0">JSON со списком уроков. Если урок уже есть в базе (по названию), он обновится — прогресс игроков и «сыграно» сохранятся. Новые уроки добавятся.</p>
+        <label class="btn ghost small">📂 Выбрать JSON<input type="file" id="adminFile" accept=".json,.txt" hidden></label>
+        <div id="adminPreview" style="margin-top:12px"></div>
+      </div>
       <div class="card">
         <div class="task">Перенос прогресса</div>
         <div class="row">
@@ -314,6 +320,7 @@ function banner(html){ const b=$("#banner"); b.innerHTML=html; b.classList.toggl
 // ---------- state ----------
 let AUTH = store.get("ltq_auth", null);       // {token, nick}
 let CLOUD = false;                            // logged in to the shared Google Sheet
+let ADMIN = false;                            // server says this account may bulk-import lessons
 let lessons = [];                             // cloud: index (no sentences); guest: full lessons
 const lessonCache = {};
 let lastInput = "";
@@ -374,12 +381,13 @@ async function init(){
   CLOUD = !!(CLOUD_URL && AUTH);
   $("#mePill").classList.toggle("hidden", !AUTH);
   $("#meNick").textContent = AUTH ? AUTH.nick : "";
-  progress = emptyProgress(); savedSession = null; lastInput = ""; lessons = [];
+  progress = emptyProgress(); savedSession = null; lastInput = ""; lessons = []; ADMIN = false;
   if (CLOUD){
     show("home"); $("#packList").innerHTML = `<div class="muted">⏳ загружаю…</div>`;
     try {
       const s = await call("state");
       lessons = s.lessons || []; savedSession = s.session || null; lastInput = s.lastInput || "";
+      ADMIN = !!(s.me && s.me.admin);
       if (s.progress) progress = {...progress, ...s.progress};
     } catch(e){
       if (!AUTH) return init();
@@ -553,6 +561,7 @@ async function renderRating(){
 }
 
 function renderProfile(){
+  $("#adminCard").classList.toggle("hidden", !(CLOUD && ADMIN));
   const s = progress.sessions||[];
   const acc = s.length ? Math.round(s.reduce((a,x)=>a+(x.pct||0),0)/s.length) : null;
   const mastered = Object.values(progress.sentences||{}).filter(x=>x.lastResult==="ок").length;
@@ -570,6 +579,50 @@ function renderProfile(){
       ${CLOUD_URL?`<button class="btn small" id="toAuthBtn">Войти или создать аккаунт</button>`:""}`;
     const b = $("#toAuthBtn"); if (b) b.onclick = () => { store.set("ltq_guest", false); showAuth(); };
   }
+}
+
+// ---------- admin: bulk import / update ----------
+function parseLessonList(text){
+  const t = text.trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
+  const d = JSON.parse(t);
+  const list = Array.isArray(d) ? d : Array.isArray(d.lessons) ? d.lessons : Array.isArray(d.packs) ? d.packs : (d && d.sentences ? [d] : null);
+  if (!list) throw new Error("не нашёл в файле список уроков");
+  const ok = list.filter(p=>p && Array.isArray(p.sentences) && p.sentences.length);
+  if (!ok.length) throw new Error("в файле нет уроков с sentences");
+  return ok;
+}
+$("#adminFile").onchange = async e => {
+  const f = e.target.files[0]; if (!f) return;
+  const box = $("#adminPreview");
+  try {
+    const list = parseLessonList(await f.text());
+    const findEx = p => (p.id && lessons.find(l=>l.id===p.id)) || lessons.find(l=>l.pack===p.pack);
+    const items = list.map(p=>({p, ex:findEx(p)}));
+    const upd = items.filter(x=>x.ex).length;
+    box.innerHTML = `<div><b>${esc(f.name)}</b>: уроков ${items.length} · 🔄 обновятся ${upd} · ➕ новых ${items.length-upd}</div>
+      <div class="packlist" style="max-height:320px;overflow:auto;margin:10px 0">${items.map(x=>`<div class="pk"><div><b>${esc(x.p.pack||"?")}</b><br>
+        <span class="muted" style="font-size:13px">${x.p.sentences.length} предл. · ${x.ex?"🔄 обновится":"➕ новый"}</span></div></div>`).join("")}</div>
+      <div class="row"><button class="btn" id="adminGo">⬆ Импортировать ${items.length}</button><span class="muted" id="adminMsg"></span></div>`;
+    $("#adminGo").onclick = () => adminImport(list);
+  } catch(err){ box.innerHTML = `<div class="muted">⚠️ ${esc(err.message)}</div>`; }
+  e.target.value = "";
+};
+async function adminImport(list){
+  const btn = $("#adminGo"), msg = $("#adminMsg");
+  btn.disabled = true;
+  const total = {added:[], updated:[], unchanged:[], errors:[]};
+  for (let i = 0; i < list.length; i += 5){
+    msg.textContent = `⏳ ${i}/${list.length}…`;
+    const part = list.slice(i, i+5);
+    try {
+      const r = await call("admin-import", {lessons: part});
+      ["added","updated","unchanged","errors"].forEach(k=>total[k].push(...(r[k]||[])));
+    } catch(e){ part.forEach(p=>total.errors.push({pack:p.pack, error:e.message})); }
+  }
+  try { lessons = (await call("lessons")).lessons || lessons; } catch(e){}
+  Object.keys(lessonCache).forEach(k=>delete lessonCache[k]);
+  $("#adminPreview").innerHTML = `<div class="note">✅ Готово: 🔄 обновлено ${total.updated.length} · ➕ добавлено ${total.added.length} · без изменений ${total.unchanged.length}${total.errors.length?` · ⚠️ ошибок ${total.errors.length}`:""}</div>
+    ${total.errors.length?`<div class="muted" style="margin-top:8px;font-size:14px">${total.errors.map(x=>`⚠️ ${esc(x.pack)}: ${esc(x.error)}`).join("<br>")}</div>`:""}`;
 }
 
 // ---------- add lesson ----------

@@ -19,6 +19,9 @@ const MAX_FAILS = 8, LOCK_MIN = 15;
 const LESSONS_PER_DAY = 20;
 // личные лимиты уроков в день (ник маленькими буквами → лимит)
 const LESSONS_PER_DAY_FOR = { 'greatgleb': 100 };
+// админы (ник маленькими буквами): массовый импорт и обновление уроков
+const ADMINS = ['greatgleb'];
+function isAdmin_(me) { return ADMINS.indexOf(me.id) >= 0; }
 const MAX_REQUEST = 400000;
 
 const HEAD = {
@@ -75,6 +78,7 @@ function route_(path, b, token) {
     case 'last-input': return locked_(() => { setData_('l:' + me.id, String(b.text || '').slice(0, 50000)); return { ok: true }; });
     case 'report': return locked_(() => saveReport_(me, b));
     case 'day-report': return locked_(() => saveDayReport_(me, b));
+    case 'admin-import': return locked_(() => adminImport_(me, b.lessons));
   }
   throw new Error('unknown path ' + path);
 }
@@ -259,9 +263,14 @@ function getLesson_(id) {
   if (!l) throw new Error('урок не найден');
   return l;
 }
+function lessonHash_(p) { return sha_(p.sentences.map(s => s.lt.toLowerCase()).sort().join('|')).slice(0, 20); }
+function lessonRowVals_(p) {
+  return { emoji: cell_((p.sentences[0].emoji || [])[0] || '📘'), name: cell_(p.pack),
+    preview: cell_(p.sentences.map(s => s.lt + ' — ' + s.ru).join('\n')) };
+}
 function addLesson_(me, raw) {
   const p = cleanPack_(raw);
-  const hash = sha_(p.sentences.map(s => s.lt.toLowerCase()).sort().join('|')).slice(0, 20);
+  const hash = lessonHash_(p);
   const sh = sheet_('Уроки');
   const dup = findRow_(sh, hash, 11);
   if (dup) {
@@ -275,13 +284,55 @@ function addLesson_(me, raw) {
   if (cnt >= limit) throw new Error('лимит: не больше ' + limit + ' уроков в день');
   cache.put(ck, String(cnt + 1), 21600);
 
+  return { duplicate: false, lesson: insertLesson_(me, p, hash) };
+}
+function insertLesson_(me, p, hash) {
   const lv = assessLevel_(p.sentences);
   const id = 'L' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
   const lesson = Object.assign(p, { id: id, level: lv.level, score: lv.score, author: me.nick, created: new Date().toISOString() });
   putBlob_('_lessons', id, lesson);
-  sh.appendRow([id, cell_((p.sentences[0].emoji || [])[0] || '📘'), cell_(p.pack), lv.level, lv.score, me.nick,
-    p.sentences.length, new Date(), 0, cell_(p.sentences.map(s => s.lt + ' — ' + s.ru).join('\n')), hash]);
-  return { duplicate: false, lesson: lesson };
+  const v = lessonRowVals_(p);
+  sheet_('Уроки').appendRow([id, v.emoji, v.name, lv.level, lv.score, me.nick, p.sentences.length, new Date(), 0, v.preview, hash]);
+  return lesson;
+}
+
+/**
+ * Админ: загрузить много уроков разом. Урок из списка ищется в базе по id → по названию → по набору фраз.
+ * Нашёлся — обновляется (id, автор, «сыграно» и прогресс игроков сохраняются); не нашёлся — добавляется.
+ */
+function adminImport_(me, list) {
+  if (!isAdmin_(me)) throw new Error('только для админа');
+  if (!Array.isArray(list) || !list.length) throw new Error('нужен список уроков');
+  const res = { added: [], updated: [], unchanged: [], errors: [] };
+  const sh = sheet_('Уроки');
+  const plainName = s => String(s).replace(/^'/, '');
+  list.slice(0, 100).forEach(raw => {
+    const name = str_(raw && raw.pack || '?', 80);
+    try {
+      const p = cleanPack_(raw);
+      const hash = lessonHash_(p);
+      const last = sh.getLastRow();
+      const rows = last > 1 ? sh.getRange(2, 1, last - 1, 11).getValues() : [];
+      let idx = raw.id ? rows.findIndex(r => String(r[0]) === String(raw.id)) : -1;
+      if (idx < 0) idx = rows.findIndex(r => plainName(r[2]) === p.pack);
+      if (idx < 0) idx = rows.findIndex(r => r[10] === hash);
+      if (idx < 0) { insertLesson_(me, p, hash); res.added.push(p.pack); return; }
+      const r = rows[idx], row = idx + 2, id = String(r[0]);
+      const old = getBlob_('_lessons', id) || {};
+      if (old.pack === p.pack && JSON.stringify(old.sentences) === JSON.stringify(p.sentences)) { res.unchanged.push(p.pack); return; }
+      const lv = assessLevel_(p.sentences);
+      const lesson = Object.assign(p, { id: id, level: lv.level, score: lv.score, author: old.author || String(r[5]),
+        created: old.created || '', updated: new Date().toISOString() });
+      putBlob_('_lessons', id, lesson);
+      const v = lessonRowVals_(p);
+      sh.getRange(row, 2, 1, 6).setValues([[v.emoji, v.name, lv.level, lv.score, lesson.author, p.sentences.length]]);
+      sh.getRange(row, 10, 1, 2).setValues([[v.preview, hash]]);
+      res.updated.push(p.pack);
+    } catch (e) {
+      res.errors.push({ pack: name, error: String(e && e.message || e) });
+    }
+  });
+  return res;
 }
 function deleteLesson_(me, id) {
   const sh = sheet_('Уроки');
@@ -301,7 +352,7 @@ function state_(me) {
   const xp = row ? Number(sheet_('Игроки').getRange(row, 2).getValue()) || 0 : 0;
   if (progress && xp > (progress.xp || 0)) progress.xp = xp;
   return {
-    me: { nick: me.nick },
+    me: { nick: me.nick, admin: isAdmin_(me) },
     progress: progress || (xp ? { xp: xp } : null),
     session: getData_('s:' + me.id),
     lastInput: getData_('l:' + me.id) || '',
