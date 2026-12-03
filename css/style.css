@@ -145,7 +145,9 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
 .ldbox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
 .ldbox:empty{display:none}
 /* lesson card: tiny spinner in the top-right corner, inside the card padding — takes no space */
-.stage-card{position:relative}
+.stage-card{position:relative;display:flex;flex-direction:column}
+#stage{flex:1;display:flex;flex-direction:column}
+.stage-grow{flex:1}
 .ld-mini{position:absolute;top:6px;right:12px;z-index:2;font-size:11px;opacity:.75}
 .ld-mini .spin{width:11px;height:11px;border-width:2px}
 /* inside a text line (lesson rows) */

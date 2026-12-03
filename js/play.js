@@ -45,6 +45,7 @@ function next(){
   fitStage();
   const step = G.queue[G.pos];
   ({read:renderRead, learn:renderLearn, pick:renderPick, build:renderBuild, type:renderType})[step.type](step.s);
+  pinStageBottom(step.type);
   const prev = G.answers[G.pos];
   if (prev && EXERCISE[step.type]){
     $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit">↩ Ты уже отвечал здесь: ${prev.res==="ok"?"✅ верно":prev.res==="meh"?"🟡 почти":"❌ ошибка"}. Можно ответить ещё раз — засчитается новый ответ (без XP).</div>`);
@@ -84,15 +85,14 @@ function fitStage(){
   G.fitW = w; G.fitH = h;
   applyStageHeight();
 }
-// ...but never taller than the screen: then the navbar would cover the card's bottom and every step would
-// need a scroll. Capped, the card fills the screen down to the navbar; only a card whose own content
-// does not fit grows past it (and the navbar sticks to the bottom while you scroll).
-function applyStageHeight(){
-  const card = $(".stage-card"), nav = $(".navbar");
-  const top = card.getBoundingClientRect().top + scrollY;
-  const room = innerHeight - top - nav.offsetHeight - 14 /* card→navbar gap */ - 16 /* navbar→screen bottom (.wrap padding) */;
-  const h = Math.min(G.fitH || 0, Math.max(room, 0));
-  card.style.minHeight = h ? h + "px" : "";
+function applyStageHeight(){ $(".stage-card").style.minHeight = G.fitH ? G.fitH + "px" : ""; }
+// the free space of a shorter card goes ABOVE its buttons/answer area, so they always sit right over the
+// navbar: «Понятно →» / «Проверить» / «Дальше →» and the ‹ › arrows stay a short hop apart
+const STAGE_BOTTOM = {learn:"#stage > .row:last-child", pick:"#opts", build:"#ans", type:"#typeIn"};
+function pinStageBottom(type){
+  let el = STAGE_BOTTOM[type] && $(STAGE_BOTTOM[type]);
+  if (type === "type" && el) el = el.parentElement;
+  if (el) el.insertAdjacentHTML("beforebegin", '<div class="stage-grow"></div>');
 }
 addEventListener("resize", () => {
   // a phone keyboard opening also resizes the window: keep the card as it is then, no jump while typing
