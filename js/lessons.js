@@ -41,9 +41,10 @@ async function playLesson(meta, fresh, box){
   if (!fresh && att.length === 1) return resumeAttempt(att[0].aid);
   if (!fresh && att.length > 1) return openAttempts(meta);
   try {
-    const L = await withLoader(box || $("#homeSave"), "открываю урок…", () => loadLesson(meta));
+    // the warm-up (review.js) is picked while the lesson loads; it never fails the lesson
+    const [L, warm] = await withLoader(box || $("#homeSave"), "открываю урок…", () => Promise.all([loadLesson(meta), pickWarmup(meta)]));
     if (!$("#play").classList.contains("hidden")) return;   // already playing something else meanwhile
-    closeAttempts(); startGame(L);
+    closeAttempts(); startGame(L, null, warm);
   }
   catch(e){ banner("⚠️ "+esc(e.message)); }
 }

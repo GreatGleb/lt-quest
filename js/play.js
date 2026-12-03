@@ -1,7 +1,8 @@
 // LT Quest — game flow: queue, steps, navigation, grading, XP
 
 // ---------- game ----------
-function startGame(pack, onlyIdx){
+// warm: warm-up phrases from pickWarmup() (review.js) — put before the lesson as steps with warm:true
+function startGame(pack, onlyIdx, warm){
   const sents = pack.sentences.map((s,i)=>({...s, i})).filter(s=>!onlyIdx||onlyIdx.includes(s.i));
   const queue = [];
   if (pack.story && !onlyIdx){
@@ -27,8 +28,13 @@ function startGame(pack, onlyIdx){
     });
     queue.push(...shuffle(ex));
   }
-  G = { aid:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), pack, queue, pos:0, total:queue.length, stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now(), xpStart:xp, xpPending:0, onlyMistakes:!!onlyIdx };
+  const own = new Set(pack.sentences.map(s=>s.lt));
+  const W = onlyIdx ? [] : (warm || []).filter(s=>!own.has(s.lt));
+  queue.unshift(...W.map(s=>({type: tokens(s.lt).length>1 ? "build" : "type", s, warm:true})));
+  G = { aid:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), pack, queue, pos:0, total:queue.length, stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now(), xpStart:xp, xpPending:0, onlyMistakes:!!onlyIdx,
+        warm:W, warmStats:{}, warmResults:{} };
   sents.forEach(s=>G.stats[s.i]={s, ok:0, bad:0, errors:[]});
+  W.forEach(s=>G.warmStats[s.i]={s, ok:0, bad:0, errors:[]});   // warm-up: its own stats, never in the lesson's
   show("play"); next();
 }
 
@@ -48,8 +54,9 @@ function next(){
   window.scrollTo(0,0);
   const step = G.queue[G.pos];
   if (G.review) reviewBeforeStep(step);     // review mode: distractor tiles for this phrase
-  ({read:renderRead, learn:renderLearn, pick:renderPick, build:renderBuild, type:renderType})[step.type](step.s);
-  if (G.pos === 0 && noXP()) $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit" id="noXpNote">🔁 Повторное прохождение — без XP</div>`);
+  renderStep(step, () => ({read:renderRead, learn:renderLearn, pick:renderPick, build:renderBuild, type:renderType})[step.type](step.s));
+  warmChip(step);                            // warm-up: "🔁 Разминка · фраза k из n" / "📘 Урок"
+  if (G.pos === warmCount() && noXP()) $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit" id="noXpNote">🔁 Повторное прохождение — без XP</div>`);
   const prev = G.answers[G.pos];
   if (prev && EXERCISE[step.type]){
     $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit">↩ Ты уже отвечал здесь: ${prev.res==="ok"?"✅ верно":prev.res==="meh"?"🟡 почти":"❌ ошибка"}. Можно ответить ещё раз — засчитается новый ответ (без XP).</div>`);
@@ -71,10 +78,11 @@ function stepStatus(i){
 }
 function renderPlaybar(){
   const n = G.queue.length;
-  $("#pbTitle").textContent = G.pack.pack + (noXP() ? " · без XP" : "");
+  const cur = G.queue[G.pos] || {};
+  $("#pbTitle").textContent = cur.warm ? `🔁 Разминка · ${G.pos+1}/${warmCount()}` : G.pack.pack + (noXP() ? " · без XP" : "");
   $("#stepsBtn").textContent = `${Math.min(G.pos+1, n)}/${n} ▾`;
   $("#prevStepBtn").disabled = G.pos <= 0;
-  $("#segs").innerHTML = G.queue.map((s,i)=>`<div class="seg ${stepStatus(i)}${i===G.pos?" cur":""}" data-i="${i}" title="${i+1}. ${STEP_NAME[s.type]}"></div>`).join("");
+  $("#segs").innerHTML = G.queue.map((s,i)=>`<div class="seg ${stepStatus(i)}${i===G.pos?" cur":""}${s.warm?" warm":""}${s.warm&&!(G.queue[i+1]||{}).warm?" warm-end":""}" data-i="${i}" title="${i+1}. ${s.warm?"Разминка · ":""}${STEP_NAME[s.type]}"></div>`).join("");
 }
 $("#segs").onclick = e => {
   const r = $("#segs").getBoundingClientRect();
@@ -85,6 +93,7 @@ $("#nextStepBtn").onclick = () => goTo(G.pos + 1);
 $("#exitBtn").onclick = exitGame;
 function exitGame(){
   if (G.review) return exitReview();          // review mode: no attempt to keep
+  warmSave();                                 // warm-up answers not saved yet → SRS + XP now
   stopStory(); stopSound(); closeSteps(); saveSession();
   if (!AT.attempts.some(a=>a.aid === G.aid)){
     const b = $("#banner"), note = "ℹ️ Ты не ответил ни на одно задание — эта попытка не сохранена.";
@@ -98,7 +107,7 @@ function openSteps(){
     const mark = {ok:"✅", meh:"🟡", bad:"❌", seen:"👁"}[st] || "";
     // exercises show the Russian side only — the Lithuanian text would give the answer away
     const label = s.type==="read" ? STEP_NAME.read : s.type==="learn" ? `${STEP_NAME.learn}: ${s.s.lt}` : `${STEP_NAME[s.type]}: ${s.s.ru}`;
-    return `<button class="step-item${i===G.pos?" cur":""}" data-i="${i}"><span class="si-n">${i+1}</span><span>${STEP_ICON[s.type]}</span><span class="si-t">${esc(label)}${s.retry?" 🔁":""}</span><span>${mark}</span></button>`;
+    return `<button class="step-item${i===G.pos?" cur":""}" data-i="${i}"><span class="si-n">${i+1}</span><span>${STEP_ICON[s.type]}</span><span class="si-t">${s.warm?"🔁 ":""}${esc(label)}${s.retry?" 🔁":""}</span><span>${mark}</span></button>`;
   }).join("");
   $("#stepsList").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>goTo(+b.dataset.i));
   $("#stepsSheet").classList.remove("hidden");
@@ -132,12 +141,13 @@ document.addEventListener("keydown", e => {
 });
 
 function grade(s, res, kind, got, hints=0){
-  const st = G.stats[s.i];
+  const W = !!G.queue[G.pos].warm;            // warm-up step: own stats, not in the lesson's accuracy / report
+  const st = W ? G.warmStats[s.i] : G.stats[s.i];
   G.answers = G.answers || {};
   const prev = G.answers[G.pos];
   if (prev){                                   // answering this step again → undo the old answer
-    G.answered--;
-    if (prev.okd){ G.correct--; st.ok--; } else st.bad--;
+    if (!W){ G.answered--; if (prev.okd) G.correct--; }
+    if (prev.okd) st.ok--; else st.bad--;
     if (prev.err){ const j = st.errors.indexOf(prev.err); if (j >= 0) st.errors.splice(j, 1); }
   }
   // a re-answer of an earlier step gives no XP and leaves the combo alone (no inflation, no restore, no reset)
@@ -149,19 +159,21 @@ function grade(s, res, kind, got, hints=0){
     okd = false; combo = 0; err = `${kind}: «${got}»`;
     // retry this sentence later in the round (once per step)
     const cur = G.queue[G.pos];
-    if (!cur.retry && !cur.retryAdded){ cur.retryAdded = true; G.queue.push({type:cur.type, s:cur.s, retry:true}); }
+    if (!cur.retry && !cur.retryAdded && !cur.warm){ cur.retryAdded = true; G.queue.push({type:cur.type, s:cur.s, retry:true}); }
   }
   if (G.review){ gain = G.queue[G.pos].retry ? 0 : REVIEW_XP[hints ? "hint" : res]; combo = 0; }   // review: own XP, no combo
-  G.answered++;
-  if (okd){ G.correct++; st.ok++; } else st.bad++;
+  if (W){ gain = REVIEW_XP[hints ? "hint" : res]; combo = G.combo; }   // warm-up: review XP (given now), combo untouched
+  if (!W){ G.answered++; if (okd) G.correct++; }
+  if (okd) st.ok++; else st.bad++;
   if (err) st.errors.push(err);
   if (!prev){                                   // XP and combo only for the first answer of a step
     G.combo = combo;
-    if (gain){ if (G.review) addXP(gain); else G.xpPending = (G.xpPending||0) + gain; }   // lesson: XP waits for finish()
+    if (gain){ if (G.review || W) addXP(gain); else G.xpPending = (G.xpPending||0) + gain; }   // lesson: XP waits for finish()
     if (res==="ok" && !hints && combo>=3) comboFlash(combo);
   }
   G.answers[G.pos] = {res, okd, err};
   if (G.review) reviewAnswered(s, res, hints, prev);   // review mode: the answer goes to SRS
+  if (W) warmAnswered(s, res, hints, prev);             // warm-up: the same, inside the lesson
   renderPlaybar();
   G.pendingAdvance = true; saveSession();  // answer counted → on resume go to the next step
   const msg = {ok:["Teisingai! ✅","Puiku! 🎉","Šaunu! 💪","Labai gerai! ⭐"][Math.random()*4|0], meh: hints ? "Есть, с подсказкой 👍" : "Почти! Проверь буквы с хвостиками 😉", bad:"Ne visai… 😅"}[res];

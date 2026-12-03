@@ -123,14 +123,20 @@ function reviewAnswered(s, res, hints, prev){
   if (prev || step.retry || G.reviewResults[s.lt]) return;
   const r = hints ? "hint" : res;
   G.reviewResults[s.lt] = r;
-  try { SRS.answerCard(s.lt, r !== "bad", step.type, undefined, r === "hint" || r === "meh" ? r : ""); }
+  srsReviewed(s.lt, step.type, r);
+  G.reviewCount++;
+  if (!CLOUD || G.reviewCount % REVIEW_SAVE_EVERY === 0) reviewSave();
+}
+// one reviewed phrase (review mode or warm-up): SRS card + "повторено сегодня" (progress.reviews, last 30 days)
+function srsReviewed(lt, exercise, r){
+  try { SRS.answerCard(lt, r !== "bad", exercise, undefined, r === "hint" || r === "meh" ? r : ""); }
   catch(e){ console.error("SRS", e); }
   const R = progress.reviews = progress.reviews || {}, day = todayKey(), from = SRS.addDays(day, -(REVIEW_DAYS - 1));
   R[day] = (R[day] || 0) + 1;
   Object.keys(R).forEach(d => { if (d < from) delete R[d]; });
-  G.reviewCount++;
-  if (!CLOUD || G.reviewCount % REVIEW_SAVE_EVERY === 0) reviewSave();
 }
+// the last "занятие" (a finished lesson or a review round) and whether phrases were reviewed in it — for the warm-up rule
+function markActivity(reviewed){ progress.lastActivity = {at: new Date().toISOString(), reviewed: !!reviewed}; }
 // SRS cards (body.srs) + progress.xp + progress.reviews with the usual "progress" request; sessions don't change,
 // so the server doesn't rebuild «Прогресс». Guest: localStorage.
 function reviewSave(){
@@ -145,6 +151,7 @@ function finishReview(){
   if (!G.reviewDone){
     G.reviewDone = true;
     if (G.reviewSents.every(s => G.reviewResults[s.lt])) addXP(REVIEW_DONE_XP);
+    if (G.reviewCount) markActivity(true);
     if (G.reviewCount || xp !== G.xpStart) reviewSave();
   }
   const res = Object.values(G.reviewResults), n = res.length;
@@ -165,7 +172,88 @@ function finishReview(){
 }
 function exitReview(){
   stopStory(); stopSound(); closeSteps();
-  if (!G.reviewDone && G.reviewCount) reviewSave();
+  if (!G.reviewDone && G.reviewCount){ markActivity(true); reviewSave(); }
   G.reviewDone = true;
   renderHome();
 }
+
+// ======================================================================================================
+// ---------- warm-up: a few due phrases as the first steps of a lesson ----------
+// Same exercises / distractors / SRS / XP as the review mode, but inside the lesson queue (steps with warm:true).
+// They never reach the lesson's stats, accuracy, report, progress.sentences / sessions or SRS.recordLesson.
+// When: the player has a finished lesson, there are due phrases not from this lesson, and NOT (the last "занятие"
+// was more than 6 h ago AND phrases were reviewed in it) — so the first lesson after a break that followed a
+// review starts fresh, the next one warms up again. Not in the mistakes run; a resumed attempt keeps its own warm-up.
+const WARM_SHARE = 0.2, WARM_MIN = 2, WARM_MAX = 5;   // 20% of the lesson's steps, 2…5 phrases
+const WARM_DONE_XP = 5;                               // every warm-up phrase answered
+const WARM_GAP_MS = 6 * 3600 * 1000;
+const WARM_LOAD_MS = 4000;                            // lessons of the phrases not loaded by then → translation from the card
+
+const lessonStepCount = p => (p.story ? 1 : 0) + (p.sentences || []).reduce((n, s) => n + (p.story ? 0 : 1) + 2 + (tokens(s.lt).length > 1 ? 1 : 0), 0);
+function warmupBlocked(){
+  const la = progress.lastActivity;
+  return !!(la && la.reviewed && Date.now() - Date.parse(la.at) > WARM_GAP_MS);
+}
+/** Warm-up phrases for a lesson about to start ([] = no warm-up). Never throws: a problem only means no warm-up. */
+async function pickWarmup(pack){
+  try {
+    if (!(progress.sessions || []).length || warmupBlocked()) return [];
+    const own = new Set((pack.sentences || []).map(s => s.lt));
+    const due = reviewDue().filter(c => !own.has(c.lt) && !(pack.id && c.lesson_id === pack.id));
+    if (!due.length) return [];
+    const steps = pack.sentences ? lessonStepCount(pack) : 4 * (pack.count || 4);
+    const n = Math.max(WARM_MIN, Math.min(WARM_MAX, Math.round(steps * WARM_SHARE)));
+    const cards = due.slice(0, n + 3);                // a few spare ones in case some can't be shown
+    const ids = [...new Set(cards.map(c => c.lesson_id).filter(Boolean))];
+    await Promise.race([Promise.all(ids.map(id => reviewLesson(id).catch(() => null))), new Promise(r => setTimeout(r, WARM_LOAD_MS))]);
+    const items = [];
+    cards.forEach(c => { if (items.length >= n) return; const r = reviewSentence(c); if (r) items.push(r); });
+    const ruOf = {}; items.forEach(it => { ruOf[it.s.lt] = it.s.ru; });
+    SRS.fillRu(lt => ruOf[lt]);
+    const sents = items.map(it => it.s);
+    return items.map((it, k) => {
+      const s = {...it.s, i: "w" + k, warm: true};
+      if (tokens(s.lt).length > 1) s.distract = reviewDistractors(s, it.src, sents.filter(x => x !== it.s));
+      return s;
+    });
+  } catch(e){ console.error("warm-up", e); return []; }
+}
+/** Start a full lesson with its warm-up (box: where to show the loader; null = none). */
+async function startLesson(pack, box){
+  const warm = await withLoader(box, "готовлю разминку…", () => pickWarmup(pack)).catch(() => []);
+  startGame(pack, null, warm);
+}
+const warmCount = () => (G && G.warm || []).length;
+// renderBuild takes its extra tiles from G.pack.sentences → for a warm-up step: the phrase + exactly its distractors,
+// only while the step is being drawn (G.pack is the lesson itself, it is put back right away)
+function renderStep(step, render){
+  if (!step.warm || !step.s.distract) return render();
+  const keep = G.pack.sentences;
+  G.pack.sentences = [step.s, {lt: step.s.distract.join(" ")}];
+  try { render(); } finally { G.pack.sentences = keep; }
+}
+// the chip above a step: "🔁 Разминка · фраза 2 из 3" on warm-up steps, "📘 Урок" on the first lesson step after them
+function warmChip(step){
+  const n = warmCount();
+  if (!n) return;
+  if (step.warm){
+    const k = G.queue.indexOf(step) + 1;
+    $("#stage").insertAdjacentHTML("afterbegin", k === 1
+      ? `<div class="warm-chip">🔁 Разминка: ${n} ${phrasesWord(n)}<span>освежим то, что пора повторить</span></div>`
+      : `<div class="warm-chip">🔁 Разминка · фраза ${k} из ${n}</div>`);
+  } else if (G.pos === n) $("#stage").insertAdjacentHTML("afterbegin", `<div class="warm-chip lesson">📘 Урок</div>`);
+}
+// one answer in the warm-up (called by grade): the first answer of a phrase → SRS + "повторено сегодня";
+// all phrases answered → +WARM_DONE_XP and the SRS cards are saved (also on exit, if something is not saved yet)
+function warmAnswered(s, res, hints, prev){
+  if (prev || G.warmResults[s.lt]) return;
+  const r = hints ? "hint" : res;
+  G.warmResults[s.lt] = r;
+  srsReviewed(s.lt, G.queue[G.pos].type, r);
+  G.warmUnsaved = true;
+  if (G.warm.every(x => G.warmResults[x.lt])){
+    addXP(WARM_DONE_XP);
+    warmSave();
+  } else if (!CLOUD) warmSave();
+}
+function warmSave(){ if (G && G.warmUnsaved){ G.warmUnsaved = false; reviewSave(); } }

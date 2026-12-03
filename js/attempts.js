@@ -7,7 +7,11 @@ const attemptAnswers = a => Object.keys(a.answers || {}).length;
 function compactAttempt(g){
   const stats = {};
   Object.values(g.stats).forEach(st=>{ stats[st.s.i] = {ok:st.ok, bad:st.bad, errors:st.errors}; });
-  return {aid:g.aid, key:lessonKey(g.pack), queue:g.queue.map(q=>({t:q.type, i:q.s?q.s.i:-1, r:q.retry?1:0, ra:q.retryAdded?1:0})),
+  // warm-up steps (w:1) point to g.warm (their sentences are not in the lesson); their stats / results are kept too
+  const warmStats = {};
+  Object.values(g.warmStats||{}).forEach(st=>{ warmStats[st.s.i] = {ok:st.ok, bad:st.bad, errors:st.errors}; });
+  return {aid:g.aid, key:lessonKey(g.pack), queue:g.queue.map(q=>({t:q.type, i:q.s?q.s.i:-1, r:q.retry?1:0, ra:q.retryAdded?1:0, ...(q.warm?{w:1}:{})})),
+    warm:g.warm||[], warmStats, warmResults:g.warmResults||{},
     stats, answers:g.answers||{}, seen:g.seen||{}, pos:g.pos, combo:g.combo, correct:g.correct, answered:g.answered,
     elapsedMs:g.elapsedMs||0, startedAt:g.startedAt, savedAt:g.savedAt, xpStart:g.xpStart, xpPending:g.xpPending||0, onlyMistakes:!!g.onlyMistakes, pendingAdvance:!!g.pendingAdvance};
 }
@@ -16,8 +20,12 @@ function expandAttempt(a){
   const sents = pack.sentences.map((s,i)=>({...s, i}));
   const stats = {};
   Object.keys(a.stats).forEach(i=>{ stats[i] = {s:sents[i], ...a.stats[i]}; });
-  return {...a, pack, stats, total:a.queue.length,
-    queue: a.queue.map(q=>{ const o = {type:q.t}; if (q.i >= 0) o.s = sents[q.i]; if (q.r) o.retry = true; if (q.ra) o.retryAdded = true; return o; })};
+  const W = a.warm || [], wOf = {};
+  W.forEach(s=>{ wOf[s.i] = s; });
+  const warmStats = {};
+  Object.keys(a.warmStats||{}).forEach(i=>{ if (wOf[i]) warmStats[i] = {s:wOf[i], ...a.warmStats[i]}; });
+  return {...a, pack, stats, total:a.queue.length, warm:W, warmStats, warmResults:a.warmResults||{},
+    queue: a.queue.map(q=>{ const o = {type:q.t}; if (q.w){ o.s = wOf[q.i]; o.warm = true; } else if (q.i >= 0) o.s = sents[q.i]; if (q.r) o.retry = true; if (q.ra) o.retryAdded = true; return o; })};
 }
 // old single-session format → attempts
 function loadAttempts(raw){

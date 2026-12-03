@@ -137,7 +137,7 @@ $("#loadBtn").onclick = async () => {
     banner(r.duplicate
       ? `ℹ️ Такой урок уже есть: «${esc(r.lesson.pack)}» (автор ${esc(r.lesson.author||"?")}) — используем его.`
       : `✅ Урок «${esc(r.lesson.pack)}» добавлен${CLOUD?" в общую базу":""} · уровень ${levelBadge(r.lesson.level)}`);
-    startGame(r.lesson);
+    await startLesson(r.lesson, $("#loadErr"));
   } catch(e){ $("#loadErr").textContent = "⚠️ " + e.message; }
   finally { $("#loadBtn").disabled = false; }
 };

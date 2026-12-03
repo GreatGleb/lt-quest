@@ -202,7 +202,9 @@ function finish(){
   const meta = lessons.find(l=>l.id===G.pack.id); if (meta) meta.plays = (meta.plays||0)+1;
   // SRS: after the usual progress — one result per sentence from the final build/type answers (pick is not counted).
   // Goes to the sheet «SRS» with the pushProgress() below (guest: localStorage).
-  try { SRS.recordLesson(G.queue, G.answers, G.pack.id || ""); } catch(e){ console.error("SRS", e); }
+  // Warm-up steps are not lesson results (they were already answered to SRS) → left out (null keeps the indexes).
+  try { SRS.recordLesson(G.queue.map(q=>q.warm ? null : q), G.answers, G.pack.id || ""); } catch(e){ console.error("SRS", e); }
+  markActivity(Object.keys(G.warmResults || {}).length > 0);   // for the warm-up rule (review.js)
   // rid = id of this result: a retried save carries the same rid, so the server writes it only once
   const reportBody = {rid: G.aid + "-" + now.getTime().toString(36), lessonId:G.pack.id||"", pack:G.pack.pack, level:G.pack.level||"", text:report,
     game:{pct, correct:G.correct, answered:G.answered, mins, weak:weak.map(x=>x.s.lt)}};
@@ -252,6 +254,6 @@ $("#copyBtn").onclick = async () => {
   const {cur, sess} = doneSessions();
   if (await copyAndMark($("#report").textContent, repMode==="day" ? sess : [cur], $("#copyBtn"))) setTimeout(renderDoneReport, 2300);
 };
-$("#againBtn").onclick = () => startGame(G.pack);
+$("#againBtn").onclick = () => startLesson(G.pack, $("#doneSave"));
 $("#mistakesBtn").onclick = () => startGame(G.pack, G.weakIdx);
 $("#doneHomeBtn").onclick = () => renderHome();
