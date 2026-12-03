@@ -81,6 +81,17 @@ input[type=text]:focus{outline:none;border-color:var(--blue)}
 .lt .w:hover,.lt .w.on{border-color:var(--accent);color:var(--accent)}
 .ru{font-size:18px;color:var(--muted);margin-top:6px}
 .gloss{min-height:28px;margin-top:10px;color:var(--accent);font-size:16px}
+.story{display:flex;flex-direction:column;gap:8px}
+.sent{display:flex;align-items:flex-start;gap:8px;padding:10px;border:1px solid var(--border);border-radius:12px;background:var(--bg);transition:background .2s,border-color .2s}
+.sent.playing{background:var(--card2);border-color:var(--accent)}
+.sent .sbody{flex:1;min-width:0}
+.slt{font-size:20px;font-weight:600;line-height:1.45}
+.semo{font-size:18px;margin-right:2px}
+.sru{color:var(--muted);font-size:16px;margin-top:4px}
+.sbtn{flex:none;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:6px 8px;font-size:15px;line-height:1;cursor:pointer}
+.sbtn.on{border-color:var(--blue);color:var(--blue)}
+.gloss.sticky{position:sticky;bottom:0;background:var(--card);padding:10px 0 4px;margin:0;z-index:2}
+.lv-story{background:#c9b6ff}
 .note{margin-top:10px;background:var(--card2);border-left:3px solid var(--blue);padding:8px 12px;border-radius:8px;font-size:15px}
 .task{font-size:14px;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);margin-bottom:8px}
 
@@ -183,8 +194,8 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
 
     <div class="tab hidden" id="tab-add">
       <div class="card">
-        <div class="task">Вставь урок (JSON) от ChatGPT</div>
-        <textarea id="packInput" placeholder='Вставь сюда JSON, который выдал ChatGPT (можно прямо с ```json ... ```)'></textarea>
+        <div class="task">Вставь урок от ChatGPT — или просто литовский текст истории</div>
+        <textarea id="packInput" placeholder='JSON от ChatGPT (можно прямо с ```json ... ```) — или просто текст истории на литовском: первая короткая строка станет названием, перевод сделает Google.'></textarea>
         <div class="row" style="margin-top:10px">
           <button class="btn" id="loadBtn">▶ Добавить и играть</button>
           <button class="btn ghost small hidden" id="lastBtn">↩ Последний вставленный</button>
@@ -453,7 +464,7 @@ async function offerGuestTransfer(){
 }
 
 // ---------- lessons ----------
-function metaOf(L){ return {id:L.id, emoji:lessonEmoji(L), pack:L.pack, level:L.level, score:L.score, author:L.author, count:L.sentences.length, created:L.created||"", plays:0}; }
+function metaOf(L){ return {id:L.id, emoji:lessonEmoji(L), pack:L.pack, level:L.level, score:L.score, author:L.author, count:L.sentences.length, created:L.created||"", plays:0, story:!!L.story}; }
 async function addLesson(raw){
   if (CLOUD){
     const r = await call("add-lesson", {pack: raw});
@@ -488,6 +499,43 @@ async function deleteLesson(l){
     renderLessons();
   } catch(e){ banner("⚠️ "+esc(e.message)); }
 }
+// ---- plain Lithuanian text → story lesson (machine translation via Google) ----
+const looksLikeJson = raw => /^\s*(```|\{|\[)/.test(raw) || raw.includes('"sentences"');
+function splitStory(text){
+  const lines = text.replace(/\r/g,"").split("\n").map(x=>x.trim()).filter(Boolean);
+  let title = "";
+  if (lines.length > 1 && lines[0].length <= 60 && !/[.!?…]["»”)]*$/.test(lines[0])) title = lines.shift();
+  const body = lines.join(" ");
+  const parts = body.match(/[^.!?…]+[.!?…]+["»”)]*|[^.!?…]+$/g) || [];
+  return { title, sents: parts.map(s=>s.trim()).filter(s=>/\p{L}/u.test(s)).slice(0, 30) };
+}
+async function gtranslate(lines){
+  let r;
+  try { r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=lt&tl=ru&dt=t&q=" + encodeURIComponent(lines.join("\n"))); }
+  catch(e){ throw new Error("нет связи с Google Translate"); }
+  if (!r.ok) throw new Error("Google Translate не ответил (" + r.status + ")");
+  const d = await r.json();
+  return (d[0]||[]).map(x=>x[0]).join("").split("\n").map(s=>s.trim());
+}
+async function packFromText(text){
+  const {title, sents} = splitStory(text);
+  if (sents.length < 2) throw new Error("нужно хотя бы 2 предложения");
+  let ru = await gtranslate(sents);
+  if (ru.length !== sents.length) ru = await Promise.all(sents.map(s=>gtranslate([s]).then(x=>x.join(" "))));
+  const uniq = [...new Set(sents.flatMap(s=>tokens(s)))];
+  const gloss = {};
+  for (let i = 0; i < uniq.length; i += 60){
+    const batch = uniq.slice(i, i+60);
+    try { const tr = await gtranslate(batch); if (tr.length === batch.length) batch.forEach((w,j)=>{ gloss[w.toLowerCase()] = tr[j]; }); } catch(e){}
+  }
+  const sentences = sents.map((lt,k)=>{
+    const words = {};
+    tokens(lt).forEach(w=>{ const g = gloss[w.toLowerCase()]; if (g) words[w] = g; });
+    return {lt, ru: ru[k] || "", words};
+  });
+  return { pack: "📖 " + (title || sents[0].split(/\s+/).slice(0,4).join(" ") + "…"), story: true, source: "text", sentences };
+}
+
 function parsePack(raw){
   let t = raw.trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
   const a = t.indexOf("{"), b = t.lastIndexOf("}");
@@ -549,7 +597,7 @@ function renderLessons(){
     const st = myStat(l);
     const mine = st ? ` · <span style="color:var(--green)">твой лучший ${st.best}%</span>` : "";
     return `<div class="pk"><span style="font-size:26px">${esc(lessonEmoji(l))}</span>
-      <div><b>${esc(l.pack)}</b><br><span class="muted" style="font-size:13px">${levelBadge(l.level)} ${esc(l.author||"")} · ${lessonCount(l)} предл.${l.plays?` · сыграно ${l.plays}×`:""}${mine}</span></div>
+      <div><b>${esc(l.pack)}</b><br><span class="muted" style="font-size:13px">${levelBadge(l.level)}${l.story?` <span class="lv lv-story">📖 история</span>`:""} ${esc(l.author||"")} · ${lessonCount(l)} предл.${l.plays?` · сыграно ${l.plays}×`:""}${mine}</span></div>
       <button class="btn small" data-i="${i}">Играть</button>
       ${isMine(l)?`<button class="btn ghost small" data-del="${i}" title="Удалить">✕</button>`:""}</div>`;
   }).join("") : `<div class="muted">Ничего не нашлось. Добавь свой урок во вкладке «➕ Новый».</div>`;
@@ -644,9 +692,11 @@ $("#loadBtn").onclick = async () => {
   if (!raw.trim()) return;
   saveLastInput(raw);
   let p;
-  try { p = parsePack(raw); } catch(e){ $("#loadErr").textContent = "⚠️ " + e.message; return; }
-  $("#loadErr").textContent = "⏳ добавляю…"; $("#loadBtn").disabled = true;
+  const isText = !looksLikeJson(raw);
+  if (!isText){ try { p = parsePack(raw); } catch(e){ $("#loadErr").textContent = "⚠️ " + e.message; return; } }
+  $("#loadErr").textContent = isText ? "⏳ перевожу историю через Google…" : "⏳ добавляю…"; $("#loadBtn").disabled = true;
   try {
+    if (isText){ p = await packFromText(raw); $("#loadErr").textContent = "⏳ добавляю…"; }
     const r = await addLesson(p);
     $("#packInput").value = ""; $("#loadErr").textContent = "";
     banner(r.duplicate
@@ -730,7 +780,7 @@ function setSound(m){
   const c = $("#combo");
   c.textContent = {normal:"🔊 Звук: обычная скорость", slow:"🐢 Медленно — везде", off:"🔇 Без звука"}[m];
   c.classList.add("show"); clearTimeout(setSound.t); setSound.t = setTimeout(()=>c.classList.remove("show"), 1100);
-  if (m === "off") stopSound();
+  if (m === "off"){ stopStory(); stopSound(); }
   else if (G && G.queue[G.pos] && G.queue[G.pos].type === "learn") say(G.queue[G.pos].s.lt);  // let them hear the change
 }
 document.querySelectorAll("#soundCtl button").forEach(b=>b.onclick=()=>setSound(b.dataset.snd));
@@ -764,6 +814,17 @@ function startGame(pack, onlyIdx){
       !confirm(`Есть незаконченная игра «${savedSession.pack.pack}». Начать новую вместо неё?`)) return;
   const sents = pack.sentences.map((s,i)=>({...s, i})).filter(s=>!onlyIdx||onlyIdx.includes(s.i));
   const queue = [];
+  if (pack.story && !onlyIdx){
+    // story: read the whole thing first, then practise every sentence
+    queue.push({type:"read"});
+    const ex = [];
+    sents.forEach(s=>{
+      ex.push({type:"pick", s});
+      if (tokens(s.lt).length>1) ex.push({type:"build", s});
+      ex.push({type:"type", s});
+    });
+    queue.push(...shuffle(ex));
+  } else
   // learn cards in chunks of 4, each chunk followed by its exercises
   for (let c=0; c<sents.length; c+=4){
     const chunk = sents.slice(c,c+4);
@@ -786,9 +847,9 @@ function next(){
   saveSession();
   $("#bar").style.width = (100*G.pos/G.queue.length)+"%";
   const step = G.queue[G.pos];
-  ({learn:renderLearn, pick:renderPick, build:renderBuild, type:renderType})[step.type](step.s);
+  ({read:renderRead, learn:renderLearn, pick:renderPick, build:renderBuild, type:renderType})[step.type](step.s);
 }
-function advance(){ G.pendingAdvance = false; G.pos++; next(); }
+function advance(){ stopStory(); G.pendingAdvance = false; G.pos++; next(); }
 
 function sceneHTML(s){
   const bg = "bg-" + (["cafe","forest","home","city","lake","shop","street","school","night","beach","work"].includes(s.scene)?s.scene:"default");
@@ -811,6 +872,82 @@ function wireWords(s){
     $("#gloss").textContent = el.dataset.w + " — " + (g || "спроси у ChatGPT 🙂");
     say(el.dataset.w);
   });
+}
+
+// ---------- story reading ----------
+let storyRun = 0;
+function sayAsync(text){            // resolves when this phrase has finished (or was interrupted)
+  return new Promise(resolve=>{
+    if (soundMode === "off") return resolve();
+    say(text);
+    let done = false; const fin = () => { if (!done){ done = true; resolve(); } };
+    setTimeout(fin, 25000);
+    const a = ttsAudio;
+    const waitBrowser = () => { const t = setInterval(()=>{ if (!("speechSynthesis" in window) || !speechSynthesis.speaking){ clearInterval(t); fin(); } }, 250); };
+    if (gttsBroken || !a){ setTimeout(waitBrowser, 300); return; }
+    a.addEventListener("ended", fin, {once:true});
+    a.addEventListener("pause", fin, {once:true});
+    a.addEventListener("error", ()=>setTimeout(waitBrowser, 300), {once:true});
+  });
+}
+function markPlaying(k){ document.querySelectorAll(".sent").forEach(el=>el.classList.toggle("playing", +el.dataset.k === k)); }
+function stopStory(){
+  storyRun++; markPlaying(-1);
+  const b = $("#playAllBtn"); if (b) b.textContent = "▶ Слушать всю историю";
+}
+async function playStory(from){
+  const run = ++storyRun, sents = G.pack.sentences;
+  $("#playAllBtn").textContent = "⏹ Стоп";
+  for (let k = from; k < sents.length; k++){
+    if (run !== storyRun) return;
+    markPlaying(k);
+    const el = document.querySelector(`.sent[data-k="${k}"]`);
+    if (el) el.scrollIntoView({block:"nearest", behavior:"smooth"});
+    await sayAsync(sents[k].lt);
+    if (run !== storyRun) return;
+    await new Promise(r=>setTimeout(r, 400));
+  }
+  if (run === storyRun) stopStory();
+}
+function renderRead(){
+  const sents = G.pack.sentences;
+  $("#stage").innerHTML = `
+    <div class="task">📖 История · читай, нажимай на слова и 🔊</div>
+    <h2 style="margin:2px 0 12px">${esc(G.pack.pack)}</h2>
+    <div class="row" style="margin-bottom:12px">
+      <button class="btn sndbtn" id="playAllBtn">▶ Слушать всю историю</button>
+      <button class="btn ghost small" id="allRuBtn">Показать весь перевод</button>
+    </div>
+    <div class="story">${sents.map((s,k)=>`<div class="sent" data-k="${k}">
+        <button class="sbtn sndbtn" data-say="${k}" title="Озвучить фразу">🔊</button>
+        <div class="sbody"><div class="lt slt">${(s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:""}${ltWords(s)}</div>
+          <div class="sru hidden">${esc(s.ru)}</div></div>
+        <button class="sbtn" data-ru="${k}" title="Перевод">RU</button></div>`).join("")}</div>
+    ${G.pack.source==="text"?`<div class="note">🤖 Перевод машинный (Google Translate) — может быть неточным.</div>`:""}
+    <div class="gloss sticky" id="gloss">Нажми на слово — увидишь перевод</div>
+    <div class="row" style="margin-top:12px"><button class="btn" id="nextBtn">Понял историю → упражнения</button></div>`;
+  document.querySelectorAll(".sent").forEach(el=>{
+    const k = +el.dataset.k, s = sents[k];
+    el.querySelectorAll(".w").forEach(w=>w.onclick=()=>{
+      stopStory();
+      document.querySelectorAll(".w.on").forEach(x=>x.classList.remove("on")); w.classList.add("on");
+      $("#gloss").textContent = w.dataset.w + " — " + (glossFor(s, w.dataset.w) || "спроси у ChatGPT 🙂");
+      say(w.dataset.w);
+    });
+  });
+  document.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>{ stopStory(); markPlaying(+b.dataset.say); say(sents[+b.dataset.say].lt); });
+  document.querySelectorAll("[data-ru]").forEach(b=>b.onclick=()=>{
+    const ru = b.parentElement.querySelector(".sru"); ru.classList.toggle("hidden"); b.classList.toggle("on", !ru.classList.contains("hidden"));
+  });
+  $("#allRuBtn").onclick = () => {
+    const show = $("#allRuBtn").textContent.startsWith("Показать");
+    document.querySelectorAll(".sru").forEach(x=>x.classList.toggle("hidden", !show));
+    document.querySelectorAll("[data-ru]").forEach(x=>x.classList.toggle("on", show));
+    $("#allRuBtn").textContent = show ? "Скрыть перевод" : "Показать весь перевод";
+  };
+  $("#playAllBtn").onclick = () => { if ($("#playAllBtn").textContent.startsWith("⏹")) { stopStory(); stopSound(); } else playStory(0); };
+  $("#nextBtn").onclick = advance;
+  applySoundUI();
 }
 
 function renderLearn(s){
@@ -1141,7 +1278,7 @@ function finish(){
   const now = new Date(), day = dayOf(now);
 
   const lines = [];
-  lines.push(`📊 Урок: ${G.pack.pack}${G.pack.level?" ("+G.pack.level+")":""}${G.pack.author?" · автор "+G.pack.author:""}${G.onlyMistakes?" · 🎯 повтор ошибок":""}`);
+  lines.push(`📊 Урок: ${G.pack.pack}${G.pack.level?" ("+G.pack.level+")":""}${G.pack.author?" · автор "+G.pack.author:""}${G.pack.story?" · 📖 история":""}${G.onlyMistakes?" · 🎯 повтор ошибок":""}`);
   lines.push(`Время: ${day} ${now.toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})} · ~${mins} мин · +${xpGained} XP`);
   lines.push(`Точность: ${G.correct}/${G.answered} (${pct}%)`);
   lines.push("");

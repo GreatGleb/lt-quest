@@ -26,7 +26,7 @@ const MAX_REQUEST = 400000;
 
 const HEAD = {
   'Игроки':   ['Ник', 'XP', 'Игр', 'Средняя точность', 'Освоено фраз', 'Последняя игра', 'Зарегистрирован'],
-  'Уроки':    ['ID', 'Иконка', 'Название', 'Уровень', 'Сложность', 'Автор', 'Предложений', 'Добавлен', 'Сыграно', 'Предложения', 'Хеш'],
+  'Уроки':    ['ID', 'Иконка', 'Название', 'Уровень', 'Сложность', 'Автор', 'Предложений', 'Добавлен', 'Сыграно', 'Предложения', 'Хеш', 'Тип'],
   'Игры':     ['Дата', 'Ник', 'Урок', 'Уровень', 'Точность', 'Правильно', 'Всего', 'Минут', 'Ошибки'],
   'Прогресс': ['Ник', 'Литовский', 'Русский', 'Правильно', 'Ошибок', 'Игр', 'Последний раз', 'Результат'],
   'Отчёты':   ['Дата', 'Ник', 'Урок', 'Отчёт'],
@@ -226,7 +226,10 @@ function cleanPack_(p) {
     return s;
   });
   if (!sentences.length) throw new Error('в уроке нет предложений с lt и ru');
-  return { pack: str_(p.pack || 'Урок', 80), declaredLevel: str_(p.level, 10), sentences: sentences };
+  const out = { pack: str_(p.pack || 'Урок', 80), declaredLevel: str_(p.level, 10), sentences: sentences };
+  if (p.story === true) out.story = true;          // урок-история: сначала читаем целиком, потом упражнения
+  if (p.source === 'text') out.source = 'text';    // вставлен простым текстом, перевод машинный
+  return out;
 }
 
 /** Оценка уровня по самим предложениям. Возвращает {level, score}. */
@@ -253,15 +256,20 @@ function lessonIndex_() {
   const sh = sheet_('Уроки');
   const last = sh.getLastRow();
   if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, 9).getValues().filter(r => r[0]).map(r => ({
+  return sh.getRange(2, 1, last - 1, 12).getValues().filter(r => r[0]).map(r => ({
     id: String(r[0]), emoji: String(r[1]), pack: String(r[2]), level: String(r[3]), score: Number(r[4]),
-    author: String(r[5]), count: Number(r[6]), created: r[7] ? new Date(r[7]).toISOString() : '', plays: Number(r[8]) || 0
+    author: String(r[5]), count: Number(r[6]), created: r[7] ? new Date(r[7]).toISOString() : '', plays: Number(r[8]) || 0,
+    story: String(r[11]) === 'история'
   })).reverse();
 }
 function getLesson_(id) {
   const l = getBlob_('_lessons', str_(id, 40));
   if (!l) throw new Error('урок не найден');
   return l;
+}
+// В таблицах, созданных до уроков-историй, у листа «Уроки» нет колонки «Тип» — добавляем заголовок.
+function ensureTypeHeader_(sh) {
+  if (sh.getRange(1, 12).getValue() !== 'Тип') sh.getRange(1, 12).setValue('Тип').setFontWeight('bold');
 }
 function lessonHash_(p) { return sha_(p.sentences.map(s => s.lt.toLowerCase()).sort().join('|')).slice(0, 20); }
 function lessonRowVals_(p) {
@@ -292,7 +300,9 @@ function insertLesson_(me, p, hash) {
   const lesson = Object.assign(p, { id: id, level: lv.level, score: lv.score, author: me.nick, created: new Date().toISOString() });
   putBlob_('_lessons', id, lesson);
   const v = lessonRowVals_(p);
-  sheet_('Уроки').appendRow([id, v.emoji, v.name, lv.level, lv.score, me.nick, p.sentences.length, new Date(), 0, v.preview, hash]);
+  const sh = sheet_('Уроки');
+  ensureTypeHeader_(sh);
+  sh.appendRow([id, v.emoji, v.name, lv.level, lv.score, me.nick, p.sentences.length, new Date(), 0, v.preview, hash, p.story ? 'история' : '']);
   return lesson;
 }
 
@@ -326,7 +336,8 @@ function adminImport_(me, list) {
       putBlob_('_lessons', id, lesson);
       const v = lessonRowVals_(p);
       sh.getRange(row, 2, 1, 6).setValues([[v.emoji, v.name, lv.level, lv.score, lesson.author, p.sentences.length]]);
-      sh.getRange(row, 10, 1, 2).setValues([[v.preview, hash]]);
+      ensureTypeHeader_(sh);
+      sh.getRange(row, 10, 1, 3).setValues([[v.preview, hash, p.story ? 'история' : '']]);
       res.updated.push(p.pack);
     } catch (e) {
       res.errors.push({ pack: name, error: String(e && e.message || e) });
