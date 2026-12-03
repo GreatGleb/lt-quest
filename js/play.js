@@ -42,6 +42,7 @@ function next(){
   saveSession();
   renderPlaybar();
   window.scrollTo(0,0);
+  fitStage();
   const step = G.queue[G.pos];
   ({read:renderRead, learn:renderLearn, pick:renderPick, build:renderBuild, type:renderType})[step.type](step.s);
   const prev = G.answers[G.pos];
@@ -49,6 +50,41 @@ function next(){
     $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit">↩ Ты уже отвечал здесь: ${prev.res==="ok"?"✅ верно":prev.res==="meh"?"🟡 почти":"❌ ошибка"}. Можно ответить ещё раз — засчитается новый ответ (без XP).</div>`);
   }
 }
+// The card keeps the height of the tallest card of this lesson (answer feedback included), so the
+// navbar right under it stays in one place from step to step. Every learn/exercise card of the lesson
+// is rendered once into a hidden copy of the stage and measured; the story read-through is left out
+// (it is a whole text: the card scrolls and the navbar sticks to the bottom of the screen instead).
+function fitStage(){
+  const card = $(".stage-card"), w = card.clientWidth;
+  if (!w || (G.fitW === w && G.fitH != null)) { card.style.minHeight = G.fitH ? G.fitH + "px" : ""; return; }
+  const real = $("#stage"), box = card.cloneNode(false);
+  box.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;width:" + card.offsetWidth + "px;min-height:0";
+  real.id = "stage-real"; box.innerHTML = '<div id="stage"></div>'; document.body.appendChild(box);
+  const keep = {say, applySoundUI}; say = () => {}; applySoundUI = () => {};
+  const R = {learn:renderLearn, pick:renderPick, build:renderBuild, type:renderType}, done = new Set();
+  let h = 0;
+  try {
+    G.queue.forEach(st => {
+      if (!R[st.type] || done.has(st.type + st.s.i)) return;
+      done.add(st.type + st.s.i);
+      R[st.type](st.s);
+      h = Math.max(h, box.offsetHeight);
+      const fb = box.querySelector("#fb");
+      if (!fb) return;
+      // the state after an answer: input controls gone, the longest feedback (mistake + rule) shown
+      box.querySelectorAll("#checkBtn,#skipBtn,#ltkeys,#hintBtn,#letters").forEach(e => e.remove());
+      fb.innerHTML = `<div class="feedback bad">Ne visai… 😅<div class="sol"><b>${esc(st.s.lt)}</b> — ${esc(st.s.ru)}</div>${st.s.note ? `<div class="sol">💡 ${esc(st.s.note)}</div>` : ""}</div>
+        <div class="row" style="margin-top:12px"><button class="btn ghost">🔊 Ещё раз</button><button class="btn ghost">🐢 Медленно</button><button class="btn">Дальше →</button></div>`;
+      h = Math.max(h, box.offsetHeight);
+    });
+  } finally {
+    say = keep.say; applySoundUI = keep.applySoundUI;
+    box.remove(); real.id = "stage";
+  }
+  G.fitW = w; G.fitH = h;
+  card.style.minHeight = h ? h + "px" : "";
+}
+addEventListener("resize", () => { if (G && !$("#play").classList.contains("hidden")) fitStage(); });
 function advance(){ goTo(G.pos + 1); }
 function goTo(i){
   // the phrase that is playing is NOT cut off: it plays to the end, or until the next card starts its own sound
