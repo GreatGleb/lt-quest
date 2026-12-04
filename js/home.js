@@ -2,8 +2,12 @@
 
 // ---------- home ----------
 let filt = {level:"all", q:"", sort:"new"}, activeTab = "lessons";
-function show(id){ ["auth","home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); document.body.dataset.screen = id; window.scrollTo(0,0) }
+function show(id){ if (id !== "home" && activeTab === "dict") dictLeave();   // 📖 the place in the dictionary is kept (js/dict.js)
+  ["auth","home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); document.body.dataset.screen = id; window.scrollTo(0,0) }
 function setTab(t){
+  if (activeTab === "dict" && t !== "dict") dictLeave();   // 📖 keep the place in the dictionary (js/dict.js)
+  if (t !== "lessons") dict.back = false;                   // «← В словарь» only right after «в списке»
+  $("#dictBackBtn").classList.toggle("hidden", !(t === "lessons" && dict.back));
   activeTab = t;
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t));
   document.querySelectorAll(".tab").forEach(el=>el.classList.toggle("hidden", el.id!=="tab-"+t));
@@ -24,6 +28,7 @@ $("#logoLink").onclick = e => {
 };
 
 function renderHome(){
+  if (activeTab === "dict") dictLeave();     // a re-draw of home keeps the place in the dictionary
   show("home");
   $("#lastBtn").classList.toggle("hidden", !lastInput);
   $("#addHint").textContent = CLOUD ? "Новый урок — 🔒 личный: его видишь только ты. Опубликовать для всех можно галочкой выше или потом кнопкой 🌐 в списке уроков. Уровень — заявленный в JSON (A1–C2), иначе определится автоматически."
@@ -108,7 +113,7 @@ function renderLessons(){
       : att.length ? `<button class="btn small" data-i="${i}" title="Продолжить">▶ ${att[0].pos+1}/${att[0].queue.length}${att.length>1?` <span style="opacity:.7">+${att.length-1}</span>`:""}</button>
         <button class="btn ghost small" data-new="${i}" title="Начать заново (старая попытка сохранится)">↺</button>`
       : `<button class="btn small${st?" ghost":""}" data-i="${i}">${st?"↻":"Играть"}</button>`;
-    return `<div class="pk${locked?" locked":""}${st?" fin":""}">${head}
+    return `<div class="pk${locked?" locked":""}${st?" fin":""}"${l.id ? ` data-lid="${esc(l.id)}"` : ""}>${head}
       <div><b>${!inCh && st ? "✓ " : ""}${esc(inCh ? `Урок ${l._k}` : l.pack)}</b><br><span class="muted" style="font-size:13px">${info}</span></div>
       ${btns}${!inCh ? accBtn(`data-acc="${i}"`, [l]) : ""}${!inCh && canManage(l)?`<button class="btn ghost small pk-tool" data-del="${i}" title="Удалить урок">🗑</button>`:""}</div>`;
   };
