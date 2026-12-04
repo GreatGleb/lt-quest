@@ -4,11 +4,13 @@
 let ltVoice = null;
 function pickVoice(){ try{ ltVoice = speechSynthesis.getVoices().find(v=>/^lt/i.test(v.lang)) || null }catch(e){} }
 if ("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
-function sayBrowser(text, slow){
-  if (!("speechSynthesis" in window)) return;
+let sayUtter = null;                 // kept alive: Chrome drops onend of an utterance nobody holds
+function sayBrowser(text, slow, done){
+  if (!("speechSynthesis" in window)) return done && done();
   speechSynthesis.cancel();
-  const u = new SpeechSynthesisUtterance(text);
+  const u = sayUtter = new SpeechSynthesisUtterance(text);
   u.lang = "lt-LT"; if (ltVoice) u.voice = ltVoice; u.rate = slow ? .6 : .85;
+  if (done) u.onend = u.onerror = done;
   speechSynthesis.speak(u);
 }
 // Google Translate voice (unofficial endpoint; needs no Referer → <meta name="referrer" content="no-referrer">).
@@ -20,7 +22,7 @@ let ttsAudio = null, gttsBrokenUntil = 0;
 let sayUsedBrowser = false;          // the last say() went to the browser voice (story read-through waits on it)
 // Sound mode (per device): "normal" | "slow" (everything slow) | "off" (silence everywhere)
 let soundMode = ["normal","slow","off"].includes(store.get("ltq_sound","normal")) ? store.get("ltq_sound","normal") : "normal";
-function stopSound(){ try { if (ttsAudio) ttsAudio.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch(e){} }
+function stopSound(){ sayRun++; try { if (ttsAudio) ttsAudio.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch(e){} endChunk(); }
 function applySoundUI(){
   const sc = $("#soundCtl");
   sc.textContent = {normal:"🔊", slow:"🐢", off:"🔇"}[soundMode];
@@ -42,34 +44,72 @@ function setSound(m){
 $("#soundCtl").onclick = () => setSound({normal:"slow", slow:"off", off:"normal"}[soundMode]);
 applySoundUI();
 
-function say(text, slow){
-  if (soundMode === "off") return;
-  slow = slow || soundMode === "slow";
-  text = String(text||"").trim().slice(0,200);
-  if (!text) return;
-  try { if (ttsAudio) ttsAudio.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch(e){}
-  const key = ttsKey("lt", text);
-  // Google paused after an error: only what is in the voice cache still plays from it (also offline)
-  sayUsedBrowser = Date.now() < gttsBrokenUntil && !ttsKnown.has(key);
-  if (sayUsedBrowser) return sayBrowser(text, slow);
-  let a = ttsCache.get(text);
-  if (!a){
-    a = new Audio(TTS_URL + "?ie=UTF-8&tl=lt&client=tw-ob&q=" + encodeURIComponent(text));
-    a.preload = "auto";
-    ttsCache.set(text, a);
+// Google takes at most ~200 characters per request: a longer text (a whole page) is cut into pieces — at sentence
+// ends first, then at , ; : —, then at a space — and they play one after another, each its own cache entry.
+// say() returns a Promise: resolved when the last piece has finished, or when a new say() / stopSound() cut it off.
+const TTS_MAX = 200, TTS_MIN_PIECE = 40;
+function ttsChunks(text){
+  const out = []; let rest = text.replace(/\s+/g, " ").trim();
+  while (rest.length > TTS_MAX){
+    const head = rest.slice(0, TTS_MAX + 1);   // a space right after the limit still counts
+    let cut = 0;
+    for (const re of [/[.!?…]["»”)]*\s/g, /[,;:]\s|\s[—–-]\s/g, /\s/g]){
+      let m, last = 0;
+      while ((m = re.exec(head))) last = m.index + m[0].length;
+      if (last >= TTS_MIN_PIECE || (re.source === "\\s" && last)){ cut = last; break; }
+    }
+    if (!cut) cut = TTS_MAX;                     // one endless word: cut it hard
+    out.push(rest.slice(0, cut).trim()); rest = rest.slice(cut).trim();
   }
-  ttsAudio = a;
-  a.currentTime = 0;
-  a.playbackRate = slow ? 0.7 : 1;   // 🐢 = the same sound (and the same cache entry), only slower
-  let fellBack = false;
-  const fallback = () => {
-    if (fellBack) return; fellBack = true; ttsCache.delete(text);
-    if (a.error){ gttsBrokenUntil = Date.now() + TTS_PAUSE_MS; ttsForget(key); }   // bad / empty answer: never kept
-    sayBrowser(text, slow);
-  };
-  a.onerror = fallback;
-  a.onplaying = () => ttsPlaying(key);
-  a.play().catch(e => { if (e.name !== "AbortError" && e.name !== "NotAllowedError") fallback(); });
+  if (rest) out.push(rest);
+  return out;
+}
+let sayRun = 0, chunkDone = null;    // chunkDone: ends the piece playing now (a cut-off piece never hangs)
+function endChunk(){ const f = chunkDone; chunkDone = null; if (f) f(); }
+function say(text, slow){
+  if (soundMode === "off") return Promise.resolve();
+  slow = slow || soundMode === "slow";
+  const parts = ttsChunks(String(text||""));
+  if (!parts.length) return Promise.resolve();
+  const run = ++sayRun;
+  try { if (ttsAudio) ttsAudio.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch(e){}
+  return (async () => { for (const p of parts){ if (run !== sayRun) return; await sayChunk(p, slow); } })();
+}
+function sayChunk(text, slow){
+  return new Promise(resolve => {
+    endChunk();
+    let fin = false;
+    const done = () => { if (fin) return; fin = true; clearTimeout(t); if (chunkDone === done) chunkDone = null; resolve(); };
+    chunkDone = done;
+    const t = setTimeout(done, 40000);   // a piece that never reports its end (≤200 characters, slow: ~25 s)
+    const key = ttsKey("lt", text);
+    // Google paused after an error: only what is in the voice cache still plays from it (also offline)
+    sayUsedBrowser = Date.now() < gttsBrokenUntil && !ttsKnown.has(key);
+    if (sayUsedBrowser) return sayBrowser(text, slow, done);
+    let a = ttsCache.get(text);
+    if (!a){
+      a = new Audio(TTS_URL + "?ie=UTF-8&tl=lt&client=tw-ob&q=" + encodeURIComponent(text));
+      a.preload = "auto";
+      ttsCache.set(text, a);
+    }
+    ttsAudio = a;
+    a.currentTime = 0;
+    a.playbackRate = slow ? 0.7 : 1;   // 🐢 = the same sound (and the same cache entry), only slower
+    let fellBack = false;
+    const fallback = () => {
+      if (fellBack || fin) return; fellBack = true; ttsCache.delete(text);
+      if (a.error){ gttsBrokenUntil = Date.now() + TTS_PAUSE_MS; ttsForget(key); }   // bad / empty answer: never kept
+      sayUsedBrowser = true;
+      sayBrowser(text, slow, done);
+    };
+    a.onerror = fallback;
+    a.onended = done;
+    a.onplaying = () => ttsPlaying(key);
+    a.play().catch(e => {
+      if (e.name === "NotAllowedError") done();          // no autoplay before a click: silence, nothing to wait for
+      else if (e.name !== "AbortError") fallback();
+    });
+  });
 }
 
 // ---------- voice cache (Service Worker sw.js + Cache API; last use in IndexedDB) ----------

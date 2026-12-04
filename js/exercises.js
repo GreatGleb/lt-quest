@@ -29,19 +29,8 @@ function wireWords(s){
 
 // ---------- story reading ----------
 let storyRun = 0;
-function sayAsync(text){            // resolves when this phrase has finished (or was interrupted)
-  return new Promise(resolve=>{
-    if (soundMode === "off") return resolve();
-    say(text);
-    let done = false; const fin = () => { if (!done){ done = true; resolve(); } };
-    setTimeout(fin, 25000);
-    const a = ttsAudio;
-    const waitBrowser = () => { const t = setInterval(()=>{ if (!("speechSynthesis" in window) || !speechSynthesis.speaking){ clearInterval(t); fin(); } }, 250); };
-    if (sayUsedBrowser || !a){ setTimeout(waitBrowser, 300); return; }
-    a.addEventListener("ended", fin, {once:true});
-    a.addEventListener("pause", fin, {once:true});
-    a.addEventListener("error", ()=>setTimeout(waitBrowser, 300), {once:true});
-  });
+function sayAsync(text){            // resolves when this phrase has finished (all its pieces) or was interrupted
+  return Promise.resolve(say(text));
 }
 function markPlaying(k){ document.querySelectorAll(".sent").forEach(el=>el.classList.toggle("playing", +el.dataset.k === k)); }
 function stopStory(){
