@@ -314,3 +314,4 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
 .ask-line a,.ask-link{color:var(--blue)}
 .ask-warn{background:var(--card2);border-left:3px solid var(--accent);padding:8px 12px;border-radius:8px;font-size:14px;margin-bottom:12px}
 .pk.arch{opacity:.75}
+.sol-mark{color:var(--accent);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}

@@ -219,7 +219,21 @@ document.addEventListener("keydown", e => {
   else if (e.key === "Escape") { if (!$("#stepsSheet").classList.contains("hidden")) closeSteps(); else exitGame(); }
 });
 
-function grade(s, res, kind, got, hints=0){
+// the Lithuanian phrase as HTML with the words number `marks` (indexes in tokens()) marked — the word(s) the exercise
+// asked for; their punctuation stays outside the mark
+function markedLt(lt, marks){
+  if (!marks || !marks.length) return esc(lt);
+  let k = -1;
+  return lt.split(/(\s+)/).map(part => {
+    if (/^\s+$/.test(part)) return part;
+    if (!part.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, "")) return esc(part);   // a lone dash / quote is not a word (tokens() skips it)
+    k++;
+    if (!marks.includes(k)) return esc(part);
+    const m = /^([„"«(]*)(.*?)([.,!?;:…"»“)]*)$/.exec(part);
+    return `${esc(m[1])}<span class="sol-mark">${esc(m[2])}</span>${esc(m[3])}`;
+  }).join("");
+}
+function grade(s, res, kind, got, hints=0, marks=null){
   const W = !!G.queue[G.pos].warm;            // warm-up step: own stats, not in the lesson's accuracy / report
   const st = W ? G.warmStats[s.i] : G.stats[s.i];
   G.answers = G.answers || {};
@@ -259,7 +273,7 @@ function grade(s, res, kind, got, hints=0){
   renderPlaybar();
   G.pendingAdvance = true; saveSession();  // answer counted → on resume go to the next step
   const msg = {ok:["Teisingai! ✅","Puiku! 🎉","Šaunu! 💪","Labai gerai! ⭐"][Math.random()*4|0], meh: hints ? "Есть, с подсказкой 👍" : "Почти! Проверь буквы с хвостиками 😉", bad:"Ne visai… 😅"}[res];
-  $("#fb").innerHTML = `<div class="feedback ${res}">${msg}<div class="sol"><b>${esc(s.lt)}</b> — ${esc(s.ru)}</div>${s.note&&res!=="ok"?`<div class="sol">💡 ${esc(s.note)}</div>`:""}</div>
+  $("#fb").innerHTML = `<div class="feedback ${res}">${msg}<div class="sol"><b>${markedLt(s.lt, marks)}</b> — ${esc(s.ru)}</div>${s.note&&res!=="ok"?`<div class="sol">💡 ${esc(s.note)}</div>`:""}</div>
     <div class="row" style="margin-top:12px">
       <button class="btn ghost sndbtn" id="sayBtn">🔊 Ещё раз</button>
       <button class="btn ghost sndbtn" id="slowBtn">🐢 Медленно</button>

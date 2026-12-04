@@ -289,7 +289,7 @@ function renderType(s){
     <div class="lt">${shown}</div>
     <div class="ru">${esc(s.ru)}${hint?` <span style="color:var(--accent)">· (${esc(hint)})</span>`:""}</div>
     <div style="margin-top:14px"><input type="text" id="typeIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="слово…"></div>
-    <div class="muted" style="font-size:13px;margin-top:6px">Печатай латиницей; литовские буквы — кнопками ниже.
+    <div class="muted type-hint" id="typeHint" style="font-size:13px;margin-top:6px">Печатай латиницей; литовские буквы — кнопками ниже.
       <span id="layoutTip" class="hidden" style="color:var(--accent)">Русская раскладка → перевёл в латиницу автоматически ✨</span></div>
     ${ltKeysHTML()}
     <div class="tiles hidden" id="letters" style="margin-top:10px"></div>
@@ -320,9 +320,10 @@ function renderType(s){
     let res = "bad";
     if (norm(v)===norm(target.w)) res = "ok";
     else if (v && plain(v)===plain(target.w)) res = "meh";
-    inp.disabled = true; ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#letters"].forEach(q=>{const e=$(q); if(e) e.remove()});
+    inp.disabled = true; ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#letters","#typeHint"].forEach(q=>{const e=$(q); if(e) e.remove()});
     say(s.lt);
-    grade(s, res, "впиши «"+target.w+"»", v||"(не знаю)", hints && res!=="bad" ? hints : 0);
+    // the answer line marks the word that was asked — not the whole phrase
+    grade(s, res, "впиши «"+target.w+"»", v||"(не знаю)", hints && res!=="bad" ? hints : 0, [target.i]);
   };
   $("#checkBtn").onclick = ()=>check(false);
   $("#skipBtn").onclick = ()=>check(true);
@@ -353,7 +354,7 @@ function renderTranslate(s){
     <div class="tr-ru">${esc(s.ru)}</div>
     <div class="tr-hint hidden" id="trHint"></div>
     <input type="text" id="trIn" class="linput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="пиши по-литовски…">
-    <div class="muted" style="font-size:13px;margin-top:6px">Печатай латиницей; литовские буквы — кнопками ниже.
+    <div class="muted type-hint" id="typeHint" style="font-size:13px;margin-top:6px">Печатай латиницей; литовские буквы — кнопками ниже.
       <span id="layoutTip" class="hidden" style="color:var(--accent)">Русская раскладка → перевёл в латиницу автоматически ✨</span></div>
     ${ltKeysHTML()}
     <div class="row" style="margin-top:12px"><button class="btn" id="checkBtn">Проверить</button><button class="btn ghost small" id="hintBtn">💡 Подсказка</button><button class="btn ghost small" id="skipBtn">Не знаю</button></div>
@@ -377,7 +378,7 @@ function renderTranslate(s){
     const order = res === "bad" && !!v && sameWords(v, s.lt, plain);
     if (order) res = "meh";
     inp.disabled = true; inp.classList.add(res);
-    ["#checkBtn","#skipBtn","#ltkeys","#hintBtn"].forEach(q => { const e = $(q); if (e) e.remove(); });
+    ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#typeHint"].forEach(q => { const e = $(q); if (e) e.remove(); });
     say(s.lt);   // the sound only now, together with the answer
     grade(s, res, "перевод «" + s.ru + "»", v || "(не знаю)", hints && res !== "bad" ? hints : 0);
     const f = $("#fb .feedback");   // the right order is shown below it (the solution line)
@@ -429,7 +430,7 @@ function renderListen(s){
       <button class="btn ghost small sndbtn" id="lSlow">🐢 Медленно</button></div>
     ${blanks ? `<div class="lt listen-lt">${line}</div>`
              : `<input type="text" id="lIn" class="linput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="пиши по-литовски…">`}
-    <div class="muted" style="font-size:13px;margin-top:6px">Печатай латиницей; литовские буквы — кнопками ниже.
+    <div class="muted type-hint" id="typeHint" style="font-size:13px;margin-top:6px">Печатай латиницей; литовские буквы — кнопками ниже.
       <span id="layoutTip" class="hidden" style="color:var(--accent)">Русская раскладка → перевёл в латиницу автоматически ✨</span></div>
     ${ltKeysHTML()}
     <div class="row" style="margin-top:12px"><button class="btn" id="checkBtn">Проверить</button><button class="btn ghost small" id="skipBtn">Не знаю</button></div>
@@ -463,9 +464,10 @@ function renderListen(s){
     const res1 = vals.map((v, i) => norm(v) === norm(targets[i]) ? "ok" : v && plain(v) === plain(targets[i]) ? "meh" : "bad");
     const res = res1.includes("bad") ? "bad" : res1.includes("meh") ? "meh" : "ok";
     inputs.forEach((x, i) => { x.disabled = true; x.classList.add(res1[i]); });
-    ["#checkBtn","#skipBtn","#ltkeys","#noListenBtn"].forEach(q => { const e = $(q); if (e) e.remove(); });
+    ["#checkBtn","#skipBtn","#ltkeys","#noListenBtn","#typeHint"].forEach(q => { const e = $(q); if (e) e.remove(); });
     say(s.lt);
-    grade(s, res, "на слух «" + targets.join(" … ") + "»", skip || !vals.some(Boolean) ? "(не знаю)" : vals.join(" … "));
+    // blanks → the answer line marks the words that were asked; a short phrase was typed whole → nothing marked
+    grade(s, res, "на слух «" + targets.join(" … ") + "»", skip || !vals.some(Boolean) ? "(не знаю)" : vals.join(" … "), 0, blanks);
   };
   $("#checkBtn").onclick = () => check(false);
   $("#skipBtn").onclick = () => check(true);
