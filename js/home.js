@@ -148,7 +148,7 @@ function renderLessons(){
         <button class="btn ghost" id="emptyPrompt">📋 Промпт для ChatGPT</button></div></div>`);
   if ($("#emptyAdd")){
     $("#emptyAdd").onclick = () => { setTab("add"); $("#packInput").focus(); };
-    $("#emptyPrompt").onclick = () => { setTab("add"); $("#promptBtn").click(); };
+    $("#emptyPrompt").onclick = () => openPrompt();
   }
   box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>playLesson(rows[+b.dataset.i], false, statusBox(b.closest(".pk"))));
   box.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>playLesson(rows[+b.dataset.new], true, statusBox(b.closest(".pk"))));
@@ -247,12 +247,4 @@ $("#fileInput").onchange = async e => {
   const f = e.target.files[0]; if(!f) return;
   $("#packInput").value = await f.text(); e.target.value = ""; $("#loadBtn").click();
 };
-$("#promptBtn").onclick = async () => {
-  try {
-    const r = await fetch("PLAYER_PROMPT.md"); if (!r.ok) throw 0;
-    const t = await r.text();
-    const box = $("#promptBox"); box.value = t; box.classList.remove("hidden");
-    try { await navigator.clipboard.writeText(t); $("#promptBtn").textContent = "✅ Скопировано — вставь в ChatGPT"; }
-    catch(e){ box.select(); $("#promptBtn").textContent = "Выделено — нажми Ctrl+C"; }
-  } catch(e){ $("#promptBtn").textContent = "⚠️ не получилось загрузить промпт"; }
-};
+$("#promptBtn").onclick = () => openPrompt();   // the sheet: js/prompt.js

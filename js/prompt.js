@@ -1,0 +1,169 @@
+// LT Quest — «📋 Промпт для ChatGPT» (4.4): a one-screen sheet that builds a prompt for a NEW STORY.
+// Chips: style · level (Авто = the higher of the vocabulary goal level and the level of the last lesson done ≥ 80%,
+// at most B2) · size (lesson ~10 / chapter 25–40). «О чём история?» — optional topic. Two checkboxes:
+//   «Вплести мои проблемные слова» — up to 8 words / short phrases from SRS.deck (read only): problem phrases first
+//     (isProblem, js/review.js: mistakes and the last answer not clean; most mistakes first), then the ones due today.
+//     A phrase of ≤ 4 words goes whole, a longer one gives its meaningful words (dueKey, js/duewords.js).
+//   «Это новый чат в ChatGPT» — on: the full rules + the chapter format of 4.1–4.3 ({title, level, story:[…]},
+//     "practice": false, ≤ 80 phrases); off: a short follow-up for a chat that already has the rules.
+// Chips and checkboxes are remembered (ltq_prompt_opts), the topic is not.
+// «📊 Скопировать промпт с моим отчётом» — the old way: PLAYER_PROMPT.md + the report of the lessons not sent yet
+// (js/report.js reportFor / unsentGroups); they are marked 📨 sent, as on the finish screen.
+const PROMPT_STYLES = [
+  ["daily", "💬 Повседневный диалог", "повседневный диалог: живые реплики героев в обычной ситуации"],
+  ["humor", "😄 История с юмором", "история с юмором: смешная ситуация и неожиданный поворот"],
+  ["city", "🏙 Путешествие / город", "путешествие / город: вокзал, улицы, магазины, кафе, люди вокруг"],
+  ["detective", "🕵 Детектив / интрига", "детектив / интрига: загадка, подозреваемые, развязка в конце"],
+  ["tale", "🧚 Сказка", "сказка: волшебные герои, простой сюжет, мораль в конце"],
+];
+const PROMPT_SIZES = [
+  ["lesson", "📄 Короткий урок (~10 фраз)", "короткий урок: 8–12 фраз"],
+  ["chapter", "📖 Целая глава (~1 страница)", "целая глава: примерно 1 страница, 25–40 фраз"],
+];
+const PROMPT_LEVELS = ["auto", "A1", "A2", "B1", "B2"];
+const PROMPT_WORDS_MAX = 8, PROMPT_OPTS_KEY = "ltq_prompt_opts";
+
+const promptOpts = () => ({style: "daily", level: "auto", size: "lesson", weave: true, fresh: true, ...store.get(PROMPT_OPTS_KEY, {})});
+
+// ---------- «Авто» level ----------
+function autoLevel(){
+  const g = vocabGoal(vocabCounts().learned);
+  let lv = g ? g[0] : "C2";
+  const s = [...(progress.sessions || [])].reverse().find(x => (x.pct || 0) >= 80 && CEFR.includes(String(x.level || "").toUpperCase()));
+  if (s && levelRank(String(s.level).toUpperCase()) > levelRank(lv)) lv = String(s.level).toUpperCase();
+  return levelRank(lv) > levelRank("B2") ? "B2" : lv;
+}
+
+// ---------- problem words ----------
+function promptWords(max = PROMPT_WORDS_MAX){
+  const today = SRS.dayKey(), cards = Object.values(SRS.deck);
+  const probs = cards.filter(isProblem).sort((a, b) => b.error_count - a.error_count);
+  const due = cards.filter(c => !isProblem(c) && c.next_review && c.next_review <= today).sort((a, b) => a.next_review.localeCompare(b.next_review));
+  const out = [], seen = new Set();
+  const put = (item, key) => { if (out.length < max && !seen.has(key)){ seen.add(key); out.push(item); } };
+  [...probs, ...due].forEach(c => {
+    const ws = tokens(c.lt).filter(w => /\p{L}/u.test(w));
+    if (!ws.length) return;
+    if (ws.length <= 4) put(c.lt.trim().replace(/[.!?…]+$/, ""), norm(c.lt));
+    else ws.forEach(w => { const k = dueKey(w); if (k) put(k, k); });
+  });
+  return out;
+}
+
+// ---------- the texts ----------
+const PROMPT_EXAMPLE = {
+  title: "📖 Raktai po kilimėliu",
+  level: "A2",
+  story: [
+    {lt: "Jonas grįžta namo vėlai vakare.", ru: "Йонас возвращается домой поздно вечером.", scene: "night", emoji: ["👨", "🌙", "🏠"],
+     words: {Jonas: "Йонас (имя)", "grįžta": "возвращается (grįžti)", namo: "домой", "vėlai": "поздно", vakare: "вечером — местн. п. (vakaras)"}},
+    {lt: "Kur mano raktai?", ru: "Где мои ключи?", scene: "home", emoji: ["🤔", "🔑"],
+     words: {Kur: "где", mano: "мой, мои", raktai: "ключи — им. п. мн. ч. (raktas)"}, note: "kur? — где?"},
+    {lt: "Kaimynė žiūri pro langą.", ru: "Соседка смотрит в окно.", scene: "home", emoji: ["👵", "🪟"], practice: false,
+     words: {"Kaimynė": "соседка", "žiūri": "смотрит (žiūrėti)", pro: "через, сквозь (+ вин. п.)", "langą": "окно — вин. п. (langas)"}}
+  ]
+};
+function promptParts(o){
+  const style = PROMPT_STYLES.find(s => s[0] === o.style) || PROMPT_STYLES[0];
+  const size = PROMPT_SIZES.find(s => s[0] === o.size) || PROMPT_SIZES[0];
+  const level = o.level === "auto" ? autoLevel() : o.level;
+  return {style: style[2], size: size[2], level, topic: String(o.topic || "").trim(), words: o.weave ? promptWords() : []};
+}
+function buildPrompt(o){
+  const p = promptParts(o), L = [];
+  const wordsLine = p.words.length ? `Естественно вплети в сюжет мои слабые слова (можно в другой форме, если так нужно по грамматике): ${p.words.join(", ")}.` : "";
+  if (!o.fresh){
+    L.push("Дай новую историю для LT Quest — в том же формате JSON, что и раньше ({title, level, story:[…]}).");
+    L.push(`Стиль: ${p.style}.`);
+    L.push(`Уровень: ${p.level}. Объём: ${p.size}.`);
+    if (p.topic) L.push(`О чём: ${p.topic}.`);
+    if (wordsLine) L.push(wordsLine);
+    L.push("Ответь одним блоком ```json, без лишнего текста.");
+    return L.join("\n");
+  }
+  L.push("Ты — мой учитель литовского для игры LT Quest (https://greatgleb.github.io/lt-quest/). Сам ты в игру не заходишь: ты пишешь новую историю в формате JSON, я вставляю её в игру. Игра сначала даёт прочитать историю целиком, потом тренирует её по фразам.");
+  L.push("");
+  L.push("## Что написать");
+  L.push(`- Стиль: ${p.style}.`);
+  L.push(`- Уровень: ${p.level} — слова и грамматика под этот уровень.`);
+  L.push(`- Объём: ${p.size}. Никогда не больше 80 фраз.`);
+  if (p.topic) L.push(`- О чём: ${p.topic}.`);
+  if (wordsLine) L.push(`- ${wordsLine}`);
+  L.push("- Связный сюжет: герои, место, что случилось, чем кончилось. Фразы строго в порядке рассказа, по 3–12 слов.");
+  L.push("");
+  L.push("## Формат — ОДИН блок ```json, строго так:");
+  L.push("```json");
+  L.push(JSON.stringify(PROMPT_EXAMPLE, null, 2));
+  L.push("```");
+  L.push("");
+  L.push("## Правила");
+  L.push('- "title" — название истории с эмодзи. "level" — A1 / A2 / B1 / B2.');
+  L.push('- "story" — массив фраз. Каждая фраза: "lt", "ru" (естественный перевод), "scene", "emoji", "words", по желанию "note".');
+  L.push('- "scene" — строго одно из: cafe, forest, home, city, lake, shop, street, school, night, beach, work.');
+  L.push('- "emoji" — 2–4 эмодзи, которые вместе рисуют смешную картинку к фразе.');
+  L.push('- "words" — КАЖДОЕ слово фразы ровно в той форме, как в "lt" (с той же заглавной буквой, без знаков препинания). Для падежных форм — падеж и начальная форма, для глаголов — инфинитив.');
+  L.push('- "note" — необязательно: одно короткое правило, если во фразе важная грамматика.');
+  L.push('- "practice": false — для фоновых фраз (описание, ремарка автора, длинная фраза выше моего уровня): их я только читаю, без упражнений. Главные реплики и фразы с моими словами — без этого поля. Фоновых — не больше трети.');
+  L.push("- Литовские буквы ą č ę ė į š ų ū ž — всегда правильно. Перепроверь грамматику.");
+  L.push("- JSON валидный: двойные кавычки, без комментариев.");
+  L.push("");
+  L.push("После JSON — максимум 1–2 строки: какие мои слабые слова есть в истории. Дальше я буду просить новые истории короткими сообщениями — отвечай в том же формате. Отвечай по-русски.");
+  return L.join("\n");
+}
+
+// ---------- the sheet ----------
+function promptChips(id, list, cur){
+  return `<div class="chips" id="${id}">${list.map(([v, label]) => `<button type="button" data-v="${v}" class="${v === cur ? "on" : ""}">${label}</button>`).join("")}</div>`;
+}
+function renderPromptSheet(){
+  const o = promptOpts(), words = promptWords();
+  const levels = PROMPT_LEVELS.map(v => [v, v === "auto" ? `Авто · ${autoLevel()}` : v]);
+  $("#promptStyle").outerHTML = promptChips("promptStyle", PROMPT_STYLES, o.style);
+  $("#promptLevel").outerHTML = promptChips("promptLevel", levels, o.level);
+  $("#promptSize").outerHTML = promptChips("promptSize", PROMPT_SIZES, o.size);
+  const weave = $("#promptWeave");
+  weave.disabled = !words.length; weave.checked = !!words.length && o.weave;
+  $("#promptWeaveNote").textContent = words.length ? `(${words.length}: ${words.slice(0, 3).join(", ")}${words.length > 3 ? "…" : ""})` : "— пока нет: появятся после ошибок в уроках";
+  $("#promptFresh").checked = o.fresh;
+  [["promptStyle", "style"], ["promptLevel", "level"], ["promptSize", "size"]].forEach(([id, k]) =>
+    $("#" + id).querySelectorAll("button").forEach(b => b.onclick = () => savePromptOpt(k, b.dataset.v)));
+  updatePromptText();
+}
+function savePromptOpt(k, v){
+  store.set(PROMPT_OPTS_KEY, {...store.get(PROMPT_OPTS_KEY, {}), [k]: v});
+  renderPromptSheet();
+}
+function currentPrompt(){
+  return buildPrompt({...promptOpts(), weave: $("#promptWeave").checked, topic: $("#promptTopic").value});
+}
+function updatePromptText(){ $("#promptBox").value = currentPrompt(); }
+function openPrompt(){
+  $("#promptCopy").textContent = "📋 Скопировать промпт";
+  renderPromptSheet();
+  $("#promptSheet").classList.remove("hidden");
+}
+function closePrompt(){ $("#promptSheet").classList.add("hidden"); }
+function flash(btn, text){
+  const old = btn.dataset.label || (btn.dataset.label = btn.textContent);
+  btn.textContent = text; clearTimeout(btn._t); btn._t = setTimeout(() => { btn.textContent = old; }, 2200);
+}
+$("#promptClose").onclick = closePrompt;
+$("#promptSheet").onclick = e => { if (e.target.id === "promptSheet") closePrompt(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#promptSheet").classList.contains("hidden")) closePrompt(); });
+$("#promptWeave").onchange = e => { store.set(PROMPT_OPTS_KEY, {...store.get(PROMPT_OPTS_KEY, {}), weave: e.target.checked}); updatePromptText(); };
+$("#promptFresh").onchange = e => { store.set(PROMPT_OPTS_KEY, {...store.get(PROMPT_OPTS_KEY, {}), fresh: e.target.checked}); updatePromptText(); };
+$("#promptTopic").oninput = updatePromptText;
+$("#promptCopy").onclick = async e => {
+  const t = currentPrompt(); $("#promptBox").value = t;
+  if (await copyText(t)) flash(e.target, "✅ Скопировано — вставь в ChatGPT");
+  else { $("#promptMore").open = true; $("#promptBox").select(); flash(e.target, "Выделено ниже — нажми Ctrl+C"); }
+};
+$("#promptReport").onclick = async e => {
+  const btn = e.target;
+  try {
+    const r = await fetch("PLAYER_PROMPT.md"); if (!r.ok) throw 0;
+    const groups = unsentGroups(), base = (await r.text()).trim();
+    if (!groups.length){ flash(btn, await copyText(base) ? "✅ Скопировано (новых отчётов нет)" : "⚠️ не скопировалось"); return; }
+    if (await copyAndMark(base + "\n\n" + reportFor(groups), groups.flatMap(g => g[1]), btn)) renderUnsent();
+  } catch(_){ flash(btn, "⚠️ не получилось загрузить промпт"); }
+};

@@ -321,3 +321,13 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 .ask-warn{background:var(--card2);border-left:3px solid var(--accent);padding:8px 12px;border-radius:8px;font-size:14px;margin-bottom:12px}
 .pk.arch{opacity:.75}
 .sol-mark{color:var(--accent);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+/* 📋 prompt builder (js/prompt.js) */
+.prompt-card .pr-label{font-size:13px;color:var(--muted);margin:6px 0 4px}
+.prompt-card .chips{margin-bottom:4px}
+.prompt-card #promptTopic{min-height:0;height:auto;font:15px/1.4 inherit;font-family:inherit}
+.prompt-card .publish-row{align-items:flex-start;margin-top:8px}
+.prompt-card .publish-row input{flex:none;margin-top:2px}
+.prompt-card details{margin-top:10px;font-size:14px}
+.prompt-card details summary{cursor:pointer}
+.prompt-card #promptBox{margin-top:8px;height:200px;font-size:12px}
+.pr-report{display:block;margin:12px auto 0;background:none;border:0;font:inherit;font-size:13px;cursor:pointer}

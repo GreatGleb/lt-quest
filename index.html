@@ -95,9 +95,8 @@
       </div>
       <div class="card">
         <div class="task">Нет урока? Попроси ChatGPT</div>
-        <p class="muted" style="font-size:14px;margin-top:0">Скопируй промпт, вставь его в новый чат ChatGPT и напиши «дай пак». Он будет выдавать уроки и разбирать твои отчёты.</p>
-        <button class="btn ghost small" id="promptBtn">📋 Скопировать промпт для ChatGPT</button>
-        <textarea id="promptBox" class="hidden" readonly style="margin-top:10px"></textarea>
+        <p class="muted" style="font-size:14px;margin-top:0">Выбери стиль, уровень и тему — игра соберёт промпт, ChatGPT напишет новую историю под тебя и вплетёт твои проблемные слова.</p>
+        <button class="btn ghost small" id="promptBtn">📋 Промпт для ChatGPT</button>
       </div>
     </div>
 
@@ -166,6 +165,23 @@
         <button class="btn ghost small" id="restartBtn">↺ Сначала</button>
         <button class="btn small" id="finishNowBtn">🏁 Закончить урок</button>
       </div>
+    </div>
+  </div>
+
+  <!-- PROMPT BUILDER SHEET (js/prompt.js) -->
+  <div class="sheet hidden" id="promptSheet">
+    <div class="sheet-card prompt-card">
+      <div class="row" style="margin-bottom:8px"><b style="flex:1;font-size:18px">📋 Новая история для ChatGPT</b><button class="icon-btn" id="promptClose">✕</button></div>
+      <div class="pr-label">Стиль</div><div class="chips" id="promptStyle"></div>
+      <div class="pr-label">Уровень</div><div class="chips" id="promptLevel"></div>
+      <div class="pr-label">Объём</div><div class="chips" id="promptSize"></div>
+      <div class="pr-label">О чём история?</div>
+      <textarea id="promptTopic" rows="2" maxlength="300" placeholder="например: забыл ключи дома, разговор у врача, покупка билета"></textarea>
+      <label class="publish-row"><input type="checkbox" id="promptWeave"> <span>Вплести мои проблемные слова <span class="muted" id="promptWeaveNote"></span></span></label>
+      <label class="publish-row"><input type="checkbox" id="promptFresh"> <span>Это новый чат в ChatGPT <span class="muted">(выкл — короткое продолжение)</span></span></label>
+      <button class="btn" id="promptCopy" style="width:100%;margin-top:12px">📋 Скопировать промпт</button>
+      <details id="promptMore"><summary class="muted">Показать текст промпта</summary><textarea id="promptBox" readonly></textarea></details>
+      <button class="ask-link pr-report" id="promptReport">📊 Скопировать промпт с моим отчётом</button>
     </div>
   </div>
 
@@ -254,6 +270,7 @@
 <script src="js/vocab.js"></script>
 <script src="js/duewords.js"></script>
 <script src="js/asks.js"></script>
+<script src="js/prompt.js"></script>
 <script>init();</script>
 <div class="ld-toast" id="homeSave"></div>
 </body>
