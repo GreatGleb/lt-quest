@@ -33,6 +33,13 @@ const isProblem = c => c.error_count > 0 && c.last_result !== "ok";
 const problemCards = () => Object.values(SRS.deck).filter(c => isProblem(c) && !reviewSkip.has(c.lt))
   .sort((a, b) => b.error_count - a.error_count || String(a.last_review).localeCompare(String(b.last_review))).map(c => ({...c}));
 const problemsShown = new Set();   // problem phrases already shown in this run ("Ещё N" never brings them back)
+// ⚠️ the word of a problem phrase that was answered wrong (progress.wstat, wsProblem — exact form), present in the phrase:
+// most mistakes first, then the longest. "" = none → the gap exercises choose their word as usual.
+// Only the gap of ⌨️ type / 🎧 listen follows it (s.gap); the exercise itself is chosen as before.
+function problemGap(lt){
+  const ks = [...new Set(wordKeys(lt))].filter(wsProblem);
+  return ks.sort((a, b) => wsGet(b)[1] - wsGet(a)[1] || b.length - a.length)[0] || "";
+}
 const REVIEW_MODES = {
   review:   { title: "🔁 Повторение", loading: "собираю фразы для повтора…", empty: "ℹ️ Сейчас нечего повторять.",
               cards: () => reviewDue(), allDone: "Готово, на сегодня всё!", badLeft: "вернётся завтра|вернутся завтра" },
@@ -172,7 +179,7 @@ async function pickReview(mode = "review"){
   // a card still without a translation takes it from its lesson (saved with the next save)
   const ruOf = {}; items.forEach(it => { ruOf[it.s.lt] = it.s.ru; });
   SRS.fillRu(lt => ruOf[lt]);
-  if (mode === "problems") items.forEach(it => problemsShown.add(it.s.lt));
+  if (mode === "problems") items.forEach(it => { problemsShown.add(it.s.lt); const g = problemGap(it.s.lt); if (g) it.s.gap = g; });
   if (mode === "words") items.forEach(it => wordsShown.add(it.s.lt));
   return items;
 }

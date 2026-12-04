@@ -272,9 +272,11 @@ function wireLtKeys(getInput){
 
 function renderType(s){
   const words = tokens(s.lt);
-  // hide the most "interesting" word: prefer glossed & longest; 🎯 a phrase picked for a word (s.focus, review.js) — that word
+  // hide the most "interesting" word: prefer glossed & longest; 🎯 a phrase picked for a word (s.focus, review.js) or
+  // ⚠️ the wrong word of a problem phrase (s.gap, review.js problemGap) — that word, if it is in the phrase
   const cands = words.map((w,i)=>({w,i,score:w.length+(glossFor(s,w)?5:0)})).sort((a,b)=>b.score-a.score);
-  const target = (s.focus && cands.find(c => norm(c.w) === s.focus)) || cands[0];
+  const want = s.focus || s.gap;
+  const target = (want && cands.find(c => norm(c.w) === want)) || cands[0];
   let k = -1;
   const shown = s.lt.split(/(\s+)/).map(part=>{
     if (/^\s+$/.test(part)) return part;
@@ -411,7 +413,8 @@ function knownForms(){
 function listenBlanks(s){
   const words = tokens(s.lt);
   if (words.length <= 3) return null;
-  const fi = s.focus ? words.findIndex(w => norm(w) === s.focus) : -1;   // 🎯 the blank on the target word only
+  const want = s.focus || s.gap;                                         // 🎯 / ⚠️ the blank on the target word only
+  const fi = want ? words.findIndex(w => norm(w) === want) : -1;
   if (fi >= 0) return [fi];
   const known = knownForms();
   const meaningful = ({w}) => { const p = plain(w); return p.length >= 3 && !DUE_STOP.has(p); };
