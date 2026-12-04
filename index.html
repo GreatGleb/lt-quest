@@ -83,7 +83,10 @@
     <div class="tab hidden" id="tab-dict">
       <div class="card">
         <div class="row dict-head"><b style="flex:1;font-size:18px">📖 Мой словарь</b><button class="btn ghost small" id="dictScaleBtn">🎓 Шкала A1–C2</button></div>
-        <input type="text" id="dictSearch" placeholder="поиск: литовское слово или перевод" autocomplete="off" style="font-size:15px;width:100%;margin-bottom:10px">
+        <div class="row dict-tools">
+          <input type="text" id="dictSearch" placeholder="🔍 слово / перевод" autocomplete="off" style="font-size:15px">
+          <div class="seg-sw" id="dictSort" role="group" aria-label="Порядок"><button data-sort="new">Свежие</button><button data-sort="abc">А–Я</button></div>
+        </div>
         <div class="chips" id="dictChips"></div>
         <div class="dict-list" id="dictList"></div>
       </div>

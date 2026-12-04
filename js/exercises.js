@@ -185,7 +185,7 @@ function renderMatch(s){
   $("#mSlow").onclick = () => say(s.lt, true);
   applySoundUI();
   let selL = null, selR = null, done = 0;
-  const wrong = [];
+  const wrong = [], wrongL = new Set();   // wrongL: the Lithuanian words of the pairs joined wrong (📖 Словарь)
   const L = [...document.querySelectorAll("#mLeft .mt")], R = [...document.querySelectorAll("#mRight .mt")];
   const mark = () => { L.forEach(b => b.classList.toggle("sel", b === selL)); R.forEach(b => b.classList.toggle("sel", b === selR)); };
   const check = () => {
@@ -195,7 +195,7 @@ function renderMatch(s){
       [a, b].forEach(x => { x.classList.add("ok"); x.disabled = true; });
       if (++done === pairs.length) finish();
     } else {
-      wrong.push(`${a.textContent} → ${b.textContent}`);
+      wrong.push(`${a.textContent} → ${b.textContent}`); wrongL.add(+a.dataset.k);
       [a, b].forEach(x => { x.classList.remove("bad"); void x.offsetWidth; x.classList.add("bad"); setTimeout(() => x.classList.remove("bad"), 600); });
     }
   };
@@ -206,7 +206,8 @@ function renderMatch(s){
     R.filter(b => !b.disabled).forEach(b => { b.classList.add("extra"); b.disabled = true; });   // the decoys: faded, "лишние"
     $("#mLeftNote").textContent = decoys.length ? "Все пары найдены · зачёркнутые — лишние" : "Все пары найдены";
     say(s.lt);
-    grade(s, wrong.length ? "bad" : "ok", "пары", wrong.length ? wrong.join("; ") : "все пары");
+    const ws = {}; pairs.forEach((p, k) => { const w = norm(p.w); if (w) ws[w] = wsWorst(ws[w], wrongL.has(k) ? "bad" : "ok"); });
+    grade(s, wrong.length ? "bad" : "ok", "пары", wrong.length ? wrong.join("; ") : "все пары", 0, null, ws);
   };
 }
 
@@ -237,7 +238,7 @@ function renderBuild(s){
     const ok = norm(got)===norm(s.lt);
     document.querySelectorAll("#stage .tile").forEach(b=>b.disabled=true);
     $("#checkBtn").remove(); say(s.lt);
-    grade(s, ok?"ok":"bad", "сборка", got);
+    grade(s, ok?"ok":"bad", "сборка", got, 0, null, phraseWordRes(s.lt, ok ? "ok" : "bad"));
   };
 }
 
@@ -323,7 +324,8 @@ function renderType(s){
     inp.disabled = true; ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#letters","#typeHint"].forEach(q=>{const e=$(q); if(e) e.remove()});
     say(s.lt);
     // the answer line marks the word that was asked — not the whole phrase
-    grade(s, res, "впиши «"+target.w+"»", v||"(не знаю)", hints && res!=="bad" ? hints : 0, [target.i]);
+    grade(s, res, "впиши «"+target.w+"»", v||"(не знаю)", hints && res!=="bad" ? hints : 0, [target.i],
+          {[norm(target.w)]: hints && res !== "bad" ? "meh" : res});   // 📖 only the word of the gap
   };
   $("#checkBtn").onclick = ()=>check(false);
   $("#skipBtn").onclick = ()=>check(true);
@@ -380,7 +382,8 @@ function renderTranslate(s){
     inp.disabled = true; inp.classList.add(res);
     ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#typeHint"].forEach(q => { const e = $(q); if (e) e.remove(); });
     say(s.lt);   // the sound only now, together with the answer
-    grade(s, res, "перевод «" + s.ru + "»", v || "(не знаю)", hints && res !== "bad" ? hints : 0);
+    grade(s, res, "перевод «" + s.ru + "»", v || "(не знаю)", hints && res !== "bad" ? hints : 0, null,
+          phraseWordRes(s.lt, hints && res !== "bad" ? "meh" : res));
     const f = $("#fb .feedback");   // the right order is shown below it (the solution line)
     if (order && !hints && f && f.firstChild) f.firstChild.textContent = "Почти! Слова верные, порядок другой ↔";
   };
@@ -467,7 +470,11 @@ function renderListen(s){
     ["#checkBtn","#skipBtn","#ltkeys","#noListenBtn","#typeHint"].forEach(q => { const e = $(q); if (e) e.remove(); });
     say(s.lt);
     // blanks → the answer line marks the words that were asked; a short phrase was typed whole → nothing marked
-    grade(s, res, "на слух «" + targets.join(" … ") + "»", skip || !vals.some(Boolean) ? "(не знаю)" : vals.join(" … "), 0, blanks);
+    // 📖 each gap on its own; a short phrase typed whole — word by word
+    const ws = {};
+    if (blanks) targets.forEach((t, i) => { const k = norm(t); if (k) ws[k] = wsWorst(ws[k], res1[i]); });
+    else Object.assign(ws, typedWordRes(vals[0], s.lt));
+    grade(s, res, "на слух «" + targets.join(" … ") + "»", skip || !vals.some(Boolean) ? "(не знаю)" : vals.join(" … "), 0, blanks, ws);
   };
   $("#checkBtn").onclick = () => check(false);
   $("#skipBtn").onclick = () => check(true);

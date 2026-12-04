@@ -20,17 +20,83 @@ function wordsBackfill(){
   return {read: n};
 }
 const wordsState = () => progress.words || (progress.words = wordsBackfill());
-// lts: one phrase or a list of phrases that were just read / answered
+// lts: one phrase or a list of phrases that were just read / answered. Each word form also gets +1 meeting (wstat).
 function wordsRead(lts){
-  const n = [].concat(lts).reduce((a, lt) => a + wordKeys(lt).length, 0);
-  if (!n) return;
-  wordsState().read += n;
-  goalStore();
+  const keys = [].concat(lts).flatMap(wordKeys);
+  if (!keys.length) return;
+  wordsState().read += keys.length;
+  keys.forEach(k => { const a = wsGet(k); a[0]++; wsSet(k, a); });
+  goalStore(); wsMirror();
 }
 // play.js next(): first view of a reading screen of this attempt
 function wordsSeen(step){
   if (step.type === "learn") wordsRead(step.s.lt);
   else if (step.type === "read") wordsRead(G.pack.sentences.map(s => s.lt));
+}
+
+// ---------- per word: meetings and mistakes (step 4.5.1, «📖 Словарь») ----------
+// progress.wstat = {word: n} or {word: [n, e, l]}: n — meetings (every place «Прочитано» counts: reading screens,
+// first answer of an exercise step, review, warm-up), e — mistakes ON THIS WORD, l = 1 when the last graded answer
+// on it was wrong. ⚠️ in the dictionary = e > 0 && l = 1. Only what an exercise really asked is graded:
+//   ⌨️ type — the word of the gap; 🎧 listen — each gap (a phrase typed whole: word by word); 🔗 match — each pair;
+//   🧩 build / ✍️ translate — a wrong phrase marks its meaningful words (no function words / < 3 letters, see dueKey)
+//   except the ones learned in other phrases; a right one clears all its words. "meh" / a hint changes nothing.
+// Old players: meetings estimated once from progress.sentences + SRS review_count (as «Прочитано»), no old mistakes
+// (phrase-level errors can't tell which word was wrong). Cloud: also mirrored in ltq_wstat_<nick> (more meetings wins).
+function wstatBackfill(){
+  const m = {}, add = (lt, n) => { if (n > 0) wordKeys(lt).forEach(k => m[k] = (m[k] || 0) + n); };
+  Object.entries(progress.sentences || {}).forEach(([lt, r]) => add(lt, (r.ok || 0) + (r.bad || 0) + (r.seen || 0)));
+  Object.values(SRS.deck).forEach(c => add(c.lt, c.review_count || 0));
+  return m;
+}
+const wsTotal = m => Object.values(m || {}).reduce((a, v) => a + (typeof v === "number" ? v : (v && v[0]) || 0), 0);
+let wsMergedFor = null;
+function wstat(){
+  if (!progress.wstat) progress.wstat = wstatBackfill();
+  if (CLOUD && AUTH && wsMergedFor !== AUTH.nick){          // once per player: a lesson left before its save
+    wsMergedFor = AUTH.nick;
+    const m = store.get("ltq_wstat_" + AUTH.nick, null);
+    if (m && wsTotal(m) > wsTotal(progress.wstat)) progress.wstat = m;
+  }
+  return progress.wstat;
+}
+const wsGet = k => { const v = wstat()[k]; return v == null ? [0, 0, 0] : typeof v === "number" ? [v, 0, 0] : [...v]; };
+const wsSet = (k, a) => { wstat()[k] = a[1] || a[2] ? a : a[0]; };
+const wsMirror = () => { if (CLOUD && AUTH) store.set("ltq_wstat_" + AUTH.nick, wstat()); };
+const wsProblem = k => { const a = wsGet(k); return a[1] > 0 && a[2] === 1; };
+// grade() (play.js), first answer of a step: res = {word: "ok" | "meh" | "bad"}
+function wordsAnswered(res){
+  Object.entries(res || {}).forEach(([k, r]) => {
+    if (r === "meh") return;
+    const a = wsGet(k);
+    if (r === "bad"){ a[1]++; a[2] = 1; } else a[2] = 0;
+    wsSet(k, a);
+  });
+}
+const WS_RANK = {ok: 0, meh: 1, bad: 2};
+const wsWorst = (a, b) => !a ? b : WS_RANK[b] > WS_RANK[a] ? b : a;   // a word twice in a phrase: the worse answer
+// 🧩 build / ✍️ translate: the whole phrase is the answer
+function phraseWordRes(lt, res){
+  const out = {};
+  if (res === "ok") wordKeys(lt).forEach(k => out[k] = "ok");
+  else if (res === "bad"){
+    const learned = new Set();
+    Object.values(SRS.deck).forEach(c => { if (c.lt !== lt && SRS.isMastered(c)) wordKeys(c.lt).forEach(k => learned.add(k)); });
+    tokens(lt).forEach(w => { const k = dueKey(w); if (k && !learned.has(k)) out[k] = "bad"; });
+  }
+  return out;
+}
+// 🎧 a short phrase typed whole: each word of the phrase against the answer (its place first, then anywhere — a lost
+// or an extra word must not shift the rest); same form = ok, only diacritics differ = meh, else bad
+function typedWordRes(typed, lt){
+  const got = tokens(String(typed || "")), out = {};
+  tokens(lt).forEach((w, i) => {
+    const k = norm(w); if (!/\p{L}/u.test(k)) return;
+    const r = (got[i] && norm(got[i]) === k) || got.some(g => norm(g) === k) ? "ok"
+            : got.some(g => plain(g) === plain(w)) ? "meh" : "bad";
+    out[k] = wsWorst(out[k], r);
+  });
+  return out;
 }
 
 // ---------- Уникальных / Выучено ----------

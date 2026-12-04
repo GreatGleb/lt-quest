@@ -332,7 +332,8 @@ function markedLt(lt, marks){
     return `${esc(m[1])}<span class="sol-mark">${esc(m[2])}</span>${esc(m[3])}`;
   }).join("");
 }
-function grade(s, res, kind, got, hints=0, marks=null){
+// ws: {word: "ok" | "meh" | "bad"} — the words this exercise really asked (js/vocab.js wordsAnswered → ⚠️ in «📖 Словарь»)
+function grade(s, res, kind, got, hints=0, marks=null, ws=null){
   const W = !!G.queue[G.pos].warm;            // warm-up step: own stats, not in the lesson's accuracy / report
   const st = W ? G.warmStats[s.i] : G.stats[s.i];
   G.answers = G.answers || {};
@@ -363,7 +364,8 @@ function grade(s, res, kind, got, hints=0, marks=null){
     // XP waits for the end: lesson → finish(), review / problems round → finishReview(), warm-up → warmPay()
     if (gain){ if (W) G.warmXp = (G.warmXp||0) + gain; else G.xpPending = (G.xpPending||0) + gain; }
     goalTick();                                 // 🎯 day goal: one more exercise done today (js/streak.js)
-    wordsRead(s.lt);                            // 📖 «Прочитано»: words of this phrase (js/vocab.js)
+    wordsAnswered(ws);                          // 📖 Словарь: mistakes on the asked words only (js/vocab.js)
+    wordsRead(s.lt);                            // 📖 «Прочитано» + meetings: words of this phrase (js/vocab.js)
     if (res==="ok" && !hints && combo>=3) comboFlash(combo);
   }
   G.answers[G.pos] = {res, okd, err};

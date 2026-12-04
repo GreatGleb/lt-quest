@@ -354,3 +354,11 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 .dw-ph-more{font-size:13px;margin-top:6px}
 .dict-more{margin-top:10px;align-self:center}
 .dict-empty{padding:10px 0}
+.dict-tools{flex-wrap:nowrap;gap:8px;margin-bottom:10px}
+.dict-tools #dictSearch{flex:1 1 0;min-width:0;width:auto}
+.seg-sw{flex:none;display:flex;border:1px solid var(--border);border-radius:10px;overflow:hidden}
+.seg-sw button{background:var(--card2);color:var(--muted);border:0;padding:8px 10px;font-size:13px;font-weight:600}
+.seg-sw button+button{border-left:1px solid var(--border)}
+.seg-sw button.on{background:var(--accent);color:#111}
+.dw-n{flex:none;font-size:12px;color:var(--muted)}
+.dw-meet{font-size:13px;margin-bottom:6px}

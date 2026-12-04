@@ -5,16 +5,20 @@
 // - Stage of a word, over all phrases that contain it:
 //     🎓 learned  — some phrase SRS.isMastered (same rule as «Выучено» on the home card);
 //     🌱 learning — all the others (Все − Выучены);
-//     ⚠️ problem  — some phrase isProblem (js/review.js); 🔁 due — some phrase due today (SRS.due).
+//     ⚠️ problem  — this WORD was answered wrong and not right since (progress.wstat, js/vocab.js wsProblem: only the
+//                   word an exercise really asked — not every word of a phrase with a mistake);
+//     🔁 due      — some phrase due today (SRS.due).
 //   ⚠️ and 🔁 are tags on top of 🎓 / 🌱; the row badge: ⚠️ > 🔁 > 🎓 > 🌱.
 // - Word translation: s.words of lessons already in the browser (no extra requests); none → «—».
+// - 📖 «Встретилось N раз»: meetings of this exact form (progress.wstat — reading, exercises, reviews).
+// - Order: «Свежие» (default — the newest phrase with the word: last answer or added) or «А–Я»; kept in ltq_dictsort.
 // - Context: up to 3 phrases with the word, the latest answered first, with their translation and 🔊.
 // - The list is drawn 100 rows at a time; more come when its end scrolls into view (or «Показать ещё»).
 const DICT_PAGE = 100;
 const DICT_STAGES = [["all", "Все"], ["learned", "🎓 Выучены"], ["learning", "🌱 В процессе"], ["problem", "⚠️ Проблемные"], ["due", "🔁 На сегодня"]];
 const DICT_BADGE = {problem: "⚠️", due: "🔁", learned: "🎓", learning: "🌱"};
 const DICT_BADGE_TITLE = {problem: "проблемное: были ошибки", due: "пора повторить сегодня", learned: "выучено", learning: "в процессе"};
-let dict = {stage: "all", q: "", shown: DICT_PAGE, open: "", words: [], list: [], obs: null};
+let dict = {stage: "all", q: "", sort: store.get("ltq_dictsort", "new"), shown: DICT_PAGE, open: "", words: [], list: [], obs: null};
 
 // ---------- index ----------
 function dictBuild(){
@@ -39,13 +43,13 @@ function dictBuild(){
   phrases.forEach(p => {
     const c = p.card, s = sentOf.get(p.lt);
     if (!p.ru && s && s.ru) p.ru = s.ru;
-    p.when = c ? (c.last_review || c.added || "") : "";
-    const mastered = !!c && SRS.isMastered(c), problem = !!c && isProblem(c), due = !!c && dueSet.has(c.lt);
+    p.when = c ? [c.last_review, c.added].filter(Boolean).sort().pop() || "" : "";
+    const mastered = !!c && SRS.isMastered(c), due = !!c && dueSet.has(c.lt);
     wordKeys(p.lt).forEach(k => {
       let e = words.get(k);
-      if (!e) words.set(k, e = {k, phrases: [], learned: false, problem: false, due: false, ru: ""});
+      if (!e) words.set(k, e = {k, phrases: [], learned: false, due: false, ru: ""});
       if (!e.phrases.includes(p)) e.phrases.push(p);
-      e.learned = e.learned || mastered; e.problem = e.problem || problem; e.due = e.due || due;
+      e.learned = e.learned || mastered; e.due = e.due || due;
       if (!e.ru && s) { const g = glossFor(s, tokens(p.lt).find(w => norm(w) === k) || k); if (g) e.ru = String(g); }
     });
   });
@@ -53,11 +57,14 @@ function dictBuild(){
   out.forEach(e => {
     if (!e.ru) e.ru = anyGloss.get(e.k) || "";
     e.phrases.sort((a, b) => String(b.when).localeCompare(String(a.when)));
+    e.when = e.phrases[0].when; e.n = wsGet(e.k)[0]; e.problem = wsProblem(e.k);
     e.stage = e.problem ? "problem" : e.due ? "due" : e.learned ? "learned" : "learning";
     e.plain = plain(e.k); e.ruLow = e.ru.toLowerCase();
   });
-  return out.sort((a, b) => a.k.localeCompare(b.k, "lt"));
+  return out;
 }
+const dictAbc = (a, b) => a.k.localeCompare(b.k, "lt");
+const dictSort = list => list.sort(dict.sort === "abc" ? dictAbc : (a, b) => String(b.when).localeCompare(String(a.when)) || dictAbc(a, b));
 const dictIn = (e, stage) => stage === "all" || (stage === "learned" ? e.learned : stage === "learning" ? !e.learned : e[stage]);
 function dictCounts(words){
   const n = {all: 0, learned: 0, learning: 0, problem: 0, due: 0};
@@ -78,6 +85,8 @@ function renderDict(){
   $("#dictChips").innerHTML = DICT_STAGES.map(([s, t]) => `<button data-st="${s}" class="${dict.stage === s ? "on" : ""}">${t} (${fmtNum(n[s])})</button>`).join("");
   $("#dictChips").querySelectorAll("button").forEach(b => b.onclick = () => { dict.stage = b.dataset.st; dictFilter(); });
   $("#dictSearch").value = dict.q;
+  dictSort(dict.words);
+  dictSortUI();
   dictFilter();
 }
 function dictFilter(){
@@ -90,10 +99,18 @@ function dictFilter(){
     : dict.q.trim() ? "Ничего не нашлось." : "В этой группе пока нет слов."}</div>`;
   dictMore(0);
 }
+function dictSortUI(){ $("#dictSort").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.sort === dict.sort)); }
+$("#dictSort").querySelectorAll("button").forEach(b => b.onclick = () => {
+  if (dict.sort === b.dataset.sort) return;
+  dict.sort = b.dataset.sort; store.set("ltq_dictsort", dict.sort);
+  dictSort(dict.words); dictSortUI(); dictFilter();
+});
+const dictTimes = n => `${fmtNum(n)} ${plural(n, "раз", "раза", "раз")}`;
 const dictRow = e => `<div class="dw" data-k="${esc(e.k)}">
     <div class="dw-row" role="button" tabindex="0"><b class="dw-lt">${esc(e.k)}</b>
       <button class="dw-say" data-say="${esc(e.k)}" title="Озвучить слово" aria-label="Озвучить">🔊</button>
       <span class="dw-ru${e.ru ? "" : " none"}">${esc(e.ru || "—")}</span>
+      <span class="dw-n" title="Встретилось ${dictTimes(e.n)}">📖${fmtNum(e.n)}</span>
       <span class="dw-badge b-${e.stage}" title="${DICT_BADGE_TITLE[e.stage]}">${DICT_BADGE[e.stage]}</span></div></div>`;
 // draws the rows from `from` to dict.shown, then the «Показать ещё» sentinel if there is more
 function dictMore(from){
@@ -130,7 +147,7 @@ function dictToggle(row){
   if (was) return;
   const e = dict.list.find(x => x.k === k); if (!e) return;
   const ph = e.phrases.slice(0, 3), more = e.phrases.length - ph.length;
-  w.insertAdjacentHTML("beforeend", `<div class="dw-ctx">${ph.map(p => dictPhrase(p, k)).join("")}${more > 0
+  w.insertAdjacentHTML("beforeend", `<div class="dw-ctx"><div class="dw-meet muted">📖 Встретилось ${dictTimes(e.n)}</div>${ph.map(p => dictPhrase(p, k)).join("")}${more > 0
     ? `<div class="muted dw-ph-more">и ещё в ${more} ${plural(more, "фразе", "фразах", "фразах")}</div>` : ""}</div>`);
   w.classList.add("open"); dict.open = k;
 }
@@ -144,9 +161,5 @@ $("#dictList").onkeydown = e => {
 };
 $("#dictSearch").oninput = e => { dict.q = e.target.value; dictFilter(); };
 $("#dictScaleBtn").onclick = () => openVocab();          // the A1–C2 sheet (js/vocab.js)
-// home card (#vocabBox) → this tab; the tabs stay where they are, the page scrolls to them
-function openDict(){
-  setTab("dict");
-  const t = $("#tabs"), y = t.getBoundingClientRect().top;
-  if (y < 0 || y > innerHeight * 0.5) t.scrollIntoView({block: "start"});
-}
+// home card (#vocabBox) → this tab. The page does not scroll: the header with the logo stays on top.
+function openDict(){ setTab("dict"); }
