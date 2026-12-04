@@ -331,3 +331,26 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 .prompt-card details summary{cursor:pointer}
 .prompt-card #promptBox{margin-top:8px;height:200px;font-size:12px}
 .pr-report{display:block;margin:12px auto 0;background:none;border:0;font:inherit;font-size:13px;cursor:pointer}
+/* 📖 Словарь (js/dict.js): 6 tabs fit 390px — smaller gap on a phone */
+@media (max-width:480px){.tabs{gap:4px}}
+.dict-head{margin-bottom:10px;gap:8px}
+#dictChips button{font-size:13px;padding:4px 10px}
+.dict-list{display:flex;flex-direction:column}
+.dw{border-top:1px solid var(--border)}
+.dw:first-child{border-top:0}
+.dw-row{display:flex;align-items:center;gap:8px;padding:8px 2px;cursor:pointer;min-width:0}
+.dw-row:focus-visible{outline:1px solid var(--blue);border-radius:8px}
+.dw-lt{flex:0 1 auto;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px}
+.dw-say{flex:none;background:none;border:0;padding:2px 4px;font-size:16px;cursor:pointer;line-height:1}
+.dw-ru{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:14px}
+.dw-ru.none{opacity:.6}
+.dw-badge{flex:none;font-size:15px}
+.dw.open .dw-row{background:var(--card2);border-radius:8px}
+.dw-ctx{padding:6px 8px 10px 10px;border-left:2px solid var(--blue);margin:4px 0 8px 4px}
+.dw-ph+.dw-ph{margin-top:8px}
+.dw-ph-lt{font-size:15px;overflow-wrap:anywhere}
+.dw-ph-lt mark{background:rgba(90,169,255,.25);color:var(--text);border-radius:4px;padding:0 2px}
+.dw-ph-ru{font-size:14px;margin-top:2px;overflow-wrap:anywhere}
+.dw-ph-more{font-size:13px;margin-top:6px}
+.dict-more{margin-top:10px;align-self:center}
+.dict-empty{padding:10px 0}

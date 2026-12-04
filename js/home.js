@@ -11,6 +11,7 @@ function setTab(t){
   if (t==="history") renderHistory();
   if (t==="profile") renderProfile();
   if (t==="lessons") renderLessons();
+  if (t==="dict") renderDict();             // 📖 Словарь (js/dict.js)
 }
 document.querySelectorAll("#tabs button").forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 $("#homeBtn").onclick = () => { if (!$("#auth").classList.contains("hidden")) return; renderHome(); };

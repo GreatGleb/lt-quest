@@ -62,6 +62,7 @@
     <div class="card hidden" id="unsentCard" style="border-color:var(--blue)"></div>
     <div class="tabs" id="tabs">
       <button data-tab="lessons" class="on"><i>📚</i>Уроки</button>
+      <button data-tab="dict"><i>📖</i>Словарь</button>
       <button data-tab="add"><i>➕</i>Новый</button>
       <button data-tab="history"><i>📅</i>История</button>
       <button data-tab="rating"><i>🏆</i>Топ</button>
@@ -76,6 +77,15 @@
           <select id="lessonSort" class="btn ghost small"><option value="new">по порядку</option><option value="popular">популярные</option><option value="mine">мои</option><option value="todo">не пройденные</option></select>
         </div>
         <div class="packlist" id="packList"></div>
+      </div>
+    </div>
+
+    <div class="tab hidden" id="tab-dict">
+      <div class="card">
+        <div class="row dict-head"><b style="flex:1;font-size:18px">📖 Мой словарь</b><button class="btn ghost small" id="dictScaleBtn">🎓 Шкала A1–C2</button></div>
+        <input type="text" id="dictSearch" placeholder="поиск: литовское слово или перевод" autocomplete="off" style="font-size:15px;width:100%;margin-bottom:10px">
+        <div class="chips" id="dictChips"></div>
+        <div class="dict-list" id="dictList"></div>
       </div>
     </div>
 
@@ -268,6 +278,7 @@
 <script src="js/review.js"></script>
 <script src="js/streak.js"></script>
 <script src="js/vocab.js"></script>
+<script src="js/dict.js"></script>
 <script src="js/duewords.js"></script>
 <script src="js/asks.js"></script>
 <script src="js/prompt.js"></script>
