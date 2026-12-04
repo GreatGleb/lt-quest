@@ -1,43 +1,114 @@
 // LT Quest — game flow: queue, steps, navigation, grading, XP
 
 // ---------- game ----------
+// ---------- lesson plan (stage 4.2): which phrases are drilled and with which exercises ----------
+// ONE place for startGame (the queue) and lessonExercises (streak.js, size of the day goal).
+// Reading is always 100%: every phrase gets its 🆕 card / is in the 📖 story. Exercises only for the phrases that
+// need them; a phrase is READ-ONLY (no exercises, no stats, not in progress.sentences / SRS from this lesson) when:
+//   - its SRS card is mastered (SRS.isMastered), or
+//   - every meaningful word of it (plain length ≥ 3, not a function word DUE_STOP) is, in the same form (norm), in
+//     OTHER mastered cards, or
+//   - ≤ 2 words, all function / short words, and the phrase was already met (SRS deck or progress.sentences), or
+//   - the author marked it s.practice === false / s.drill === false (guest only until 4.3: the server drops it).
+// No filter for a 🎯 mistakes run. Safety: < PLAN_MIN_STEPS exercises → the longest read-only phrases come back,
+// one active step each (🧩 build / ⌨️ type), until there are enough.
+// Difficulty grows to the end of a chapter («· Урок k/n», chapterOf): stage by k/n —
+//   0 (no chapter): as before — 🔗 match if matchable, 🧩 build for 2+ words, ⌨️ type / 🎧 listen (every 2nd of 2+ words);
+//   1 (k/n ≤ 0.34): 🔗 match + 🧩 build; 1 word → ⌨️ type; no 🎧 / ✍️ (an easy start);
+//   2 (≤ 0.67): 🧩 build + ⌨️/🎧 alternating; 🔗 match only for 6+ words;
+//   3 (> 0.67): no 🔗; 1–4 words with ru → ✍️ translate + ⌨️/🎧; longer → 🧩 build + ⌨️/🎧.
+const PLAN_MIN_STEPS = 4;
+function planStage(pack){
+  const ch = chapterOf(pack);
+  if (!ch) return 0;
+  const r = ch.k / ch.n;
+  return r <= 0.34 ? 1 : r <= 0.67 ? 2 : 3;
+}
+const meaningfulForms = lt => tokens(lt).filter(w => { const p = plain(w); return p.length >= 3 && !DUE_STOP.has(p); }).map(norm);
+/** Why a phrase is only read ("" = it is drilled). deck: SRS deck; seen: lt → true for phrases met before. */
+function readOnlyWhy(s, deck, masteredForms, seen){
+  if (s.practice === false || s.drill === false) return "author";
+  const card = deck[s.lt];
+  if (card && SRS.isMastered(card)) return "mastered";
+  const m = meaningfulForms(s.lt);
+  if (m.length && m.every(f => (masteredForms.get(f) || []).some(lt => lt !== s.lt))) return "words";
+  if (!m.length && tokens(s.lt).length <= 2 && (card || seen[s.lt])) return "easy";
+  return "";
+}
+/** pack → {drill: Set of sentence indexes, readOnly: [indexes], stage, steps: the queue without the warm-up}.
+ *  opts.only: indexes of a 🎯 mistakes run (no filter); opts.deck: SRS deck (default SRS.deck). */
+function lessonPlan(pack, opts = {}){
+  const all = pack.sentences || [];
+  const only = opts.only || null;
+  const sents = all.map((s,i)=>({...s, i})).filter(s=>!only||only.includes(s.i));
+  const deck = opts.deck || (typeof SRS !== "undefined" ? SRS.deck : {}) || {};
+  const seen = (typeof progress !== "undefined" && progress && progress.sentences) || {};
+  const stage = planStage(pack);
+  // forms of mastered cards → the phrases they come from
+  const masteredForms = new Map();
+  if (!only) Object.values(deck).forEach(c => { if (c && c.lt && SRS.isMastered(c))
+    meaningfulForms(c.lt).forEach(f => { const l = masteredForms.get(f) || []; l.push(c.lt); masteredForms.set(f, l); }); });
+  const drill = new Set(sents.filter(s => only || !readOnlyWhy(s, deck, masteredForms, seen)).map(s => s.i));
+  // 🎧 replaces ⌨️ for every second sentence of 2+ words (sound on, listening not paused)
+  let multi = 0;
+  const listenNext = s => tokens(s.lt).length > 1 && multi++ % 2 === 1 && listenOn();
+  const typeOrListen = s => ({type: listenNext(s) ? "listen" : "type", s});
+  const exOf = s => {
+    const n = tokens(s.lt).length, out = [];
+    if (stage === 0){
+      if (matchable(s, all)) out.push({type:"match", s});   // 🔗 pairs: only with ≥ 3 translated words
+      if (n > 1) out.push({type:"build", s});
+      out.push(typeOrListen(s));
+    } else if (stage === 1){
+      if (matchable(s, all)) out.push({type:"match", s});
+      out.push({type: n > 1 ? "build" : "type", s});
+    } else if (stage === 2){
+      if (n >= 6 && matchable(s, all)) out.push({type:"match", s});
+      if (n > 1) out.push({type:"build", s});
+      out.push(typeOrListen(s));
+    } else {
+      out.push(n <= 4 && s.ru ? {type:"translate", s} : n > 1 ? {type:"build", s} : {type:"type", s});
+      if (out[0].type !== "type") out.push(typeOrListen(s));
+    }
+    return out;
+  };
+  const exFor = {};
+  sents.forEach(s => { if (drill.has(s.i)) exFor[s.i] = exOf(s); });
+  // safety: too few exercises → the longest read-only phrases come back with one active step each
+  const count = () => Object.values(exFor).reduce((a, e) => a + e.length, 0);
+  const back = sents.filter(s => !drill.has(s.i)).sort((a, b) => b.lt.length - a.lt.length);
+  while (count() < PLAN_MIN_STEPS && back.length){
+    const s = back.shift();
+    drill.add(s.i);
+    exFor[s.i] = [{type: tokens(s.lt).length > 1 ? "build" : "type", s}];
+  }
+  const steps = [];
+  const exOfChunk = chunk => shuffle(chunk.flatMap(s => exFor[s.i] || []));
+  if (pack.story && !only){
+    // story: read the whole thing first, then practise the drilled sentences
+    steps.push({type:"read"});
+    steps.push(...exOfChunk(sents));
+  } else
+  // learn cards in chunks of 4 (every phrase), each chunk followed by the exercises of its drilled phrases
+  for (let c=0; c<sents.length; c+=4){
+    const chunk = sents.slice(c,c+4);
+    chunk.forEach(s=>steps.push({type:"learn", s}));
+    steps.push(...exOfChunk(chunk));
+  }
+  return {drill, readOnly: sents.filter(s => !drill.has(s.i)).map(s => s.i), stage, steps};
+}
+
 // warm: warm-up phrases from pickWarmup() (review.js) — put before the lesson as steps with warm:true
 function startGame(pack, onlyIdx, warm){
   const sents = pack.sentences.map((s,i)=>({...s, i})).filter(s=>!onlyIdx||onlyIdx.includes(s.i));
-  const queue = [];
-  // 🎧 listening replaces "type" for every second sentence of 2+ words (the lesson keeps its length; build stays the
-  // active answer for SRS). Not when the sound is off or listening is paused.
-  let multi = 0;
-  const listenNext = s => tokens(s.lt).length > 1 && multi++ % 2 === 1 && listenOn();
-  if (pack.story && !onlyIdx){
-    // story: read the whole thing first, then practise every sentence
-    queue.push({type:"read"});
-    const ex = [];
-    sents.forEach(s=>{
-      if (matchable(s, pack.sentences)) ex.push({type:"match", s});   // 🔗 pairs: only with ≥ 3 translated words
-      if (tokens(s.lt).length>1) ex.push({type:"build", s});
-      ex.push({type: listenNext(s) ? "listen" : "type", s});   // 🎧 instead of ⌨️ for every 2nd sentence of 2+ words
-    });
-    queue.push(...shuffle(ex));
-  } else
-  // learn cards in chunks of 4, each chunk followed by its exercises
-  for (let c=0; c<sents.length; c+=4){
-    const chunk = sents.slice(c,c+4);
-    chunk.forEach(s=>queue.push({type:"learn", s}));
-    const ex = [];
-    chunk.forEach(s=>{
-      if (matchable(s, pack.sentences)) ex.push({type:"match", s});   // 🔗 pairs: only with ≥ 3 translated words
-      if (tokens(s.lt).length>1) ex.push({type:"build", s});
-      ex.push({type: listenNext(s) ? "listen" : "type", s});   // 🎧 instead of ⌨️ for every 2nd sentence of 2+ words
-    });
-    queue.push(...shuffle(ex));
-  }
+  const plan = lessonPlan(pack, {only: onlyIdx});
+  const queue = plan.steps;
   const own = new Set(pack.sentences.map(s=>s.lt));
   const W = onlyIdx ? [] : (warm || []).filter(s=>!own.has(s.lt));
   queue.unshift(...W.map(s=>({type: s.ex || (tokens(s.lt).length>1 ? "build" : "type"), s, warm:true})));
   G = { aid:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), pack, queue, pos:0, total:queue.length, stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now(), xpStart:xp, xpPending:0, onlyMistakes:!!onlyIdx,
         warm:W, warmStats:{}, warmResults:{} };
-  sents.forEach(s=>G.stats[s.i]={s, ok:0, bad:0, errors:[]});
+  sents.forEach(s=>{ if (plan.drill.has(s.i)) G.stats[s.i]={s, ok:0, bad:0, errors:[]}; });   // read-only phrases: no stats
   W.forEach(s=>G.warmStats[s.i]={s, ok:0, bad:0, errors:[]});   // warm-up: its own stats, never in the lesson's
   show("play"); next();
 }

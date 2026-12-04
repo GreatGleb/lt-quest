@@ -179,7 +179,7 @@ const SRS = (() => {
 
   /**
    * A finished lesson → SRS. Called from finish() with the FINAL answers (re-answers already undone by grade()).
-   * Steps that count: "build", "type" (active), "match" (🔗 pairs) and "listen" (🎧 by ear) — both passive. The exercise written to the card is the
+   * Steps that count: "build", "type", "translate" (active), "match" (🔗 pairs) and "listen" (🎧 by ear) — both passive. The exercise written to the card is the
    * active one when the sentence had an answered build/type step in the lesson, else "match" (weight 0.5: ≤ 7 days,
    * active_ok doesn't grow) — so a passive step never replaces an active answer. A mistake in any of them = "bad".
    * One result per sentence for the whole lesson:
@@ -189,7 +189,7 @@ const SRS = (() => {
    * encounter, not a review (review_count stays 0), but its result is recorded (errors, hints, last_result).
    * A sentence already in the deck → a normal review via answer().
    */
-  const LESSON_STEPS = { build: 1, type: 1, match: 1, listen: 1 };
+  const LESSON_STEPS = { build: 1, type: 1, translate: 1, match: 1, listen: 1 };
   const HINT_RE = /с подсказкой$/;          // grade() writes "…: ответил «…» с подсказкой" for hinted answers
   function lessonResults(queue, answers){
     const by = {};

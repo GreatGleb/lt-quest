@@ -180,6 +180,9 @@ function finish(){
   mastered.forEach(x=>lines.push(`- ${x.s.lt}`));
   if (shaky.length){ lines.push(""); lines.push(`🟡 Почти (диакритика или с подсказкой) (${shaky.length}):`); shaky.forEach(x=>lines.push(`- ${x.s.lt} — ${x.errors.join("; ")}`)); }
   if (weak.length){ lines.push(""); lines.push(`❌ Ошибки (${weak.length}):`); weak.forEach(x=>lines.push(`- ${x.s.lt} (${x.s.ru}) — ${x.errors.join("; ")}`)); }
+  // read-only phrases (lessonPlan, play.js): read, not drilled — no stats, not in progress.sentences / SRS from here
+  const readOnly = G.onlyMistakes ? [] : G.pack.sentences.filter((s,i)=>!G.stats[i]);
+  if (readOnly.length){ lines.push(""); lines.push(`📖 только чтение (${readOnly.length}):`); readOnly.forEach(s=>lines.push(`- ${s.lt}`)); }
   const report = lines.join("\n");
 
   // ---- persist progress ----
@@ -212,7 +215,7 @@ function finish(){
 
   $("#doneEmoji").textContent = pct>=90?"🏆":pct>=70?"🎉":"💪";
   $("#doneTitle").textContent = pct>=90?"Puiku!":pct>=70?"Gerai!":"Dar kartą!";
-  $("#doneSub").textContent = `${pct}% правильных · ${mastered.length}/${stats.length} предложений без ошибок · ${firstTime ? `+${xpGained} XP` : "повторное прохождение — без XP"}`;
+  $("#doneSub").textContent = `${pct}% правильных · ${mastered.length}/${stats.length} предложений без ошибок${readOnly.length ? ` · 📖 ${readOnly.length} только чтение` : ""} · ${firstTime ? `+${xpGained} XP` : "повторное прохождение — без XP"}`;
   $("#doneTime").textContent = `⏱ Урок пройден за ${fmtDur(secs)}`;
   $("#doneSave").innerHTML = "";
   $("#mistakesBtn").classList.toggle("hidden", !G.weakIdx.length);

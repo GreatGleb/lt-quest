@@ -34,10 +34,9 @@ const streakShown = () => { const s = streakState(); return s.last === todayKey(
 // size of a review / problems goal: random 12…min(20, n); never below 12 — with fewer phrases the rest is made up
 // in a lesson (a day must not close with a single answer)
 const goalSize = n => n <= GOAL_MIN ? GOAL_MIN : GOAL_MIN + Math.floor(Math.random() * (Math.min(GOAL_MAX, n) - GOAL_MIN + 1));
-// exercise steps of a lesson (as startGame builds them; no read / learn screens): 🔗 match if it has one, 🧩 build for
-// 2+ words, ⌨️ type / 🎧 listen always
-const lessonExercises = p => (p.sentences || []).reduce((n, s) =>
-  n + 1 + (tokens(s.lt).length > 1 ? 1 : 0) + (matchable(s, p.sentences) ? 1 : 0), 0);
+// exercise steps of a lesson — exactly what startGame builds: the same lessonPlan() (play.js; read-only phrases have
+// none, the stage of a chapter lesson decides the kinds); no read / learn screens
+const lessonExercises = p => lessonPlan(p).steps.filter(q => EXERCISE[q.type]).length;
 // the lesson of a "lesson" goal: the last started one (its FULL size, not what is left), else the first open, not
 // finished lesson in the home list order; null = all finished
 function goalLesson(){
