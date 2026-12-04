@@ -1,5 +1,6 @@
 // LT Quest — site-wide ‹ › (back / forward over the PLACES of the site), on the browser history (History API):
-// the header arrows, the browser arrows and the phone's system «Назад» all walk the same list.
+// the floating island ‹ › (bottom-right, index.html #navIsland), the browser arrows and the phone's system «Назад» all
+// walk the same list.
 // A place = what is on the screen, read from the page itself (nothing else has to report it):
 //   home + tab (+ the word view of «📖 Словарь») · a lesson / review round (play) · the results screen (done) · + an open sheet.
 // - A new entry: another tab, «Все фразы» of a word, «в списке», a lesson / review started, the results, a sheet opened.
@@ -13,7 +14,8 @@
 // - System «Назад» with a sheet open closes the sheet only.
 // - The tab is kept in the address (#dict, #history…): a reload opens the same tab. Only the tab — not a lesson.
 // - The list of places lives in sessionStorage (ltq_nav), the browser keeps the entries themselves (also over a reload).
-// - The header (and the arrows) is hidden in a lesson: there the step arrows rule (see play.js / navbar rule).
+// - The island is shown only on home and the results screen (css: body[data-screen]); a lesson has its own step arrows
+//   (see play.js / navbar rule). It slides away while scrolling down and while a phone keyboard is open (navIslandUI).
 // Dates: none stored. Login screen: never an entry.
 const NAV_TABS = ["lessons", "dict", "add", "history", "rating", "profile"];
 const NAV_SHEETS = {attemptsSheet: "Попытки", stepsSheet: "Шаги", promptSheet: "Промпт", vocabSheet: "Шкала A1–C2",
@@ -49,9 +51,10 @@ const NAV = (() => {
     if (p.s === "play") return p.review ? "повтор" : "урок «" + p.title + "»";
     if (p.s === "done") return "итоги урока";
     const b = document.querySelector(`#tabs button[data-tab="${p.tab}"]`);
-    return (b ? b.textContent.trim() : p.tab) + (p.dv ? " · " + p.dv : "");
+    const ic = b && b.querySelector("i") ? b.querySelector("i").textContent : "";   // «📖 Словарь», not «📖Словарь»
+    return (b ? (ic + " " + b.textContent.replace(ic, "").trim()).trim() : p.tab) + (p.dv ? " · " + p.dv : "");
   }
-  // the header arrows: grey when there is nowhere to go; the title says where (an idea from the DeepSeek mock-up)
+  // the island arrows: grey when there is nowhere to go; the title (and the bubble above, see navIslandUI) says where
   function ui(){
     const b = $("#navBack"), f = $("#navFwd"); if (!b) return;
     const jb = canGo(-1), jf = canGo(1);
@@ -164,4 +167,55 @@ const NAV = (() => {
   $("#navFwd").onclick = () => { const j = canGo(1); if (j >= 0) history.go(j - i); };
 
   return { sync, ui, get i(){ return i; }, get stack(){ return stack; }, current };
+})();
+
+// ---------- the island itself: the «where to» bubble, out of the way while scrolling down / typing on a phone ----------
+(function navIslandUI(){
+  const isl = $("#navIsland"), hint = $("#navHint");
+  if (!isl) return;
+  // the bubble of the mock-up («← 📖Словарь · kavą»): while an arrow is hovered / focused (a phone has no hover → the title)
+  const say = b => { if (b.disabled){ hint.classList.remove("on"); return; }
+    hint.textContent = (b.id === "navBack" ? "← " : "→ ") + b.title.replace(/^(Назад|Вперёд): /, ""); hint.classList.add("on"); };
+  ["navBack", "navFwd"].forEach(id => { const b = $("#" + id);
+    b.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") say(b); });
+    b.addEventListener("focus", () => { if (b.matches(":focus-visible")) say(b); });
+    ["pointerleave", "blur", "click"].forEach(ev => b.addEventListener(ev, () => hint.classList.remove("on")));
+  });
+  // scrolling down → away (the content under it can be read / tapped); up, at the top or at the end of the page → back
+  let lastY = scrollY;
+  addEventListener("scroll", () => {
+    const y = scrollY, d = y - lastY;
+    if (Math.abs(d) < 8) return;
+    const end = innerHeight + y >= document.documentElement.scrollHeight - 4;
+    isl.classList.toggle("away", d > 0 && y > 80 && !end);
+    lastY = y;
+  }, {passive: true});
+  // a phone keyboard (a text field focused on a touch screen): the island would ride on top of it
+  const coarse = matchMedia("(pointer: coarse)");
+  const typing = el => el && /INPUT|TEXTAREA|SELECT/.test(el.tagName) && !/^(checkbox|radio|button|submit|range)$/.test(el.type || "");
+  addEventListener("focusin", e => { if (coarse.matches && typing(e.target)) isl.classList.add("kbd"); });
+  addEventListener("focusout", () => setTimeout(() => { if (!typing(document.activeElement)) isl.classList.remove("kbd"); }));
+  // a new screen starts at the top (show() scrolls there): the island is back
+  new MutationObserver(() => { isl.classList.remove("away"); lastY = scrollY; cover(); }).observe(document.body, {attributes: true, attributeFilter: ["data-screen"]});
+  // a main action under it (a filled button like «📋 Скопировать отчёт», ▶ of a lesson, «🔁 Повторить сегодня»): out of the way
+  // until the page moves. Checked when scrolling stops, on resize and when the screen is re-drawn. Chips, fields and rows
+  // may pass under it (scrolling down moves it away anyway; the end of the page is always free — the page has room below).
+  const ACTION = ".btn:not(.ghost), [data-play], .dl-btn, .due-btn, #resumeBtn";
+  function cover(){
+    if (getComputedStyle(isl).display === "none") return;
+    const x0 = isl.offsetLeft - 4, y0 = isl.offsetTop - 4, w = isl.offsetWidth + 8, h = isl.offsetHeight + 8;   // offsets: no transform
+    let hit = false;
+    for (const fx of [0.05, 0.3, 0.5, 0.7, 0.95]) for (const fy of [0.1, 0.5, 0.9]){
+      const el = document.elementsFromPoint(x0 + w * fx, y0 + h * fy).find(e => !isl.contains(e) && e !== document.documentElement && e !== document.body);
+      if (el && el.closest(ACTION) && !el.closest(".sheet")){ hit = true; break; }
+    }
+    isl.classList.toggle("cover", hit);
+  }
+  let t = 0;
+  const later = () => { clearTimeout(t); t = setTimeout(cover, 140); };
+  addEventListener("scroll", later, {passive: true});
+  addEventListener("resize", later);
+  new MutationObserver(later).observe($("#home"), {childList: true, subtree: true});
+  new MutationObserver(later).observe($("#done"), {childList: true, subtree: true});
+  later();
 })();

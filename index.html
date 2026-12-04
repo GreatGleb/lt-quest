@@ -29,9 +29,8 @@
 <div class="wrap">
   <header>
     <h1><a href="./" class="logo" id="logoLink" title="На главную">🇱🇹 LT <span>Quest</span></a></h1>
-    <div class="pill" title="Очки опыта (XP)">⭐ <b id="xp">0</b><span class="xp-u"> XP</span></div>
+    <div class="pill">⭐ <b id="xp">0</b> XP</div>
     <div class="pill hidden" id="mePill">👤 <b id="meNick"></b></div>
-    <div class="hnav" role="group" aria-label="Навигация по сайту"><button class="hnav-b" id="navBack" disabled aria-label="Назад">‹</button><button class="hnav-b" id="navFwd" disabled aria-label="Вперёд">›</button></div>
     <button class="btn ghost small" id="homeBtn">🏠</button>
   </header>
 
@@ -268,6 +267,12 @@
   </section>
 </div>
 
+<!-- ‹ › site-wide back / forward (js/nav.js): a floating island in the bottom-right corner (home + results only) -->
+<nav class="island" id="navIsland" aria-label="Навигация по сайту">
+  <div class="island-hint" id="navHint" aria-hidden="true"></div>
+  <button class="island-arrow" id="navBack" disabled aria-label="Назад">‹</button>
+  <button class="island-arrow" id="navFwd" disabled aria-label="Вперёд">›</button>
+</nav>
 <script src="js/config.js"></script>
 <script src="js/core.js"></script>
 <script src="js/srs.js"></script>
