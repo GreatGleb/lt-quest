@@ -130,16 +130,115 @@ function next(){
   renderPlaybar();
   window.scrollTo(0,0);
   if (step.type === "listen" && !listenOn() && !G.answers[G.pos]) listenFallback(step);   // 🔇 / paused → build / type
-  if (G.review) reviewBeforeStep(step);     // review mode: distractor tiles for this phrase
-  renderStep(step, () => ({read:renderRead, learn:renderLearn, match:renderMatch, build:renderBuild, type:renderType, listen:renderListen, translate:renderTranslate})[step.type](step.s));
-  if (EXERCISE[step.type] && listenOffHTML()){ $("#stage").insertAdjacentHTML("afterbegin", listenOffHTML()); wireListenOff($("#stage")); }
-  warmChip(step);                            // warm-up: "🔁 Разминка · фраза k из n" / "📘 Урок"
-  if (G.pos === warmCount() && noXP()) $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit" id="noXpNote">🔁 Повторное прохождение — без XP</div>`);
+  fitStage();
+  drawStep(step, G.pos);
   const prev = G.answers[G.pos];
   if (prev && EXERCISE[step.type]){
     $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit">↩ Ты уже отвечал здесь: ${prev.res==="ok"?"✅ верно":prev.res==="meh"?"🟡 почти":"❌ ошибка"}. Можно ответить ещё раз — засчитается новый ответ (без XP).</div>`);
   }
+  settleStage();
 }
+// step number i of the queue into #stage, with everything over it: 🎧-off bar, warm-up chip, «без XP» note
+// (fitStage draws every step the same way into its hidden copy, so the measured card = the real one)
+function drawStep(step, i){
+  if (G.review) reviewBeforeStep(step);     // review mode: distractor tiles for this phrase
+  renderStep(step, () => ({read:renderRead, learn:renderLearn, match:renderMatch, build:renderBuild, type:renderType, listen:renderListen, translate:renderTranslate})[step.type](step.s));
+  pinStageBottom(step.type);
+  if (EXERCISE[step.type] && listenOffHTML()){ $("#stage").insertAdjacentHTML("afterbegin", listenOffHTML()); wireListenOff($("#stage")); }
+  warmChip(step, i);                         // warm-up: "🔁 Разминка · фраза k из n" / "📘 Урок"
+  if (i === warmCount() && noXP()) $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit" id="noXpNote">🔁 Повторное прохождение — без XP</div>`);
+}
+// The card keeps the height of the tallest card of this lesson / round, so the navbar right under it stays in one
+// place from step to step. Every step except the story read-through (a whole text: the card scrolls, the navbar sticks
+// to the bottom of the screen) is drawn once into a hidden copy of the card and measured in its tallest states:
+// before the check with 💡 hints and the layout tip open, and after it (controls gone, the longest feedback with the
+// marked word and the rule). Measured again when the width, the steps (a 🔇 fallback, a retry) or the 🎧-off bar change.
+// Random tiles / decoys may still come out a line taller for real: settleStage() then grows the card, never shrinks it.
+const FIT_LONG_MSG = "Почти! Проверь буквы с хвостиками 😉";
+function fitStage(){
+  const card = $(".stage-card"), w = card.clientWidth;
+  const key = [w, G.queue.map(q => q.type).join(), !!listenOffHTML(), warmCount(), noXP()].join("|");
+  if (!w || G.fitKey === key) return applyStageHeight();
+  // the real stage leaves the page while the copy is drawn: the renderers look their elements up by id
+  const real = $("#stage"), mark = document.createComment("stage"), box = card.cloneNode(false);
+  box.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;width:" + card.offsetWidth + "px;min-height:0";
+  real.replaceWith(mark); box.innerHTML = '<div id="stage"></div>'; document.body.appendChild(box);
+  // no sound, no focus jumps; shuffle → longest first, so the random extra tiles are the widest ones
+  const keep = {say, applySoundUI, shuffle, sents: G.pack.sentences};
+  say = () => {}; applySoundUI = () => {}; shuffle = a => [...a].sort((x, y) => String(y).length - String(x).length);
+  const done = new Set(), n = warmCount();
+  let h = 0;
+  const grow = () => { h = Math.max(h, box.offsetHeight); };
+  try {
+    G.queue.forEach((st, i) => {
+      if (st.type === "read") return;
+      if (st.type === "listen" && !listenOn() && !(G.answers || {})[i]){ st = {...st}; listenFallback(st); }   // as next() will draw it
+      const id = [st.type, st.s.lt, st.warm ? "w" : "", i === 0 || i === n ? i : ""].join("|");
+      if (done.has(id)) return;
+      done.add(id);
+      drawStep(st, i);
+      grow();
+      const q = s => box.querySelector(s), show = e => e && e.classList.remove("hidden");
+      // before the check: everything a step can open
+      show(q("#layoutTip"));
+      const blank = q("#blank"), letters = q("#letters");
+      if (blank && letters){ letters.innerHTML = [...blank.textContent].map(() => `<button class="tile">ž</button>`).join(""); show(letters); }
+      const trHint = q("#trHint");
+      if (trHint){ trHint.textContent = translateSkeleton(st.s.lt, 1); show(trHint); }
+      const ans = q("#ans");                   // build: the whole phrase laid out in the answer area (may take 2 lines)
+      if (ans) ans.innerHTML = tokens(st.s.lt).map(w => `<button class="tile">${esc(w)}</button>`).join("");
+      grow();
+      const fb = q("#fb");
+      if (!fb) return;
+      // after the check: controls gone, the longest feedback (marked word + rule)
+      ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#letters","#typeHint","#noListenBtn"].forEach(s => { const e = q(s); if (e) e.remove(); });
+      const note = q("#mLeftNote"); if (note) note.textContent = "Все пары найдены · зачёркнутые — лишние";
+      const marks = blank ? [tokens(st.s.lt).findIndex(t => t.length === blank.textContent.length)] : null;
+      fb.innerHTML = `<div class="feedback meh">${FIT_LONG_MSG}<div class="sol"><b>${markedLt(st.s.lt, marks)}</b> — ${esc(st.s.ru)}</div>${st.s.note ? `<div class="sol">💡 ${esc(st.s.note)}</div>` : ""}</div>
+        <div class="row" style="margin-top:12px"><button class="btn ghost">🔊 Ещё раз</button><button class="btn ghost">🐢 Медленно</button><button class="btn">Дальше →</button></div>`;
+      grow();
+    });
+  } finally {
+    say = keep.say; applySoundUI = keep.applySoundUI; shuffle = keep.shuffle; G.pack.sentences = keep.sents;
+    box.remove(); mark.replaceWith(real);
+  }
+  // the same width: never lower than before (a retry step / the 🔇 bar re-measure; settleStage may have grown it)
+  G.fitH = G.fitW === w ? Math.max(h, G.fitH || 0) : h;
+  G.fitKey = key; G.fitW = w;
+  applyStageHeight();
+}
+// min-height = the tallest card, but not past the screen: on a phone a tall card would push its buttons below the fold
+// and leave the screen empty over the arrows. Then the card fills the screen down to the navbar (buttons pinned right
+// over it); a step whose content is taller still grows and scrolls.
+function applyStageHeight(){
+  const card = $(".stage-card");
+  if (!G.fitH) return card.style.minHeight = "";
+  const nav = $(".navbar");
+  const room = innerHeight - (card.getBoundingClientRect().top + scrollY) - (parseFloat(getComputedStyle(card).marginBottom) || 0)
+             - nav.offsetHeight - (parseFloat(getComputedStyle(nav).bottom) || 0);
+  card.style.minHeight = Math.min(G.fitH, Math.max(room, 0)) + "px";
+}
+// the real card turned out taller than measured (random tiles, a longer decoy) → this height for the rest of the round
+function settleStage(){
+  const card = $(".stage-card"), st = G.queue[G.pos];
+  if (!card || !st || st.type === "read") return applyStageHeight();
+  card.style.minHeight = "";
+  if (card.offsetHeight > (G.fitH || 0)) G.fitH = card.offsetHeight;
+  applyStageHeight();
+}
+// the free space of a shorter card goes ABOVE its buttons/answer area, so they always sit right over the
+// navbar: «Понятно →» / «Проверить» / «Дальше →» and the ‹ › arrows stay a short hop apart
+const STAGE_BOTTOM = {learn:"#stage > .row:last-child", match:"#stage > .match", build:"#ans", type:"#typeIn",
+                      listen:"#stage > .listen-lt, #lIn", translate:"#trHint"};
+function pinStageBottom(type){
+  let el = STAGE_BOTTOM[type] && $(STAGE_BOTTOM[type]);
+  if (type === "type" && el) el = el.parentElement;
+  if (el) el.insertAdjacentHTML("beforebegin", '<div class="stage-grow"></div>');
+}
+addEventListener("resize", () => {
+  // a phone keyboard opening also resizes the window: keep the card as it is then, no jump while typing
+  if (G && !$("#play").classList.contains("hidden") && !/INPUT|TEXTAREA/.test(document.activeElement.tagName)) fitStage();
+});
 function advance(){ goTo(G.pos + 1); }
 function goTo(i){
   // the phrase that is playing is NOT cut off: it plays to the end, or until the next card starts its own sound
@@ -287,6 +386,7 @@ function grade(s, res, kind, got, hints=0, marks=null){
   const shownAt = Date.now();
   $("#contBtn").onclick = e => { if (e.detail === 0 && Date.now() - shownAt < 400) return; advance(); };
   $("#contBtn").focus();
+  settleStage();                               // the feedback is in: the card may only grow, the navbar stays put
 }
 
 function addXP(n){ xp+=n; $("#xp").textContent=xp; if (!CLOUD){ progress.xp=xp; store.set("ltq_progress", progress); } } // cloud: XP goes with the step save

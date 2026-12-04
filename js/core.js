@@ -14,7 +14,7 @@ const store = {
 const $ = s => document.querySelector(s);
 
 // ---------- helpers ----------
-const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]} return a };
+let shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]} return a };
 const tokens = s => s.split(/\s+/).map(w=>w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"")).filter(Boolean);
 const norm = s => s.toLowerCase().replace(/[.,!?;:…„"«»“()\-]/g,"").replace(/\s+/g," ").trim();
 const plain = s => norm(s).normalize("NFD").replace(/[̀-ͯ]/g,"");

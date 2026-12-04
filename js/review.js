@@ -289,15 +289,16 @@ function renderStep(step, render){
   try { render(); } finally { G.pack.sentences = keep; }
 }
 // the chip above a step: "🔁 Разминка · фраза 2 из 3" on warm-up steps, "📘 Урок" on the first lesson step after them
-function warmChip(step){
+// i: the step's place in the queue (fitStage draws steps that are not the current one)
+function warmChip(step, i = G.pos){
   const n = warmCount();
   if (!n) return;
   if (step.warm){
-    const k = G.queue.indexOf(step) + 1;
+    const k = i + 1;                         // warm-up steps come first in the queue
     $("#stage").insertAdjacentHTML("afterbegin", k === 1
       ? `<div class="warm-chip">🔁 Разминка: ${n} ${phrasesWord(n)}<span>освежим то, что пора повторить</span></div>`
       : `<div class="warm-chip">🔁 Разминка · фраза ${k} из ${n}</div>`);
-  } else if (G.pos === n) $("#stage").insertAdjacentHTML("afterbegin", `<div class="warm-chip lesson">📘 Урок</div>`);
+  } else if (i === n) $("#stage").insertAdjacentHTML("afterbegin", `<div class="warm-chip lesson">📘 Урок</div>`);
 }
 // one answer in the warm-up (called by grade): the first answer of a phrase → SRS + "повторено сегодня";
 // all phrases answered → its XP (warmPay) and the SRS cards are saved (also on exit, if something is not saved yet)

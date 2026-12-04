@@ -43,7 +43,7 @@ body[data-screen=play] header{display:none}
 .seg.cur{height:16px;box-shadow:0 0 0 2px var(--text)}
 .pb-count{align-self:center;background:none;color:var(--muted);border:0;padding:2px 10px;font-weight:700;font-size:14px;cursor:pointer;white-space:nowrap}
 .pb-count:hover{color:var(--text)}
-.navbar{position:sticky;bottom:0;z-index:5;display:flex;align-items:center;gap:12px;margin:14px -16px -16px;padding:10px 16px calc(12px + env(safe-area-inset-bottom));background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border-top:1px solid var(--border)}
+.navbar{position:sticky;bottom:calc(16px + env(safe-area-inset-bottom));z-index:5;display:flex;align-items:center;gap:12px;margin:0;padding:10px 12px;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--border);border-radius:20px;box-shadow:0 6px 24px rgba(0,0,0,.35)}
 .nav-mid{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
 .nav-arrow{flex:none;width:64px;height:56px;display:grid;place-items:center;background:var(--card2);color:var(--text);border:1px solid var(--border);border-radius:16px;font-size:34px;line-height:1;padding-bottom:4px;cursor:pointer}
 .nav-arrow:disabled{opacity:.3;cursor:default}
@@ -183,7 +183,13 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
 .ldbox{display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:14px;color:var(--muted)}
 .ldbox:empty{display:none}
 /* lesson card: tiny spinner in the top-right corner, inside the card padding — takes no space */
-.stage-card{position:relative}
+.stage-card{position:relative;display:flex;flex-direction:column}
+#stage{flex:1;display:flex;flex-direction:column}
+.stage-grow{flex:1}
+/* #stage is a flex column: chips and link buttons keep their own width instead of stretching */
+#stage > .warm-chip,#stage > .linkbtn{align-self:flex-start}
+/* a card taller than the screen: focus() on «Дальше →» scrolls it to just above the sticky navbar, not under it */
+html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom))}
 .ld-mini{position:absolute;top:6px;right:12px;z-index:2;font-size:11px;opacity:.75}
 .ld-mini .spin{width:11px;height:11px;border-width:2px}
 /* inside a text line (lesson rows) */
