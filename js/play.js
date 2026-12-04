@@ -312,10 +312,17 @@ function tryFinish(){
 document.addEventListener("keydown", e => {
   if ($("#play").classList.contains("hidden")) return;
   if (e.key === "Enter" && e.repeat){ e.preventDefault(); return; }   // held Enter must not skip steps
+  // Esc: an open sheet closes first (the steps list here; any other sheet — by its own Esc handler), else out of the
+  // lesson as ✕ (the attempt is kept) — also from a text field: Esc types nothing, only ←/→ belong to the field
+  if (e.key === "Escape"){
+    if (e.repeat) return;
+    if (!$("#stepsSheet").classList.contains("hidden")) return closeSteps();
+    if (document.querySelector(".sheet:not(.hidden)")) return;
+    e.preventDefault(); exitGame(); return;
+  }
   if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)) return;
   if (e.key === "ArrowLeft" && G.pos > 0) goTo(G.pos - 1);
   else if (e.key === "ArrowRight") goTo(G.pos + 1);
-  else if (e.key === "Escape") { if (!$("#stepsSheet").classList.contains("hidden")) closeSteps(); else exitGame(); }
 });
 
 // the Lithuanian phrase as HTML with the words number `marks` (indexes in tokens()) marked — the word(s) the exercise
