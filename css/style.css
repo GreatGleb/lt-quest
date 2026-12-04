@@ -429,3 +429,51 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 .dv-on .dict-tools,.dv-on #dictChips,.dv-on #dictTrain{display:none}
 .dict-back{margin:0 0 10px}
 .pk.pk-hl{outline:2px solid var(--accent);outline-offset:2px;border-radius:12px}
+/* 🔔 notifications (core.js toast): bottom centre, over sheets (z 20) and the island (z 15), above the ‹ › island on
+   home / results and above the lesson navbar; new ones at the bottom, older ones pushed up; at most 3 */
+.toasts{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));
+  width:min(440px,calc(100vw - 24px));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+body[data-screen=home] .toasts,body[data-screen=done] .toasts{bottom:calc(140px + env(safe-area-inset-bottom))}
+body[data-screen=play] .toasts{bottom:auto;top:var(--toast-top,calc(56px + env(safe-area-inset-top)))}
+body[data-screen=play] .toast{animation-name:toast-in-top}
+body[data-screen=play] .toast.out{transform:translateY(-10px) scale(.98)}
+@keyframes toast-in-top{from{opacity:0;transform:translateY(-18px) scale(.96)}to{opacity:1;transform:none}}
+@media (max-width:400px){ body[data-screen=home] .toasts,body[data-screen=done] .toasts{bottom:calc(124px + env(safe-area-inset-bottom))} }
+.toast{pointer-events:auto;display:flex;align-items:flex-start;gap:6px;padding:11px 8px 11px 14px;border-radius:16px;
+  background:color-mix(in srgb,var(--card2) 94%,transparent);-webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+  border:1px solid var(--border);border-left:4px solid var(--blue);color:var(--text);font-size:15px;line-height:1.4;
+  box-shadow:0 14px 34px -10px rgba(0,0,0,.7),0 4px 12px rgba(0,0,0,.35);overflow:hidden;
+  animation:toast-in .32s cubic-bezier(.2,.9,.25,1.15) both;
+  transition:opacity .2s ease,transform .2s ease,height .25s ease .12s,padding .25s ease .12s,margin .25s ease .12s,border-width .25s ease .12s}
+.toast.t-ok{border-left-color:var(--green)}
+.toast.t-err{border-left-color:var(--red);background:color-mix(in srgb,#3a1f25 92%,transparent)}
+.toast.t-wait{border-left-color:var(--accent)}
+.toast-body{flex:1;min-width:0;padding-top:1px;overflow-wrap:anywhere}
+.toast-body a{color:var(--blue)}
+.toast-x{flex:none;width:32px;height:32px;margin:-6px 0 -6px;border:0;border-radius:10px;background:transparent;color:var(--muted);font-size:15px;cursor:pointer}
+.toast-x:hover,.toast-x:focus-visible{background:var(--card);color:var(--text);outline:none}
+.toast.pulse{animation:toast-pulse .45s ease}
+.toast.out{opacity:0;transform:translateY(10px) scale(.98);height:0 !important;padding-top:0;padding-bottom:0;margin-top:-8px;border-top-width:0;border-bottom-width:0;pointer-events:none}
+@keyframes toast-in{from{opacity:0;transform:translateY(18px) scale(.96)}to{opacity:1;transform:none}}
+@keyframes toast-pulse{0%{transform:none}35%{transform:scale(1.03)}100%{transform:none}}
+@media (prefers-reduced-motion:reduce){
+  .toast{animation:toast-fade .2s ease both;transition:opacity .2s ease,height .01s linear .2s}
+  .toast.pulse{animation:none}
+  .toast.out,body[data-screen=play] .toast.out{transform:none}
+  body[data-screen=play] .toast{animation-name:toast-fade}
+  @keyframes toast-fade{from{opacity:0}to{opacity:1}}
+}
+/* 👤 lesson author chip (lessons.js authorChip): a player — dotted underline; 🛡 the admin — gold; ✓ the site — blue check */
+.au{cursor:help;color:var(--muted);border-bottom:1px dotted color-mix(in srgb,var(--muted) 70%,transparent);border-radius:2px}
+.au:hover,.au:focus-visible{color:var(--text);outline:none}
+.au:focus-visible{box-shadow:0 0 0 2px var(--blue)}
+.au-admin{color:var(--accent);font-weight:700;border-bottom-color:color-mix(in srgb,var(--accent) 60%,transparent)}
+.au-admin:hover,.au-admin:focus-visible{color:#ffd85a}
+.au-site{color:var(--text);font-weight:700;border-bottom:0}
+.au-ck{display:inline-grid;place-items:center;width:15px;height:15px;margin-left:2px;border-radius:50%;background:var(--blue);color:#0b1220;
+  font:900 10px/1 system-ui,sans-serif;font-style:normal;vertical-align:1px}
+.au-tip{position:fixed;z-index:31;left:0;top:0;max-width:min(280px,calc(100vw - 16px));padding:7px 12px;border-radius:12px;font-size:13px;
+  background:rgba(28,31,39,.96);border:1px solid var(--border);color:var(--text);box-shadow:0 10px 26px rgba(0,0,0,.5);
+  pointer-events:none;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .15s ease,transform .15s ease,visibility 0s .15s}
+.au-tip.below{transform:translateY(-4px)}
+.au-tip.on{opacity:1;visibility:visible;transform:none;transition:opacity .15s ease,transform .15s ease}

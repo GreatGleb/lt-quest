@@ -111,7 +111,7 @@ function renderGoal(){
     (!lit && n ? `<div class="streak-hint">сделай занятие сегодня, чтобы не потерять серию</div>` : "") +
     `<div class="goal-line" id="goalLine">🎯 Цель дня · ${full ? "✓ Цель дня выполнена!" : what}</div>
     <div class="goal-bar${full ? " full" : ""}"><i style="width:${pct}%"></i><span id="goalNum">${Math.min(g.done, g.target)} / ${g.target}</span></div>` +
-    vocabHTML();                               // 🎓 Выучено / Уникальных / Прочитано (js/vocab.js)
+    vocabHTML();                               // 🎓 Выучено / В словаре / Прочитано (js/vocab.js)
   wireVocab();
   el.classList.remove("hidden");
 }

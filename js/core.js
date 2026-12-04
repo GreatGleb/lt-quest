@@ -44,7 +44,84 @@ const sentKey = l => (l.sentences||[]).map(s=>s.lt.toLowerCase()).sort().join("|
 const lessonEmoji = l => l.emoji || (((l.sentences||[])[0]||{}).emoji||[])[0] || "📘";
 const lessonCount = l => l.count != null ? l.count : (l.sentences||[]).length;
 const levelBadge = lv => `<span class="lv lv-${esc(lv||"")}">${esc(lv||"?")}</span>`;
+// #banner = the one STATUS line on home that stays while it is true («👤 Ты играешь как гость…»); events go to toast()
 function banner(html){ const b=$("#banner"); b.innerHTML=html; b.classList.toggle("hidden",!html); }
+
+// ---------- notifications (toasts) ----------
+// Events (added, saved, not saved, error…) — not a line at the top of home that stays forever, but a card that floats in
+// at the bottom centre (thumb zone, where the eye is on a phone; like Material snackbars) above the ‹ › island / the
+// lesson navbar, and leaves by itself:
+// - time by length: 4 s + 60 ms a character, 5–12 s; ⚠️ errors ≥ 9 s, a message with a link ≥ 10 s; ⏳ waits for the
+//   next message (it replaces the ⏳ one); the mouse on it / focus in it keeps it, the hidden tab doesn't eat the time;
+// - ✕ closes it at once; a click on a link in it closes it too;
+// - the same text again → no copy: the shown one starts its time again and pulses; at most 3 at once (the oldest goes);
+// - slides + fades in / out (only fades with «reduce motion»); screen readers: polite, ⚠️ assertive (role=alert).
+// - in a lesson the bottom holds «Проверить» and the ‹ › navbar → toasts sit at the TOP, right under the progress bar,
+//   last ≤ 5 s (⚠️ as usual), and the first tap into the lesson sends the non-⚠️ ones away.
+const TOAST_MAX = 3;
+const inLesson = () => document.body.dataset.screen === "play";
+function toast(html, opt = {}){
+  html = String(html || "").trim();
+  const box = $("#toasts");
+  if (!html || !box) return null;
+  const bar = inLesson() && document.querySelector("#play .playbar");
+  if (bar) box.style.setProperty("--toast-top", Math.max(8, Math.round(bar.getBoundingClientRect().bottom) + 6) + "px");
+  const kind = opt.kind || (/^(⚠️|❌)/u.test(html) ? "err" : /^✅/u.test(html) ? "ok" : /^⏳/u.test(html) ? "wait" : "info");
+  [...box.querySelectorAll(".toast.t-wait")].forEach(t => { if (t._html !== html) toastClose(t); });   // ⏳ → its result
+  const live = [...box.children].filter(t => !t.classList.contains("out"));
+  let t = live.find(x => x._html === html);
+  if (t){ toastTimer(t); t.classList.remove("pulse"); void t.offsetWidth; t.classList.add("pulse"); return t; }
+  live.slice(0, Math.max(0, live.length - TOAST_MAX + 1)).forEach(toastClose);
+  t = document.createElement("div");
+  t.className = "toast t-" + kind; t._html = html;
+  if (kind === "err") t.setAttribute("role", "alert");
+  t.innerHTML = `<div class="toast-body">${html}</div><button type="button" class="toast-x" aria-label="Закрыть" title="Закрыть">✕</button>`;
+  const text = t.querySelector(".toast-body").textContent;
+  t._ms = kind === "wait" ? 0 : opt.ms || Math.max(Math.min(inLesson() && kind !== "err" ? 5000 : 12000, Math.max(5000, 4000 + 60 * text.length)),
+    kind === "err" ? 9000 : 0, t.querySelector("a,[data-ask],[data-asklist]") ? 10000 : 0);
+  t.querySelector(".toast-x").onclick = () => toastClose(t);
+  t.addEventListener("click", e => { if (e.target.closest("a")) setTimeout(() => toastClose(t)); });
+  t.addEventListener("mouseenter", () => toastHold(t, true));
+  t.addEventListener("mouseleave", () => toastHold(t, false));
+  t.addEventListener("focusin", () => toastHold(t, true));
+  t.addEventListener("focusout", () => toastHold(t, false));
+  box.appendChild(t);
+  toastTimer(t);
+  return t;
+}
+// (re)start the time of a toast: the full time, or what was left when it was held
+function toastTimer(t, left){
+  clearTimeout(t._t);
+  if (!t._ms || t.classList.contains("out")) return;
+  t._left = left != null ? left : t._ms;
+  if (t._held || document.hidden) return;
+  t._end = Date.now() + t._left;
+  t._t = setTimeout(() => toastClose(t), t._left);
+}
+function toastHold(t, on){
+  if (!t._ms || t.classList.contains("out")) return;
+  if (on && !t._held){ t._held = true; clearTimeout(t._t); if (t._end) t._left = Math.max(1500, t._end - Date.now()); t._end = 0; }
+  else if (!on && t._held){ t._held = false; toastTimer(t, Math.max(2500, t._left)); }
+}
+document.addEventListener("visibilitychange", () => document.querySelectorAll("#toasts .toast").forEach(t => {
+  if (!t._ms || t.classList.contains("out") || t._held) return;
+  if (document.hidden){ clearTimeout(t._t); if (t._end) t._left = Math.max(1500, t._end - Date.now()); t._end = 0; }
+  else toastTimer(t, t._left);
+}));
+document.addEventListener("pointerdown", e => {
+  if (!inLesson() || (e.target.closest && e.target.closest("#toasts"))) return;
+  document.querySelectorAll("#toasts .toast:not(.t-err):not(.t-wait)").forEach(toastClose);
+}, true);
+function toastClose(t){
+  if (!t || t.classList.contains("out")) return;
+  clearTimeout(t._t);
+  t.style.height = t.offsetHeight + "px";               // fade + slide down, then the gap closes smoothly
+  void t.offsetWidth;
+  t.classList.add("out");
+  const gone = () => t.remove();
+  t.addEventListener("transitionend", e => { if (e.propertyName === "height") gone(); });
+  setTimeout(gone, 450);
+}
 
 // ---------- state ----------
 let AUTH = store.get("ltq_auth", null);       // {token, nick}
@@ -132,7 +209,7 @@ const pushProgress = async () => {
 function saveProgress(){
   progress.xp = xp;
   if (CLOUD) return withLoader(saveBox(), "сохраняю прогресс…", pushProgress, {fail:"Не удалось сохранить, попробуй ещё раз", wait:false})
-    .catch(e=>{ if (!e.net) banner("⚠️ Прогресс не сохранился: "+esc(e.message)); });
+    .catch(e=>{ if (!e.net) toast("⚠️ Прогресс не сохранился: "+esc(e.message)); });
   store.set("ltq_progress", progress);
   return Promise.resolve();
 }

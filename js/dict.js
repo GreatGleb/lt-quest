@@ -1,7 +1,7 @@
 // LT Quest — «📖 Словарь» tab: every word met, its stage, translation and the phrase it was met in.
 // Nothing is stored and nothing is asked from the server: the index is built from SRS.deck ∪ progress.sentences every
 // time the tab is opened (cloud player and guest alike).
-// - A word = wordKeys() of a phrase (js/vocab.js): exact form, diacritics kept (kavą ≠ kavos) — so «Все» = «Уникальных».
+// - A word = wordKeys() of a phrase (js/vocab.js): exact form, diacritics kept (kavą ≠ kavos) — so «Все» = «В словаре» on the home card.
 // - Stage of a word, over all phrases that contain it:
 //     🎓 learned  — some phrase SRS.isMastered (same rule as «Выучено» on the home card);
 //     🌱 learning — all the others (Все − Выучены);

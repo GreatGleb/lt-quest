@@ -21,7 +21,7 @@ async function init(){
       SRS.load(s.srs || []); srsServer = Array.isArray(s.srs);
     } catch(e){
       if (!AUTH) return init();
-      banner("⚠️ Не удалось загрузить: "+esc(e.message));
+      toast("⚠️ Не удалось загрузить: "+esc(e.message));
     }
   } else {
     lessons = store.get("ltq_packs", []).filter(l => !l.remote).map(l => l.id ? l : {...l, id:"g"+Math.random().toString(36).slice(2,9), author:"я", ...assessLevel(l.sentences)});

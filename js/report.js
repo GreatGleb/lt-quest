@@ -235,7 +235,7 @@ function finish(){
       if (!sent.progress){ await pushProgress(); sent.progress = true; }
       if (!sent.report){ await call("report", reportBody); sent.report = true; }
     }, {fail:"Не удалось сохранить результат, попробуй ещё раз", okText:"☁️ Результат сохранён", wait:false})
-      .catch(e=>{ if (!e.net) banner("⚠️ Результат не сохранился: "+esc(e.message)); });
+      .catch(e=>{ if (!e.net) toast("⚠️ Результат не сохранился: "+esc(e.message)); });
   } else saveProgress();
   pushDayReport(day);
 }

@@ -217,9 +217,9 @@ async function startReview(more, mode = "review"){
   try {
     const items = await withLoader(more ? $("#playSave") : $("#homeSave"), M.loading, () => pickReview(mode));
     if (!more && !$("#play").classList.contains("hidden")) return;   // something else was opened meanwhile
-    if (!items.length){ banner(M.empty); renderHome(); return; }
+    if (!items.length){ toast(M.empty); renderHome(); return; }
     startReviewGame(items, mode);
-  } catch(e){ banner("⚠️ " + esc(e.message)); if (more) renderHome(); }
+  } catch(e){ toast("⚠️ " + esc(e.message)); if (more) renderHome(); }
   finally { reviewBusy = false; }
 }
 function startReviewGame(items, mode = "review"){
@@ -234,7 +234,7 @@ function startReviewGame(items, mode = "review"){
         stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now(), xpStart:xp, xpPending:0,
         answers:{}, seen:{} };
   sents.forEach(s => G.stats[s.i] = {s, ok:0, bad:0, errors:[]});
-  banner(""); show("play"); next();
+  show("play"); next();
 }
 // called by next() before a review step is drawn (also for the retry of a wrong phrase)
 function reviewBeforeStep(step){ G.pack.sentences = (step.s && G.reviewPools[step.s.lt]) || G.reviewSents; }

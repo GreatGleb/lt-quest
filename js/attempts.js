@@ -49,7 +49,7 @@ function persistAttempts(aid){   // aid: the attempt being saved — its row on 
   // the retry button re-sends the current state (AT), so it never brings back stale data
   if (CLOUD) saveChain = saveChain.then(()=>withLoader(saveBox(aid), "сохраняю…",
       () => call("session", {session: AT.attempts.length ? AT : null, xp}), {fail:"Шаг не сохранился, попробуй ещё раз", wait:false}))
-    .catch(e=>{ if (!e.net) banner("⚠️ Шаг не сохранился: "+esc(e.message)); });
+    .catch(e=>{ if (!e.net) toast("⚠️ Шаг не сохранился: "+esc(e.message)); });
   else store.set("ltq_session", data);
 }
 // keep at most N per lesson (and overall): drop the ones with the fewest answers, never the current one
@@ -86,7 +86,7 @@ function clearSession(){ if (G) dropAttempt(G.aid); }
 function attemptsFor(l){ const k = lessonKey(l); return AT.attempts.filter(a=>a.key === k).sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt))); }
 function resumeAttempt(aid){
   const a = AT.attempts.find(x=>x.aid === aid);
-  if (!a || !AT.packs[a.key]) return banner("⚠️ Попытка не найдена");
+  if (!a || !AT.packs[a.key]) return toast("⚠️ Попытка не найдена");
   closeAttempts();
   G = expandAttempt(a); G.segStart = Date.now();
   if (G.pendingAdvance){ G.pendingAdvance = false; G.pos++; }  // answer already counted

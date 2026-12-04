@@ -97,7 +97,7 @@ function route_(path, b, token) {
     case 'last-input': return locked_(() => { setData_('l:' + me.id, String(b.text || '').slice(0, 50000)); return { ok: true }; });
     case 'report': return locked_(() => saveReport_(me, b));
     case 'day-report': return locked_(() => saveDayReport_(me, b));
-    case 'admin-import': return locked_(() => adminImport_(me, b.lessons));
+    case 'admin-import': return locked_(() => adminImport_(me, b.lessons, b.publishNew === true));
   }
   throw new Error('unknown path ' + path);
 }
@@ -309,6 +309,7 @@ function lessonIndex_(me) {
       author: String(r[5]), count: Number(r[6]), created: r[7] ? new Date(r[7]).toISOString() : '', plays: Number(r[8]) || 0,
       story: String(r[11]) === 'история', access: isPrivateRow_(r) ? 'private' : 'public'
     };
+    if (ADMINS.indexOf(rowAuthor_(r)) >= 0) o.byAdmin = true;   // автор — админ: в списке у ника значок 🛡
     const kn = /^(\d+)\/(\d+)$/.exec(String(r[14]).replace(/^'/, ''));
     if (r[13] && kn) { o.chapter = { title: String(r[13]).replace(/^'/, ''), k: +kn[1], n: +kn[2] }; o.chLevel = o.level; }
     if (r[15]) o.declaredLevel = String(r[15]);
@@ -372,9 +373,10 @@ function insertLesson_(me, p, hash) {
 
 /**
  * Админ: загрузить много уроков разом. Урок из списка ищется в базе по id → по названию → по набору фраз.
- * Нашёлся — обновляется (id, автор, «сыграно» и прогресс игроков сохраняются); не нашёлся — добавляется.
+ * Нашёлся — обновляется (id, автор, «сыграно», доступ и прогресс игроков сохраняются); не нашёлся — добавляется
+ * 🔒 личным (publishNew — 🌐 общим).
  */
-function adminImport_(me, list) {
+function adminImport_(me, list, publishNew) {
   if (!isAdmin_(me)) throw new Error('только для админа');
   if (!Array.isArray(list) || !list.length) throw new Error('нужен список уроков');
   const res = { added: [], updated: [], unchanged: [], errors: [] };
@@ -390,8 +392,9 @@ function adminImport_(me, list) {
       let idx = raw.id ? rows.findIndex(r => String(r[0]) === String(raw.id)) : -1;
       if (idx < 0) idx = rows.findIndex(r => plainName(r[2]) === p.pack);
       if (idx < 0) idx = rows.findIndex(r => r[10] === hash);
-      // новый урок из админского импорта — общий, если в нём не сказано private: true
-      if (idx < 0) { p.private = raw.private === true; insertLesson_(me, p, hash); res.added.push(p.pack); return; }
+      // новый урок из админского импорта — личный (как у всех), пока админ не отметил «сразу опубликовать»
+      // (publishNew) или в самом уроке не сказано private: false
+      if (idx < 0) { p.private = raw.private === true || (raw.private !== false && !publishNew); insertLesson_(me, p, hash); res.added.push(p.pack); return; }
       const r = rows[idx], row = idx + 2, id = String(r[0]);
       const old = getBlob_('_lessons', id) || {};
       p.private = typeof raw.private === 'boolean' ? raw.private : isPrivateRow_(r);   // доступ сохраняется

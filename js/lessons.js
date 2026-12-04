@@ -54,9 +54,62 @@ async function playLesson(meta, fresh, box){
     if (chapterOf(meta) && meta.level) L.level = meta.level;   // a chapter lesson has the chapter's level
     closeAttempts(); startGame(L, null, warm);
   }
-  catch(e){ banner("⚠️ "+esc(e.message)); }
+  catch(e){ toast("⚠️ "+esc(e.message)); }
 }
 const isMine = l => AUTH ? String(l.author||"").toLowerCase() === AUTH.nick.toLowerCase() : (l.author === "я" && !l.remote);
+// 👤 author of a lesson in the list: a chip; mouse over it or a tap shows who that is (one floating tip, #auTip).
+// ✓ LT Quest — a lesson of the site itself (built-in); 🛡 — the admin (the server marks byAdmin; my own lessons when I am
+// the admin, also before the new server); anyone else — a player.
+const isSiteLesson = l => !!l && BUILTIN.some(B => B.id && B.id === l.id);
+function authorRole(l){
+  if (isSiteLesson(l)) return "site";
+  if (l.byAdmin || (CLOUD && ADMIN && isMine(l))) return "admin";
+  return "player";
+}
+function authorChip(l){
+  const role = authorRole(l), me = isMine(l) && role !== "site";
+  const name = role === "site" ? "LT Quest" : String(l.author || "") || "?";
+  const tip = role === "site" ? "✓ Урок от самого сайта LT Quest"
+    : role === "admin" ? (me ? "🛡 Это ты · админ LT Quest, автор урока" : "🛡 Админ LT Quest · автор урока")
+    : me ? (CLOUD ? "👤 Это ты · автор урока" : "👤 Это ты · урок хранится в этом браузере") : "👤 Игрок · автор урока";
+  const mark = role === "site" ? ` <i class="au-ck" aria-hidden="true">✓</i>` : "";
+  return `<span class="au au-${role}" role="button" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(name + " — " + tip.replace(/^\S+ /, ""))}">${role === "admin" ? "🛡 " : ""}${esc(name)}${mark}</span>`;
+}
+function auTipShow(el){
+  const tip = $("#auTip");
+  tip.textContent = el.dataset.tip; tip.classList.add("on"); tip._for = el;
+  const r = el.getBoundingClientRect(), w = tip.offsetWidth, h = tip.offsetHeight;
+  const x = Math.max(8, Math.min(innerWidth - w - 8, r.left + r.width / 2 - w / 2));
+  const above = r.top - h - 8 >= 8;
+  tip.style.left = x + "px"; tip.style.top = (above ? r.top - h - 8 : r.bottom + 8) + "px";
+  tip.classList.toggle("below", !above);
+}
+function auTipHide(){ const tip = $("#auTip"); if (tip){ tip.classList.remove("on"); tip._for = null; } }
+// one set of listeners for every chip (the list is redrawn often): hover with a mouse, a tap / Enter toggles it;
+// the tap never plays the lesson or folds the chapter it sits in
+document.addEventListener("pointerover", e => { const a = e.target.closest && e.target.closest(".au"); if (a && e.pointerType === "mouse") auTipShow(a); });
+document.addEventListener("pointerout", e => { const a = e.target.closest && e.target.closest(".au");
+  if (a && e.pointerType === "mouse" && !a.contains(e.relatedTarget) && $("#auTip")._for === a && !a._pinned) auTipHide(); });
+document.addEventListener("click", e => {
+  const a = e.target.closest && e.target.closest(".au");
+  document.querySelectorAll(".au").forEach(x => { if (x !== a) x._pinned = false; });
+  if (!a){ auTipHide(); return; }
+  e.stopPropagation(); e.preventDefault();
+  if ($("#auTip")._for === a && a._pinned){ a._pinned = false; auTipHide(); } else { a._pinned = true; auTipShow(a); }
+}, true);
+document.addEventListener("keydown", e => {
+  const a = e.target.closest && e.target.closest(".au");
+  if (a && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); e.stopPropagation(); a.click(); }
+  else if (e.key === "Escape" && $("#auTip").classList.contains("on")) auTipHide();
+}, true);
+// scrolling: the tip follows its chip; the chip off the screen (or gone with a redrawn list) → the tip goes
+function auTipFollow(){
+  const a = $("#auTip")._for; if (!a) return;
+  const r = a.getBoundingClientRect();
+  if (!a.isConnected || r.bottom < 0 || r.top > innerHeight || !r.width) auTipHide(); else auTipShow(a);
+}
+addEventListener("scroll", auTipFollow, {passive: true});
+addEventListener("resize", auTipFollow);
 // who may publish / hide / delete a lesson: its author or the admin (cloud); a guest — only the own local lessons (delete)
 const canManage = l => CLOUD ? (isMine(l) || ADMIN) && !String(l.id||"").startsWith("g") && l.id !== "starter" : isMine(l);
 async function deleteLesson(l){ return lessonsAccess([l], "delete", l.pack); }
@@ -98,8 +151,8 @@ async function lessonsAccess(list, action, name){
       done.forEach(id => delete lessonCache[id]);
       if (action === "delete") markArchived([...done], "deleted");   // my own finished copy → «🗑 удалён автором»
       const info = usageText(use, action, list.length, true);
-      if ((r.errors||[]).length) banner("⚠️ " + esc(r.errors[0].error) + (r.errors.length > 1 ? ` (и ещё ${r.errors.length-1})` : ""));
-      else banner(info ? `✅ ${action === "hide" ? "Скрыто" : action === "delete" ? "Удалено" : "Опубликовано"}.<br>${info}` : "");
+      if ((r.errors||[]).length) toast("⚠️ " + esc(r.errors[0].error) + (r.errors.length > 1 ? ` (и ещё ${r.errors.length-1})` : ""));
+      else if (info) toast(`✅ ${action === "hide" ? "Скрыто" : action === "delete" ? "Удалено" : "Опубликовано"}.<br>${info}`);
     } else {
       const ids = new Set(list.map(l=>l.id));
       lessons = lessons.filter(x=>!ids.has(x.id));
@@ -107,7 +160,7 @@ async function lessonsAccess(list, action, name){
     }
     renderLessons();
     return true;
-  } catch(e){ banner("⚠️ "+esc(e.message)); return false; }
+  } catch(e){ toast("⚠️ "+esc(e.message)); return false; }
 }
 
 // ---- lessons hidden / deleted by their author, that I started or finished ----

@@ -107,7 +107,7 @@ function renderLessons(){
     const i = rows.push(l) - 1, st = myStat(l), att = attemptsFor(l), inCh = !!g.chapter, locked = lessonLocked(g, l);
     const mine = st ? ` · <span style="color:var(--green)">твой лучший ${st.best}%</span>` : "";
     const info = inCh ? `${lessonCount(l)} предл.${mine}${locked ? ` · сначала пройди Урок ${l._k-1}` : ""}`
-      : `${levelBadge(l.level)}${l.story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge([l])} ${esc(l.author||"")} · ${lessonCount(l)} предл.${l.plays?` · сыграно ${l.plays}×`:""}${mine}`;
+      : `${levelBadge(l.level)}${l.story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge([l])} ${authorChip(l)} · ${lessonCount(l)} предл.${l.plays?` · сыграно ${l.plays}×`:""}${mine}`;
     const head = inCh ? `<span class="pk-k">${st ? "✓" : locked ? "🔒" : l._k}</span>` : `<span style="font-size:26px">${esc(lessonEmoji(l))}</span>`;
     const btns = locked ? ""                       // 🔒 is on the left, the reason in the grey line
       : att.length ? `<button class="btn small" data-i="${i}" title="Продолжить">▶ ${att[0].pos+1}/${att[0].queue.length}${att.length>1?` <span style="opacity:.7">+${att.length-1}</span>`:""}</button>
@@ -124,7 +124,7 @@ function renderLessons(){
     const c = chs.push(g) - 1, own = g.lessons.some(canManage);
     return `<div class="ch${open?" open":""}${g.finished?" fin":""}" data-ch="${esc(g.key)}">
       <div class="ch-head" role="button" tabindex="0"><span style="font-size:26px">${esc(lessonEmoji(l0))}</span>
-        <div><b>${g.finished?"✓ ":""}${esc(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge(g.lessons)} ${esc(g.author)} · ${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span>
+        <div><b>${g.finished?"✓ ":""}${esc(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge(g.lessons)} ${authorChip(g.lessons[0])} · ${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span>
           <span class="ch-bar"><i style="width:${Math.round(100*g.done/n)}%"></i></span></div>
         ${own ? `<span class="ch-tools">${accBtn(`data-chacc="${c}"`, g.lessons)}<button class="btn ghost small pk-tool" data-chdel="${c}" title="Удалить главу">🗑</button></span>` : ""}
         <span class="ch-arrow">▸</span></div>
@@ -230,13 +230,13 @@ $("#loadBtn").onclick = async () => {
     try { added = await addLessons(packs, err); }
     catch(e){ added = e.added || []; if (!added.length) throw e;
       $("#packInput").value = ""; err.textContent = "";
-      banner(`⚠️ Добавлено ${added.length} из ${packs.length} уроков: ${esc(e.message)}. Вставь тот же текст ещё раз позже — добавятся остальные.`
+      toast(`⚠️ Добавлено ${added.length} из ${packs.length} уроков: ${esc(e.message)}. Вставь тот же текст ещё раз позже — добавятся остальные.`
         + (/лимит/.test(e.message) ? askInvite("limit") : ""));
       return startLesson(added[0].lesson, err); }
     $("#packInput").value = ""; err.textContent = ""; $("#publishNow").checked = false;
     const r = added[0], n = added.length, ch = chs.length === 1 && n > 1 ? chapterOf(r.lesson) : null;
     const where = !CLOUD ? "" : pub ? " · 🌐 общий: видят все" : " · 🔒 личный: видишь только ты";
-    banner((n > 1 ? (ch ? `✅ Глава «${esc(ch.title)}» добавлена: ${n} ${plural(n,"урок","урока","уроков")} · уровень ${levelBadge(packs[0].chLevel)}${where}`
+    toast((n > 1 ? (ch ? `✅ Глава «${esc(ch.title)}» добавлена: ${n} ${plural(n,"урок","урока","уроков")} · уровень ${levelBadge(packs[0].chLevel)}${where}`
                        : `✅ Добавлено ${n} ${plural(n,"урок","урока","уроков")} в ${chs.length} ${plural(chs.length,"главе","главах","главах")}${where}`)
       : r.duplicate ? `ℹ️ Такой урок уже есть: «${esc(r.lesson.pack)}» (автор ${esc(r.lesson.author||"?")}) — используем его.`
       : `✅ Урок «${esc(r.lesson.pack)}» добавлен · уровень ${levelBadge(r.lesson.level)}${where}`)

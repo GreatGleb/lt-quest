@@ -107,7 +107,7 @@ $("#askSend").onclick = async () => {
     const a = asks(); a.sent++; a.open = true; a.bookPoll = today(); myAsks = null;
     saveProgress();
     closeAsk(); renderAskRow();
-    banner("✅ Спасибо! Запрос отправлен — он виден в строке «💬 Запросы» под импортом и во вкладке 👤 Я.");
+    toast("✅ Спасибо! Запрос отправлен — он виден в строке «💬 Запросы» под импортом и во вкладке 👤 Я.");
     if (activeTab === "profile") renderAsksCard();
   } catch(e){ $("#askMsg").textContent = "⚠️ " + e.message; $("#askSend").disabled = false; }
 };

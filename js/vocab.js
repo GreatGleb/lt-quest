@@ -6,7 +6,7 @@
 //   screen (learn card: its phrase; story: all its sentences; guarded by G.seen, kept in the attempt).
 //   Cloud: also mirrored in ltq_goal_<nick> (streak.js goalStore / goalMergeLocal, merge = max).
 //   Missing (old player) → once estimated from progress.sentences (ok + bad + seen) and SRS review_count.
-// - Уникальных / Выучено: NOT stored, worked out from SRS.deck ∪ progress.sentences every time the card is drawn.
+// - В словаре (= «Уникальных» of the plan) / Выучено: NOT stored, worked out from SRS.deck ∪ progress.sentences every time the card is drawn.
 const VOCAB_LEVELS = [["A1", 500], ["A2", 1000], ["B1", 2000], ["B2", 4000], ["C1", 8000], ["C2", 15000]];
 
 const wordKeys = lt => tokens(String(lt || "")).map(norm).filter(k => /\p{L}/u.test(k));
@@ -111,6 +111,9 @@ function vocabCounts(){
 const vocabGoal = learned => VOCAB_LEVELS.find(([, t]) => learned < t) || null;
 
 // ---------- card + sheet ----------
+// «В словаре» (was «Уникальных»: read as «unique words READ», and 0 next to «Прочитано: 137» looked like a bug) —
+// different words of the 📖 Словарь tab; a lesson's phrases get there when the lesson is finished
+const VOCAB_SUB_TIP = "В словаре — разные слова из пройденных уроков и повторений (урок попадает туда, когда пройден до конца). Прочитано всего — все прочитанные слова, с повторами.";
 function vocabHTML(){
   const v = vocabCounts(), g = vocabGoal(v.learned);
   const top = g ? `🎓 Цель ${g[0]} · Выучено ${fmtNum(v.learned)} / ${fmtNum(g[1])}` : `🎓 Уровень C2 · Выучено ${fmtNum(v.learned)}`;
@@ -118,7 +121,7 @@ function vocabHTML(){
   return `<div class="vocab" id="vocabBox">
     <div class="vocab-line" id="vocabLine">${top}</div>
     <div class="vocab-bar"><i style="width:${pct}%"></i></div>
-    <button class="vocab-sub" id="vocabSub">Уникальных: ${fmtNum(v.uniq)} · Прочитано: ${fmtNum(v.read)} ${plural(v.read, "слово", "слова", "слов")} <span class="vocab-i">ⓘ</span></button></div>`;
+    <button class="vocab-sub" id="vocabSub" title="${esc(VOCAB_SUB_TIP)}">В словаре: ${fmtNum(v.uniq)} ${plural(v.uniq, "слово", "слова", "слов")} · Прочитано всего: ${fmtNum(v.read)} <span class="vocab-i">ⓘ</span></button></div>`;
 }
 // the whole block (easier to hit on a phone) → the «📖 Словарь» tab (js/dict.js); the A1–C2 sheet opens from its button
 function wireVocab(){ $("#vocabBox").onclick = openDict; }

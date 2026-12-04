@@ -66,10 +66,18 @@ function ttsChunks(text){
 }
 let sayRun = 0, chunkDone = null;    // chunkDone: ends the piece playing now (a cut-off piece never hangs)
 function endChunk(){ const f = chunkDone; chunkDone = null; if (f) f(); }
+// One word alone («Sveiki!», „Ačiū!“) is voiced bare, exactly as a tap on that word: Google reads a single word with «!»
+// in another way (longer, other stress) — so the auto-play / 🔊 of a one-word phrase sounded unlike the word itself.
+// «?» stays (a question is read as a question). Same text → the same cache entry as the tap.
+const TTS_EDGE = /^[„"«“(]+|[.,!;:…"»“”)]+$/g;
+function ttsText(text){
+  const t = String(text || "").replace(/\s+/g, " ").trim();
+  return /\s/.test(t) ? t : t.replace(TTS_EDGE, "") || t;
+}
 function say(text, slow){
   if (soundMode === "off") return Promise.resolve();
   slow = slow || soundMode === "slow";
-  const parts = ttsChunks(String(text||""));
+  const parts = ttsChunks(ttsText(text));
   if (!parts.length) return Promise.resolve();
   const run = ++sayRun;
   try { if (ttsAudio) ttsAudio.pause(); if ("speechSynthesis" in window) speechSynthesis.cancel(); } catch(e){}

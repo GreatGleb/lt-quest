@@ -273,11 +273,9 @@ function exitGame(){
   // warm-up SRS answers + day goal / streak → saved now (sessions don't change, «Прогресс» is not rebuilt)
   if (G.warmUnsaved || Object.keys(G.answers || {}).length){ G.warmUnsaved = false; reviewSave(); }
   stopStory(); stopSound(); closeSteps(); saveSession();
-  if (!AT.attempts.some(a=>a.aid === G.aid)){
-    const b = $("#banner"), note = "ℹ️ Ты не ответил ни на одно задание — эта попытка не сохранена.";
-    banner(b.classList.contains("hidden") || !b.innerHTML ? note : b.innerHTML + "<br>" + note);
-  }
+  const unsaved = !AT.attempts.some(a=>a.aid === G.aid);
   renderHome();
+  if (unsaved) toast("ℹ️ Ты не ответил ни на одно задание — эта попытка не сохранена.");   // on home: bottom, full time
 }
 function openSteps(){
   $("#stepsList").innerHTML = G.queue.map((s,i)=>{
