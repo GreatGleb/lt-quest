@@ -318,8 +318,9 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 .vocab-line{font-size:14px;font-weight:600}
 .vocab-bar{position:relative;height:6px;border-radius:999px;background:var(--card2);overflow:hidden;margin-top:6px}
 .vocab-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--blue);border-radius:999px}
-.vocab-sub{display:block;width:100%;text-align:left;background:none;border:0;padding:6px 0 0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
+.vocab-sub{display:flex;flex-wrap:wrap;gap:2px 16px;width:100%;text-align:left;background:none;border:0;padding:6px 0 0;color:var(--muted);font:inherit;font-size:13px;cursor:pointer}
 .vocab-i{color:var(--blue)}
+.vocab-sub > span{white-space:nowrap}
 .vs-item{display:grid;grid-template-columns:44px 1fr auto;gap:8px;align-items:center;padding:8px 10px;border-radius:12px;margin-bottom:4px;background:var(--card2)}
 .vs-item.done{color:var(--green)}
 .vs-item.cur{outline:2px solid var(--blue)}

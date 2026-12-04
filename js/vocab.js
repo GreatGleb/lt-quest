@@ -6,7 +6,7 @@
 //   screen (learn card: its phrase; story: all its sentences; guarded by G.seen, kept in the attempt).
 //   Cloud: also mirrored in ltq_goal_<nick> (streak.js goalStore / goalMergeLocal, merge = max).
 //   Missing (old player) → once estimated from progress.sentences (ok + bad + seen) and SRS review_count.
-// - Пройдено слов (= «Уникальных» of the plan) / Выучено: NOT stored, worked out from SRS.deck ∪ progress.sentences every time the card is drawn.
+// - Слов из пройденных уроков (= «Уникальных» of the plan) / Выучено: NOT stored, worked out from SRS.deck ∪ progress.sentences every time the card is drawn.
 const VOCAB_LEVELS = [["A1", 500], ["A2", 1000], ["B1", 2000], ["B2", 4000], ["C1", 8000], ["C2", 15000]];
 
 const wordKeys = lt => tokens(String(lt || "")).map(norm).filter(k => /\p{L}/u.test(k));
@@ -111,9 +111,10 @@ function vocabCounts(){
 const vocabGoal = learned => VOCAB_LEVELS.find(([, t]) => learned < t) || null;
 
 // ---------- card + sheet ----------
-// «Пройдено слов» (was «Уникальных», then «В словаре» — both unclear next to «Прочитано: 137») — different words of
-// the lessons finished to the end (= the 📖 Словарь tab); «Прочитано всего» — every word read, repeats included
-const VOCAB_SUB_TIP = "Пройдено слов — разные слова из уроков, пройденных до конца (они же во вкладке «Словарь»). Прочитано всего — все прочитанные слова, с повторами, даже в незаконченных уроках.";
+// «Слов из пройденных уроков» (was «Уникальных», «В словаре», «Пройдено слов» — all unclear next to «Прочитано: 137»)
+// — different words of the lessons finished to the end (= the 📖 Словарь tab); «Прочитано всего» — every word read,
+// repeats included. Two parts that never break inside: on a phone the second one goes to its own line.
+const VOCAB_SUB_TIP = "Слов из пройденных уроков — разные слова из уроков, пройденных до конца (они же во вкладке «Словарь»). Прочитано всего — все прочитанные слова, с повторами, даже в незаконченных уроках.";
 function vocabHTML(){
   const v = vocabCounts(), g = vocabGoal(v.learned);
   const top = g ? `🎓 Цель ${g[0]} · Выучено ${fmtNum(v.learned)} / ${fmtNum(g[1])}` : `🎓 Уровень C2 · Выучено ${fmtNum(v.learned)}`;
@@ -121,7 +122,7 @@ function vocabHTML(){
   return `<div class="vocab" id="vocabBox">
     <div class="vocab-line" id="vocabLine">${top}</div>
     <div class="vocab-bar"><i style="width:${pct}%"></i></div>
-    <button class="vocab-sub" id="vocabSub" title="${esc(VOCAB_SUB_TIP)}">Пройдено слов: ${fmtNum(v.uniq)} · Прочитано всего: ${fmtNum(v.read)} <span class="vocab-i">ⓘ</span></button></div>`;
+    <button class="vocab-sub" id="vocabSub" title="${esc(VOCAB_SUB_TIP)}"><span>Слов из пройденных уроков: ${fmtNum(v.uniq)}</span><span>Прочитано всего: ${fmtNum(v.read)} <span class="vocab-i">ⓘ</span></span></button></div>`;
 }
 // the whole block (easier to hit on a phone) → the «📖 Словарь» tab (js/dict.js); the A1–C2 sheet opens from its button
 function wireVocab(){ $("#vocabBox").onclick = openDict; }
