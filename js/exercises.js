@@ -35,7 +35,7 @@ function sayAsync(text){            // resolves when this phrase has finished (o
     setTimeout(fin, 25000);
     const a = ttsAudio;
     const waitBrowser = () => { const t = setInterval(()=>{ if (!("speechSynthesis" in window) || !speechSynthesis.speaking){ clearInterval(t); fin(); } }, 250); };
-    if (gttsBroken || !a){ setTimeout(waitBrowser, 300); return; }
+    if (sayUsedBrowser || !a){ setTimeout(waitBrowser, 300); return; }
     a.addEventListener("ended", fin, {once:true});
     a.addEventListener("pause", fin, {once:true});
     a.addEventListener("error", ()=>setTimeout(waitBrowser, 300), {once:true});
