@@ -29,8 +29,9 @@
 <div class="wrap">
   <header>
     <h1><a href="./" class="logo" id="logoLink" title="На главную">🇱🇹 LT <span>Quest</span></a></h1>
-    <div class="pill">⭐ <b id="xp">0</b> XP</div>
+    <div class="pill" title="Очки опыта (XP)">⭐ <b id="xp">0</b><span class="xp-u"> XP</span></div>
     <div class="pill hidden" id="mePill">👤 <b id="meNick"></b></div>
+    <div class="hnav" role="group" aria-label="Навигация по сайту"><button class="hnav-b" id="navBack" disabled aria-label="Назад">‹</button><button class="hnav-b" id="navFwd" disabled aria-label="Вперёд">›</button></div>
     <button class="btn ghost small" id="homeBtn">🏠</button>
   </header>
 
@@ -287,6 +288,7 @@
 <script src="js/duewords.js"></script>
 <script src="js/asks.js"></script>
 <script src="js/prompt.js"></script>
+<script src="js/nav.js"></script>
 <script>init();</script>
 <div class="ld-toast" id="homeSave"></div>
 </body>
