@@ -265,7 +265,7 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
 .goal-bar span{position:relative;display:block;text-align:center;font-size:12px;font-weight:700;line-height:20px}
 
 /* 🎓 vocabulary (js/vocab.js): bottom of the goal card + its sheet */
-.vocab{border-top:1px solid var(--border);margin-top:12px;padding-top:10px}
+.vocab{border-top:1px solid var(--border);margin-top:12px;padding-top:10px;cursor:pointer}
 .vocab-line{font-size:14px;font-weight:600}
 .vocab-bar{position:relative;height:6px;border-radius:999px;background:var(--card2);overflow:hidden;margin-top:6px}
 .vocab-bar i{position:absolute;left:0;top:0;bottom:0;background:var(--blue);border-radius:999px}

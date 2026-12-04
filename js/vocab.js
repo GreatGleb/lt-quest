@@ -54,7 +54,7 @@ function vocabHTML(){
     <div class="vocab-bar"><i style="width:${pct}%"></i></div>
     <button class="vocab-sub" id="vocabSub">Уникальных: ${fmtNum(v.uniq)} · Прочитано: ${fmtNum(v.read)} ${plural(v.read, "слово", "слова", "слов")} <span class="vocab-i">ⓘ</span></button></div>`;
 }
-function wireVocab(){ $("#vocabSub").onclick = openVocab; }
+function wireVocab(){ $("#vocabBox").onclick = openVocab; }   // the whole block: easier to hit on a phone
 function openVocab(){
   const v = vocabCounts(), g = vocabGoal(v.learned);
   $("#vocabScale").innerHTML = VOCAB_LEVELS.map(([lv, t]) => {
