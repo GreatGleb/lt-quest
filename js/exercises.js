@@ -7,13 +7,15 @@ function sceneHTML(s){
   return `<div class="scene ${bg}">${sky?`<span class="sky">${sky}</span>`:""}${items.map(e=>`<span class="it">${esc(e)}</span>`).join("")}</div>`;
 }
 function wireScene(){ document.querySelectorAll(".scene .it").forEach(el=>el.onclick=()=>{el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}) }
-// dw: dueWords() (duewords.js) — marks the words of phrases due / refreshed today; reading screens only
+// dw: dueWords() (duewords.js) — ⚠️ / 🔁 / «освежено» words, ≤ 3 per sentence (focusMarks); reading screens only
 function ltWords(s, dw){
+  const marks = dw ? focusMarks(s.lt, dw) : null;
   return s.lt.split(/(\s+)/).map(part=>{
     if (/^\s+$/.test(part)) return part;
     const w = part.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"");
-    const m = wordMark(s, w, dw);
-    return `<span class="w${m?" "+m.cls:""}" data-w="${esc(w)}"${m?` data-due="${esc(m.lt)}"`:""}>${esc(part)}</span>`;
+    const m = wordMark(s, w, marks);
+    const data = !m ? "" : m.cls === "prob" ? ` data-err="${m.err}"` : ` data-due="${esc(m.lt)}"`;
+    return `<span class="w${m?" "+m.cls:""}" data-w="${esc(w)}"${data}>${esc(part)}</span>`;
   }).join("");
 }
 function wireWords(s){
@@ -270,9 +272,9 @@ function wireLtKeys(getInput){
 
 function renderType(s){
   const words = tokens(s.lt);
-  // hide the most "interesting" word: prefer glossed & longest
+  // hide the most "interesting" word: prefer glossed & longest; 🎯 a phrase picked for a word (s.focus, review.js) — that word
   const cands = words.map((w,i)=>({w,i,score:w.length+(glossFor(s,w)?5:0)})).sort((a,b)=>b.score-a.score);
-  const target = cands[0];
+  const target = (s.focus && cands.find(c => norm(c.w) === s.focus)) || cands[0];
   let k = -1;
   const shown = s.lt.split(/(\s+)/).map(part=>{
     if (/^\s+$/.test(part)) return part;
@@ -409,6 +411,8 @@ function knownForms(){
 function listenBlanks(s){
   const words = tokens(s.lt);
   if (words.length <= 3) return null;
+  const fi = s.focus ? words.findIndex(w => norm(w) === s.focus) : -1;   // 🎯 the blank on the target word only
+  if (fi >= 0) return [fi];
   const known = knownForms();
   const meaningful = ({w}) => { const p = plain(w); return p.length >= 3 && !DUE_STOP.has(p); };
   const all = words.map((w, i) => ({w, i}));

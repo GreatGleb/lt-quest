@@ -7,7 +7,12 @@
 //     🌱 learning — all the others (Все − Выучены);
 //     ⚠️ problem  — this WORD was answered wrong and not right since (progress.wstat, js/vocab.js wsProblem: only the
 //                   word an exercise really asked — not every word of a phrase with a mistake);
-//     🔁 due      — some phrase due today (SRS.due).
+//     🔁 due      — the form is in a phrase due today and not secure in another phrase (≥ 7 days, not due) — the same
+//                   rule as the teal mark in the lesson text (js/duewords.js dueWords; meaningful words only).
+// - 🎯 Тренировать (step 4.7): on the ⚠️ / 🔁 chips — the words of the list; in an opened ⚠️ / 🔁 word — that word.
+//   Starts the review screen in mode "words" (js/review.js startWordsReview): phrases picked for these exact forms,
+//   the gap on the target word. Only words that are in an SRS card can be trained (a review needs a card).
+// - The phrases show the ⚠️ / 🔁 words of the text too (≤ 3 per phrase, js/duewords.js focusMarks), the word itself — <mark>.
 //   ⚠️ and 🔁 are tags on top of 🎓 / 🌱; the row badge: ⚠️ > 🔁 > 🎓 > 🌱.
 // - Word translation: s.words of lessons already in the browser (no extra requests); none → «—».
 // - 📖 «Встретилось N раз»: meetings of this exact form (progress.wstat — reading, exercises, reviews).
@@ -27,7 +32,7 @@ const DICT_BADGE = {problem: "⚠️", due: "🔁", learned: "🎓", learning: "
 const DICT_BADGE_TITLE = {problem: "проблемное: были ошибки", due: "пора повторить сегодня", learned: "выучено", learning: "в процессе"};
 const DICT_VIEW_PAGE = 30;
 let dict = {stage: "all", q: "", sort: store.get("ltq_dictsort", "new"), shown: DICT_PAGE, open: "", view: "", vShown: DICT_VIEW_PAGE,
-            words: [], list: [], obs: null, saved: null, listSaved: null, back: false, idx: null};
+            words: [], list: [], obs: null, dw: null, saved: null, listSaved: null, back: false, idx: null};
 
 // ---------- lessons of a phrase ----------
 // id → {l, g} for the lessons I can play now (chapter groups give k / n and the lock)
@@ -65,7 +70,7 @@ function dictBuild(){
     if (!sentOf.has(s.lt)) sentOf.set(s.lt, s);
     Object.entries(s.words || {}).forEach(([w, tr]) => { const k = norm(w); if (k && tr && !anyGloss.has(k)) anyGloss.set(k, String(tr)); });
   }));
-  const dueSet = new Set(SRS.due(SRS.deck).map(c => c.lt));
+  const dw = dict.dw = dueWords();
   // lt → {lesson key → {id, pack, when}}: from the finished lesson sessions, then the lesson of the SRS card
   const met = new Map(), meet = (lt, id, pack, when) => {
     if (!phrases.has(lt) || (!id && !pack)) return;
@@ -82,12 +87,12 @@ function dictBuild(){
     if (!p.ru && s && s.ru) p.ru = s.ru;
     p.refs = [...(met.get(p.lt) || new Map()).values()].sort((a, b) => String(b.when).localeCompare(String(a.when)));
     p.when = [c && c.last_review, c && c.added, r && r.last, p.refs[0] && p.refs[0].when].filter(Boolean).map(String).sort().pop() || "";
-    const mastered = !!c && SRS.isMastered(c), due = !!c && dueSet.has(c.lt);
+    const mastered = !!c && SRS.isMastered(c);
     wordKeys(p.lt).forEach(k => {
       let e = words.get(k);
-      if (!e) words.set(k, e = {k, phrases: [], learned: false, due: false, ru: ""});
+      if (!e) words.set(k, e = {k, phrases: [], learned: false, due: dw.due.has(k), card: false, ru: ""});
       if (!e.phrases.includes(p)) e.phrases.push(p);
-      e.learned = e.learned || mastered; e.due = e.due || due;
+      e.learned = e.learned || mastered; e.card = e.card || !!c;
       if (!e.ru && s) { const g = glossFor(s, tokens(p.lt).find(w => norm(w) === k) || k); if (g) e.ru = String(g); }
     });
   });
@@ -143,6 +148,7 @@ function dictFilter(){
 function dictDrawList(at){
   $("#tab-dict").classList.remove("dv-on");
   $("#dictChips").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.st === dict.stage));
+  dictTrainUI();
   const box = $("#dictList");
   box.innerHTML = dict.list.length ? "" : `<div class="muted dict-empty">${!dict.words.length
     ? "Пока пусто — слова появятся здесь после первого урока."
@@ -253,12 +259,27 @@ function dictMore(from){
     }
   }
 }
-// the phrase with the word marked
+// 🎯 the words a training would take: ⚠️ / 🔁 and in an SRS card
+const dictTrainable = e => (e.problem || e.due) && e.card;
+function dictTrainUI(){
+  const box = $("#dictTrain"), on = dict.stage === "problem" || dict.stage === "due";
+  const keys = on ? dict.list.filter(dictTrainable).map(e => e.k) : [];
+  box.classList.toggle("hidden", !keys.length);
+  box.innerHTML = keys.length ? `<button class="btn small dict-train-btn" id="dictTrainBtn">🎯 Тренировать эти слова (${fmtNum(keys.length)})</button>
+    <span class="muted">фразы с этими словами, пропуск — на слове</span>` : "";
+  if (keys.length) $("#dictTrainBtn").onclick = () => dictTrain(keys);
+}
+function dictTrain(keys){ dictLeave(); startWordsReview(keys); }
+// the phrase with the word marked (<mark>) and its other ⚠️ / 🔁 words (no «освежено» here)
 function dictPhrase(p, k){
+  const marks = focusMarks(p.lt, dict.dw);
   const lt = p.lt.split(/(\s+)/).map(w => {
-    if (!/\S/.test(w) || norm(w) !== k) return esc(w);
+    if (!/\S/.test(w)) return esc(w);
+    const key = norm(w), m = marks.get(key);
+    if (key !== k && (!m || m.cls === "fresh")) return esc(w);
     const [, a, mid, z] = w.match(/^([„"«(]*)(.*?)([.,!?;:…"»“)]*)$/);   // punctuation stays outside the mark
-    return `${esc(a)}<mark>${esc(mid)}</mark>${esc(z)}`;
+    if (key === k) return `${esc(a)}<mark>${esc(mid)}</mark>${esc(z)}`;
+    return `${esc(a)}<span class="w ${m.cls}" title="${m.cls === "prob" ? "ошибка в этом слове" : "пора повторить"}">${esc(mid)}</span>${esc(z)}`;
   }).join("");
   const [first, ...rest] = p.refs;
   return `<div class="dw-ph"><div class="dw-ph-lt">${lt} <button class="dw-say" data-say="${esc(p.lt)}" title="Озвучить фразу" aria-label="Озвучить фразу">🔊</button></div>
@@ -282,7 +303,8 @@ function dictToggle(row){
   if (was) return;
   const e = dict.list.find(x => x.k === k); if (!e) return;
   const ph = e.phrases.slice(0, 3), more = e.phrases.length - ph.length;
-  w.insertAdjacentHTML("beforeend", `<div class="dw-ctx"><div class="dw-meet muted">📖 Встретилось ${dictTimes(e.n)}</div>${ph.map(p => dictPhrase(p, k)).join("")}${more > 0
+  w.insertAdjacentHTML("beforeend", `<div class="dw-ctx"><div class="dw-meet muted">📖 Встретилось ${dictTimes(e.n)}${dictTrainable(e)
+      ? ` <button class="btn small dict-train-btn" data-train="${esc(k)}">🎯 Тренировать слово</button>` : ""}</div>${ph.map(p => dictPhrase(p, k)).join("")}${more > 0
     ? `<button class="btn ghost small dw-all" data-view="${esc(k)}">Все фразы (${fmtNum(e.phrases.length)}) →</button>` : ""}</div>`);
   w.classList.add("open"); dict.open = k;
 }
@@ -290,6 +312,7 @@ $("#dictList").onclick = e => {
   const s = e.target.closest("[data-say]");
   if (s){ e.stopPropagation(); say(s.dataset.say); return; }
   const v = e.target.closest("[data-view]"); if (v) return dictView(v.dataset.view);
+  const t = e.target.closest("[data-train]"); if (t) return dictTrain([t.dataset.train]);
   const m = e.target.closest("[data-lsmore]");
   if (m){ const r = m.nextElementSibling, open = r.classList.toggle("hidden") === false; m.classList.toggle("open", open); return; }
   const pl = e.target.closest("[data-play]"); if (pl){ const l = dictFind(pl); if (l) dictPlay(l); return; }
