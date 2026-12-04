@@ -4,7 +4,9 @@
  *
  * Листы, которые удобно смотреть:
  *   Игроки   — рейтинг: ник, XP, игры, точность, освоено фраз
- *   Уроки    — общая база уроков: уровень (определяется автоматически), автор, сколько раз сыграно
+ *   Уроки    — база уроков: уровень (заявленный A1–C2, иначе автоматический), автор, сколько раз сыграно,
+ *              Доступ (личный — видит только автор и админ; общий или пусто — все, и гости), глава «Урок k/n»
+ *   Запросы  — ответы игроков на опрос «загрузить книгу / больше уроков»; Запросы — итоги — подсчёт ответов
  *   Игры     — история всех игр всех игроков
  *   Прогресс — по каждому игроку и предложению: правильно/ошибок
  *   Отчёты   — отчёты для ChatGPT (по уроку)
@@ -27,7 +29,8 @@ const MAX_REQUEST = 400000;
 
 const HEAD = {
   'Игроки':   ['Ник', 'XP', 'Игр', 'Средняя точность', 'Освоено фраз', 'Последняя игра', 'Зарегистрирован'],
-  'Уроки':    ['ID', 'Иконка', 'Название', 'Уровень', 'Сложность', 'Автор', 'Предложений', 'Добавлен', 'Сыграно', 'Предложения', 'Хеш', 'Тип'],
+  'Уроки':    ['ID', 'Иконка', 'Название', 'Уровень', 'Сложность', 'Автор', 'Предложений', 'Добавлен', 'Сыграно', 'Предложения', 'Хеш', 'Тип', 'Доступ', 'Глава', 'Урок k/n', 'Заявлен'],
+  'Запросы':  ['Дата', 'Ник', 'Тип', 'Объём', 'Как обработать', 'Оплата', 'Уроков в день', 'Комментарий', 'Откуда', 'Аккаунт'],
   'Игры':     ['Дата', 'Ник', 'Урок', 'Уровень', 'Точность', 'Правильно', 'Всего', 'Минут', 'Ошибки'],
   'Прогресс': ['Ник', 'Литовский', 'Русский', 'Правильно', 'Ошибок', 'Игр', 'Последний раз', 'Результат'],
   'Отчёты':   ['Дата', 'Ник', 'Урок', 'Отчёт'],
@@ -62,9 +65,11 @@ function doPost(e) {
 }
 
 function route_(path, b, token) {
-  // без входа
-  if (path === 'lessons') return { lessons: lessonIndex_() };
-  if (path === 'lesson') return { lesson: getLesson_(b.id) };
+  // без входа (гость видит только общие уроки; с токеном — ещё и свои личные)
+  if (path === 'lessons') return { lessons: lessonIndex_(optAuth_(token)) };
+  if (path === 'lesson') return { lesson: getLesson_(b.id, optAuth_(token)) };
+  if (path === 'request') return locked_(() => saveRequest_(optAuth_(token), b));
+  if (path === 'my-requests') return { requests: myRequests_(optAuth_(token), b.guest) };
   if (path === 'leaderboard') return { players: leaderboard_() };
   if (path === 'register') return locked_(() => register_(b.nick, b.password));
   if (path === 'login') return locked_(() => login_(b.nick, b.password));
@@ -75,6 +80,7 @@ function route_(path, b, token) {
     case 'logout': return locked_(() => { deleteRowByKey_(sheet_('_tokens'), token); return { ok: true }; });
     case 'add-lesson': return locked_(() => addLesson_(me, b.pack));
     case 'delete-lesson': return locked_(() => deleteLesson_(me, b.id));
+    case 'lessons-access': return locked_(() => lessonsAccess_(me, b.ids, b.action));
     case 'progress': return locked_(() => {
       const out = saveProgress_(me, b.progress);
       if (Array.isArray(b.srs)) out.srs = saveSrs_(me, b.srs);
@@ -215,6 +221,11 @@ function auth_(token) {
   if (Date.now() - new Date(r[3]).getTime() > TOKEN_DAYS * 86400000) { sh.deleteRow(row); throw new Error('auth'); }
   return { id: r[1], nick: r[2] };
 }
+// вход не обязателен: нет токена или он устарел → null (гость)
+function optAuth_(token) {
+  if (!token) return null;
+  try { return auth_(token); } catch (e) { return null; }
+}
 
 // ---------- lessons ----------
 function cleanPack_(p) {
@@ -229,15 +240,28 @@ function cleanPack_(p) {
       words: words
     };
     if (x.note) s.note = str_(x.note, 300);
+    if (x.practice === false) s.practice = false;   // фраза только для чтения (упражнений по ней не будет)
+    if (x.drill === false) s.drill = false;
     return s;
   });
   if (!sentences.length) throw new Error('в уроке нет предложений с lt и ru');
   const out = { pack: str_(p.pack || 'Урок', 80), declaredLevel: str_(p.level, 10), sentences: sentences };
   if (p.story === true) out.story = true;          // урок-история: сначала читаем целиком, потом упражнения
   if (p.source === 'text') out.source = 'text';    // вставлен простым текстом, перевод машинный
+  if (CEFR_.indexOf(p.chLevel) >= 0) out.chLevel = p.chLevel;   // уровень всей главы (заявленный или по всем её фразам)
+  const c = p.chapter;
+  if (c && typeof c === 'object' && str_(c.title, 80) && Number(c.n) > 1 && Number(c.k) >= 1 && Number(c.k) <= Number(c.n))
+    out.chapter = { title: str_(c.title, 80), k: Math.floor(Number(c.k)), n: Math.floor(Number(c.n)) };
   return out;
 }
 
+const CEFR_ = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
+/** Уровень урока: уровень главы → заявленный A1–C2 → автоматический. Сложность (score) всегда автоматическая. */
+function lessonLevel_(p) {
+  const lv = assessLevel_(p.sentences);
+  const decl = String(p.declaredLevel || '').toUpperCase();
+  return { level: p.chLevel || (CEFR_.indexOf(decl) >= 0 ? decl : lv.level), score: lv.score };
+}
 /** Оценка уровня по самим предложениям. Возвращает {level, score}. */
 function assessLevel_(sentences) {
   // союзы и слова, с которых начинаются придаточные
@@ -258,39 +282,65 @@ function assessLevel_(sentences) {
   return { level: level, score: Math.round(score * 100) / 100 };
 }
 
-function lessonIndex_() {
+const L_COLS = 16;
+const PRIVATE = 'личный', PUBLIC = 'общий';
+// строки листа «Уроки» (с колонками доступа и главы; старые таблицы получают заголовки)
+function lessonRows_() {
   const sh = sheet_('Уроки');
+  ensureLessonHeaders_(sh);
   const last = sh.getLastRow();
-  if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, 12).getValues().filter(r => r[0]).map(r => ({
-    id: String(r[0]), emoji: String(r[1]), pack: String(r[2]), level: String(r[3]), score: Number(r[4]),
-    author: String(r[5]), count: Number(r[6]), created: r[7] ? new Date(r[7]).toISOString() : '', plays: Number(r[8]) || 0,
-    story: String(r[11]) === 'история'
-  })).reverse();
+  return { sh: sh, rows: last > 1 ? sh.getRange(2, 1, last - 1, L_COLS).getValues() : [] };
 }
-function getLesson_(id) {
-  const l = getBlob_('_lessons', str_(id, 40));
+const isPrivateRow_ = r => String(r[12]).replace(/^'/, '') === PRIVATE;
+const rowAuthor_ = r => String(r[5]).toLowerCase();
+// кто видит урок: общий — все; личный — автор и админ
+function canSee_(r, me) { return !isPrivateRow_(r) || (me && (rowAuthor_(r) === me.id || isAdmin_(me))); }
+function lessonIndex_(me) {
+  return lessonRows_().rows.filter(r => r[0] && canSee_(r, me)).map(r => {
+    const o = {
+      id: String(r[0]), emoji: String(r[1]), pack: String(r[2]).replace(/^'/, ''), level: String(r[3]), score: Number(r[4]),
+      author: String(r[5]), count: Number(r[6]), created: r[7] ? new Date(r[7]).toISOString() : '', plays: Number(r[8]) || 0,
+      story: String(r[11]) === 'история', access: isPrivateRow_(r) ? 'private' : 'public'
+    };
+    const kn = /^(\d+)\/(\d+)$/.exec(String(r[14]).replace(/^'/, ''));
+    if (r[13] && kn) { o.chapter = { title: String(r[13]).replace(/^'/, ''), k: +kn[1], n: +kn[2] }; o.chLevel = o.level; }
+    if (r[15]) o.declaredLevel = String(r[15]);
+    return o;
+  }).reverse();
+}
+// строго: личный урок чужому игроку (и гостю) не отдаём — «урок не найден», как удалённый.
+// Решает ячейка «Доступ» в листе «Уроки» (её можно поменять и руками).
+function getLesson_(id, me) {
+  id = str_(id, 40);
+  const sh = sheet_('Уроки'), row = findRow_(sh, id);
+  if (row && !canSee_(sh.getRange(row, 1, 1, L_COLS).getValues()[0], me)) throw new Error('урок не найден');
+  const l = getBlob_('_lessons', id);
   if (!l) throw new Error('урок не найден');
   return l;
 }
-// В таблицах, созданных до уроков-историй, у листа «Уроки» нет колонки «Тип» — добавляем заголовок.
-function ensureTypeHeader_(sh) {
-  if (sh.getRange(1, 12).getValue() !== 'Тип') sh.getRange(1, 12).setValue('Тип').setFontWeight('bold');
+// В старых таблицах у листа «Уроки» нет колонок «Тип», «Доступ», «Глава», «Урок k/n», «Заявлен» — дописываем заголовки.
+function ensureLessonHeaders_(sh) {
+  const h = HEAD['Уроки'], cur = sh.getRange(1, 1, 1, L_COLS).getValues()[0];
+  for (let c = 12; c <= L_COLS; c++) if (cur[c - 1] !== h[c - 1]) sh.getRange(1, c).setValue(h[c - 1]).setFontWeight('bold');
 }
 function lessonHash_(p) { return sha_(p.sentences.map(s => s.lt.toLowerCase()).sort().join('|')).slice(0, 20); }
 function lessonRowVals_(p) {
   return { emoji: cell_((p.sentences[0].emoji || [])[0] || '📘'), name: cell_(p.pack),
     preview: cell_(p.sentences.map(s => s.lt + ' — ' + s.ru).join('\n')) };
 }
+// колонки 13–16: Доступ, Глава, Урок k/n (текстом, иначе таблица сделает из 1/3 дату), Заявлен
+function lessonExtraVals_(p) {
+  const c = p.chapter;
+  return [p.private ? PRIVATE : PUBLIC, c ? cell_(c.title) : '', c ? "'" + c.k + '/' + c.n : '', str_(p.declaredLevel, 10)];
+}
+// private: true — урок личный (новый клиент шлёт так по умолчанию); нет поля — общий, как раньше
 function addLesson_(me, raw) {
   const p = cleanPack_(raw);
+  p.private = !!(raw && raw.private === true);
   const hash = lessonHash_(p);
-  const sh = sheet_('Уроки');
-  const dup = findRow_(sh, hash, 11);
-  if (dup) {
-    const id = String(sh.getRange(dup, 1).getValue());
-    return { duplicate: true, lesson: getLesson_(id) };
-  }
+  // такой же урок ищем только среди общих и своих: чужой личный не должен «просвечивать»
+  const dup = lessonRows_().rows.find(r => r[0] && r[10] === hash && (!isPrivateRow_(r) || rowAuthor_(r) === me.id));
+  if (dup) return { duplicate: true, lesson: getLesson_(String(dup[0]), me) };
   const cache = CacheService.getScriptCache();
   const ck = 'lc:' + me.id + ':' + new Date().toISOString().slice(0, 10);
   const cnt = Number(cache.get(ck) || 0);
@@ -301,14 +351,15 @@ function addLesson_(me, raw) {
   return { duplicate: false, lesson: insertLesson_(me, p, hash) };
 }
 function insertLesson_(me, p, hash) {
-  const lv = assessLevel_(p.sentences);
+  const lv = lessonLevel_(p);
   const id = 'L' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
   const lesson = Object.assign(p, { id: id, level: lv.level, score: lv.score, author: me.nick, created: new Date().toISOString() });
+  if (!lesson.private) delete lesson.private;
   putBlob_('_lessons', id, lesson);
   const v = lessonRowVals_(p);
-  const sh = sheet_('Уроки');
-  ensureTypeHeader_(sh);
-  sh.appendRow([id, v.emoji, v.name, lv.level, lv.score, me.nick, p.sentences.length, new Date(), 0, v.preview, hash, p.story ? 'история' : '']);
+  const sh = lessonRows_().sh;
+  sh.appendRow([id, v.emoji, v.name, lv.level, lv.score, me.nick, p.sentences.length, new Date(), 0, v.preview, hash, p.story ? 'история' : '']
+    .concat(lessonExtraVals_(p)));
   return lesson;
 }
 
@@ -320,7 +371,7 @@ function adminImport_(me, list) {
   if (!isAdmin_(me)) throw new Error('только для админа');
   if (!Array.isArray(list) || !list.length) throw new Error('нужен список уроков');
   const res = { added: [], updated: [], unchanged: [], errors: [] };
-  const sh = sheet_('Уроки');
+  const sh = lessonRows_().sh;
   const plainName = s => String(s).replace(/^'/, '');
   list.slice(0, 100).forEach(raw => {
     const name = str_(raw && raw.pack || '?', 80);
@@ -328,22 +379,24 @@ function adminImport_(me, list) {
       const p = cleanPack_(raw);
       const hash = lessonHash_(p);
       const last = sh.getLastRow();
-      const rows = last > 1 ? sh.getRange(2, 1, last - 1, 11).getValues() : [];
+      const rows = last > 1 ? sh.getRange(2, 1, last - 1, L_COLS).getValues() : [];
       let idx = raw.id ? rows.findIndex(r => String(r[0]) === String(raw.id)) : -1;
       if (idx < 0) idx = rows.findIndex(r => plainName(r[2]) === p.pack);
       if (idx < 0) idx = rows.findIndex(r => r[10] === hash);
-      if (idx < 0) { insertLesson_(me, p, hash); res.added.push(p.pack); return; }
+      // новый урок из админского импорта — общий, если в нём не сказано private: true
+      if (idx < 0) { p.private = raw.private === true; insertLesson_(me, p, hash); res.added.push(p.pack); return; }
       const r = rows[idx], row = idx + 2, id = String(r[0]);
       const old = getBlob_('_lessons', id) || {};
-      if (old.pack === p.pack && JSON.stringify(old.sentences) === JSON.stringify(p.sentences)) { res.unchanged.push(p.pack); return; }
-      const lv = assessLevel_(p.sentences);
+      p.private = typeof raw.private === 'boolean' ? raw.private : isPrivateRow_(r);   // доступ сохраняется
+      if (old.pack === p.pack && JSON.stringify(old.sentences) === JSON.stringify(p.sentences) && !!old.private === p.private) { res.unchanged.push(p.pack); return; }
+      const lv = lessonLevel_(p);
       const lesson = Object.assign(p, { id: id, level: lv.level, score: lv.score, author: old.author || String(r[5]),
         created: old.created || '', updated: new Date().toISOString() });
+      if (!lesson.private) delete lesson.private;
       putBlob_('_lessons', id, lesson);
       const v = lessonRowVals_(p);
       sh.getRange(row, 2, 1, 6).setValues([[v.emoji, v.name, lv.level, lv.score, lesson.author, p.sentences.length]]);
-      ensureTypeHeader_(sh);
-      sh.getRange(row, 10, 1, 3).setValues([[v.preview, hash, p.story ? 'история' : '']]);
+      sh.getRange(row, 10, 1, 7).setValues([[v.preview, hash, p.story ? 'история' : ''].concat(lessonExtraVals_(p))]);
       res.updated.push(p.pack);
     } catch (e) {
       res.errors.push({ pack: name, error: String(e && e.message || e) });
@@ -352,13 +405,93 @@ function adminImport_(me, list) {
   return res;
 }
 function deleteLesson_(me, id) {
-  const sh = sheet_('Уроки');
-  const row = findRow_(sh, str_(id, 40));
-  if (!row) throw new Error('урок не найден');
-  if (String(sh.getRange(row, 6).getValue()).toLowerCase() !== me.id) throw new Error('удалить урок может только его автор');
-  sh.deleteRow(row);
-  deleteRowByKey_(sheet_('_lessons'), id);
+  const r = lessonsAccess_(me, [id], 'delete');
+  if (r.errors.length) throw new Error(r.errors[0].error);
   return { ok: true };
+}
+/**
+ * Доступ к урокам: action = publish (общий: видят все, и гости) | hide (личный: видит только автор; у других игроков
+ * урок пропадает из списка и не открывается, их карточки в SRS остаются) | delete. Может автор урока или админ.
+ */
+function lessonsAccess_(me, ids, action) {
+  if (['publish', 'hide', 'delete'].indexOf(action) < 0) throw new Error('неизвестное действие');
+  if (!Array.isArray(ids) || !ids.length) throw new Error('нужен список уроков');
+  const res = { done: [], errors: [] };
+  ids.slice(0, 200).forEach(raw => {
+    const id = str_(raw, 40);
+    const t = lessonRows_(), i = t.rows.findIndex(r => String(r[0]) === id);
+    if (i < 0 || !canSee_(t.rows[i], me)) { res.errors.push({ id: id, error: 'урок не найден' }); return; }
+    if (rowAuthor_(t.rows[i]) !== me.id && !isAdmin_(me)) {
+      res.errors.push({ id: id, error: action === 'delete' ? 'удалить урок может только его автор' : 'менять доступ может только автор' }); return;
+    }
+    if (action === 'delete') {
+      t.sh.deleteRow(i + 2);
+      deleteRowByKey_(sheet_('_lessons'), id);
+    } else {
+      const priv = action === 'hide';
+      const l = getBlob_('_lessons', id);
+      if (l) { if (priv) l.private = true; else delete l.private; putBlob_('_lessons', id, l); }
+      t.sh.getRange(i + 2, 13).setValue(priv ? PRIVATE : PUBLIC);
+    }
+    res.done.push(id);
+  });
+  return res;
+}
+
+// ---------- запросы: опрос «загрузить книгу / больше уроков» ----------
+const REQ_FIELDS = ['type', 'volume', 'how', 'pay', 'perDay'];   // колонки 3–7 листа «Запросы»
+const REQ_PER_DAY = 10;
+// варианты ответов — для листа «Запросы — итоги» (клиент шлёт те же тексты, js/asks.js)
+const REQ_OPTIONS = {
+  type: ['книга', 'статьи / новости', 'учебник', 'субтитры / песни', 'другое'],
+  volume: ['до 10 страниц', '10–100 страниц', '100–300 страниц', 'больше 300 страниц'],
+  how: ['главами с упражнениями', 'только чтение с переводом', 'самые нужные фразы', 'не знаю'],
+  pay: ['только бесплатно', 'до 3 € в месяц', '3–10 € в месяц', 'разово за книгу'],
+  perDay: ['до 5', '5–20', '20–50', 'больше 50']
+};
+// гость пишет под ником «гость·xxxx» (xxxx — случайный код этого браузера)
+function requestNick_(me, guest) {
+  if (me) return me.nick;
+  const g = String(guest || '').toLowerCase().replace(/[^0-9a-z]/g, '').slice(0, 8);
+  if (g.length < 4) throw new Error('нет кода гостя');
+  return 'гость·' + g;
+}
+function saveRequest_(me, b) {
+  const nick = requestNick_(me, b.guest);
+  const cache = CacheService.getScriptCache();
+  const ck = 'rq:' + nick.toLowerCase() + ':' + new Date().toISOString().slice(0, 10);
+  const cnt = Number(cache.get(ck) || 0);
+  if (cnt >= REQ_PER_DAY) throw new Error('лимит: не больше ' + REQ_PER_DAY + ' запросов в день');
+  cache.put(ck, String(cnt + 1), 21600);
+  const vals = REQ_FIELDS.map(f => cell_(str_(b[f], 60)));
+  if (!vals.some(Boolean) && !str_(b.comment, 1)) throw new Error('пустой запрос');
+  sheet_('Запросы').appendRow(["'" + new Date().toISOString(), cell_(nick)].concat(vals,
+    [cell_(str_(b.comment, 1000)), cell_(str_(b.from, 40)), me ? 'аккаунт' : 'гость']));
+  ensureRequestSummary_();
+  return { ok: true, nick: nick };
+}
+function myRequests_(me, guest) {
+  const nick = requestNick_(me, guest);
+  const sh = sheet_('Запросы'), last = sh.getLastRow();
+  if (last < 2) return [];
+  return sh.getRange(2, 1, last - 1, 10).getValues().filter(r => String(r[1]).replace(/^'/, '') === nick).map(r => ({
+    date: String(r[0]).replace(/^'/, ''), type: String(r[2]), volume: String(r[3]), how: String(r[4]), pay: String(r[5]),
+    perDay: String(r[6]), comment: String(r[7]).replace(/^'/, ''), from: String(r[8])
+  })).reverse().slice(0, 50);
+}
+// лист «Запросы — итоги»: сколько раз выбран каждый ответ (формулы COUNTIF — пересчитываются сами)
+function ensureRequestSummary_() {
+  if (ss_().getSheetByName('Запросы — итоги')) return;
+  const sh = ss_().insertSheet('Запросы — итоги');
+  const title = { type: 'Тип', volume: 'Объём', how: 'Как обработать', pay: 'Оплата', perDay: 'Уроков в день' };
+  const col = { type: 'C', volume: 'D', how: 'E', pay: 'F', perDay: 'G' };
+  const rows = [['Вопрос', 'Ответ', 'Сколько раз']];
+  REQ_FIELDS.forEach(f => REQ_OPTIONS[f].forEach(o =>
+    rows.push([title[f], o, "=COUNTIF('Запросы'!" + col[f] + ':' + col[f] + ',"' + o + '")'])));
+  rows.push(['Всего запросов', '', "=COUNTA('Запросы'!B:B)-1"]);
+  sh.getRange(1, 1, rows.length, 3).setValues(rows);
+  sh.getRange(1, 1, 1, 3).setFontWeight('bold');
+  sh.setFrozenRows(1);
 }
 
 // ---------- progress ----------
@@ -374,7 +507,7 @@ function state_(me) {
     session: getData_('s:' + me.id),
     lastInput: getData_('l:' + me.id) || '',
     srs: loadSrs_(me),
-    lessons: lessonIndex_()
+    lessons: lessonIndex_(me)
   };
 }
 function saveSession_(me, session, xp) {

@@ -1,19 +1,26 @@
 // LT Quest — lessons: add / load / delete, plain text → story lesson, JSON parsing
 
 // ---------- lessons ----------
-function metaOf(L){ return {id:L.id, emoji:lessonEmoji(L), pack:L.pack, level:L.level, score:L.score, author:L.author, count:L.sentences.length, created:L.created||"", plays:0, story:!!L.story}; }
+function metaOf(L){ return {id:L.id, emoji:lessonEmoji(L), pack:L.pack, level:L.level, score:L.score, author:L.author, count:L.sentences.length, created:L.created||"", plays:0, story:!!L.story,
+  access: L.private ? "private" : "public", ...(L.chapter ? {chapter: L.chapter} : {}), ...(L.chLevel ? {chLevel: L.chLevel} : {})}; }
+// guest: only the guest's own lessons stay in this browser (🌐 published ones come from the server at every start)
+const saveGuestLessons = () => store.set("ltq_packs", lessons.filter(l => !l.remote).slice(0, 100));
+// A new lesson is 🔒 private (only its author sees it) unless raw.private === false (✅ «сразу опубликовать»).
+// Level: the chapter's (chLevel) → the declared A1–C2 → automatic; the score is always automatic.
 async function addLesson(raw){
   if (CLOUD){
-    const r = await call("add-lesson", {pack: raw});
+    const r = await call("add-lesson", {pack: {...raw, private: raw.private !== false}});
     const L = r.lesson; lessonCache[L.id] = L;
     if (!lessons.some(x=>x.id===L.id)) lessons.unshift(metaOf(L));
     return {lesson:L, duplicate:r.duplicate};
   }
-  const ex = lessons.find(x=>sentKey(x)===sentKey(raw));
+  const ex = lessons.find(x=>!x.remote && sentKey(x)===sentKey(raw));
   if (ex) return {lesson:ex, duplicate:true};
-  const L = {...raw, id:"g"+Date.now().toString(36), author:"я", declaredLevel: raw.level||"", created:new Date().toISOString(), ...assessLevel(raw.sentences)};
-  delete L.count;
-  lessons.unshift(L); store.set("ltq_packs", lessons.slice(0,100));
+  const auto = assessLevel(raw.sentences), decl = String(raw.level||"").toUpperCase();
+  const L = {...raw, id:"g"+Date.now().toString(36), author:"я", declaredLevel: raw.level||"", created:new Date().toISOString(), ...auto,
+    level: raw.chLevel || (CEFR.includes(decl) ? decl : auto.level)};
+  delete L.count; delete L.private;
+  lessons.unshift(L); saveGuestLessons();
   return {lesson:L, duplicate:false};
 }
 async function loadLesson(meta){
@@ -49,15 +56,35 @@ async function playLesson(meta, fresh, box){
   }
   catch(e){ banner("⚠️ "+esc(e.message)); }
 }
-const isMine = l => AUTH ? String(l.author||"").toLowerCase() === AUTH.nick.toLowerCase() : l.author === "я";
-async function deleteLesson(l){
-  if (!confirm(`Удалить урок «${l.pack}»${CLOUD?" из общей базы":""}?`)) return;
+const isMine = l => AUTH ? String(l.author||"").toLowerCase() === AUTH.nick.toLowerCase() : (l.author === "я" && !l.remote);
+// who may publish / hide / delete a lesson: its author or the admin (cloud); a guest — only the own local lessons (delete)
+const canManage = l => CLOUD ? (isMine(l) || ADMIN) && !String(l.id||"").startsWith("g") && l.id !== "starter" : isMine(l);
+async function deleteLesson(l){ return lessonsAccess([l], "delete", l.pack); }
+// 🌐 publish / 🔒 hide / 🗑 delete lessons (one lesson or a whole chapter: `name` is what the question shows)
+const ACCESS_ASK = {
+  publish: (name, n) => `Опубликовать ${n > 1 ? `главу «${name}» (${n} ${plural(n,"урок","урока","уроков")})` : `урок «${name}»`}?\nЕго увидят и смогут играть все игроки, даже гости.`,
+  hide: (name, n) => `Скрыть ${n > 1 ? `главу «${name}»` : `урок «${name}»`}?\nОн станет личным: у других игроков пропадёт из списка и перестанет открываться (их повторения фраз останутся).`,
+  delete: (name, n) => `Удалить ${n > 1 ? `главу «${name}» (${n} ${plural(n,"урок","урока","уроков")})` : `урок «${name}»`}${CLOUD ? " из базы" : ""}?`
+};
+async function lessonsAccess(list, action, name){
+  if (!confirm(ACCESS_ASK[action](name, list.length))) return false;
   try {
-    if (CLOUD) await call("delete-lesson", {id:l.id});
-    lessons = lessons.filter(x=>x.id!==l.id);
-    if (!CLOUD) store.set("ltq_packs", lessons);
+    if (CLOUD){
+      const r = await withLoader($("#homeSave"), action === "delete" ? "удаляю…" : "меняю доступ…",
+        () => call("lessons-access", {ids: list.map(l=>l.id), action}));
+      const done = new Set(r.done || []);
+      if (action === "delete") lessons = lessons.filter(x=>!done.has(x.id));
+      else lessons.forEach(x => { if (done.has(x.id)) x.access = action === "hide" ? "private" : "public"; });
+      done.forEach(id => delete lessonCache[id]);
+      if ((r.errors||[]).length) banner("⚠️ " + esc(r.errors[0].error) + (r.errors.length > 1 ? ` (и ещё ${r.errors.length-1})` : ""));
+    } else {
+      const ids = new Set(list.map(l=>l.id));
+      lessons = lessons.filter(x=>!ids.has(x.id));
+      saveGuestLessons();
+    }
     renderLessons();
-  } catch(e){ banner("⚠️ "+esc(e.message)); }
+    return true;
+  } catch(e){ banner("⚠️ "+esc(e.message)); return false; }
 }
 // ---- plain Lithuanian text → story lesson (machine translation via Google) ----
 const looksLikeJson = raw => /^\s*(```|\{|\[)/.test(raw) || raw.includes('"sentences"');
@@ -67,7 +94,8 @@ function splitStory(text){
   if (lines.length > 1 && lines[0].length <= 60 && !/[.!?…]["»”)]*$/.test(lines[0])) title = lines.shift();
   const body = lines.join(" ");
   const parts = body.match(/[^.!?…]+[.!?…]+["»”)]*|[^.!?…]+$/g) || [];
-  return { title, sents: parts.map(s=>s.trim()).filter(s=>/\p{L}/u.test(s)).slice(0, CH_MAX_SENTS) };   // a long text becomes a chapter (chapters.js)
+  const all = parts.map(s=>s.trim()).filter(s=>/\p{L}/u.test(s));
+  return { title, sents: all.slice(0, CH_MAX_SENTS), total: all.length };   // a long text becomes a chapter (chapters.js)
 }
 async function gtranslate(lines){
   let r;
@@ -78,7 +106,7 @@ async function gtranslate(lines){
   return (d[0]||[]).map(x=>x[0]).join("").split("\n").map(s=>s.trim());
 }
 async function packFromText(text){
-  const {title, sents} = splitStory(text);
+  const {title, sents, total} = splitStory(text);
   if (sents.length < 2) throw new Error("нужно хотя бы 2 предложения");
   // up to 80 sentences: translated 20 at a time (one GET request must stay short)
   let ru = [];
@@ -99,7 +127,7 @@ async function packFromText(text){
     tokens(lt).forEach(w=>{ const g = gloss[w.toLowerCase()]; if (g) words[w] = g; });
     return {lt, ru: ru[k] || "", words};
   });
-  return { pack: "📖 " + (title || sents[0].split(/\s+/).slice(0,4).join(" ") + "…"), story: true, source: "text", sentences };
+  return { pack: "📖 " + (title || sents[0].split(/\s+/).slice(0,4).join(" ") + "…"), story: true, source: "text", sentences, total };
 }
 
 function parsePack(raw){

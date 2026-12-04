@@ -1,7 +1,7 @@
 // LT Quest — chapters (stage 4.1).
-// A chapter = several lessons of one text. Variant A: the server keeps only the lesson NAME (cleanPack_ drops other
-// fields), so the chapter lives in it: «<title> · Урок k/n» (always ≤ 80 chars, the tail never cut). Same author +
-// title + n = one chapter. A guest lesson (or a future server) may also carry l.chapter = {title, k, n}.
+// A chapter = several lessons of one text, named «<title> · Урок k/n» (always ≤ 80 chars, the tail never cut). Same
+// author + title + n = one chapter. Since 4.3 a lesson also carries l.chapter = {title, k, n} (server columns «Глава»,
+// «Урок k/n»); lessons added before that have only the name.
 // Here: auto-split of a long import, the order of the home lesson list, locks inside a chapter.
 const CH_NAME_MAX = 80, CH_SPLIT_OVER = 12, CH_EX_MIN = 12, CH_EX_MAX = 20, CH_EX_AIM = 16, CH_MAX_SENTS = 80;
 const CH_RE = /^(.*) · Урок (\d+)\/(\d+)$/;
@@ -18,11 +18,10 @@ function fitText(s, max){
   for (const ch of s){ if (out.length + ch.length > max - 1) break; out += ch; }
   return out.trimEnd() + "…";
 }
-// the title is cut BEFORE the tail is added, so the server's 80-char cut never reaches « · Урок k/n»
-function chapterName(title, k, n){
-  const tail = ` · Урок ${k}/${n}`;
-  return (fitText(title, CH_NAME_MAX - tail.length) || "Глава") + tail;
-}
+// the title is cut BEFORE the tail is added, so the server's 80-char cut never reaches « · Урок k/n»; it is cut for
+// the longest tail (k = n), so every lesson of a chapter has the same title (Урок 9/12 and Урок 10/12 too)
+const chapterTitle = (title, n) => fitText(title, CH_NAME_MAX - ` · Урок ${n}/${n}`.length) || "Глава";
+function chapterName(title, k, n){ return chapterTitle(title, n) + ` · Урок ${k}/${n}`; }
 function chapterOf(l){
   if (l.chapter && l.chapter.title && l.chapter.n > 1) return l.chapter;
   const m = CH_RE.exec(l.pack || "");
@@ -59,11 +58,11 @@ function chapterLessons(ch){
   if (parts.length === 1)                         // a single lesson: as before (old format keeps every field)
     return [ch.raw ? {...ch.raw, sentences: sents} : {pack: fitText(ch.title, CH_NAME_MAX), level: ch.level || "",
       ...(ch.story ? {story: true} : {}), ...(ch.source ? {source: ch.source} : {}), sentences: sents}];
-  // the whole chapter has ONE level: the automatic one over ALL its sentences (like a single lesson, whose declared
-  // level the server also only keeps as declaredLevel); chLevel lives only in a guest lesson, the cloud gets it back
-  // from the lessons' scores (lessonGroups)
-  const chLevel = assessLevel(sents).level;
-  return parts.map((p, i) => ({pack: chapterName(ch.title, i + 1, parts.length), level: ch.level || "", chLevel,
+  // the whole chapter has ONE level: the declared one (A1–C2), else the automatic one over ALL its sentences;
+  // the server keeps it as the level of every lesson of the chapter (4.3)
+  const decl = String(ch.level || "").toUpperCase(), n = parts.length;
+  const chLevel = CEFR.includes(decl) ? decl : assessLevel(sents).level, title = chapterTitle(ch.title, n);
+  return parts.map((p, i) => ({pack: chapterName(ch.title, i + 1, n), level: ch.level || "", chLevel, chapter: {title, k: i + 1, n},
     ...(ch.story ? {story: true} : {}), ...(ch.source ? {source: ch.source} : {}), sentences: p}));
 }
 // JSON from the «➕ Новый» box → chapter specs. Formats:
@@ -175,10 +174,13 @@ function lastTouch(g){
   g.lessons.forEach(l => attemptsFor(l).forEach(a => { if (String(a.savedAt || "") > m) m = String(a.savedAt); }));
   return m;
 }
-// the whole list with the starter lesson
-function allLessons(){
-  const list = [...lessons];
-  if (!list.some(x => x.id === "starter" || sentKey(x) === sentKey(STARTER))) list.push({...STARTER, ...assessLevel(STARTER.sentences)});
+// 🔒 a private lesson of another player: only the admin gets them from the server (to hide / delete); they are
+// listed only in the admin's «все (админ)» view
+const foreignPrivate = l => l.access === "private" && !isMine(l);
+// the whole list: the lessons I can play (+ the built-in ones — only the tests have one) ; all = with foreign private
+function allLessons(all){
+  const list = lessons.filter(l => all || !foreignPrivate(l));
+  BUILTIN.forEach(B => { if (!list.some(x => x.id === B.id || sentKey(x) === sentKey(B))) list.push({...B, ...assessLevel(B.sentences)}); });
   return list;
 }
 // the first lesson that is open and not finished, in the home order (streak.js goalLesson)

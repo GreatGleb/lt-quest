@@ -297,3 +297,16 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
 .fold-body{display:none;padding-top:8px}
 .fold.open > .fold-body{display:block}
 .lv-C1{background:#d9a6ff}.lv-C2{background:#b98cff}
+/* 4.3: lesson access, empty list, poll «📮 Запросы» */
+.lv-priv{background:#d6d9e0}.lv-pub{background:#9be7d6}
+.ch-tools{display:flex;gap:6px;flex:0 0 auto}
+.empty-state{text-align:center;padding:18px 8px}
+.empty-state p{margin:6px auto 12px;max-width:420px}
+.publish-row{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:15px;cursor:pointer}
+.publish-row input{width:18px;height:18px}
+.ask-q{margin-bottom:10px}
+.ask-t{font-weight:700;margin-bottom:6px}
+.ask-row{font-size:14px;padding:6px 0;border-top:1px solid var(--border)}
+.ask-link{color:var(--blue)}
+.btn.small.pk-tool{padding:6px 7px;min-width:0;font-size:14px;line-height:1}
+.ch-tools{gap:4px}

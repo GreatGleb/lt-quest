@@ -1,22 +1,10 @@
-// LT Quest — core: starter lesson, storage, helpers, global state, server calls, saving progress
+// LT Quest — core: built-in lessons (none), storage, helpers, global state, server calls, saving progress
 
-// ---------- starter pack ----------
-const STARTER = {
-  pack: "☕ Café Quest #1 (демо)",
-  level: "A1",
-  sentences: [
-    {lt:"Sveiki!",ru:"Здравствуйте!",scene:"cafe",emoji:["🙋‍♂️","👋","🧑‍🍳"],words:{"Sveiki":"здравствуйте (вежл./мн.ч.)"}},
-    {lt:"Norėčiau kavos.",ru:"Я бы хотел кофе.",scene:"cafe",emoji:["🙋‍♂️","☕"],words:{"Norėčiau":"я бы хотел","kavos":"кофе — род. п. (kava)"},note:"После norėčiau ставим родительный падеж: kava → kavos."},
-    {lt:"Norėčiau arbatos.",ru:"Я бы хотел чай.",scene:"cafe",emoji:["🙋‍♂️","🍵"],words:{"Norėčiau":"я бы хотел","arbatos":"чай — род. п. (arbata)"}},
-    {lt:"Ką rekomenduojate?",ru:"Что рекомендуете?",scene:"cafe",emoji:["🤔","📋","🧑‍🍳"],words:{"Ką":"что (вин. п.)","rekomenduojate":"рекомендуете"}},
-    {lt:"Kiek kainuoja?",ru:"Сколько стоит?",scene:"cafe",emoji:["🙋‍♂️","💶","❓"],words:{"Kiek":"сколько","kainuoja":"стоит"}},
-    {lt:"Ar turite meniu?",ru:"У вас есть меню?",scene:"cafe",emoji:["🙋‍♂️","📖","🧑‍🍳"],words:{"Ar":"частица вопроса (ли)","turite":"имеете (вы)","meniu":"меню"},note:"Ar в начале превращает фразу в вопрос «да/нет»."},
-    {lt:"Sąskaitą, prašau.",ru:"Счёт, пожалуйста.",scene:"cafe",emoji:["🙋‍♂️","🧾","✍️"],words:{"Sąskaitą":"счёт — вин. п. (sąskaita)","prašau":"пожалуйста"}},
-    {lt:"Norėčiau sriubos.",ru:"Я бы хотел суп.",scene:"cafe",emoji:["🙋‍♂️","🍲"],words:{"Norėčiau":"я бы хотел","sriubos":"суп — род. п. (sriuba)"}},
-    {lt:"Norėčiau vištienos su ryžiais.",ru:"Я бы хотел курицу с рисом.",scene:"cafe",emoji:["🙋‍♂️","🍗","🍚"],words:{"Norėčiau":"я бы хотел","vištienos":"курятины — род. п.","su":"с","ryžiais":"рисом — твор. п. мн.ч. (ryžiai)"},note:"su + творительный: su ryžiais = с рисом."},
-    {lt:"Be svogūnų, prašau.",ru:"Без лука, пожалуйста.",scene:"cafe",emoji:["🙅‍♂️","🧅"],words:{"Be":"без (+ род. п.)","svogūnų":"лука — род. п. мн.ч.","prašau":"пожалуйста"}}
-  ]
-};
+// ---------- built-in lessons ----------
+// None on the site: every lesson is a player's (🔒 личный or 🌐 общий, stage 4.3). The tests add «☕ Café Quest» here
+// (tests/fixtures/starter.js via tests/mksite.sh). STARTER stays a global — js/review.js reads it (null = no lesson).
+var STARTER = null;
+const BUILTIN = [];
 
 // ---------- storage (best-effort) ----------
 const store = {
@@ -24,7 +12,6 @@ const store = {
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
 const $ = s => document.querySelector(s);
-STARTER.id = "starter"; STARTER.author = "LT Quest";
 
 // ---------- helpers ----------
 const shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]} return a };

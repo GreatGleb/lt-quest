@@ -23,7 +23,12 @@ async function init(){
       banner("⚠️ Не удалось загрузить: "+esc(e.message));
     }
   } else {
-    lessons = store.get("ltq_packs", []).map(l => l.id ? l : {...l, id:"g"+Math.random().toString(36).slice(2,9), author:"я", ...assessLevel(l.sentences)});
+    lessons = store.get("ltq_packs", []).filter(l => !l.remote).map(l => l.id ? l : {...l, id:"g"+Math.random().toString(36).slice(2,9), author:"я", ...assessLevel(l.sentences)});
+    // 🌐 published lessons of the shared base (no account needed); offline → only the own ones, no error
+    if (CLOUD_URL){
+      show("home"); $("#packList").innerHTML = `<span class="ld"><i class="spin"></i>загружаю общие уроки…</span>`;
+      try { lessons.push(...((await call("lessons", {}, 8000)).lessons || []).map(l => ({...l, remote: true}))); } catch(e){}
+    }
     progress = {...progress, ...store.get("ltq_progress", {})};
     SRS.load(store.get("ltq_srs", {})); srsServer = true;
     lastInput = store.get("ltq_last", ""); AT = loadAttempts(store.get("ltq_session", null));

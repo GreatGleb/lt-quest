@@ -25,8 +25,10 @@ $("#logoLink").onclick = e => {
 function renderHome(){
   show("home");
   $("#lastBtn").classList.toggle("hidden", !lastInput);
-  $("#addHint").textContent = CLOUD ? "Урок попадёт в общую базу: уровень определится автоматически, и им смогут пользоваться все игроки."
-                                    : "Урок сохранится в этом браузере.";
+  $("#addHint").textContent = CLOUD ? "Новый урок — 🔒 личный: его видишь только ты. Опубликовать для всех можно галочкой выше или потом кнопкой 🌐 в списке уроков. Уровень — заявленный в JSON (A1–C2), иначе определится автоматически."
+                                    : "Урок сохранится в этом браузере — его видишь только ты.";
+  $("#publishRow").classList.toggle("hidden", !CLOUD);
+  renderAskNote();
   const rc = $("#resumeCard");
   const started = [...AT.attempts].filter(a=>AT.packs[a.key]).sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)));
   if (started.length){
@@ -70,8 +72,14 @@ const foldOpen = {earlier: false, advanced: false};
 function renderLessons(){
   $("#levelChips").innerHTML = ["all","A1","A2","B1","B2"].map(l=>`<button data-l="${l}" class="${filt.level===l?"on":""}">${l==="all"?"Все уровни":l}</button>`).join("");
   $("#levelChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{ filt.level=b.dataset.l; renderLessons(); });
+  // admin: «все (админ)» also lists the 🔒 private lessons of other players (to hide / delete them)
+  const sel = $("#lessonSort"), adm = sel.querySelector('option[value="all"]');
+  if (CLOUD && ADMIN && !adm) sel.insertAdjacentHTML("beforeend", `<option value="all">все (админ)</option>`);
+  if (!(CLOUD && ADMIN) && adm){ adm.remove(); if (filt.sort === "all") filt.sort = "new"; }
+  sel.value = filt.sort;
   const myStat = l => (progress.packs||{})[l.id] || (progress.packs||{})[l.pack];
-  let groups = lessonGroups(allLessons());
+  const everything = allLessons(filt.sort === "all");
+  let groups = lessonGroups(everything);
   const q = filt.q.toLowerCase();
   const compact = filt.level === "all" && !q && filt.sort === "new";
   if (filt.level!=="all") groups = groups.filter(g=>g.level===filt.level);
@@ -81,12 +89,19 @@ function renderLessons(){
   if (filt.sort==="popular") groups.sort((a,b)=>b.lessons.reduce((n,l)=>n+(l.plays||0),0)-a.lessons.reduce((n,l)=>n+(l.plays||0),0));
   else if (!compact) groups = baseSort(groups);
   const chOpen = store.get("ltq_chopen", {});
-  const rows = [];                       // data-i → lesson
+  const rows = [], chs = [];             // data-i → lesson, data-ch* → chapter group
+  // 🔒 личный / 🌐 общий — shown on lessons I may manage (mine; the admin: all)
+  const accBadge = ls => !CLOUD || !ls.some(canManage) ? ""
+    : ls.some(l=>l.access==="private") ? ` <span class="lv lv-priv" title="Видишь только ты${ADMIN && !isMine(ls[0]) ? " (и админ)" : ""}">🔒 ${ls.length > 1 ? "личная" : "личный"}</span>`
+    : ` <span class="lv lv-pub" title="Видят все игроки и гости">🌐 ${ls.length > 1 ? "общая" : "общий"}</span>`;
+  const accBtn = (attr, ls) => CLOUD && ls.some(canManage) ? (ls.some(l=>l.access==="private")
+    ? `<button class="btn ghost small pk-tool" ${attr} data-act="publish" title="Опубликовать: увидят все игроки и гости">🌐</button>`
+    : `<button class="btn ghost small pk-tool" ${attr} data-act="hide" title="Скрыть: сделать личным">🔒</button>`) : "";
   const row = (g, l) => {
     const i = rows.push(l) - 1, st = myStat(l), att = attemptsFor(l), inCh = !!g.chapter, locked = lessonLocked(g, l);
     const mine = st ? ` · <span style="color:var(--green)">твой лучший ${st.best}%</span>` : "";
     const info = inCh ? `${lessonCount(l)} предл.${mine}${locked ? ` · сначала пройди Урок ${l._k-1}` : ""}`
-      : `${levelBadge(l.level)}${l.story?` <span class="lv lv-story">📖 история</span>`:""} ${esc(l.author||"")} · ${lessonCount(l)} предл.${l.plays?` · сыграно ${l.plays}×`:""}${mine}`;
+      : `${levelBadge(l.level)}${l.story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge([l])} ${esc(l.author||"")} · ${lessonCount(l)} предл.${l.plays?` · сыграно ${l.plays}×`:""}${mine}`;
     const head = inCh ? `<span class="pk-k">${st ? "✓" : locked ? "🔒" : l._k}</span>` : `<span style="font-size:26px">${esc(lessonEmoji(l))}</span>`;
     const btns = locked ? ""                       // 🔒 is on the left, the reason in the grey line
       : att.length ? `<button class="btn small" data-i="${i}" title="Продолжить">▶ ${att[0].pos+1}/${att[0].queue.length}${att.length>1?` <span style="opacity:.7">+${att.length-1}</span>`:""}</button>
@@ -94,16 +109,18 @@ function renderLessons(){
       : `<button class="btn small${st?" ghost":""}" data-i="${i}">${st?"↻":"Играть"}</button>`;
     return `<div class="pk${locked?" locked":""}${st?" fin":""}">${head}
       <div><b>${!inCh && st ? "✓ " : ""}${esc(inCh ? `Урок ${l._k}` : l.pack)}</b><br><span class="muted" style="font-size:13px">${info}</span></div>
-      ${btns}${!inCh && isMine(l)?`<button class="btn ghost small" data-del="${i}" title="Удалить урок из базы">🗑</button>`:""}</div>`;
+      ${btns}${!inCh ? accBtn(`data-acc="${i}"`, [l]) : ""}${!inCh && canManage(l)?`<button class="btn ghost small pk-tool" data-del="${i}" title="Удалить урок">🗑</button>`:""}</div>`;
   };
   const group = (g, isCurrent) => {
     if (!g.chapter) return row(g, g.lessons[0]);
     const n = g.lessons.length, l0 = g.lessons[0], story = g.lessons.some(l=>l.story);
     const open = g.key in chOpen ? chOpen[g.key] : (compact ? isCurrent : true);
+    const c = chs.push(g) - 1, own = g.lessons.some(canManage);
     return `<div class="ch${open?" open":""}${g.finished?" fin":""}" data-ch="${esc(g.key)}">
       <div class="ch-head" role="button" tabindex="0"><span style="font-size:26px">${esc(lessonEmoji(l0))}</span>
-        <div><b>${g.finished?"✓ ":""}${esc(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story?` <span class="lv lv-story">📖 история</span>`:""} ${esc(g.author)} · ${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span>
+        <div><b>${g.finished?"✓ ":""}${esc(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge(g.lessons)} ${esc(g.author)} · ${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span>
           <span class="ch-bar"><i style="width:${Math.round(100*g.done/n)}%"></i></span></div>
+        ${own ? `<span class="ch-tools">${accBtn(`data-chacc="${c}"`, g.lessons)}<button class="btn ghost small pk-tool" data-chdel="${c}" title="Удалить главу">🗑</button></span>` : ""}
         <span class="ch-arrow">▸</span></div>
       <div class="ch-body">${g.lessons.map(l=>row(g, l)).join("")}</div></div>`;
   };
@@ -120,11 +137,24 @@ function renderLessons(){
       fold("advanced", `⬆ Продвинутые уровни ${span} (${L.advanced.length})`, L.advanced) + L.nolevel.map(g=>group(g)).join("");
   } else html = groups.map(g=>group(g)).join("");
   const box = $("#packList");
-  box.innerHTML = html || `<div class="muted">Ничего не нашлось. Добавь свой урок во вкладке «➕ Новый».</div>`;
+  box.innerHTML = html || (everything.length ? `<div class="muted">Ничего не нашлось. Добавь свой урок во вкладке «➕ Новый».</div>`
+    : `<div class="empty-state" id="emptyState"><div class="big">📭</div><b>Пока нет уроков</b>
+        <p class="muted">Вставь литовский текст или урок от ChatGPT — игра сделает из него упражнения.${CLOUD ? " Новые уроки личные: их видишь только ты, пока не опубликуешь." : ""}</p>
+        <div class="row" style="justify-content:center"><button class="btn" id="emptyAdd">➕ Добавить урок</button>
+        <button class="btn ghost" id="emptyPrompt">📋 Промпт для ChatGPT</button></div></div>`);
+  if ($("#emptyAdd")){
+    $("#emptyAdd").onclick = () => { setTab("add"); $("#packInput").focus(); };
+    $("#emptyPrompt").onclick = () => { setTab("add"); $("#promptBtn").click(); };
+  }
   box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>playLesson(rows[+b.dataset.i], false, statusBox(b.closest(".pk"))));
   box.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>playLesson(rows[+b.dataset.new], true, statusBox(b.closest(".pk"))));
   box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>deleteLesson(rows[+b.dataset.del]));
-  const key = (el, fn) => { el.onclick = fn; el.onkeydown = e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); fn(); } }; };
+  box.querySelectorAll("[data-acc]").forEach(b=>b.onclick=()=>{ const l = rows[+b.dataset.acc]; lessonsAccess([l], b.dataset.act, l.pack); });
+  // chapter buttons sit in its head: the click must not fold / unfold it
+  const chList = g => g.lessons.filter(canManage);
+  box.querySelectorAll("[data-chacc]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const g = chs[+b.dataset.chacc]; lessonsAccess(chList(g), b.dataset.act, g.title); });
+  box.querySelectorAll("[data-chdel]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const g = chs[+b.dataset.chdel]; lessonsAccess(chList(g), "delete", g.title); });
+  const key = (el, fn) => { el.onclick = fn; el.onkeydown = e => { if (e.target === el && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); fn(); } }; };
   box.querySelectorAll(".ch-head").forEach(h=>key(h, ()=>{
     const c = h.parentElement, open = c.classList.toggle("open"), m = store.get("ltq_chopen", {});
     m[c.dataset.ch] = open; store.set("ltq_chopen", m);
@@ -149,6 +179,7 @@ async function renderRating(){
 
 function renderProfile(){
   $("#adminCard").classList.toggle("hidden", !(CLOUD && ADMIN));
+  renderAsksCard();
   const s = progress.sessions||[];
   const acc = s.length ? Math.round(s.reduce((a,x)=>a+(x.pct||0),0)/s.length) : null;
   const mastered = Object.values(progress.sentences||{}).filter(x=>x.lastResult==="ок").length;
@@ -181,24 +212,31 @@ $("#loadBtn").onclick = async () => {
   err.textContent = isText ? "⏳ перевожу историю через Google…" : ""; $("#loadBtn").disabled = true;
   let added = [];
   try {
-    if (isText){ const p = await packFromText(raw); err.textContent = ""; chs = [{title: p.pack, story: true, source: "text", sentences: p.sentences}]; }
-    const packs = chs.flatMap(chapterLessons);
+    if (isText){ const p = await packFromText(raw); err.textContent = ""; chs = [{title: p.pack, story: true, source: "text", sentences: p.sentences, total: p.total}]; }
+    const pub = CLOUD && $("#publishNow").checked;
+    const packs = chs.flatMap(chapterLessons).map(p => ({...p, private: !pub}));
+    // longer than one chapter (80 phrases) — the rest was cut: invite to the «книга» poll (js/asks.js)
+    const cut = (isText && chs[0].total > CH_MAX_SENTS) || chs.some(c => c.sentences.length > CH_MAX_SENTS);
     try { added = await addLessons(packs, err); }
     catch(e){ added = e.added || []; if (!added.length) throw e;
       $("#packInput").value = ""; err.textContent = "";
-      banner(`⚠️ Добавлено ${added.length} из ${packs.length} уроков: ${esc(e.message)}. Вставь тот же текст ещё раз позже — добавятся остальные.`);
+      banner(`⚠️ Добавлено ${added.length} из ${packs.length} уроков: ${esc(e.message)}. Вставь тот же текст ещё раз позже — добавятся остальные.`
+        + (/лимит/.test(e.message) ? askInvite("limit") : ""));
       return startLesson(added[0].lesson, err); }
-    $("#packInput").value = ""; err.textContent = "";
+    $("#packInput").value = ""; err.textContent = ""; $("#publishNow").checked = false;
     const r = added[0], n = added.length, ch = chs.length === 1 && n > 1 ? chapterOf(r.lesson) : null;
-    banner(n > 1 ? (ch ? `✅ Глава «${esc(ch.title)}» добавлена${CLOUD?" в общую базу":""}: ${n} ${plural(n,"урок","урока","уроков")} · уровень ${levelBadge(packs[0].chLevel)}`
-                       : `✅ Добавлено ${n} ${plural(n,"урок","урока","уроков")} в ${chs.length} ${plural(chs.length,"главе","главах","главах")}`)
+    const where = !CLOUD ? "" : pub ? " · 🌐 общий: видят все" : " · 🔒 личный: видишь только ты";
+    banner((n > 1 ? (ch ? `✅ Глава «${esc(ch.title)}» добавлена: ${n} ${plural(n,"урок","урока","уроков")} · уровень ${levelBadge(packs[0].chLevel)}${where}`
+                       : `✅ Добавлено ${n} ${plural(n,"урок","урока","уроков")} в ${chs.length} ${plural(chs.length,"главе","главах","главах")}${where}`)
       : r.duplicate ? `ℹ️ Такой урок уже есть: «${esc(r.lesson.pack)}» (автор ${esc(r.lesson.author||"?")}) — используем его.`
-      : `✅ Урок «${esc(r.lesson.pack)}» добавлен${CLOUD?" в общую базу":""} · уровень ${levelBadge(r.lesson.level)}`);
+      : `✅ Урок «${esc(r.lesson.pack)}» добавлен · уровень ${levelBadge(r.lesson.level)}${where}`)
+      + (cut ? `<br>✂️ Текст длиннее ${CH_MAX_SENTS} фраз — взяли первые ${CH_MAX_SENTS}.` + askInvite("long") : ""));
+    askCountImport();
     // a chapter starts from its first lesson that is not finished yet (a re-import of a half-played chapter)
     const first = added.find(x => !lessonFinished(x.lesson)) || r;
     if (chapterOf(first.lesson)){ lessonGroups(allLessons()); const m = lessons.find(l => l.id === first.lesson.id); if (m) first.lesson.level = m.level; }
     await startLesson(first.lesson, err);
-  } catch(e){ err.textContent = "⚠️ " + e.message; }
+  } catch(e){ err.textContent = "⚠️ " + e.message; if (/лимит/.test(e.message)) err.innerHTML += askInvite("limit"); }
   finally { $("#loadBtn").disabled = false; }
 };
 $("#fileInput").onchange = async e => {

@@ -88,8 +88,10 @@
           <button class="btn ghost small hidden" id="lastBtn">↩ Последний вставленный</button>
           <label class="btn ghost small">📂 из файла<input type="file" id="fileInput" accept=".json,.txt" hidden></label>
         </div>
+        <label class="publish-row hidden" id="publishRow"><input type="checkbox" id="publishNow"> 🌐 Сразу опубликовать для всех</label>
         <div class="muted" id="loadErr" style="margin-top:8px"></div>
         <p class="muted" style="font-size:14px" id="addHint"></p>
+        <div id="askNote" style="font-size:14px"></div>
       </div>
       <div class="card">
         <div class="task">Нет урока? Попроси ChatGPT</div>
@@ -113,6 +115,7 @@
         <label class="btn ghost small">📂 Выбрать JSON<input type="file" id="adminFile" accept=".json,.txt" hidden></label>
         <div id="adminPreview" style="margin-top:12px"></div>
       </div>
+      <div class="card hidden" id="asksCard"></div>
       <div class="card">
         <div class="task">Перенос прогресса</div>
         <div class="row">
@@ -181,6 +184,20 @@
     </div>
   </div>
 
+  <!-- POLL «📮 Запросы» (js/asks.js) -->
+  <div class="sheet hidden" id="askSheet">
+    <div class="sheet-card">
+      <div class="row" style="margin-bottom:10px"><b style="flex:1;font-size:18px">📮 Книги и больше уроков</b><button class="icon-btn" id="askClose">✕</button></div>
+      <div class="muted" style="font-size:14px;margin-bottom:8px">5 коротких вопросов — можно ответить не на все.</div>
+      <div id="askForm"></div>
+      <div class="row" style="margin-top:10px">
+        <button class="btn" id="askSend">📮 Отправить</button>
+        <button class="btn ghost small" id="askLater">Не сейчас</button>
+        <span class="muted" id="askMsg"></span>
+      </div>
+    </div>
+  </div>
+
   <!-- REPORT -->
   <section id="done" class="hidden">
     <div class="card">
@@ -226,6 +243,7 @@
 <script src="js/streak.js"></script>
 <script src="js/vocab.js"></script>
 <script src="js/duewords.js"></script>
+<script src="js/asks.js"></script>
 <script>init();</script>
 <div class="ld-toast" id="homeSave"></div>
 </body>
