@@ -28,22 +28,25 @@ function wireWords(s){
 }
 
 // ---------- story reading ----------
-let storyRun = 0;
+// One story view for the 📖 read step of a lesson (renderRead) and for «📖 Читать всю главу» (js/reader.js):
+// storyHTML(sents, dw) = the phrases (🔊 · words · RU), wireStory(root, sents) = taps, «▶ Слушать всю…» and
+// «Показать весь перевод» inside root ([data-story-play], [data-story-ru], .gloss). The phrase being voiced: storyCtx.
+let storyRun = 0, storyCtx = null;
 function sayAsync(text){            // resolves when this phrase has finished (all its pieces) or was interrupted
   return Promise.resolve(say(text));
 }
-function markPlaying(k){ document.querySelectorAll(".sent").forEach(el=>el.classList.toggle("playing", +el.dataset.k === k)); }
+function markPlaying(k){ if (storyCtx) storyCtx.root.querySelectorAll(".sent").forEach(el=>el.classList.toggle("playing", +el.dataset.k === k)); }
 function stopStory(){
   storyRun++; markPlaying(-1);
-  const b = $("#playAllBtn"); if (b) b.textContent = "▶ Слушать всю историю";
+  if (storyCtx && storyCtx.btn) storyCtx.btn.textContent = storyCtx.label;
 }
 async function playStory(from){
-  const run = ++storyRun, sents = G.pack.sentences;
-  $("#playAllBtn").textContent = "⏹ Стоп";
+  const run = ++storyRun, {root, sents, btn} = storyCtx;
+  btn.textContent = "⏹ Стоп";
   for (let k = from; k < sents.length; k++){
     if (run !== storyRun) return;
     markPlaying(k);
-    const el = document.querySelector(`.sent[data-k="${k}"]`);
+    const el = root.querySelector(`.sent[data-k="${k}"]`);
     if (el) el.scrollIntoView({block:"nearest", behavior:"smooth"});
     await sayAsync(sents[k].lt);
     if (run !== storyRun) return;
@@ -51,44 +54,53 @@ async function playStory(from){
   }
   if (run === storyRun) stopStory();
 }
+function storyHTML(sents, dw){
+  return `<div class="story">${sents.map((s,k)=>`<div class="sent" data-k="${k}">
+        <button class="sbtn sndbtn" data-say="${k}" title="Озвучить фразу">🔊</button>
+        <div class="sbody"><div class="lt slt">${(s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:""}${ltWords(s, dw)}</div>
+          <div class="sru hidden">${esc(s.ru)}</div></div>
+        <button class="sbtn" data-ru="${k}" title="Перевод">RU</button></div>`).join("")}</div>`;
+}
+function wireStory(root, sents){
+  const btn = root.querySelector("[data-story-play]"), ruBtn = root.querySelector("[data-story-ru]"), gloss = root.querySelector(".gloss");
+  storyRun++;
+  storyCtx = {root, sents, btn, label: btn.textContent};
+  root.querySelectorAll(".sent").forEach(el=>{
+    const s = sents[+el.dataset.k];
+    el.querySelectorAll(".w").forEach(w=>w.onclick=()=>{
+      stopStory();
+      root.querySelectorAll(".w.on").forEach(x=>x.classList.remove("on")); w.classList.add("on");
+      gloss.textContent = w.dataset.w + " — " + (glossFor(s, w.dataset.w) || "спроси у ChatGPT 🙂") + dueGloss(w);
+      say(w.dataset.w);
+    });
+  });
+  root.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>{ stopStory(); markPlaying(+b.dataset.say); say(sents[+b.dataset.say].lt); });
+  root.querySelectorAll("[data-ru]").forEach(b=>b.onclick=()=>{
+    const ru = b.parentElement.querySelector(".sru"); ru.classList.toggle("hidden"); b.classList.toggle("on", !ru.classList.contains("hidden"));
+  });
+  ruBtn.onclick = () => {
+    const show = ruBtn.textContent.startsWith("Показать");
+    root.querySelectorAll(".sru").forEach(x=>x.classList.toggle("hidden", !show));
+    root.querySelectorAll("[data-ru]").forEach(x=>x.classList.toggle("on", show));
+    ruBtn.textContent = show ? "Скрыть перевод" : "Показать весь перевод";
+  };
+  btn.onclick = () => { if (btn.textContent.startsWith("⏹")) { stopStory(); stopSound(); } else playStory(0); };
+}
 function renderRead(){
-  const sents = G.pack.sentences, dw = dueWords();
+  const sents = G.pack.sentences;
   $("#stage").innerHTML = `
     <div class="task">📖 История · читай, нажимай на слова и 🔊</div>
     <h2 style="margin:2px 0 12px">${esc(G.pack.pack)}</h2>
     <div class="row" style="margin-bottom:12px">
-      <button class="btn sndbtn" id="playAllBtn">▶ Слушать всю историю</button>
-      <button class="btn ghost small" id="allRuBtn">Показать весь перевод</button>
+      <button class="btn sndbtn" id="playAllBtn" data-story-play>▶ Слушать всю историю</button>
+      <button class="btn ghost small" id="allRuBtn" data-story-ru>Показать весь перевод</button>
     </div>
     <div class="due-legend hidden" id="dueLegend"></div>
-    <div class="story">${sents.map((s,k)=>`<div class="sent" data-k="${k}">
-        <button class="sbtn sndbtn" data-say="${k}" title="Озвучить фразу">🔊</button>
-        <div class="sbody"><div class="lt slt">${(s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:""}${ltWords(s, dw)}</div>
-          <div class="sru hidden">${esc(s.ru)}</div></div>
-        <button class="sbtn" data-ru="${k}" title="Перевод">RU</button></div>`).join("")}</div>
+    ${storyHTML(sents, dueWords())}
     ${G.pack.source==="text"?`<div class="note">🤖 Перевод машинный (Google Translate) — может быть неточным.</div>`:""}
     <div class="gloss sticky" id="gloss">Нажми на слово — увидишь перевод</div>
     <div class="row" style="margin-top:12px"><button class="btn" id="nextBtn">Понял историю → упражнения</button></div>`;
-  document.querySelectorAll(".sent").forEach(el=>{
-    const k = +el.dataset.k, s = sents[k];
-    el.querySelectorAll(".w").forEach(w=>w.onclick=()=>{
-      stopStory();
-      document.querySelectorAll(".w.on").forEach(x=>x.classList.remove("on")); w.classList.add("on");
-      $("#gloss").textContent = w.dataset.w + " — " + (glossFor(s, w.dataset.w) || "спроси у ChatGPT 🙂") + dueGloss(w);
-      say(w.dataset.w);
-    });
-  });
-  document.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>{ stopStory(); markPlaying(+b.dataset.say); say(sents[+b.dataset.say].lt); });
-  document.querySelectorAll("[data-ru]").forEach(b=>b.onclick=()=>{
-    const ru = b.parentElement.querySelector(".sru"); ru.classList.toggle("hidden"); b.classList.toggle("on", !ru.classList.contains("hidden"));
-  });
-  $("#allRuBtn").onclick = () => {
-    const show = $("#allRuBtn").textContent.startsWith("Показать");
-    document.querySelectorAll(".sru").forEach(x=>x.classList.toggle("hidden", !show));
-    document.querySelectorAll("[data-ru]").forEach(x=>x.classList.toggle("on", show));
-    $("#allRuBtn").textContent = show ? "Скрыть перевод" : "Показать весь перевод";
-  };
-  $("#playAllBtn").onclick = () => { if ($("#playAllBtn").textContent.startsWith("⏹")) { stopStory(); stopSound(); } else playStory(0); };
+  wireStory($("#stage"), sents);
   $("#nextBtn").onclick = advance;
   applySoundUI();
   fillDueLegend();

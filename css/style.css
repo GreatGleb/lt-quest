@@ -478,3 +478,10 @@ body[data-screen=play] .toast.out{transform:translateY(-10px) scale(.98)}
   pointer-events:none;opacity:0;visibility:hidden;transform:translateY(4px);transition:opacity .15s ease,transform .15s ease,visibility 0s .15s}
 .au-tip.below{transform:translateY(-4px)}
 .au-tip.on{opacity:1;visibility:visible;transform:none;transition:opacity .15s ease,transform .15s ease}
+
+/* «📖 Читать всю главу» (js/reader.js): the button on top of an open chapter, the reader sheet */
+.ch-read{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:6px 0 4px}
+.reader-card{max-height:92vh}
+.reader-card .rd-sub{font-size:13px}
+.rd-part{font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.06em;margin:8px 0 0;padding-top:8px;border-top:1px dashed var(--border)}
+.ch-read .ldbox{flex:1 1 100%}

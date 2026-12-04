@@ -217,6 +217,14 @@
     </div>
   </div>
 
+  <!-- WHOLE CHAPTER READER «📖 Читать всю главу» (js/reader.js) -->
+  <div class="sheet hidden" id="readerSheet">
+    <div class="sheet-card reader-card">
+      <div class="row" style="margin-bottom:4px"><b style="flex:1;font-size:18px" id="readerTitle"></b><button class="icon-btn" id="readerClose">✕</button></div>
+      <div id="readerBody"></div>
+    </div>
+  </div>
+
   <!-- POLL «📮 Запросы» (js/asks.js) -->
   <div class="sheet hidden" id="askSheet">
     <div class="sheet-card">
@@ -295,6 +303,7 @@
 <script src="js/duewords.js"></script>
 <script src="js/asks.js"></script>
 <script src="js/prompt.js"></script>
+<script src="js/reader.js"></script>
 <script src="js/nav.js"></script>
 <script>init();</script>
 <div class="ld-toast" id="homeSave"></div>

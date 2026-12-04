@@ -128,7 +128,7 @@ function renderLessons(){
           <span class="ch-bar"><i style="width:${Math.round(100*g.done/n)}%"></i></span></div>
         ${own ? `<span class="ch-tools">${accBtn(`data-chacc="${c}"`, g.lessons)}<button class="btn ghost small pk-tool" data-chdel="${c}" title="Удалить главу">🗑</button></span>` : ""}
         <span class="ch-arrow">▸</span></div>
-      <div class="ch-body">${g.lessons.map(l=>row(g, l)).join("")}</div></div>`;
+      <div class="ch-body"><div class="ch-read"><button class="btn ghost small" data-chread="${c}" title="Весь текст главы на одном экране: озвучка и перевод, без заданий">📖 Читать всю главу</button></div>${g.lessons.map(l=>row(g, l)).join("")}</div></div>`;
   };
   const fold = (id, title, list, extra = "") => list.length || extra ? `<div class="fold${foldOpen[id]?" open":""}" data-fold="${id}">
       <div class="fold-head" role="button" tabindex="0">${title} <span class="ch-arrow">▸</span></div>
@@ -163,6 +163,7 @@ function renderLessons(){
   // chapter buttons sit in its head: the click must not fold / unfold it
   const chList = g => g.lessons.filter(canManage);
   box.querySelectorAll("[data-chacc]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const g = chs[+b.dataset.chacc]; lessonsAccess(chList(g), b.dataset.act, g.title); });
+  box.querySelectorAll("[data-chread]").forEach(b=>b.onclick=()=>openChapterReader(chs[+b.dataset.chread], statusBox(b.parentElement)));
   box.querySelectorAll("[data-chdel]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const g = chs[+b.dataset.chdel]; lessonsAccess(chList(g), "delete", g.title); });
   const key = (el, fn) => { el.onclick = fn; el.onkeydown = e => { if (e.target === el && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); fn(); } }; };
   box.querySelectorAll(".ch-head").forEach(h=>key(h, ()=>{
