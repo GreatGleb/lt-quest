@@ -277,3 +277,23 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
 .vocab-left{font-weight:600;margin:10px 0}
 .vocab-help{font-size:14px}
 .vocab-help p{margin:8px 0}
+/* chapters (js/chapters.js): a card with its lessons; folds «✅ Пройдено ранее» / «⬆ Продвинутые уровни» */
+.ch{border:1px solid var(--border);border-radius:12px;margin-bottom:8px;background:var(--card2)}
+.ch-head{display:flex;align-items:center;gap:10px;padding:10px;cursor:pointer}
+.ch-head > div{flex:1;min-width:0}
+.ch-bar{display:block;height:5px;border-radius:3px;background:var(--border);margin-top:6px;overflow:hidden}
+.ch-bar i{display:block;height:100%;background:var(--green)}
+.ch-arrow{display:inline-block;color:var(--muted);transition:transform .15s}
+.ch.open > .ch-head .ch-arrow,.fold.open > .fold-head .ch-arrow{transform:rotate(90deg)}
+.ch-body{display:none;padding:0 8px 2px}
+.ch.open > .ch-body{display:block}
+.ch-body .pk{background:var(--card)}
+.pk-k{min-width:26px;text-align:center;font-weight:800;color:var(--muted)}
+.pk.fin .pk-k{color:var(--green)}
+.pk.locked{opacity:.6}
+.ch.fin{opacity:.85}
+.fold{margin-bottom:8px}
+.fold-head{padding:8px 10px;border:1px dashed var(--border);border-radius:12px;color:var(--muted);font-weight:600;cursor:pointer}
+.fold-body{display:none;padding-top:8px}
+.fold.open > .fold-body{display:block}
+.lv-C1{background:#d9a6ff}.lv-C2{background:#b98cff}

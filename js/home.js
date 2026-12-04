@@ -62,32 +62,74 @@ function renderDue(){
   if (p) $("#problemsBtn").onclick = () => startReview(false, "problems");
 }
 
+// The lesson list = chapters and single lessons together (js/chapters.js groups them). Default view (all levels, no
+// search, «по порядку») is compact: «✅ Пройдено ранее (N)» folded on top, the last finished one, the current chapter
+// open, the rest of this CEFR band, higher bands folded, no level last. A filter / search / other sort → a plain list.
+// Lesson rows keep the old markup (#packList .pk … [data-i]) — the tests click them.
+const foldOpen = {earlier: false, advanced: false};
 function renderLessons(){
   $("#levelChips").innerHTML = ["all","A1","A2","B1","B2"].map(l=>`<button data-l="${l}" class="${filt.level===l?"on":""}">${l==="all"?"Все уровни":l}</button>`).join("");
   $("#levelChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{ filt.level=b.dataset.l; renderLessons(); });
   const myStat = l => (progress.packs||{})[l.id] || (progress.packs||{})[l.pack];
-  let list = [...lessons];
-  if (!list.some(x=>x.id==="starter" || sentKey(x)===sentKey(STARTER))) list.push({...STARTER, ...assessLevel(STARTER.sentences)});
-  if (filt.level!=="all") list = list.filter(l=>l.level===filt.level);
+  let groups = lessonGroups(allLessons());
   const q = filt.q.toLowerCase();
-  if (q) list = list.filter(l=>(l.pack+" "+(l.author||"")).toLowerCase().includes(q));
-  if (filt.sort==="popular") list.sort((a,b)=>(b.plays||0)-(a.plays||0));
-  if (filt.sort==="mine") list = list.filter(isMine);
-  if (filt.sort==="todo") list = list.filter(l=>!myStat(l));
-  $("#packList").innerHTML = list.length ? list.map((l,i)=>{
-    const st = myStat(l);
-    const att = attemptsFor(l);
+  const compact = filt.level === "all" && !q && filt.sort === "new";
+  if (filt.level!=="all") groups = groups.filter(g=>g.level===filt.level);
+  if (q) groups = groups.filter(g=>g.lessons.some(l=>(l.pack+" "+(l.author||"")).toLowerCase().includes(q)));
+  if (filt.sort==="mine") groups = groups.filter(g=>isMine(g.lessons[0]));
+  if (filt.sort==="todo") groups = groups.filter(g=>!g.finished);
+  if (filt.sort==="popular") groups.sort((a,b)=>b.lessons.reduce((n,l)=>n+(l.plays||0),0)-a.lessons.reduce((n,l)=>n+(l.plays||0),0));
+  else if (!compact) groups = baseSort(groups);
+  const chOpen = store.get("ltq_chopen", {});
+  const rows = [];                       // data-i → lesson
+  const row = (g, l) => {
+    const i = rows.push(l) - 1, st = myStat(l), att = attemptsFor(l), inCh = !!g.chapter, locked = lessonLocked(g, l);
     const mine = st ? ` · <span style="color:var(--green)">твой лучший ${st.best}%</span>` : "";
-    return `<div class="pk"><span style="font-size:26px">${esc(lessonEmoji(l))}</span>
-      <div><b>${esc(l.pack)}</b><br><span class="muted" style="font-size:13px">${levelBadge(l.level)}${l.story?` <span class="lv lv-story">📖 история</span>`:""} ${esc(l.author||"")} · ${lessonCount(l)} предл.${l.plays?` · сыграно ${l.plays}×`:""}${mine}</span></div>
-      ${att.length ? `<button class="btn small" data-i="${i}" title="Продолжить">▶ ${att[0].pos+1}/${att[0].queue.length}${att.length>1?` <span style="opacity:.7">+${att.length-1}</span>`:""}</button>
+    const info = inCh ? `${lessonCount(l)} предл.${mine}${locked ? ` · сначала пройди Урок ${l._k-1}` : ""}`
+      : `${levelBadge(l.level)}${l.story?` <span class="lv lv-story">📖 история</span>`:""} ${esc(l.author||"")} · ${lessonCount(l)} предл.${l.plays?` · сыграно ${l.plays}×`:""}${mine}`;
+    const head = inCh ? `<span class="pk-k">${st ? "✓" : locked ? "🔒" : l._k}</span>` : `<span style="font-size:26px">${esc(lessonEmoji(l))}</span>`;
+    const btns = locked ? ""                       // 🔒 is on the left, the reason in the grey line
+      : att.length ? `<button class="btn small" data-i="${i}" title="Продолжить">▶ ${att[0].pos+1}/${att[0].queue.length}${att.length>1?` <span style="opacity:.7">+${att.length-1}</span>`:""}</button>
         <button class="btn ghost small" data-new="${i}" title="Начать заново (старая попытка сохранится)">↺</button>`
-        : `<button class="btn small" data-i="${i}">Играть</button>`}
-      ${isMine(l)?`<button class="btn ghost small" data-del="${i}" title="Удалить урок из базы">🗑</button>`:""}</div>`;
-  }).join("") : `<div class="muted">Ничего не нашлось. Добавь свой урок во вкладке «➕ Новый».</div>`;
-  $("#packList").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>playLesson(list[+b.dataset.i], false, statusBox(b.closest(".pk"))));
-  $("#packList").querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>playLesson(list[+b.dataset.new], true, statusBox(b.closest(".pk"))));
-  $("#packList").querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>deleteLesson(list[+b.dataset.del]));
+      : `<button class="btn small${st?" ghost":""}" data-i="${i}">${st?"↻":"Играть"}</button>`;
+    return `<div class="pk${locked?" locked":""}${st?" fin":""}">${head}
+      <div><b>${!inCh && st ? "✓ " : ""}${esc(inCh ? `Урок ${l._k}` : l.pack)}</b><br><span class="muted" style="font-size:13px">${info}</span></div>
+      ${btns}${!inCh && isMine(l)?`<button class="btn ghost small" data-del="${i}" title="Удалить урок из базы">🗑</button>`:""}</div>`;
+  };
+  const group = (g, isCurrent) => {
+    if (!g.chapter) return row(g, g.lessons[0]);
+    const n = g.lessons.length, l0 = g.lessons[0], story = g.lessons.some(l=>l.story);
+    const open = g.key in chOpen ? chOpen[g.key] : (compact ? isCurrent : true);
+    return `<div class="ch${open?" open":""}${g.finished?" fin":""}" data-ch="${esc(g.key)}">
+      <div class="ch-head" role="button" tabindex="0"><span style="font-size:26px">${esc(lessonEmoji(l0))}</span>
+        <div><b>${g.finished?"✓ ":""}${esc(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story?` <span class="lv lv-story">📖 история</span>`:""} ${esc(g.author)} · ${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span>
+          <span class="ch-bar"><i style="width:${Math.round(100*g.done/n)}%"></i></span></div>
+        <span class="ch-arrow">▸</span></div>
+      <div class="ch-body">${g.lessons.map(l=>row(g, l)).join("")}</div></div>`;
+  };
+  const fold = (id, title, list) => list.length ? `<div class="fold${foldOpen[id]?" open":""}" data-fold="${id}">
+      <div class="fold-head" role="button" tabindex="0">${title} <span class="ch-arrow">▸</span></div>
+      <div class="fold-body">${list.map(g=>group(g)).join("")}</div></div>` : "";
+  let html;
+  if (compact){
+    const L = compactLayout(groups);
+    const lv = L.advanced.map(g=>g.level).sort((a,b)=>levelRank(a)-levelRank(b));
+    const span = lv.length ? (lv[0] === lv[lv.length-1] ? lv[0] : lv[0] + "–" + lv[lv.length-1]) : "";
+    html = fold("earlier", `✅ Пройдено ранее (${L.earlier.length})`, L.earlier) +
+      (L.last ? group(L.last) : "") + (L.current ? group(L.current, true) : "") + L.main.map(g=>group(g)).join("") +
+      fold("advanced", `⬆ Продвинутые уровни ${span} (${L.advanced.length})`, L.advanced) + L.nolevel.map(g=>group(g)).join("");
+  } else html = groups.map(g=>group(g)).join("");
+  const box = $("#packList");
+  box.innerHTML = html || `<div class="muted">Ничего не нашлось. Добавь свой урок во вкладке «➕ Новый».</div>`;
+  box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>playLesson(rows[+b.dataset.i], false, statusBox(b.closest(".pk"))));
+  box.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>playLesson(rows[+b.dataset.new], true, statusBox(b.closest(".pk"))));
+  box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>deleteLesson(rows[+b.dataset.del]));
+  const key = (el, fn) => { el.onclick = fn; el.onkeydown = e => { if (e.key === "Enter" || e.key === " "){ e.preventDefault(); fn(); } }; };
+  box.querySelectorAll(".ch-head").forEach(h=>key(h, ()=>{
+    const c = h.parentElement, open = c.classList.toggle("open"), m = store.get("ltq_chopen", {});
+    m[c.dataset.ch] = open; store.set("ltq_chopen", m);
+  }));
+  box.querySelectorAll(".fold-head").forEach(h=>key(h, ()=>{ const f = h.parentElement; foldOpen[f.dataset.fold] = f.classList.toggle("open"); }));
 }
 $("#lessonSearch").oninput = e => { filt.q = e.target.value; renderLessons(); };
 $("#lessonSort").onchange = e => { filt.sort = e.target.value; renderLessons(); };
@@ -128,23 +170,35 @@ function renderProfile(){
 
 // ---------- add lesson ----------
 $("#lastBtn").onclick = () => { $("#packInput").value = lastInput; };
+// JSON / plain text → chapter specs → lessons (a long one is cut into a chapter «… · Урок k/n», js/chapters.js)
 $("#loadBtn").onclick = async () => {
   const raw = $("#packInput").value;
   if (!raw.trim()) return;
   saveLastInput(raw);
-  let p;
-  const isText = !looksLikeJson(raw);
-  if (!isText){ try { p = parsePack(raw); } catch(e){ $("#loadErr").textContent = "⚠️ " + e.message; return; } }
-  $("#loadErr").textContent = isText ? "⏳ перевожу историю через Google…" : ""; $("#loadBtn").disabled = true;
+  let chs;
+  const isText = !looksLikeJson(raw), err = $("#loadErr");
+  if (!isText){ try { chs = parseImport(raw); } catch(e){ err.textContent = "⚠️ " + e.message; return; } }
+  err.textContent = isText ? "⏳ перевожу историю через Google…" : ""; $("#loadBtn").disabled = true;
+  let added = [];
   try {
-    if (isText){ p = await packFromText(raw); $("#loadErr").textContent = ""; }
-    const r = await withLoader($("#loadErr"), "добавляю урок…", () => addLesson(p));
-    $("#packInput").value = ""; $("#loadErr").textContent = "";
-    banner(r.duplicate
-      ? `ℹ️ Такой урок уже есть: «${esc(r.lesson.pack)}» (автор ${esc(r.lesson.author||"?")}) — используем его.`
+    if (isText){ const p = await packFromText(raw); err.textContent = ""; chs = [{title: p.pack, story: true, source: "text", sentences: p.sentences}]; }
+    const packs = chs.flatMap(chapterLessons);
+    try { added = await addLessons(packs, err); }
+    catch(e){ added = e.added || []; if (!added.length) throw e;
+      $("#packInput").value = ""; err.textContent = "";
+      banner(`⚠️ Добавлено ${added.length} из ${packs.length} уроков: ${esc(e.message)}. Вставь тот же текст ещё раз позже — добавятся остальные.`);
+      return startLesson(added[0].lesson, err); }
+    $("#packInput").value = ""; err.textContent = "";
+    const r = added[0], n = added.length, ch = chs.length === 1 && n > 1 ? chapterOf(r.lesson) : null;
+    banner(n > 1 ? (ch ? `✅ Глава «${esc(ch.title)}» добавлена${CLOUD?" в общую базу":""}: ${n} ${plural(n,"урок","урока","уроков")} · уровень ${levelBadge(packs[0].chLevel)}`
+                       : `✅ Добавлено ${n} ${plural(n,"урок","урока","уроков")} в ${chs.length} ${plural(chs.length,"главе","главах","главах")}`)
+      : r.duplicate ? `ℹ️ Такой урок уже есть: «${esc(r.lesson.pack)}» (автор ${esc(r.lesson.author||"?")}) — используем его.`
       : `✅ Урок «${esc(r.lesson.pack)}» добавлен${CLOUD?" в общую базу":""} · уровень ${levelBadge(r.lesson.level)}`);
-    await startLesson(r.lesson, $("#loadErr"));
-  } catch(e){ $("#loadErr").textContent = "⚠️ " + e.message; }
+    // a chapter starts from its first lesson that is not finished yet (a re-import of a half-played chapter)
+    const first = added.find(x => !lessonFinished(x.lesson)) || r;
+    if (chapterOf(first.lesson)){ lessonGroups(allLessons()); const m = lessons.find(l => l.id === first.lesson.id); if (m) first.lesson.level = m.level; }
+    await startLesson(first.lesson, err);
+  } catch(e){ err.textContent = "⚠️ " + e.message; }
   finally { $("#loadBtn").disabled = false; }
 };
 $("#fileInput").onchange = async e => {

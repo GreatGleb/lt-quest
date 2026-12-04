@@ -44,6 +44,7 @@ async function playLesson(meta, fresh, box){
     // the warm-up (review.js) is picked while the lesson loads; it never fails the lesson
     const [L, warm] = await withLoader(box || $("#homeSave"), "открываю урок…", () => Promise.all([loadLesson(meta), pickWarmup(meta)]));
     if (!$("#play").classList.contains("hidden")) return;   // already playing something else meanwhile
+    if (chapterOf(meta) && meta.level) L.level = meta.level;   // a chapter lesson has the chapter's level
     closeAttempts(); startGame(L, null, warm);
   }
   catch(e){ banner("⚠️ "+esc(e.message)); }
@@ -66,7 +67,7 @@ function splitStory(text){
   if (lines.length > 1 && lines[0].length <= 60 && !/[.!?…]["»”)]*$/.test(lines[0])) title = lines.shift();
   const body = lines.join(" ");
   const parts = body.match(/[^.!?…]+[.!?…]+["»”)]*|[^.!?…]+$/g) || [];
-  return { title, sents: parts.map(s=>s.trim()).filter(s=>/\p{L}/u.test(s)).slice(0, 30) };
+  return { title, sents: parts.map(s=>s.trim()).filter(s=>/\p{L}/u.test(s)).slice(0, CH_MAX_SENTS) };   // a long text becomes a chapter (chapters.js)
 }
 async function gtranslate(lines){
   let r;
@@ -79,8 +80,14 @@ async function gtranslate(lines){
 async function packFromText(text){
   const {title, sents} = splitStory(text);
   if (sents.length < 2) throw new Error("нужно хотя бы 2 предложения");
-  let ru = await gtranslate(sents);
-  if (ru.length !== sents.length) ru = await Promise.all(sents.map(s=>gtranslate([s]).then(x=>x.join(" "))));
+  // up to 80 sentences: translated 20 at a time (one GET request must stay short)
+  let ru = [];
+  for (let i = 0; i < sents.length; i += 20){
+    const part = sents.slice(i, i+20);
+    let tr = await gtranslate(part);
+    if (tr.length !== part.length) tr = await Promise.all(part.map(s=>gtranslate([s]).then(x=>x.join(" "))));
+    ru.push(...tr);
+  }
   const uniq = [...new Set(sents.flatMap(s=>tokens(s)))];
   const gloss = {};
   for (let i = 0; i < uniq.length; i += 60){

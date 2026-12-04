@@ -1,0 +1,203 @@
+// LT Quest — chapters (stage 4.1).
+// A chapter = several lessons of one text. Variant A: the server keeps only the lesson NAME (cleanPack_ drops other
+// fields), so the chapter lives in it: «<title> · Урок k/n» (always ≤ 80 chars, the tail never cut). Same author +
+// title + n = one chapter. A guest lesson (or a future server) may also carry l.chapter = {title, k, n}.
+// Here: auto-split of a long import, the order of the home lesson list, locks inside a chapter.
+const CH_NAME_MAX = 80, CH_SPLIT_OVER = 12, CH_EX_MIN = 12, CH_EX_MAX = 20, CH_EX_AIM = 16, CH_MAX_SENTS = 80;
+const CH_RE = /^(.*) · Урок (\d+)\/(\d+)$/;
+const CEFR = ["A1", "A2", "B1", "B2", "C1", "C2"];
+const levelRank = lv => { const i = CEFR.indexOf(lv); return i < 0 ? 99 : i; };      // no level → last
+const levelBand = lv => { const i = CEFR.indexOf(lv); return i < 0 ? 99 : i >> 1; };  // A / B / C
+
+// ---------- names ----------
+// at most `max` UTF-16 units (what the server's str_ counts), never splitting an emoji; "…" when cut
+function fitText(s, max){
+  s = String(s == null ? "" : s).replace(/[\u0000-\u001f]/g, " ").replace(/\s+/g, " ").trim();
+  if (s.length <= max) return s;
+  let out = "";
+  for (const ch of s){ if (out.length + ch.length > max - 1) break; out += ch; }
+  return out.trimEnd() + "…";
+}
+// the title is cut BEFORE the tail is added, so the server's 80-char cut never reaches « · Урок k/n»
+function chapterName(title, k, n){
+  const tail = ` · Урок ${k}/${n}`;
+  return (fitText(title, CH_NAME_MAX - tail.length) || "Глава") + tail;
+}
+function chapterOf(l){
+  if (l.chapter && l.chapter.title && l.chapter.n > 1) return l.chapter;
+  const m = CH_RE.exec(l.pack || "");
+  if (!m) return null;
+  const k = +m[2], n = +m[3];
+  return k >= 1 && n >= 2 && k <= n ? {title: m[1], k, n} : null;
+}
+
+// ---------- split ----------
+// exercises of a sentence, as startGame builds them: ⌨️/🎧 always, 🧩 for 2+ words, 🔗 when matchable
+const sentEx = (s, all) => 1 + (tokens(s.lt).length > 1 ? 1 : 0) + (matchable(s, all) ? 1 : 0);
+// ≤ 12 sentences → one lesson; more → n contiguous parts, balanced by exercises, each about 12–20 (≥ 2 sentences)
+function splitParts(sents){
+  if (sents.length <= CH_SPLIT_OVER) return [sents];
+  const ex = sents.map(s => sentEx(s, sents)), T = ex.reduce((a, b) => a + b, 0);
+  let n = Math.round(T / CH_EX_AIM);
+  n = Math.min(Math.max(n, Math.ceil(T / CH_EX_MAX)), Math.max(1, Math.floor(T / CH_EX_MIN)));
+  n = Math.max(2, Math.min(n, Math.floor(sents.length / 2)));
+  const pre = [0]; ex.forEach(e => pre.push(pre[pre.length - 1] + e));
+  const cuts = [0];
+  for (let k = 1; k < n; k++){
+    const aim = k * T / n, lo = cuts[k - 1] + 2, hi = sents.length - 2 * (n - k);
+    let best = lo;
+    for (let j = lo; j <= hi; j++) if (Math.abs(pre[j] - aim) < Math.abs(pre[best] - aim)) best = j;
+    cuts.push(best);
+  }
+  cuts.push(sents.length);
+  return cuts.slice(1).map((c, i) => sents.slice(cuts[i], c));
+}
+// one chapter spec {title, level, story, source, sentences, raw?} → the lessons to add (raw packs, in order)
+function chapterLessons(ch){
+  const sents = ch.sentences.slice(0, CH_MAX_SENTS);
+  const parts = splitParts(sents);
+  if (parts.length === 1)                         // a single lesson: as before (old format keeps every field)
+    return [ch.raw ? {...ch.raw, sentences: sents} : {pack: fitText(ch.title, CH_NAME_MAX), level: ch.level || "",
+      ...(ch.story ? {story: true} : {}), ...(ch.source ? {source: ch.source} : {}), sentences: sents}];
+  // the whole chapter has ONE level: the automatic one over ALL its sentences (like a single lesson, whose declared
+  // level the server also only keeps as declaredLevel); chLevel lives only in a guest lesson, the cloud gets it back
+  // from the lessons' scores (lessonGroups)
+  const chLevel = assessLevel(sents).level;
+  return parts.map((p, i) => ({pack: chapterName(ch.title, i + 1, parts.length), level: ch.level || "", chLevel,
+    ...(ch.story ? {story: true} : {}), ...(ch.source ? {source: ch.source} : {}), sentences: p}));
+}
+// JSON from the «➕ Новый» box → chapter specs. Formats:
+//   old {pack, level, sentences}            ≤ 12 → one lesson, more → a chapter named pack
+//   {title, level?, story:[…]}              a story chapter (story = ARRAY; story:true stays the old flag)
+//   {title, level?, sentences:[…]}          a chapter
+//   {chapters:[{title, story|sentences}…]}  several chapters
+function parseImport(raw){
+  const t = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+  const a = t.indexOf("{"), b = t.lastIndexOf("}");
+  if (a < 0 || b < 0) throw new Error("Не вижу JSON в тексте");
+  const d = JSON.parse(t.slice(a, b + 1));
+  const one = c => {
+    if (!c || typeof c !== "object") throw new Error("в главе нет предложений");
+    const arr = Array.isArray(c.story) ? c.story : c.sentences;
+    if (!Array.isArray(arr) || !arr.length) throw new Error(c.title || c.pack ? `В «${c.title || c.pack}» нет sentences` : "В уроке нет sentences");
+    const sentences = arr.filter(s => s && s.lt && s.ru);
+    if (!sentences.length) throw new Error("Нет предложений с lt и ru");
+    const title = String(c.title || c.pack || "Урок " + new Date().toLocaleDateString("ru"));
+    const old = !c.title && !Array.isArray(c.story);
+    return {title, level: c.level || "", story: Array.isArray(c.story) || c.story === true, source: c.source === "text" ? "text" : "",
+      sentences, ...(old ? {raw: {...c, pack: title}} : {})};
+  };
+  if (Array.isArray(d.chapters)){
+    if (!d.chapters.length) throw new Error("список chapters пуст");
+    return d.chapters.map(one);
+  }
+  return [one(d)];
+}
+
+// ---------- the lesson list ----------
+// groups: a chapter (its lessons by k) or a single lesson; all lessons of a chapter get the chapter's level
+// (chLevel from the import if the lesson has it — guest; else the most frequent server level, ties → the lower one)
+function lessonGroups(list){
+  const groups = [], byKey = {};
+  list.forEach((l, i) => {
+    const c = chapterOf(l);
+    const key = c ? "c|" + String(l.author || "").toLowerCase() + "|" + c.title + "|" + c.n : "l|" + (l.id || l.pack) + "|" + i;
+    let g = byKey[key];
+    if (!g){ g = byKey[key] = {key, chapter: c, title: c ? c.title : l.pack, lessons: [], order: groups.length}; groups.push(g); }
+    l._k = c ? c.k : 1;
+    g.lessons.push(l);
+  });
+  groups.forEach(g => {
+    g.lessons.sort((a, b) => a._k - b._k);
+    const ls = g.lessons;
+    const declared = ls.map(l => l.chLevel).find(Boolean);
+    const scored = ls.filter(l => typeof l.score === "number" && isFinite(l.score) && lessonCount(l));
+    if (declared) g.level = declared;
+    else if (g.chapter && scored.length === ls.length){
+      // the server's per-lesson scores, weighted by sentences ≈ the score of the whole chapter (assessLevel)
+      const n = scored.reduce((a, l) => a + lessonCount(l), 0), sc = scored.reduce((a, l) => a + l.score * lessonCount(l), 0) / n;
+      g.level = sc < 1 ? "A1" : sc < 2.5 ? "A2" : sc < 6.5 ? "B1" : "B2";
+    } else {
+      const cnt = {};
+      ls.forEach(l => { cnt[l.level || ""] = (cnt[l.level || ""] || 0) + 1; });
+      g.level = Object.keys(cnt).sort((a, b) => cnt[b] - cnt[a] || levelRank(a) - levelRank(b))[0] || "";
+    }
+    if (g.chapter) ls.forEach(l => { l.level = g.level; });
+    g.done = ls.filter(lessonFinished).length;
+    g.finished = g.done === ls.length;
+    g.attempt = ls.some(l => attemptsFor(l).length);
+    g.active = !g.finished && (g.attempt || g.done > 0);        // started right now
+    g.created = ls.reduce((m, l) => String(l.created || "") > m ? String(l.created) : m, "");
+    g.lastPlayed = ls.reduce((m, l) => { const t = lastPlayedOf(l); return t > m ? t : m; }, "");
+    g.author = ls[0].author || "";
+  });
+  return groups;
+}
+// when a lesson was last finished (progress.sessions), "" = never
+function lastPlayedOf(l){
+  let m = "";
+  (progress.sessions || []).forEach(s => {
+    if ((l.id && s.lessonId === l.id) || (!s.lessonId && s.pack === l.pack)) if (String(s.date) > m) m = String(s.date);
+  });
+  return m;
+}
+// lesson k of a chapter is open when every lesson before it is finished (finished = reached the results screen)
+function lessonLocked(g, l){
+  const i = g.lessons.indexOf(l);
+  return i > 0 && g.lessons.slice(0, i).some(x => !lessonFinished(x));
+}
+// base order: A1 → C2 (no level last); inside a level: started now, then the newest added, built-in ones as listed
+function baseSort(groups){
+  return [...groups].sort((a, b) => levelRank(a.level) - levelRank(b.level) || (b.active - a.active)
+    || (a.created && b.created ? b.created.localeCompare(a.created) : (!!b.created - !!a.created) || a.order - b.order));
+}
+// the compact home list: {earlier: older finished, last: the last finished, current, main: the rest within the
+// current CEFR band and below, advanced: higher bands (folded), nolevel}
+function compactLayout(groups){
+  const sorted = baseSort(groups);
+  const fin = sorted.filter(g => g.finished).sort((a, b) => lastTouch(b).localeCompare(lastTouch(a)));   // a replay in progress counts
+  const todo = sorted.filter(g => !g.finished);
+  const act = todo.filter(g => g.active).sort((a, b) => lastTouch(b).localeCompare(lastTouch(a)));
+  const current = act[0] || todo.find(g => levelRank(g.level) < 99) || todo[0] || null;
+  // the CEFR band of what the player is doing now (A = A1–A2, B, C); higher bands are folded below
+  const band = Math.max(0, ...[current, ...act].filter(Boolean).map(g => levelBand(g.level)).filter(x => x < 99));
+  const rest = todo.filter(g => g !== current), bd = g => levelBand(g.level);
+  return {
+    earlier: fin.slice(1), last: fin[0] || null, current,
+    main: rest.filter(g => bd(g) <= band),
+    advanced: rest.filter(g => bd(g) > band && bd(g) < 99),
+    nolevel: rest.filter(g => bd(g) === 99)
+  };
+}
+// last time a group was touched: an attempt saved or a lesson finished
+function lastTouch(g){
+  let m = g.lastPlayed;
+  g.lessons.forEach(l => attemptsFor(l).forEach(a => { if (String(a.savedAt || "") > m) m = String(a.savedAt); }));
+  return m;
+}
+// the whole list with the starter lesson
+function allLessons(){
+  const list = [...lessons];
+  if (!list.some(x => x.id === "starter" || sentKey(x) === sentKey(STARTER))) list.push({...STARTER, ...assessLevel(STARTER.sentences)});
+  return list;
+}
+// the first lesson that is open and not finished, in the home order (streak.js goalLesson)
+function firstOpenLesson(){
+  const groups = lessonGroups(allLessons()), L = compactLayout(groups);
+  for (const g of [L.current, ...L.main, ...L.advanced, ...L.nolevel].filter(Boolean))
+    for (const l of g.lessons) if (!lessonFinished(l) && !lessonLocked(g, l)) return l;
+  return null;
+}
+
+// ---------- import (➕ Новый) ----------
+// adds the lessons one by one («добавляю урок 3/10…»); a limit / connection error stops it — what was added stays,
+// the same import again goes on from there (the server finds the added ones by their sentences)
+async function addLessons(packs, box){
+  const out = [];
+  for (let i = 0; i < packs.length; i++){
+    const r = await withLoader(box, packs.length > 1 ? `добавляю урок ${i + 1}/${packs.length}…` : "добавляю урок…",
+      () => addLesson(packs[i])).catch(e => { e.added = out; throw e; });
+    out.push(r);
+  }
+  return out;
+}

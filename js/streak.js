@@ -38,14 +38,12 @@ const goalSize = n => n <= GOAL_MIN ? GOAL_MIN : GOAL_MIN + Math.floor(Math.rand
 // 2+ words, ⌨️ type / 🎧 listen always
 const lessonExercises = p => (p.sentences || []).reduce((n, s) =>
   n + 1 + (tokens(s.lt).length > 1 ? 1 : 0) + (matchable(s, p.sentences) ? 1 : 0), 0);
-// the lesson of a "lesson" goal: the last started one (its FULL size, not what is left), else the first not finished
-// lesson in the list order; null = all finished
+// the lesson of a "lesson" goal: the last started one (its FULL size, not what is left), else the first open, not
+// finished lesson in the home list order; null = all finished
 function goalLesson(){
   const a = [...AT.attempts].filter(x => AT.packs[x.key]).sort((x, y) => String(y.savedAt).localeCompare(String(x.savedAt)))[0];
   if (a) return AT.packs[a.key];
-  const list = [...lessons];
-  if (!list.some(x => x.id === "starter" || sentKey(x) === sentKey(STARTER))) list.push(STARTER);
-  const L = list.find(l => !lessonFinished(l));
+  const L = firstOpenLesson();           // the home list order, a locked lesson of a chapter skipped (js/chapters.js)
   return L ? (L.sentences ? L : lessonCache[L.id] || L) : null;
 }
 // cloud index without sentences (lesson not opened yet): about 2.5 exercises per sentence
