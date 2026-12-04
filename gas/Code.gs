@@ -12,7 +12,8 @@
  *   Отчёты   — отчёты для ChatGPT (по уроку)
  *   Отчёты за день — один отчёт на игрока за день, обновляется после каждого урока
  *   SRS      — интервальное повторение: строка на игрока × фразу, когда её показать снова
- * Служебные (скрыты, руками не трогать): _auth, _tokens, _data, _lessons
+ * Служебные (скрыты, руками не трогать): _auth, _tokens, _data, _lessons,
+ *   _use — индекс: у кого какие уроки в незаконченных попытках и пройдены (для предупреждения автору при скрытии/удалении)
  */
 
 const SCENES = ['cafe', 'forest', 'home', 'city', 'lake', 'shop', 'street', 'school', 'night', 'beach', 'work'];
@@ -30,7 +31,7 @@ const MAX_REQUEST = 400000;
 const HEAD = {
   'Игроки':   ['Ник', 'XP', 'Игр', 'Средняя точность', 'Освоено фраз', 'Последняя игра', 'Зарегистрирован'],
   'Уроки':    ['ID', 'Иконка', 'Название', 'Уровень', 'Сложность', 'Автор', 'Предложений', 'Добавлен', 'Сыграно', 'Предложения', 'Хеш', 'Тип', 'Доступ', 'Глава', 'Урок k/n', 'Заявлен'],
-  'Запросы':  ['Дата', 'Ник', 'Тип', 'Объём', 'Как обработать', 'Оплата', 'Уроков в день', 'Комментарий', 'Откуда', 'Аккаунт'],
+  'Запросы':  ['Дата', 'Ник', 'Тип', 'Объём', 'Как обработать', 'Оплата за книгу', 'Оплата в месяц', 'Уроков в день', 'Комментарий', 'Откуда', 'Аккаунт'],
   'Игры':     ['Дата', 'Ник', 'Урок', 'Уровень', 'Точность', 'Правильно', 'Всего', 'Минут', 'Ошибки'],
   'Прогресс': ['Ник', 'Литовский', 'Русский', 'Правильно', 'Ошибок', 'Игр', 'Последний раз', 'Результат'],
   'Отчёты':   ['Дата', 'Ник', 'Урок', 'Отчёт'],
@@ -39,12 +40,16 @@ const HEAD = {
   '_auth':    ['id', 'Ник', 'salt', 'hash', 'Создан', 'fails', 'lockUntil'],
   '_tokens':  ['token', 'id', 'Ник', 'Создан'],
   '_data':    ['key', 'data…'],
-  '_lessons': ['id', 'data…']
+  '_lessons': ['id', 'data…'],
+  '_use':     ['id', 'попытки', 'пройдены']
 };
 
 /** Запусти один раз в редакторе (▶ Выполнить → setup): создаст все листы. */
 function setup() {
+  const fresh = !ss_().getSheetByName('_use');
   Object.keys(HEAD).forEach(n => sheet_(n));
+  // после обновления: индекс _use новый или пустой → заполняем по сохранениям всех игроков (один раз)
+  if (fresh || sheet_('_use').getLastRow() < 2) Logger.log('_use: ' + rebuildUse() + ' игроков');
   Logger.log('✅ Готово. Теперь: Начать развертывание → Веб-приложение, доступ «Все».');
 }
 
@@ -70,6 +75,7 @@ function route_(path, b, token) {
   if (path === 'lesson') return { lesson: getLesson_(b.id, optAuth_(token)) };
   if (path === 'request') return locked_(() => saveRequest_(optAuth_(token), b));
   if (path === 'my-requests') return { requests: myRequests_(optAuth_(token), b.guest) };
+  if (path === 'lessons-status') return { archived: archivedOf_(b.ids, optAuth_(token)) };
   if (path === 'leaderboard') return { players: leaderboard_() };
   if (path === 'register') return locked_(() => register_(b.nick, b.password));
   if (path === 'login') return locked_(() => login_(b.nick, b.password));
@@ -81,6 +87,7 @@ function route_(path, b, token) {
     case 'add-lesson': return locked_(() => addLesson_(me, b.pack));
     case 'delete-lesson': return locked_(() => deleteLesson_(me, b.id));
     case 'lessons-access': return locked_(() => lessonsAccess_(me, b.ids, b.action));
+    case 'lessons-usage': return lessonsUsage_(me, b.ids);
     case 'progress': return locked_(() => {
       const out = saveProgress_(me, b.progress);
       if (Array.isArray(b.srs)) out.srs = saveSrs_(me, b.srs);
@@ -438,15 +445,86 @@ function lessonsAccess_(me, ids, action) {
   return res;
 }
 
+// ---------- _use: у кого урок в попытках / пройден ----------
+// Строка на игрока: id | ,L1,L2, (незаконченные попытки) | ,L3, (пройдены — из progress.sessions).
+// Пишется при каждом сохранении попытки / прогресса (одна строка), читается одним диапазоном — быстро при любом числе игроков.
+const LESSON_ID_RE = /^L[0-9a-z]{4,30}$/;
+// id серверных уроков: из пройденных (progress) и/или из начатых попыток (session)
+function useIds_(progress, session) {
+  const out = {};
+  if (progress && Array.isArray(progress.sessions)) progress.sessions.forEach(x => { const id = String(x && x.lessonId || ''); if (LESSON_ID_RE.test(id)) out[id] = 1; });
+  if (session && Array.isArray(session.attempts)) session.attempts.forEach(a => { const id = String(a && a.key || ''); if (LESSON_ID_RE.test(id)) out[id] = 1; });
+  return Object.keys(out);
+}
+const useCell_ = ids => ids.length ? (',' + ids.join(',') + ',').slice(0, 45000) : '';
+function setUse_(pid, col, ids) {
+  const sh = sheet_('_use');
+  const row = findRow_(sh, pid);
+  if (row) sh.getRange(row, col).setValue(useCell_(ids));
+  else if (ids.length) { const r = [pid, '', '']; r[col - 1] = useCell_(ids); sh.appendRow(r); }
+}
+/** Заново собрать _use по всем сохранениям (_data: p:<id> — прогресс, s:<id> — попытки). setup() зовёт сама, если _use пуст. */
+function rebuildUse() {
+  const data = sheet_('_data'), last = data.getLastRow();
+  const per = {};
+  if (last > 1) data.getRange(2, 1, last - 1, 1).getValues().forEach((k, i) => {
+    const m = /^([ps]):(.+)$/.exec(String(k[0]));
+    if (!m) return;
+    let v = null;
+    try { v = decode_(data.getRange(i + 2, 1, 1, data.getLastColumn()).getValues()[0]); } catch (e) { return; }
+    const u = per[m[2]] = per[m[2]] || ['', ''];
+    if (m[1] === 'p') u[1] = useCell_(useIds_(v, null)); else u[0] = useCell_(useIds_(null, v));
+  });
+  const sh = sheet_('_use');
+  if (sh.getLastRow() > 1) sh.getRange(2, 1, sh.getLastRow() - 1, 3).clearContent();
+  const rows = Object.keys(per).filter(id => per[id][0] || per[id][1]).map(id => [id, per[id][0], per[id][1]]);
+  if (rows.length) sh.getRange(2, 1, rows.length, 3).setValues(rows);
+  return rows.length;
+}
+/**
+ * Перед 🔒 скрыть / 🗑 удалить: у скольких ДРУГИХ игроков (не автор урока и не тот, кто спрашивает) эти уроки
+ * в незаконченных попытках и у скольких пройдены. Каждый игрок считается один раз на всю главу.
+ */
+function lessonsUsage_(me, ids) {
+  if (!Array.isArray(ids) || !ids.length) throw new Error('нужен список уроков');
+  const t = lessonRows_(), skip = {};
+  skip[me.id] = 1;
+  const want = ids.slice(0, 200).map(x => str_(x, 40)).filter(id => {
+    const r = t.rows.find(x => String(x[0]) === id);
+    if (!r || !canSee_(r, me)) return false;
+    if (rowAuthor_(r) !== me.id && !isAdmin_(me)) throw new Error('это может только автор урока');
+    skip[rowAuthor_(r)] = 1;
+    return true;
+  });
+  const sh = sheet_('_use'), last = sh.getLastRow();
+  let attempts = 0, done = 0;
+  if (last > 1 && want.length) sh.getRange(2, 1, last - 1, 3).getValues().forEach(r => {
+    if (!r[0] || skip[String(r[0])]) return;
+    const has = cell => want.some(id => String(cell).indexOf(',' + id + ',') >= 0);
+    if (has(r[1])) attempts++;
+    if (has(r[2])) done++;
+  });
+  return { attempts: attempts, done: done };
+}
+// уроки, которые игрок уже начинал / проходил, а теперь не видит: hidden — строка есть, но личная; deleted — строки нет
+function archivedOf_(ids, me) {
+  ids = (Array.isArray(ids) ? ids : []).slice(0, 2000).map(x => String(x)).filter(id => LESSON_ID_RE.test(id));
+  if (!ids.length) return [];
+  const rows = {};
+  lessonRows_().rows.forEach(r => { if (r[0]) rows[String(r[0])] = r; });
+  return ids.filter(id => !rows[id] || !canSee_(rows[id], me)).map(id => ({ id: id, why: rows[id] ? 'hidden' : 'deleted' }));
+}
+
 // ---------- запросы: опрос «загрузить книгу / больше уроков» ----------
-const REQ_FIELDS = ['type', 'volume', 'how', 'pay', 'perDay'];   // колонки 3–7 листа «Запросы»
+const REQ_FIELDS = ['type', 'volume', 'how', 'payBook', 'payMonth', 'perDay'];   // колонки 3–8 листа «Запросы»
 const REQ_PER_DAY = 10;
 // варианты ответов — для листа «Запросы — итоги» (клиент шлёт те же тексты, js/asks.js)
 const REQ_OPTIONS = {
   type: ['книга', 'статьи / новости', 'учебник', 'субтитры / песни', 'другое'],
   volume: ['до 10 страниц', '10–100 страниц', '100–300 страниц', 'больше 300 страниц'],
   how: ['главами с упражнениями', 'только чтение с переводом', 'самые нужные фразы', 'не знаю'],
-  pay: ['только бесплатно', 'до 3 € в месяц', '3–10 € в месяц', 'разово за книгу'],
+  payBook: ['0 — только бесплатно', 'до 2 €', '2–5 €', '5–10 €', 'больше 10 €'],
+  payMonth: ['только бесплатно', 'до 3 € в месяц', '3–10 € в месяц', 'больше 10 € в месяц'],
   perDay: ['до 5', '5–20', '20–50', 'больше 50']
 };
 // гость пишет под ником «гость·xxxx» (xxxx — случайный код этого браузера)
@@ -474,17 +552,17 @@ function myRequests_(me, guest) {
   const nick = requestNick_(me, guest);
   const sh = sheet_('Запросы'), last = sh.getLastRow();
   if (last < 2) return [];
-  return sh.getRange(2, 1, last - 1, 10).getValues().filter(r => String(r[1]).replace(/^'/, '') === nick).map(r => ({
-    date: String(r[0]).replace(/^'/, ''), type: String(r[2]), volume: String(r[3]), how: String(r[4]), pay: String(r[5]),
-    perDay: String(r[6]), comment: String(r[7]).replace(/^'/, ''), from: String(r[8])
+  return sh.getRange(2, 1, last - 1, 11).getValues().filter(r => String(r[1]).replace(/^'/, '') === nick).map(r => ({
+    date: String(r[0]).replace(/^'/, ''), type: String(r[2]), volume: String(r[3]), how: String(r[4]), payBook: String(r[5]),
+    payMonth: String(r[6]), perDay: String(r[7]), comment: String(r[8]).replace(/^'/, ''), from: String(r[9])
   })).reverse().slice(0, 50);
 }
 // лист «Запросы — итоги»: сколько раз выбран каждый ответ (формулы COUNTIF — пересчитываются сами)
 function ensureRequestSummary_() {
   if (ss_().getSheetByName('Запросы — итоги')) return;
   const sh = ss_().insertSheet('Запросы — итоги');
-  const title = { type: 'Тип', volume: 'Объём', how: 'Как обработать', pay: 'Оплата', perDay: 'Уроков в день' };
-  const col = { type: 'C', volume: 'D', how: 'E', pay: 'F', perDay: 'G' };
+  const title = { type: 'Тип', volume: 'Объём', how: 'Как обработать', payBook: 'Оплата за книгу', payMonth: 'Оплата в месяц', perDay: 'Уроков в день' };
+  const col = { type: 'C', volume: 'D', how: 'E', payBook: 'F', payMonth: 'G', perDay: 'H' };
   const rows = [['Вопрос', 'Ответ', 'Сколько раз']];
   REQ_FIELDS.forEach(f => REQ_OPTIONS[f].forEach(o =>
     rows.push([title[f], o, "=COUNTIF('Запросы'!" + col[f] + ':' + col[f] + ',"' + o + '")'])));
@@ -501,17 +579,20 @@ function state_(me) {
   const row = playerRow_(me.nick);
   const xp = row ? Number(sheet_('Игроки').getRange(row, 2).getValue()) || 0 : 0;
   if (progress && xp > (progress.xp || 0)) progress.xp = xp;
+  const session = getData_('s:' + me.id);
   return {
     me: { nick: me.nick, admin: isAdmin_(me) },
     progress: progress || (xp ? { xp: xp } : null),
-    session: getData_('s:' + me.id),
+    session: session,
     lastInput: getData_('l:' + me.id) || '',
     srs: loadSrs_(me),
-    lessons: lessonIndex_(me)
+    lessons: lessonIndex_(me),
+    archived: archivedOf_(useIds_(progress, session), me)
   };
 }
 function saveSession_(me, session, xp) {
   setData_('s:' + me.id, session || null);
+  setUse_(me.id, 2, useIds_(null, session));
   if (typeof xp === 'number' && xp >= 0) {
     const row = playerRow_(me.nick);
     if (row) sheet_('Игроки').getRange(row, 2).setValue(Math.floor(xp));
@@ -521,6 +602,7 @@ function saveSession_(me, session, xp) {
 function saveProgress_(me, p) {
   if (!p || typeof p !== 'object') throw new Error('нет прогресса');
   setData_('p:' + me.id, p);
+  setUse_(me.id, 3, useIds_(p, null));
   const sessions = Array.isArray(p.sessions) ? p.sessions : [];
   const sents = p.sentences || {};
   const mastered = Object.keys(sents).filter(k => sents[k] && sents[k].lastResult === 'ок').length;

@@ -8,7 +8,7 @@ async function init(){
   CLOUD = !!(CLOUD_URL && AUTH);
   $("#mePill").classList.toggle("hidden", !AUTH);
   $("#meNick").textContent = AUTH ? AUTH.nick : "";
-  progress = emptyProgress(); AT = loadAttempts(null); lastInput = ""; lessons = []; ADMIN = false;
+  progress = emptyProgress(); AT = loadAttempts(null); lastInput = ""; lessons = []; ADMIN = false; ARCH = {};
   SRS.load([]); let srsServer = false;
   if (CLOUD){
     show("home"); $("#packList").innerHTML = "";
@@ -16,6 +16,7 @@ async function init(){
       const s = await withLoader($("#packList"), "загружаю уроки и прогресс…", () => call("state"));
       lessons = s.lessons || []; AT = loadAttempts(s.session); lastInput = s.lastInput || "";
       ADMIN = !!(s.me && s.me.admin);
+      setArchived(s.archived);               // started / finished lessons their author hid or deleted (js/lessons.js)
       if (s.progress) progress = {...progress, ...s.progress};
       SRS.load(s.srs || []); srsServer = Array.isArray(s.srs);
     } catch(e){
@@ -32,6 +33,7 @@ async function init(){
     progress = {...progress, ...store.get("ltq_progress", {})};
     SRS.load(store.get("ltq_srs", {})); srsServer = true;
     lastInput = store.get("ltq_last", ""); AT = loadAttempts(store.get("ltq_session", null));
+    if (CLOUD_URL) await guestArchived();
     banner(CLOUD_URL ? `👤 Ты играешь как гость — прогресс хранится только в этом браузере. <a href="#" id="toLogin" style="color:var(--blue)">Войти или создать аккаунт</a>`
                      : "💾 Прогресс хранится только в этом браузере.");
     const tl = $("#toLogin"); if (tl) tl.onclick = e => { e.preventDefault(); store.set("ltq_guest", false); showAuth(); };

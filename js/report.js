@@ -219,6 +219,11 @@ function finish(){
   $("#doneTime").textContent = `⏱ Урок пройден за ${fmtDur(secs)}`;
   $("#doneSave").innerHTML = "";
   $("#mistakesBtn").classList.toggle("hidden", !G.weakIdx.length);
+  // the author hid / deleted this lesson while the attempt was open: it was played to the end, but not again
+  const gone = archivedWhy(G.pack.id);
+  $("#againBtn").classList.toggle("hidden", !!gone);
+  $("#doneGone").classList.toggle("hidden", !gone);
+  $("#doneGone").textContent = gone ? `${ARCH_TEXT[gone]} — заново его не начать, но результат сохранён` : "";
   repMode = "day";
   renderDoneReport();
   show("done"); if (pct>=70) confetti();

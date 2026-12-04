@@ -28,7 +28,7 @@ function renderHome(){
   $("#addHint").textContent = CLOUD ? "Новый урок — 🔒 личный: его видишь только ты. Опубликовать для всех можно галочкой выше или потом кнопкой 🌐 в списке уроков. Уровень — заявленный в JSON (A1–C2), иначе определится автоматически."
                                     : "Урок сохранится в этом браузере — его видишь только ты.";
   $("#publishRow").classList.toggle("hidden", !CLOUD);
-  renderAskNote();
+  askOnHome();                               // «💬 Запросы» line under import, the poll after the 3rd import (js/asks.js)
   const rc = $("#resumeCard");
   const started = [...AT.attempts].filter(a=>AT.packs[a.key]).sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)));
   if (started.length){
@@ -36,7 +36,7 @@ function renderHome(){
     rc.innerHTML = `<div class="task">⏸ Начатые уроки</div><div class="packlist">` + shown.map((a,k)=>{
       const p = AT.packs[a.key];
       return `<div class="pk"><span style="font-size:24px">${esc(lessonEmoji(p))}</span>
-        <div><b>${esc(p.pack)}</b><br><span class="muted" style="font-size:13px">${esc(attemptLine(a))} · ${esc(attemptDate(a))}<span class="ld-inline" data-save="${a.aid}"></span></span></div>
+        <div><b>${esc(p.pack)}</b><br><span class="muted" style="font-size:13px">${esc(attemptLine(a))} · ${esc(attemptDate(a))}${archivedWhy(a.key) ? ` · ${ARCH_TEXT[archivedWhy(a.key)]} — можно доиграть` : ""}<span class="ld-inline" data-save="${a.aid}"></span></span></div>
         <button class="btn small"${k===0?' id="resumeBtn"':""} data-res="${a.aid}">▶</button>
         <button class="btn ghost small" data-delat="${a.aid}" title="Удалить попытку">✕</button></div>`;
     }).join("") + `</div>` + (started.length > 5 ? `<div class="muted" style="font-size:13px">и ещё ${started.length-5} — в списке уроков</div>` : "");
@@ -124,15 +124,19 @@ function renderLessons(){
         <span class="ch-arrow">▸</span></div>
       <div class="ch-body">${g.lessons.map(l=>row(g, l)).join("")}</div></div>`;
   };
-  const fold = (id, title, list) => list.length ? `<div class="fold${foldOpen[id]?" open":""}" data-fold="${id}">
+  const fold = (id, title, list, extra = "") => list.length || extra ? `<div class="fold${foldOpen[id]?" open":""}" data-fold="${id}">
       <div class="fold-head" role="button" tabindex="0">${title} <span class="ch-arrow">▸</span></div>
-      <div class="fold-body">${list.map(g=>group(g)).join("")}</div></div>` : "";
+      <div class="fold-body">${list.map(g=>group(g)).join("")}${extra}</div></div>` : "";
+  // a finished lesson / chapter its author hid or deleted: a grey line, no buttons (js/lessons.js archivedLines)
+  const archLine = a => `<div class="pk arch" data-arch="${esc(a.items.map(x=>x.id).join(","))}"><span style="font-size:26px">${a.why === "deleted" ? "🗑" : "🔒"}</span>
+      <div><b>✓ ${esc(a.title)}</b><br><span class="muted" style="font-size:13px">${ARCH_TEXT[a.why]} · ${a.n ? `пройдено ${a.items.length} из ${a.n} ${plural(a.n,"урока","уроков","уроков")}` : `твой лучший ${a.best}%`} · заново не сыграть</span></div></div>`;
   let html;
   if (compact){
     const L = compactLayout(groups);
     const lv = L.advanced.map(g=>g.level).sort((a,b)=>levelRank(a)-levelRank(b));
     const span = lv.length ? (lv[0] === lv[lv.length-1] ? lv[0] : lv[0] + "–" + lv[lv.length-1]) : "";
-    html = fold("earlier", `✅ Пройдено ранее (${L.earlier.length})`, L.earlier) +
+    const arch = archivedLines();
+    html = fold("earlier", `✅ Пройдено ранее (${L.earlier.length + arch.length})`, L.earlier, arch.map(archLine).join("")) +
       (L.last ? group(L.last) : "") + (L.current ? group(L.current, true) : "") + L.main.map(g=>group(g)).join("") +
       fold("advanced", `⬆ Продвинутые уровни ${span} (${L.advanced.length})`, L.advanced) + L.nolevel.map(g=>group(g)).join("");
   } else html = groups.map(g=>group(g)).join("");

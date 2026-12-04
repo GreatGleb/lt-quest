@@ -310,3 +310,7 @@ table.lb tr.me td{color:var(--accent);font-weight:700}
 .ask-link{color:var(--blue)}
 .btn.small.pk-tool{padding:6px 7px;min-width:0;font-size:14px;line-height:1}
 .ch-tools{gap:4px}
+.ask-line{margin-top:8px;font-size:14px;color:var(--muted)}
+.ask-line a,.ask-link{color:var(--blue)}
+.ask-warn{background:var(--card2);border-left:3px solid var(--accent);padding:8px 12px;border-radius:8px;font-size:14px;margin-bottom:12px}
+.pk.arch{opacity:.75}

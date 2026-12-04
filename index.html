@@ -88,10 +88,10 @@
           <button class="btn ghost small hidden" id="lastBtn">↩ Последний вставленный</button>
           <label class="btn ghost small">📂 из файла<input type="file" id="fileInput" accept=".json,.txt" hidden></label>
         </div>
+        <div class="ask-line hidden" id="askRow"></div>
         <label class="publish-row hidden" id="publishRow"><input type="checkbox" id="publishNow"> 🌐 Сразу опубликовать для всех</label>
         <div class="muted" id="loadErr" style="margin-top:8px"></div>
         <p class="muted" style="font-size:14px" id="addHint"></p>
-        <div id="askNote" style="font-size:14px"></div>
       </div>
       <div class="card">
         <div class="task">Нет урока? Попроси ChatGPT</div>
@@ -198,6 +198,15 @@
     </div>
   </div>
 
+  <!-- MY REQUESTS (js/asks.js) -->
+  <div class="sheet hidden" id="askListSheet">
+    <div class="sheet-card">
+      <div class="row" style="margin-bottom:10px"><b style="flex:1;font-size:18px">💬 Запросы на книги и лимиты</b><button class="icon-btn" id="askListClose">✕</button></div>
+      <div id="askListBox"></div>
+      <button class="btn ghost small" data-ask="row" style="margin-top:10px">📮 Подать новый</button>
+    </div>
+  </div>
+
   <!-- REPORT -->
   <section id="done" class="hidden">
     <div class="card">
@@ -206,6 +215,7 @@
       <p class="muted" style="text-align:center" id="doneSub"></p>
       <p style="text-align:center;margin:-4px 0 8px;font-weight:600" id="doneTime"></p>
       <div class="ldbox ld-reserve" id="doneSave" style="justify-content:center"></div>
+      <p class="muted hidden" id="doneGone" style="text-align:center;font-size:14px;margin:4px 0"></p>
       <div class="task" style="margin-top:16px">Отчёт для ChatGPT</div>
       <div class="row" id="repSwitch" style="margin-bottom:10px">
         <button class="btn small" data-rep="day">📅 За день · <span id="dayCount"></span></button>

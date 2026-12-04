@@ -66,17 +66,40 @@ const ACCESS_ASK = {
   hide: (name, n) => `Скрыть ${n > 1 ? `главу «${name}»` : `урок «${name}»`}?\nОн станет личным: у других игроков пропадёт из списка и перестанет открываться (их повторения фраз останутся).`,
   delete: (name, n) => `Удалить ${n > 1 ? `главу «${name}» (${n} ${plural(n,"урок","урока","уроков")})` : `урок «${name}»`}${CLOUD ? " из базы" : ""}?`
 };
+// before 🔒 / 🗑 the server counts the OTHER players who have it (gas/Code.gs lessonsUsage_, sheet _use)
+const ADMIN_TG = "https://t.me/GreatGleb";
+function usageText(use, action, n, html){
+  if (!use) return "";
+  const it = n > 1 ? "глава" : "урок", its = n > 1 ? "её" : "его", pl = k => `${k} ${plural(k,"игрока","игроков","игроков")}`;
+  const mark = action === "hide" ? "скрыт автором" : "удалён автором";
+  const lines = [];
+  if (use.attempts) lines.push(`У ${pl(use.attempts)} ${it} в незаконченных попытках — они смогут ${its} доиграть.`);
+  if (use.done) lines.push(`У ${pl(use.done)} ${it} останется в «Пройдено ранее» с пометкой «${mark}».`);
+  if (!lines.length) return html ? "" : `\n\nСейчас ${it} есть только у тебя.`;
+  const tg = html ? `<a href="${ADMIN_TG}" target="_blank" rel="noopener">t.me/GreatGleb</a>` : "t.me/GreatGleb";
+  lines.push(`Убрать полностью — напиши админу в Telegram: ${tg}`);
+  return html ? lines.map(esc).join("<br>").replace(esc(tg), tg) : "\n\n" + lines.join("\n");
+}
 async function lessonsAccess(list, action, name){
-  if (!confirm(ACCESS_ASK[action](name, list.length))) return false;
+  const ids = list.map(l=>l.id);
+  let use = null;
+  if (CLOUD && action !== "publish"){
+    try { use = await withLoader($("#homeSave"), "проверяю, у кого есть урок…", () => call("lessons-usage", {ids}), {wait:false}); }
+    catch(e){ use = null; }                         // an old server / no connection → ask without the numbers
+  }
+  if (!confirm(ACCESS_ASK[action](name, list.length) + usageText(use, action, list.length, false))) return false;
   try {
     if (CLOUD){
       const r = await withLoader($("#homeSave"), action === "delete" ? "удаляю…" : "меняю доступ…",
-        () => call("lessons-access", {ids: list.map(l=>l.id), action}));
+        () => call("lessons-access", {ids, action}));
       const done = new Set(r.done || []);
       if (action === "delete") lessons = lessons.filter(x=>!done.has(x.id));
       else lessons.forEach(x => { if (done.has(x.id)) x.access = action === "hide" ? "private" : "public"; });
       done.forEach(id => delete lessonCache[id]);
+      if (action === "delete") markArchived([...done], "deleted");   // my own finished copy → «🗑 удалён автором»
+      const info = usageText(use, action, list.length, true);
       if ((r.errors||[]).length) banner("⚠️ " + esc(r.errors[0].error) + (r.errors.length > 1 ? ` (и ещё ${r.errors.length-1})` : ""));
+      else banner(info ? `✅ ${action === "hide" ? "Скрыто" : action === "delete" ? "Удалено" : "Опубликовано"}.<br>${info}` : "");
     } else {
       const ids = new Set(list.map(l=>l.id));
       lessons = lessons.filter(x=>!ids.has(x.id));
@@ -85,6 +108,43 @@ async function lessonsAccess(list, action, name){
     renderLessons();
     return true;
   } catch(e){ banner("⚠️ "+esc(e.message)); return false; }
+}
+
+// ---- lessons hidden / deleted by their author, that I started or finished ----
+// ARCH: id → "hidden" | "deleted" (server: state.archived, guest: lessons-status). An unfinished attempt is played to the
+// end from its own copy; a finished one stays in «✅ Пройдено ранее» as a grey line, not playable, outside chapters/locks.
+let ARCH = {};
+const ARCH_TEXT = {hidden: "🔒 скрыт автором", deleted: "🗑 удалён автором"};
+const archivedWhy = id => (id && ARCH[id]) || "";
+function setArchived(list){ ARCH = {}; (list || []).forEach(x => { if (x && x.id && !lessons.some(l => l.id === x.id)) ARCH[x.id] = x.why; }); }
+function markArchived(ids, why){ ids.forEach(id => { if (!lessons.some(l => l.id === id)) ARCH[id] = why; }); }
+// the ids a guest has played / started that are not in the list → ask the server what happened to them
+async function guestArchived(){
+  const known = new Set(lessons.map(l => l.id)), ids = new Set();
+  (progress.sessions || []).forEach(s => { if (/^L[0-9a-z]{4,}$/.test(s.lessonId || "") && !known.has(s.lessonId)) ids.add(s.lessonId); });
+  AT.attempts.forEach(a => { if (/^L[0-9a-z]{4,}$/.test(a.key || "") && !known.has(a.key)) ids.add(a.key); });
+  if (!ids.size) return;
+  try { setArchived((await call("lessons-status", {ids: [...ids]}, 8000)).archived); } catch(e){}
+}
+// «✅ Пройдено ранее» lines: finished (progress.sessions) archived lessons; a chapter = one line «пройдено k из n»;
+// not shown when a visible lesson has the same name again (re-imported / published again)
+function archivedLines(){
+  const by = {}, visible = new Set(lessons.map(l => l.pack));
+  (progress.sessions || []).forEach(s => {
+    const why = archivedWhy(s.lessonId);
+    if (!why || visible.has(s.pack)) return;
+    const x = by[s.lessonId] = by[s.lessonId] || {id: s.lessonId, pack: s.pack, why, best: 0, date: ""};
+    x.best = Math.max(x.best, s.pct || 0); if (String(s.date) > x.date) x.date = String(s.date);
+  });
+  const groups = {}, out = [];
+  Object.values(by).forEach(x => {
+    const m = CH_RE.exec(x.pack || ""), key = m ? "c|" + m[1] + "|" + m[3] : "l|" + x.id;
+    let g = groups[key];
+    if (!g){ g = groups[key] = {title: m ? m[1] : x.pack, n: m ? +m[3] : 0, items: [], date: ""}; out.push(g); }
+    g.items.push(x); if (x.date > g.date) g.date = x.date;
+  });
+  out.forEach(g => { g.why = g.items.every(x => x.why === "deleted") ? "deleted" : "hidden"; g.best = Math.max(...g.items.map(x => x.best)); });
+  return out.sort((a, b) => b.date.localeCompare(a.date));
 }
 // ---- plain Lithuanian text → story lesson (machine translation via Google) ----
 const looksLikeJson = raw => /^\s*(```|\{|\[)/.test(raw) || raw.includes('"sentences"');
