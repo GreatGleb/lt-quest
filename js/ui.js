@@ -140,3 +140,17 @@ window.addEventListener("keydown", e => {
     if (card.querySelector(".goal-bar")) wasFull = full;
   }).observe(card, {childList: true});
 })();
+
+// ---------- PC menu (d2): the tabs stick right under the sticky header ----------
+// css --hdr-h = the header's height, --tabs-pc-h = the tabs' (nick, XP, the window width change them; kept while hidden);
+// .stuck = the tabs have reached the header (the two are one bar now → the thin line under it).
+(() => {
+  const h = document.querySelector("header"), t = $("#tabs"), st = document.documentElement.style;
+  if (!h || !t || !window.ResizeObserver) return;
+  const set = () => { if (h.offsetHeight) st.setProperty("--hdr-h", h.offsetHeight + "px");
+    if (t.offsetHeight) st.setProperty("--tabs-pc-h", t.offsetHeight + "px"); };
+  const ro = new ResizeObserver(set); ro.observe(h); ro.observe(t);
+  const pc = matchMedia("(min-width: 760px)");
+  const stuck = () => t.classList.toggle("stuck", pc.matches && scrollY > 0 && t.getBoundingClientRect().top <= h.offsetHeight + 1);
+  addEventListener("scroll", stuck, {passive: true}); addEventListener("resize", stuck);
+})();
