@@ -149,7 +149,7 @@ window.addEventListener("keydown", e => {
   if (!h || !t || !window.ResizeObserver) return;
   const set = () => { if (h.offsetHeight) st.setProperty("--hdr-h", h.offsetHeight + "px");
     if (t.offsetHeight) st.setProperty("--tabs-pc-h", t.offsetHeight + "px"); };
-  const ro = new ResizeObserver(set); ro.observe(h); ro.observe(t);
+  const ro = new ResizeObserver(set); ro.observe(h, {box: "border-box"}); ro.observe(t, {box: "border-box"});
   const pc = matchMedia("(min-width: 760px)");
   const stuck = () => t.classList.toggle("stuck", pc.matches && scrollY > 0 && t.getBoundingClientRect().top <= h.offsetHeight + 1);
   addEventListener("scroll", stuck, {passive: true}); addEventListener("resize", stuck);
