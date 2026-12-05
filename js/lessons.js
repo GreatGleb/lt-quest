@@ -118,7 +118,7 @@ async function deleteLesson(l){ return lessonsAccess([l], "delete", l.pack); }
 // 🌐 publish / 🔒 hide / 🗑 delete lessons (one lesson or a whole chapter: `name` is what the question shows)
 const ACCESS_ASK = {
   publish: (name, n) => `Опубликовать ${n > 1 ? `главу «${name}» (${n} ${plural(n,"урок","урока","уроков")})` : `урок «${name}»`}?\nЕго увидят и смогут играть все игроки, даже гости.`,
-  hide: (name, n) => `Скрыть ${n > 1 ? `главу «${name}»` : `урок «${name}»`}?\nОн станет личным: у других игроков пропадёт из списка и перестанет открываться (их повторения фраз останутся).`,
+  hide: (name, n) => `Скрыть ${n > 1 ? `главу «${name}»` : `урок «${name}»`}?\n${n > 1 ? "Она станет личной" : "Он станет личным"}: в списке уроков ${n > 1 ? "её" : "его"} увидишь только ты. Кто уже ${n > 1 ? "её" : "его"} прошёл — увидит в «Пройдено ранее» с пометкой «скрыт автором»; кто начал — сможет доиграть. Повторения фраз у игроков останутся.`,
   delete: (name, n) => `Удалить ${n > 1 ? `главу «${name}» (${n} ${plural(n,"урок","урока","уроков")})` : `урок «${name}»`}${CLOUD ? " из базы" : ""}?`
 };
 // before 🔒 / 🗑 the server counts the OTHER players who have it (gas/Code.gs lessonsUsage_, sheet _use)
