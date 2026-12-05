@@ -190,6 +190,10 @@ const NAV = (() => {
     isl.classList.toggle("away", d > 0 && y > 80 && !end);
     lastY = y;
   }, {passive: true});
+  // the page got shorter under us (another tab, a fold closed) and we are at its end now → back (no scroll event comes)
+  if (window.ResizeObserver) new ResizeObserver(() => {
+    if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4){ isl.classList.remove("away"); lastY = scrollY; }
+  }).observe(document.body);
   // a phone keyboard (a text field focused on a touch screen): the island would ride on top of it
   const coarse = matchMedia("(pointer: coarse)");
   const typing = el => el && /INPUT|TEXTAREA|SELECT/.test(el.tagName) && !/^(checkbox|radio|button|submit|range)$/.test(el.type || "");

@@ -16,6 +16,7 @@ async function openChapterReader(g, box){
       <div class="row" style="margin:8px 0 12px">
         <button class="btn sndbtn" data-story-play>▶ Слушать всю главу</button>
         <button class="btn ghost small" data-story-ru>Показать весь перевод</button>
+        <button class="btn ghost small rs-btn" data-readset aria-haspopup="dialog" aria-expanded="false" aria-label="Настройки чтения" title="Размер текста и интервал">Aa</button>
       </div>
       ${storyHTML(sents, dueWords())}
       ${packs.some(p => p.source === "text") ? `<div class="note">🤖 Перевод машинный (Google Translate) — может быть неточным.</div>` : ""}

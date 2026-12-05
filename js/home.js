@@ -42,7 +42,7 @@ function renderHome(){
     rc.innerHTML = `<div class="task">⏸ Начатые уроки</div><div class="packlist">` + shown.map((a,k)=>{
       const p = AT.packs[a.key];
       return `<div class="pk"><span style="font-size:24px">${esc(lessonEmoji(p))}</span>
-        <div><b>${esc(p.pack)}</b><br><span class="muted" style="font-size:13px">${esc(attemptLine(a))} · ${esc(attemptDate(a))}${archivedWhy(a.key) ? ` · ${ARCH_TEXT[archivedWhy(a.key)]} — можно доиграть` : ""}<span class="ld-inline" data-save="${a.aid}"></span></span></div>
+        <div><b>${esc(p.pack).replace(/ · /g, "&nbsp;· ")}</b><br><span class="muted" style="font-size:13px">${esc(attemptLine(a))} · ${esc(attemptDate(a))}${archivedWhy(a.key) ? ` · ${ARCH_TEXT[archivedWhy(a.key)]} — можно доиграть` : ""}<span class="ld-inline" data-save="${a.aid}"></span></span></div>
         <button class="btn small"${k===0?' id="resumeBtn"':""} data-res="${a.aid}">▶</button>
         <button class="btn ghost small" data-delat="${a.aid}" title="Удалить попытку">✕</button></div>`;
     }).join("") + `</div>` + (started.length > 5 ? `<div class="muted" style="font-size:13px">и ещё ${started.length-5} — в списке уроков</div>` : "");
@@ -105,9 +105,9 @@ function renderLessons(){
     : `<button class="btn ghost small pk-tool" ${attr} data-act="hide" title="Скрыть: сделать личным">🔒</button>`) : "";
   const row = (g, l) => {
     const i = rows.push(l) - 1, st = myStat(l), att = attemptsFor(l), inCh = !!g.chapter, locked = lessonLocked(g, l);
-    const mine = st ? ` · <span style="color:var(--green)">твой лучший ${st.best}%</span>` : "";
-    const info = inCh ? `${lessonCount(l)} предл.${mine}${locked ? ` · сначала пройди Урок ${l._k-1}` : ""}`
-      : `${levelBadge(l.level)}${l.story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge([l])} ${authorChip(l)} · ${lessonCount(l)} предл.${l.plays?` · сыграно ${l.plays}×`:""}${mine}`;
+    const mine = st ? `&nbsp;· <span style="color:var(--green)"><span class="nw">твой лучший ${st.best}%</span></span>` : "";
+    const info = inCh ? `<span class="nw">${lessonCount(l)} предл.</span>${mine}${locked ? `&nbsp;· сначала пройди Урок ${l._k-1}` : ""}`
+      : `${levelBadge(l.level)}${l.story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge([l])} ${authorChip(l)}&nbsp;· <span class="nw">${lessonCount(l)} предл.</span>${l.plays?`&nbsp;· <span class="nw">сыграно ${l.plays}×</span>`:""}${mine}`;
     const head = inCh ? `<span class="pk-k">${st ? "✓" : locked ? "🔒" : l._k}</span>` : `<span style="font-size:26px">${esc(lessonEmoji(l))}</span>`;
     const btns = locked ? ""                       // 🔒 is on the left, the reason in the grey line
       : att.length ? `<button class="btn small" data-i="${i}" title="Продолжить">▶ ${att[0].pos+1}/${att[0].queue.length}${att.length>1?` <span style="opacity:.7">+${att.length-1}</span>`:""}</button>
@@ -124,7 +124,7 @@ function renderLessons(){
     const c = chs.push(g) - 1, own = g.lessons.some(canManage);
     return `<div class="ch${open?" open":""}${g.finished?" fin":""}" data-ch="${esc(g.key)}">
       <div class="ch-head" role="button" tabindex="0"><span style="font-size:26px">${esc(lessonEmoji(l0))}</span>
-        <div><b>${g.finished?"✓ ":""}${esc(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge(g.lessons)} ${authorChip(g.lessons[0])} · ${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span>
+        <div><b>${g.finished?"✓ ":""}${esc(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge(g.lessons)} ${authorChip(g.lessons[0])}&nbsp;· <span class="nw">${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span></span>
           <span class="ch-bar"><i style="width:${Math.round(100*g.done/n)}%"></i></span></div>
         ${own ? `<span class="ch-tools">${accBtn(`data-chacc="${c}"`, g.lessons)}<button class="btn ghost small pk-tool" data-chdel="${c}" title="Удалить главу">🗑</button></span>` : ""}
         <span class="ch-arrow">▸</span></div>
@@ -135,7 +135,7 @@ function renderLessons(){
       <div class="fold-body">${list.map(g=>group(g)).join("")}${extra}</div></div>` : "";
   // a finished lesson / chapter its author hid or deleted: a grey line, no buttons (js/lessons.js archivedLines)
   const archLine = a => `<div class="pk arch" data-arch="${esc(a.items.map(x=>x.id).join(","))}"><span style="font-size:26px">${a.why === "deleted" ? "🗑" : "🔒"}</span>
-      <div><b>✓ ${esc(a.title)}</b><br><span class="muted" style="font-size:13px">${ARCH_TEXT[a.why]} · ${a.n ? `пройдено ${a.items.length} из ${a.n} ${plural(a.n,"урока","уроков","уроков")}` : `твой лучший ${a.best}%`} · заново не сыграть</span></div></div>`;
+      <div><b>✓ ${esc(a.title)}</b><br><span class="muted" style="font-size:13px"><span class="nw">${ARCH_TEXT[a.why]} ·</span> ${a.n ? `пройдено ${a.items.length} из ${a.n} ${plural(a.n,"урока","уроков","уроков")}` : `<span class="nw">твой лучший ${a.best}%</span>`}&nbsp;· <span class="nw">заново не сыграть</span></span></div></div>`;
   let html;
   if (compact){
     const L = compactLayout(groups);

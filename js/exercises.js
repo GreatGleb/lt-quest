@@ -70,7 +70,7 @@ function wireStory(root, sents){
     el.querySelectorAll(".w").forEach(w=>w.onclick=()=>{
       stopStory();
       root.querySelectorAll(".w.on").forEach(x=>x.classList.remove("on")); w.classList.add("on");
-      gloss.textContent = w.dataset.w + " — " + (glossFor(s, w.dataset.w) || "спроси у ChatGPT 🙂") + dueGloss(w);
+      wordPop(gloss, s, w);                  // js/ui.js: the same «слово — перевод · пометка» text, in a pop-up card
       say(w.dataset.w);
     });
   });
@@ -89,11 +89,12 @@ function wireStory(root, sents){
 function renderRead(){
   const sents = G.pack.sentences;
   $("#stage").innerHTML = `
-    <div class="task">📖 История · читай, нажимай на слова и 🔊</div>
-    <h2 style="margin:2px 0 12px">${esc(G.pack.pack)}</h2>
+    <div class="task">📖 История · читай, нажимай на слова и&nbsp;🔊</div>
+    <h2 style="margin:2px 0 12px">${esc(G.pack.pack).replace(/ · /g, "&nbsp;· ")}</h2>
     <div class="row" style="margin-bottom:12px">
       <button class="btn sndbtn" id="playAllBtn" data-story-play>▶ Слушать всю историю</button>
       <button class="btn ghost small" id="allRuBtn" data-story-ru>Показать весь перевод</button>
+      <button class="btn ghost small rs-btn" data-readset aria-haspopup="dialog" aria-expanded="false" aria-label="Настройки чтения" title="Размер текста и интервал">Aa</button>
     </div>
     <div class="due-legend hidden" id="dueLegend"></div>
     ${storyHTML(sents, dueWords())}

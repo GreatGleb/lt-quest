@@ -20,8 +20,20 @@
 <meta name="twitter:title" content="🇱🇹 LT Quest — учи литовский, играя">
 <meta name="twitter:description" content="Фразы с картинками, озвучка, уроки от ChatGPT и рейтинг игроков.">
 <meta name="twitter:image" content="https://greatgleb.github.io/lt-quest/og.png">
-<meta name="theme-color" content="#14161c">
+<meta name="theme-color" content="#0b1310">
+<meta name="color-scheme" content="dark light">
+<script>
+/* theme before the first paint (js/ui.js owns the switch): saved «light» / «dark», else the system theme; reading settings too */
+(function(){ try {
+  var t = JSON.parse(localStorage.getItem("ltq_theme") || "null"), d = document.documentElement;
+  d.dataset.theme = t === "light" || t === "dark" ? t : (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  var r = JSON.parse(localStorage.getItem("ltq_read") || "null");
+  if (r && r.fs) d.style.setProperty("--read-fs", r.fs + "px");
+  if (r && r.lh) d.style.setProperty("--read-lh", r.lh);
+} catch(e){} })();
+</script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 3'><rect width='3' height='1' fill='%23FDB913'/><rect y='1' width='3' height='1' fill='%23006A44'/><rect y='2' width='3' height='1' fill='%23C1272D'/></svg>">
+<link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
 </head>
 <body>
@@ -33,7 +45,8 @@
     <h1><a href="./" class="logo" id="logoLink" title="На главную">🇱🇹 LT <span>Quest</span></a></h1>
     <div class="pill">⭐ <b id="xp">0</b> XP</div>
     <div class="pill hidden" id="mePill">👤 <b id="meNick"></b></div>
-    <button class="btn ghost small" id="homeBtn">🏠</button>
+    <button class="hbtn" id="themeBtn" type="button" aria-label="Тема: день или ночь" title="Тема: день / ночь"><svg class="t-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="t-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button>
+    <button class="btn ghost small" id="homeBtn" aria-label="На главную" title="На главную">🏠</button>
   </header>
 
   <!-- AUTH -->
@@ -60,8 +73,8 @@
     <div class="card goal-card hidden" id="goalCard"></div>
     <div class="due-note hidden" id="dueNote"></div>
     <div id="listenOffHome"></div>
-    <div class="card hidden" id="resumeCard" style="border-color:var(--accent)"></div>
-    <div class="card hidden" id="unsentCard" style="border-color:var(--blue)"></div>
+    <div class="card hidden" id="resumeCard"></div>
+    <div class="card hidden" id="unsentCard"></div>
     <div class="tabs" id="tabs">
       <button data-tab="lessons" class="on"><i>📚</i>Уроки</button>
       <button data-tab="dict"><i>📖</i>Словарь</button>
@@ -76,7 +89,7 @@
       <div class="card">
         <div class="chips" id="levelChips"></div>
         <div class="row" style="margin-bottom:10px">
-          <input type="text" id="lessonSearch" placeholder="поиск по названию или автору" style="font-size:15px;flex:1;width:auto">
+          <input type="text" id="lessonSearch" placeholder="🔍 Поиск" style="font-size:15px;flex:1;width:auto">
           <select id="lessonSort" class="btn ghost small"><option value="new">по порядку</option><option value="popular">популярные</option><option value="mine">мои</option><option value="todo">не пройденные</option></select>
         </div>
         <div class="packlist" id="packList"></div>
@@ -125,13 +138,17 @@
 
     <div class="tab hidden" id="tab-profile">
       <div class="card" id="profileCard"></div>
-      <div class="card hidden" id="adminCard" style="border-color:var(--accent)">
+      <div class="card hidden" id="adminCard">
         <div class="task">🛠 Админ: импорт уроков</div>
         <p class="muted" style="font-size:14px;margin-top:0">JSON со списком уроков. Если урок уже есть в базе (по названию), он обновится — прогресс игроков, «сыграно» и доступ сохранятся. Новые уроки добавятся 🔒 личными — видишь только ты, пока не опубликуешь (или отметь «🌐 сразу опубликовать»).</p>
         <label class="btn ghost small">📂 Выбрать JSON<input type="file" id="adminFile" accept=".json,.txt" hidden></label>
         <div id="adminPreview" style="margin-top:12px"></div>
       </div>
       <div class="card hidden" id="asksCard"></div>
+      <div class="card">
+        <div class="theme-row"><div><div class="task" style="margin:0">Тема</div><div class="muted" style="font-size:13px">«Авто» — как в системе телефона</div></div>
+          <div class="seg-sw" id="themeSeg" role="group" aria-label="Тема"><button data-theme-set="auto">Авто</button><button data-theme-set="light">☀️ День</button><button data-theme-set="dark">🌙 Ночь</button></div></div>
+      </div>
       <div class="card">
         <div class="task">Перенос прогресса</div>
         <div class="row">
@@ -277,6 +294,16 @@
   </section>
 </div>
 
+<!-- «Aa» reading settings (js/ui.js): font size and line spacing of the Lithuanian text -->
+<div class="readset hidden" id="readSet" role="dialog" aria-label="Настройки чтения">
+  <div class="rs-title">Aa · Настройки чтения</div>
+  <div class="rs-row"><span class="rs-lbl">Размер текста</span>
+    <div class="seg-sw"><button data-rs="fs-" aria-label="Меньше">A−</button><span class="rs-val" id="rsFs"></span><button data-rs="fs+" aria-label="Больше">A+</button></div></div>
+  <div class="rs-row"><span class="rs-lbl">Интервал</span>
+    <div class="seg-sw" id="rsLh"><button data-lh="1.4">Плотно</button><button data-lh="1.55">Обычно</button><button data-lh="1.8">Свободно</button></div></div>
+  <div class="rs-sample">Senelis jau geria kavą.</div>
+</div>
+
 <!-- ‹ › site-wide back / forward (js/nav.js): a floating island in the bottom-right corner (home + results only) -->
 <nav class="island" id="navIsland" aria-label="Навигация по сайту">
   <div class="island-hint" id="navHint" aria-hidden="true"></div>
@@ -304,6 +331,7 @@
 <script src="js/asks.js"></script>
 <script src="js/prompt.js"></script>
 <script src="js/reader.js"></script>
+<script src="js/ui.js"></script>
 <script src="js/nav.js"></script>
 <script>init();</script>
 <div class="ld-toast" id="homeSave"></div>

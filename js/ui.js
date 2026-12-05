@@ -1,0 +1,142 @@
+// LT Quest — UI only (Stage 5 design): ☀️/🌙 theme, «Aa» reading settings, the word pop-up of story reading, a one-time
+// accent when the day's goal is reached. No game logic: SRS / XP / streak / saving are only READ here, for display.
+//
+// Theme: <html data-theme="light|dark">. Choice in localStorage ltq_theme = "light" | "dark" | null (null = «Авто», the
+// system theme, followed live). The <head> script of index.html sets it before the first paint (no flash).
+// Reading: ltq_read = {fs, lh} → css --read-fs / --read-lh (the Lithuanian lines of 📖 reading and «Читать всю главу»).
+
+// ---------- ☀️ / 🌙 theme ----------
+const THEME_KEY = "ltq_theme";
+const sysLight = matchMedia("(prefers-color-scheme: light)");
+function themePref(){ const t = store.get(THEME_KEY, null); return t === "light" || t === "dark" ? t : "auto"; }
+function applyTheme(){
+  const p = themePref(), t = p === "auto" ? (sysLight.matches ? "light" : "dark") : p;
+  document.documentElement.dataset.theme = t;
+  const meta = document.querySelector("meta[name=theme-color]");
+  if (meta) meta.content = t === "light" ? "#f5f1e8" : "#0b1310";
+  const b = $("#themeBtn");
+  if (b){ const now = t === "light" ? "день" : "ночь", next = t === "light" ? "ночь" : "день";
+    b.title = `Тема: ${now} — включить ${next}`; b.setAttribute("aria-label", b.title); }
+  document.querySelectorAll("#themeSeg [data-theme-set]").forEach(x => {
+    const on = x.dataset.themeSet === p; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
+}
+function setTheme(p){ store.set(THEME_KEY, p === "auto" ? null : p); applyTheme(); }
+$("#themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme === "light" ? "dark" : "light");
+document.querySelectorAll("#themeSeg [data-theme-set]").forEach(b => b.onclick = () => setTheme(b.dataset.themeSet));
+sysLight.addEventListener("change", () => { if (themePref() === "auto") applyTheme(); });
+applyTheme();
+
+// ---------- «Aa» reading settings ----------
+const READ_KEY = "ltq_read", READ_FS = [16, 30], READ_DEF = {fs: 21, lh: 1.55};
+function readPref(){ const r = store.get(READ_KEY, null) || {}; return {fs: +r.fs || READ_DEF.fs, lh: +r.lh || READ_DEF.lh}; }
+function applyRead(){
+  const r = readPref(), d = document.documentElement;
+  d.style.setProperty("--read-fs", r.fs + "px"); d.style.setProperty("--read-lh", r.lh);
+  $("#rsFs").textContent = r.fs;
+  document.querySelectorAll("#rsLh [data-lh]").forEach(b => b.classList.toggle("on", +b.dataset.lh === r.lh));
+  document.querySelectorAll('#readSet [data-rs="fs-"]').forEach(b => b.disabled = r.fs <= READ_FS[0]);
+  document.querySelectorAll('#readSet [data-rs="fs+"]').forEach(b => b.disabled = r.fs >= READ_FS[1]);
+}
+function setRead(ch){ store.set(READ_KEY, {...readPref(), ...ch}); applyRead(); }
+let readSetFrom = null;
+function closeReadSet(){
+  if ($("#readSet").classList.contains("hidden")) return false;
+  $("#readSet").classList.add("hidden");
+  if (readSetFrom){ readSetFrom.setAttribute("aria-expanded", "false"); readSetFrom.focus(); readSetFrom = null; }
+  return true;
+}
+function openReadSet(btn){
+  const p = $("#readSet"); p.classList.remove("hidden"); readSetFrom = btn; btn.setAttribute("aria-expanded", "true");
+  const r = btn.getBoundingClientRect(), w = p.offsetWidth;
+  p.style.top = Math.round(r.bottom + 8) + "px";
+  p.style.left = Math.round(Math.min(Math.max(12, r.right - w), innerWidth - w - 12)) + "px"; p.style.right = "auto";
+  p.querySelector("button").focus({preventScroll: true});
+}
+document.addEventListener("click", e => {
+  const b = e.target.closest("[data-readset]");
+  if (b){ if (readSetFrom === b) closeReadSet(); else { closeReadSet(); openReadSet(b); } return; }
+  const set = e.target.closest("#readSet");
+  if (!set){ closeReadSet(); }
+  else {
+    const fs = e.target.closest("[data-rs]"), lh = e.target.closest("[data-lh]"), r = readPref();
+    if (fs) setRead({fs: Math.min(READ_FS[1], Math.max(READ_FS[0], r.fs + (fs.dataset.rs === "fs+" ? 1 : -1)))});
+    if (lh) setRead({lh: +lh.dataset.lh});
+  }
+  // the word pop-up closes on a tap outside it and outside the words
+  const pop = document.querySelector(".wpop.open");
+  if (pop && !e.target.closest(".wpop") && !e.target.closest(".w")) closeWordPop();
+});
+window.addEventListener("scroll", () => closeReadSet(), {passive: true});
+applyRead();
+
+// ---------- word pop-up (📖 story reading: lesson read step + «Читать всю главу») ----------
+// #gloss keeps exactly its old text («слово — перевод · пометка», the tests read it); the pop-up wraps it and adds the
+// word's status (⚠️ / 🔁 / ✓ / 🎓 / 🌱 / 🆕), the phrase with the word marked + its translation, and 🔊 / 🐢 / 🔊 фраза.
+function markWordIn(lt, k){
+  return lt.split(/(\s+)/).map(part => {
+    const w = part.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, "");
+    return w && norm(w) === k ? esc(part).replace(esc(w), `<mark>${esc(w)}</mark>`) : esc(part);
+  }).join("");
+}
+function wordTags(el, k){
+  const t = [];
+  if (el.classList.contains("prob")) t.push(["prob", `⚠️ ошибка${+el.dataset.err > 1 ? ` · ${el.dataset.err} ${plural(+el.dataset.err, "раз", "раза", "раз")}` : ""}`]);
+  if (el.classList.contains("due")) t.push(["due", "🔁 пора повторить"]);
+  if (el.classList.contains("fresh")) t.push(["fresh", "✓ освежено сегодня"]);
+  let learned = false;
+  try { learned = Object.values(SRS.deck || {}).some(c => SRS.isMastered(c) && tokens(c.lt).some(x => norm(x) === k)); } catch(e){}
+  const seen = typeof wsGet === "function" ? +(wsGet(k) || [0])[0] || 0 : 0;
+  t.push(learned ? ["learned", "🎓 выучено"] : seen ? ["", `🌱 встречено ${seen} ${plural(seen, "раз", "раза", "раз")}`] : ["", "🆕 новое слово"]);
+  return t;
+}
+function wordPop(gloss, s, el){
+  const w = el.dataset.w, k = norm(w), g = glossFor(s, w) || "спроси у ChatGPT 🙂", m = dueGloss(el);
+  gloss.innerHTML = `<span class="gw">${esc(w)}</span> — <span class="gt">${esc(g)}</span>${m ? `<span class="gm">${esc(m)}</span>` : ""}`;
+  let pop = gloss.closest(".wpop");
+  if (!pop){
+    pop = document.createElement("div"); pop.className = "wpop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Слово");
+    gloss.before(pop); pop.append(gloss);
+    pop.insertAdjacentHTML("beforeend", `<button class="icon-btn wp-x" type="button" aria-label="Закрыть" title="Закрыть (Esc)">✕</button><div class="wp-more"></div>`);
+    pop.querySelector(".wp-x").onclick = closeWordPop;
+  }
+  pop.querySelector(".wp-more").innerHTML =
+    `<div class="wp-tags">${wordTags(el, k).map(([c, t]) => `<span class="wp-tag ${c}">${t}</span>`).join("")}</div>
+     <div class="wp-ex"><div>${markWordIn(s.lt, k)}</div><div class="muted">${esc(s.ru || "")}</div></div>
+     <div class="wp-act"><button class="btn ghost small sndbtn" data-wp="say">🔊 Слово</button><button class="btn ghost small sndbtn" data-wp="slow">🐢 Медленно</button>
+       <button class="btn ghost small sndbtn" data-wp="phrase">🔊 Фраза</button></div>`;
+  pop.querySelectorAll("[data-wp]").forEach(b => b.onclick = () => {
+    if (b.dataset.wp === "phrase") say(s.lt); else say(w, b.dataset.wp === "slow"); });
+  pop.classList.add("open");
+  popAt = popScrollY();
+}
+// scrolling on through the text closes the card (it must never sit over «Понял историю → упражнения» or the next lines)
+let popAt = 0;
+const popScrollY = () => { const c = document.querySelector(".sheet:not(.hidden) .sheet-card"); return c ? c.scrollTop : scrollY; };
+function popScrolled(){ if (document.querySelector(".wpop.open") && Math.abs(popScrollY() - popAt) > 48) closeWordPop(); }
+window.addEventListener("scroll", popScrolled, {passive: true});
+document.addEventListener("scroll", e => { if (e.target.classList && e.target.classList.contains("sheet-card")) popScrolled(); }, {passive: true, capture: true});
+function closeWordPop(){
+  const pop = document.querySelector(".wpop.open"); if (!pop) return false;
+  pop.classList.remove("open");
+  document.querySelectorAll(".w.on").forEach(x => x.classList.remove("on"));
+  return true;
+}
+// Esc closes the small layers first (before the lesson's / sheet's own Esc handlers)
+// (in a lesson the word card closes and the lesson stays; in «Читать всю главу» Esc goes on and closes the sheet as before)
+window.addEventListener("keydown", e => {
+  if (e.key !== "Escape") return;
+  if (closeReadSet()){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+  const pop = document.querySelector(".wpop.open");
+  if (pop && closeWordPop() && !pop.closest(".sheet")){ e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+
+// ---------- 🎯 the day's goal reached: one warm pulse when the bar turns full (not on every page load) ----------
+(function(){
+  const card = $("#goalCard"); let wasFull = null;
+  new MutationObserver(() => {
+    const full = !!card.querySelector(".goal-bar.full");
+    if (wasFull === false && full){ card.classList.remove("cele"); void card.offsetWidth; card.classList.add("cele");
+      setTimeout(() => card.classList.remove("cele"), 1800); }
+    if (card.querySelector(".goal-bar")) wasFull = full;
+  }).observe(card, {childList: true});
+})();
