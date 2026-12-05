@@ -63,7 +63,7 @@ function dictBuild(){
   });
   // lesson sentences already in the browser: their word glosses and phrase translations
   const pools = [...lessons, ...Object.values(lessonCache), ...Object.values(AT.packs),
-                 ...(typeof reviewLessons === "object" ? Object.values(reviewLessons) : []), STARTER];
+                 ...(typeof reviewLessons === "object" ? Object.values(reviewLessons) : []), ...BUILTIN];
   const sentOf = new Map(), anyGloss = new Map();
   pools.forEach(P => (P && P.sentences || []).forEach(s => {
     if (!s || !s.lt) return;

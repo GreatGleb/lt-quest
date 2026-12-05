@@ -25,6 +25,8 @@ async function addLesson(raw){
 }
 async function loadLesson(meta){
   if (meta.sentences) return meta;
+  const B = BUILTIN.find(b => b.id === meta.id);    // a lesson of the site itself (js/builtin.js): never on the server
+  if (B) return B;
   if (lessonCache[meta.id]) return lessonCache[meta.id];
   const r = await call("lesson", {id: meta.id});
   return lessonCache[meta.id] = r.lesson;
@@ -111,7 +113,7 @@ function auTipFollow(){
 addEventListener("scroll", auTipFollow, {passive: true});
 addEventListener("resize", auTipFollow);
 // who may publish / hide / delete a lesson: its author or the admin (cloud); a guest — only the own local lessons (delete)
-const canManage = l => CLOUD ? (isMine(l) || ADMIN) && !String(l.id||"").startsWith("g") && l.id !== "starter" : isMine(l);
+const canManage = l => CLOUD ? (isMine(l) || ADMIN) && !String(l.id||"").startsWith("g") && l.id !== "starter" && !isSiteLesson(l) : isMine(l) && !isSiteLesson(l);
 async function deleteLesson(l){ return lessonsAccess([l], "delete", l.pack); }
 // 🌐 publish / 🔒 hide / 🗑 delete lessons (one lesson or a whole chapter: `name` is what the question shows)
 const ACCESS_ASK = {

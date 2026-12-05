@@ -1,8 +1,9 @@
 // LT Quest — core: built-in lessons (none), storage, helpers, global state, server calls, saving progress
 
 // ---------- built-in lessons ----------
-// None on the site: every lesson is a player's (🔒 личный or 🌐 общий, stage 4.3). The tests add «☕ Café Quest» here
-// (tests/fixtures/starter.js via tests/mksite.sh). STARTER stays a global — js/review.js reads it (null = no lesson).
+// The site's own lessons (✓ LT Quest) are pushed here by js/builtin.js: the starter chapter «🧳 Svetimas lagaminas».
+// Every other lesson is a player's (🔒 личный or 🌐 общий, stage 4.3). The tests add «☕ Café Quest» here
+// (tests/fixtures/starter.js via tests/mksite.sh); STARTER is that fixture (null on the site).
 var STARTER = null;
 const BUILTIN = [];
 

@@ -113,14 +113,14 @@ async function reviewLesson(id){
   if (CLOUD){
     try { L = await loadLesson({id}); }
     catch(e){ if (e.net) throw e; }               // "урок не найден" → orphan; no connection → stop and say so
-  } else L = lessons.find(l => l.id === id && l.sentences) || null;
+  } else L = lessons.find(l => l.id === id && l.sentences) || BUILTIN.find(l => l.id === id) || null;
   return reviewLessons[id] = L;
 }
 // The sentence with its emoji / words / note: from its own lesson, else from any lesson we have that has the same lt,
 // else an orphan {lt, ru} with ru kept in the SRS card. No ru anywhere → null (skipped).
 function reviewSentence(card){
   const pools = [reviewLessons[card.lesson_id], ...Object.values(reviewLessons), ...Object.values(lessonCache),
-                 ...lessons, ...Object.values(AT.packs), STARTER];
+                 ...lessons, ...Object.values(AT.packs), ...BUILTIN];
   let s = null, src = [];
   for (const P of pools){
     const x = P && (P.sentences || []).find(y => y.lt === card.lt);
