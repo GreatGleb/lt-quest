@@ -143,9 +143,11 @@ let G = null;
 const REQ_TIMEOUT = 15000, LOADER_DELAY = 300;
 // connection problems / timeouts are marked .net — the UI offers a retry for them
 const netError = m => Object.assign(new Error(m), {net:true});
+let CALLS = 0;   // requests on their way (js/version.js waits for them before a reload)
 async function call(path, body, timeout = REQ_TIMEOUT){
   const ctl = new AbortController(), timer = setTimeout(()=>ctl.abort(), timeout);
   let r, j;
+  CALLS++;
   try {
     try {
       r = await fetch(CLOUD_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal: ctl.signal,
@@ -153,7 +155,7 @@ async function call(path, body, timeout = REQ_TIMEOUT){
     } catch(e){ throw netError(e.name === "AbortError" ? "сервер не ответил за 15 секунд" : "нет связи с сервером — проверь интернет"); }
     try { j = await r.json(); }
     catch(e){ throw netError(e.name === "AbortError" ? "сервер не ответил за 15 секунд" : "сервер ответил непонятно — попробуй ещё раз"); }
-  } finally { clearTimeout(timer); }
+  } finally { clearTimeout(timer); CALLS--; }
   if (j.error === "auth"){ AUTH = null; CLOUD = false; store.set("ltq_auth", null); throw new Error("нужно войти заново"); }
   if (j.error) throw new Error(j.error);
   return j;

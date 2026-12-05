@@ -1,0 +1,63 @@
+// LT Quest — new-version check (decision 2а): a newer site → a quiet reload, but only when nothing is lost by it.
+// Release: `sh bump-version.sh` writes ONE new version into 3 places — APP_VERSION here, version.json, ?v= on every
+// <script>/<link> of index.html (so a browser never mixes new and old files).
+// How: version.json is fetched past every cache (start, the tab comes back, every 15 min). It differs from APP_VERSION →
+// reload once the player is on the home page and idle. Before the reload the page itself is fetched with cache:"reload"
+// (GitHub Pages lets browsers keep index.html for 10 min) → the reload gets the fresh index.html → fresh files.
+// location.reload() keeps the address and the ‹ › history (js/nav.js).
+// Never a loop: one attempt per version per tab (sessionStorage). Offline / no version.json / odd answer → nothing.
+const APP_VERSION = "202612061800";
+
+const Ver = (() => {
+  const TRIED = "ltq_ver_tried", EVERY = 15 * 60 * 1000;
+  let want = null, last = 0, timer = null;
+  const typing = el => el && (el.isContentEditable || el.tagName === "TEXTAREA" || el.tagName === "SELECT" ||
+    (el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|file)$/.test(el.type)));
+  // what a reload would cut: a lesson / its results, an open window, a field in use, typed text, a request on its way
+  function busy(){
+    const scr = document.body.dataset.screen;
+    if (scr === "play" || scr === "done") return "screen";
+    if (document.querySelector(".sheet:not(.hidden), .wpop.open")) return "window";
+    if (typing(document.activeElement)) return "typing";
+    // typed text: the import box, the prompt topic…; the login fields only on the login screen (they keep the nick after it)
+    if ([...document.querySelectorAll("textarea:not([readonly]), #auth:not(.hidden) input")].some(f => f.value.trim())) return "text";
+    if (typeof CALLS !== "undefined" && CALLS > 0) return "request";
+    return "";
+  }
+  let going = false;
+  const tried = () => { try { return sessionStorage.getItem(TRIED) === want; } catch(e){ return true; } };
+  // true = nothing more to wait for (reloading now / no new version / this tab already tried it); false = busy, later
+  function tryReload(){
+    if (!want || going) return true;
+    if (tried()){ stop(); return true; }   // reloaded for this version and still old (a cache we can't beat) → no loop
+    if (busy()) return false;
+    stop(); going = true;
+    fetch(location.pathname + location.search, {cache: "reload"}).catch(() => {}).then(() => {
+      going = false;
+      if (busy()){ wait(); return; }       // the player started something while the page was fetched
+      try { sessionStorage.setItem(TRIED, want); } catch(e){ return; }
+      location.reload();
+    });
+    return true;
+  }
+  const stop = () => { clearInterval(timer); timer = null; };
+  // busy → try again every 3 s (the screen changed, the window closed, the field was left)
+  const wait = () => { if (!timer) timer = setInterval(tryReload, 3000); };
+  async function check(){
+    last = Date.now();
+    if (navigator.onLine === false) return;
+    let v;
+    try {
+      const r = await fetch("version.json?t=" + Date.now(), {cache: "no-store"});
+      if (!r.ok) return;
+      v = String((await r.json()).v || "");
+    } catch(e){ return; }
+    if (!/^[\w.-]{1,40}$/.test(v) || v === APP_VERSION) return;
+    want = v;
+    if (!tryReload()) wait();
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - last > 60000) check(); });
+  setInterval(() => { if (document.visibilityState === "visible") check(); }, EVERY);
+  check();
+  return {check, busy, get want(){ return want; }};
+})();
