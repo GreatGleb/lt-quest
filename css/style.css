@@ -30,7 +30,7 @@
   /* progress bars: fill = light → saturated, left to right; track = sunken */
   --bar-amber-1:#ffd43a; --bar-amber-2:#f04a0c; --bar-green-1:#a2ee3c; --bar-green-2:#08854a; --bar-blue-1:#4fe0ff; --bar-blue-2:#1c58d8;
   --bar-track:inset 0 2px 3px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.05);
-  --bar-num-halo:0 0 2px #0b1310, 0 0 4px rgba(11,19,16,.85), 0 1px 1px #0b1310;
+  --bar-num-halo:0 0 2px #0b1310, 0 0 5px rgba(11,19,16,.9), 0 1px 1px #0b1310, 0 0 1px #0b1310;
   --focus:#7fd0ff;
   --scrim:rgba(2,6,4,.62);
   --shadow-pop:0 24px 60px -18px rgba(0,0,0,.75),0 8px 22px rgba(0,0,0,.35);
@@ -56,7 +56,7 @@
   --streak:#f0601a; --streak-hi:#ff8a3a;
   --bar-amber-1:#ffc61a; --bar-amber-2:#d63d08; --bar-green-1:#86dc2c; --bar-green-2:#06733d; --bar-blue-1:#33c8f5; --bar-blue-2:#144db5;
   --bar-track:inset 0 2px 3px rgba(70,45,10,.2), inset 0 -1px 0 rgba(255,255,255,.8);
-  --bar-num-halo:0 0 2px #fff, 0 0 4px rgba(255,255,255,.9), 0 1px 1px #fff;
+  --bar-num-halo:0 0 2px #fff, 0 0 5px rgba(255,255,255,.95), 0 1px 1px #fff, 0 0 1px #fff;
   --focus:#1570c2;
   --scrim:rgba(30,26,18,.42);
   --shadow-pop:0 24px 60px -20px rgba(60,45,20,.45),0 6px 18px rgba(60,45,20,.12);
@@ -454,8 +454,8 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 .goal-bar{position:relative;height:24px;border-radius:999px;overflow:hidden;margin-top:8px}
 .goal-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;transition:width .5s cubic-bezier(.2,.9,.3,1)}
 .goal-bar.full i{--c1:var(--bar-green-1);--c2:var(--bar-green-2)}
-.goal-bar span{position:relative;display:block;text-align:center;font-size:12px;font-weight:800;line-height:24px;color:var(--text);text-shadow:var(--bar-num-halo)}
-.goal-bar.full span,.goal-bar:has(i[style*="width:100%"]) span{color:#fff;text-shadow:0 1px 2px rgba(0,45,18,.6),0 0 1px rgba(0,45,18,.5)}
+.goal-bar span{position:relative;display:block;text-align:center;font-size:14px;font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:24px;color:var(--text);text-shadow:var(--bar-num-halo)}
+.goal-bar.full span,.goal-bar:has(i[style*="width:100%"]) span{color:#fff;text-shadow:0 1px 0 rgba(0,40,15,.55),0 1px 3px rgba(0,40,15,.6),0 0 1px rgba(0,40,15,.7)}
 /* the day's goal reached: one warm pulse (js/ui.js adds .cele once a day) */
 .goal-card.cele .goal-bar{animation:goalPop .9s cubic-bezier(.2,.9,.3,1.2)}
 .goal-card.cele .goal-bar i::before{content:"";position:absolute;inset:0;border-radius:inherit;
