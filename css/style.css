@@ -28,7 +28,7 @@
   --teal:#3ee0c4; --teal-mark:rgba(62,224,196,.36); --prob:#ffa53a;
   --streak:#ff7a2f; --streak-hi:#ffa95a;
   /* progress bars: fill = light → saturated, left to right; track = sunken */
-  --bar-amber-1:#ffbb2e; --bar-amber-2:#ff6a0a; --bar-green-1:#4fe08c; --bar-green-2:#0e9e50; --bar-blue-1:#5cc2ff; --bar-blue-2:#1f7fe6;
+  --bar-amber-1:#ffd43a; --bar-amber-2:#f04a0c; --bar-green-1:#a2ee3c; --bar-green-2:#08854a; --bar-blue-1:#4fe0ff; --bar-blue-2:#1c58d8;
   --bar-track:inset 0 2px 3px rgba(0,0,0,.5), inset 0 -1px 0 rgba(255,255,255,.05);
   --bar-num-halo:0 0 2px #0b1310, 0 0 4px rgba(11,19,16,.85), 0 1px 1px #0b1310;
   --focus:#7fd0ff;
@@ -54,7 +54,7 @@
   --info:#1570c2; --info-soft:#e2eefa;
   --teal:#0f9e88; --teal-mark:rgba(20,190,165,.30); --prob:#e07800;
   --streak:#f0601a; --streak-hi:#ff8a3a;
-  --bar-amber-1:#ffaf1f; --bar-amber-2:#e2520a; --bar-green-1:#3ccf7a; --bar-green-2:#0b8540; --bar-blue-1:#4aaef0; --bar-blue-2:#1262b3;
+  --bar-amber-1:#ffc61a; --bar-amber-2:#d63d08; --bar-green-1:#86dc2c; --bar-green-2:#06733d; --bar-blue-1:#33c8f5; --bar-blue-2:#144db5;
   --bar-track:inset 0 2px 3px rgba(70,45,10,.2), inset 0 -1px 0 rgba(255,255,255,.8);
   --bar-num-halo:0 0 2px #fff, 0 0 4px rgba(255,255,255,.9), 0 1px 1px #fff;
   --focus:#1570c2;
