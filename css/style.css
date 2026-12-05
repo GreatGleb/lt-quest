@@ -513,32 +513,44 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 #unsentCard .row > div{flex:1 1 220px!important;min-width:0}
 #unsentCard b{font-size:15px}
 #sendUnsentBtn{flex:1 1 auto;background:var(--surface-2);color:var(--text);box-shadow:0 3px 0 var(--edge)}
-/* ---------- tabs: one free bar, the active tab is a raised amber-tinted key; inactive emoji go grey ---------- */
+/* ---------- tabs: one free bar, the active tab is a raised amber-tinted key; every emoji keeps its colours (Gleb), inactive labels muted ---------- */
 .tabs{display:flex;gap:2px;margin:4px 0 14px;padding:4px;border-radius:var(--r-lg);background:var(--surface);box-shadow:0 2px 0 var(--edge)}
 .tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;flex:1 1 0;min-width:0;min-height:56px;overflow:hidden;
   text-overflow:ellipsis;white-space:nowrap;font-size:12px!important;font-weight:800;padding:6px 2px!important;background:transparent;color:var(--muted);border:0;
   border-radius:var(--r-md);transition:background .15s,color .15s}
-.tabs button i{font-style:normal;font-size:20px;line-height:1.1;filter:grayscale(1);opacity:.6;transition:filter .15s,opacity .15s,transform .15s}
+.tabs button i{font-style:normal;font-size:20px;line-height:1.1;transition:transform .15s}
 .tabs button:hover{color:var(--text)}
-.tabs button:hover i{opacity:.85}
 .tabs button.on{background:var(--accent-soft);color:var(--accent-text);box-shadow:inset 0 0 0 1.5px color-mix(in srgb,var(--accent) 50%,transparent)}
-.tabs button.on i{filter:none;opacity:1;transform:translateY(-1px)}
+.tabs button.on i{transform:translateY(-1px)}
 @media (max-width:480px){.tabs{gap:0}}
-/* PC: the bar sticks to the top while the home page scrolls */
+/* PC (d2, answer 2a): on the home page the header and the tabs stick each on its own and meet in one bar when the page
+   scrolls; the cards above the tabs stay where they are. The tabs stick at --hdr-h = the header's real height (nick, XP and
+   the window width change it; js/ui.js keeps it in step). The bar's background and its thin line go to the window edges
+   (border-image outset: painted, but never makes the page wider). */
 @media (min-width:760px){
-  .tabs{position:sticky;top:calc(8px + env(safe-area-inset-top));z-index:14;
-    background:color-mix(in srgb,var(--surface) 90%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
-    box-shadow:0 2px 0 var(--edge),0 10px 24px -14px rgba(0,0,0,.45)}
+  :root{--hdr-h:64px;--tabs-pc-h:53px;--bar-bg:color-mix(in srgb,var(--bg) 88%,transparent);--bar-line:color-mix(in srgb,var(--text) 10%,transparent)}
+  body[data-screen=home] header{position:sticky;top:0;z-index:14;margin-top:-8px;padding:calc(8px + env(safe-area-inset-top)) 0 8px;
+    border-image:linear-gradient(var(--bar-bg),var(--bar-bg)) fill 0/0/0 100vmax;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+  /* content scrolled into view (focus, scrollIntoView) stops below the bar. On the content, not as scroll-padding of the
+     page: that would count the stuck bar itself as hidden, and focusing a tab would scroll the page up. */
+  #home .tab,#home .tab *{scroll-margin-top:calc(var(--hdr-h) + var(--tabs-pc-h) + 12px)}
+  .tabs{position:sticky;top:var(--hdr-h);z-index:14;margin:0 0 14px;padding:6px 0 7px;gap:4px;border-radius:0;background:none;box-shadow:none;
+    border-image:linear-gradient(to top,var(--tab-line,transparent) 1px,var(--bar-bg) 1px) fill 0/0/0 100vmax;-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px)}
+  .tabs.stuck{--tab-line:var(--bar-line)}   /* the thin line only once header + tabs are one bar (js/ui.js) */
+  .tabs button{flex-direction:row;gap:7px;min-height:40px;font-size:14px!important;padding:6px 10px!important}
+  .tabs button i{font-size:17px}
+  .tabs button.on i{transform:none}
 }
-/* phone: a floating pill at the bottom (thumb zone, like a messenger app); the ‹ › island sits above it */
+/* phone (m5): a floating pill at the bottom (thumb zone, like a messenger app), the active tab = a rounded rectangle;
+   the ‹ › island sits above it */
 @media (max-width:759px){
   :root{--tabs-h:64px;--tabs-gap:10px}
-  .tabs{position:fixed;z-index:14;margin:0;padding:4px;gap:0;border-radius:999px;
+  .tabs{position:fixed;z-index:14;margin:0;padding:4px;gap:0;border-radius:28px;
     left:calc(var(--tabs-gap) + env(safe-area-inset-left));right:calc(var(--tabs-gap) + env(safe-area-inset-right));
     bottom:calc(var(--tabs-gap) + env(safe-area-inset-bottom));
     background:color-mix(in srgb,var(--surface) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
     box-shadow:var(--shadow-pop),0 0 0 1px color-mix(in srgb,var(--text) 10%,transparent)}
-  .tabs button{min-height:calc(var(--tabs-h) - 8px);border-radius:999px;gap:2px}
+  .tabs button{min-height:calc(var(--tabs-h) - 8px);border-radius:22px;gap:2px}
   body[data-screen=home] .island{bottom:calc(var(--tabs-h) + var(--tabs-gap) + 14px + env(safe-area-inset-bottom))}
   body[data-screen=home] .wrap{padding-bottom:calc(var(--tabs-h) + 130px + env(safe-area-inset-bottom))}
   html body[data-screen=home] .toasts{bottom:calc(var(--tabs-h) + 150px + env(safe-area-inset-bottom))}
