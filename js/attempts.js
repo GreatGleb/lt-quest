@@ -106,7 +106,7 @@ function openAttempts(l){
     if (!confirm("Удалить эту попытку?")) return;
     dropAttempt(b.dataset.delat); if (attemptsFor(l).length) openAttempts(l); else closeAttempts(); renderHome();
   });
-  $("#attemptsNew").onclick = () => playLesson(l, true, statusBox($("#attemptsSheet .sheet-card")));
+  $("#attemptsNew").onclick = () => playLesson(l, true, statusBox($("#attemptsSheet .sheet-card")), $("#attemptsNew"));
   $("#attemptsSheet").classList.remove("hidden");
 }
 function closeAttempts(){ $("#attemptsSheet").classList.add("hidden"); }

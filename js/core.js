@@ -167,15 +167,18 @@ async function call(path, body, timeout = REQ_TIMEOUT){
 // but the retry button keeps working. Other errors (wrong password etc.) clear the box and reject as before.
 // UNSAVED: background saves (wait=false) that failed and have not gone through since — js/version.js won't reload over
 // them (the «↻» in the page can be redrawn away, this set can't).
+// quiet=true: no spinner in the box (the pressed button spins itself, see btnSpin); onTry / onFail: each try starts / fails.
 const UNSAVED = new Set();
-function withLoader(box, text, fn, {fail = "Не удалось загрузить, попробуй ещё раз", wait = true, okText = ""} = {}){
+function withLoader(box, text, fn, {fail = "Не удалось загрузить, попробуй ещё раз", wait = true, okText = "", quiet = false, onTry, onFail} = {}){
   return new Promise((resolve, reject) => {
     let settled = false;
     const run = () => {
-      if (!box) return Promise.resolve().then(fn).then(v=>{ UNSAVED.delete(run); settled = true; resolve(v); }, e=>{ if (!wait && e.net) UNSAVED.add(run); reject(e); });
+      if (onTry) onTry();
+      if (!box) return Promise.resolve().then(fn).then(v=>{ UNSAVED.delete(run); settled = true; resolve(v); },
+        e=>{ if (!wait && e.net) UNSAVED.add(run); if (onFail) onFail(); reject(e); });
       // small boxes (corner of the lesson card, inside a lesson line) = just a small spinner, its text in the tooltip
       const mini = box.classList.contains("ld-mini"), small = mini || box.classList.contains("ld-inline");
-      const t = setTimeout(()=>{ box.innerHTML = small ? `<span class="ld" title="${esc(text)}"><i class="spin"></i></span>`
+      const t = quiet ? 0 : setTimeout(()=>{ box.innerHTML = small ? `<span class="ld" title="${esc(text)}"><i class="spin"></i></span>`
                                                      : `<span class="ld"><i class="spin"></i>${esc(text)}</span>`; }, LOADER_DELAY);
       return Promise.resolve().then(fn).then(v=>{
         clearTimeout(t); UNSAVED.delete(run); box.innerHTML = okText ? `<span class="ld ok">${esc(okText)}</span>` : "";
@@ -187,6 +190,7 @@ function withLoader(box, text, fn, {fail = "Не удалось загрузит
                               : `<span class="ld err">⚠️ ${esc(fail)}</span> <button class="btn ghost small ld-retry">↻ Повторить</button>`;
         box.querySelector(".ld-retry").onclick = run;
         if (!wait) UNSAVED.add(run);
+        if (onFail) onFail();
         if (!wait && !settled){ settled = true; reject(e); }
       });
     };

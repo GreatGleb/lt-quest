@@ -212,7 +212,7 @@ function dictViewClose(){
 }
 
 // ---------- to a lesson ----------
-function dictPlay(l){ dictLeave(); playLesson(l, false); }
+function dictPlay(l, btn){ dictLeave(); playLesson(l, false, null, btn); }
 // the lessons tab with this lesson in sight: default filters, its chapter / fold open, the row lit; «← В словарь» on top
 function dictShowLesson(l){
   dictLeave();
@@ -315,7 +315,7 @@ $("#dictList").onclick = e => {
   const t = e.target.closest("[data-train]"); if (t) return dictTrain([t.dataset.train]);
   const m = e.target.closest("[data-lsmore]");
   if (m){ const r = m.nextElementSibling, open = r.classList.toggle("hidden") === false; m.classList.toggle("open", open); return; }
-  const pl = e.target.closest("[data-play]"); if (pl){ const l = dictFind(pl); if (l) dictPlay(l); return; }
+  const pl = e.target.closest("[data-play]"); if (pl){ const l = dictFind(pl); if (l) dictPlay(l, pl); return; }
   const sh = e.target.closest("[data-show]"); if (sh){ const l = dictFind(sh); if (l) dictShowLesson(l); return; }
   const r = e.target.closest(".dw-row"); if (r) dictToggle(r);
 };

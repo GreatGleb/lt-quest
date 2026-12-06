@@ -45,18 +45,32 @@ function statusBox(parent){
   if (!b){ b = document.createElement("div"); b.className = "ldbox"; parent.appendChild(b); }
   return b;
 }
-async function playLesson(meta, fresh, box){
+// the pressed «Играть» / ↻ / ↺ / ▶ itself: after 0.5 s a spinner in it (disabled); back as it was on an error.
+// While it loads, another tap on it does nothing.
+const SPIN_DELAY = 500;
+function btnSpin(btn){
+  let t = 0;
+  return {
+    on(){ clearTimeout(t); btn.dataset.loading = "1"; t = setTimeout(() => { btn.classList.add("spinning"); btn.setAttribute("aria-busy", "true"); btn.setAttribute("aria-disabled", "true"); }, SPIN_DELAY); },
+    off(){ clearTimeout(t); delete btn.dataset.loading; btn.classList.remove("spinning"); btn.removeAttribute("aria-busy"); btn.removeAttribute("aria-disabled"); }
+  };
+}
+async function playLesson(meta, fresh, box, btn){
   const att = attemptsFor(meta);
   if (!fresh && att.length === 1) return resumeAttempt(att[0].aid);
   if (!fresh && att.length > 1) return openAttempts(meta);
+  if (btn && btn.dataset.loading) return;           // a second tap while it loads
+  const sp = btn && btnSpin(btn);
   try {
     // the warm-up (review.js) is picked while the lesson loads; it never fails the lesson
-    const [L, warm] = await withLoader(box || $("#homeSave"), "открываю урок…", () => Promise.all([loadLesson(meta), pickWarmup(meta)]));
+    const [L, warm] = await withLoader(box || $("#homeSave"), "открываю урок…", () => Promise.all([loadLesson(meta), pickWarmup(meta)]),
+      sp ? {quiet: true, onTry: sp.on, onFail: sp.off} : {});
+    if (sp) sp.off();
     if (!$("#play").classList.contains("hidden")) return;   // already playing something else meanwhile
     if (chapterOf(meta) && meta.level) L.level = meta.level;   // a chapter lesson has the chapter's level
     closeAttempts(); startGame(L, null, warm);
   }
-  catch(e){ toast("⚠️ "+esc(e.message)); }
+  catch(e){ if (sp) sp.off(); toast("⚠️ "+esc(e.message)); }
 }
 const isMine = l => AUTH ? String(l.author||"").toLowerCase() === AUTH.nick.toLowerCase() : (l.author === "я" && !l.remote);
 // 👤 author of a lesson in the list: a chip; mouse over it or a tap shows who that is (one floating tip, #auTip).
