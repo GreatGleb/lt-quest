@@ -18,7 +18,9 @@
  *              устройство); ник — только через вход (гость — пусто), частота, час, часовой пояс, снимок (JSON без ника
  *              и текстов уроков: слова к повторению по дням, следующий урок, серия), когда слали, следующее,
  *              «Отсчёт с» — от него считаются редкие частоты (подписка / смена частоты или часа).
- *              Отправки пока нет (задача 11в: триггер раз в час + Firebase Cloud Messaging)
+ *              Отправка: триггер раз в час pushTick (ставит ▶ setup) → Firebase Cloud Messaging HTTP v1; ключ
+ *              сервисного аккаунта — Script Properties «FCM_SA» (весь JSON; нет → не шлёт). Мёртвый токен → строка
+ *              удаляется. Настройка Firebase — gas/FIREBASE.md
  * Служебные (скрыты, руками не трогать): _auth, _tokens, _data, _lessons,
  *   _use — индекс: у кого какие уроки в незаконченных попытках и пройдены (для предупреждения автору при скрытии/удалении)
  *   _deleted — удалённые уроки: id, автор, название, когда (игрокам, у которых урок был, видно, кто и что удалил)
@@ -63,6 +65,12 @@ function setup() {
   if (fresh || sheet_('_use').getLastRow() < 2) Logger.log('_use: ' + rebuildUse() + ' игроков');
   ensureRequestSummary_();
   ensureDeclineSummary_();
+  // 🔔 триггер раз в час → pushTick (старые того же имени — долой, без дублей). Первый запуск попросит права:
+  // внешние запросы (Firebase) и триггеры — разреши ДО новой версии развёртывания
+  if (typeof ScriptApp !== 'undefined') {
+    ScriptApp.getProjectTriggers().forEach(t => { if (t.getHandlerFunction() === 'pushTick') ScriptApp.deleteTrigger(t); });
+    ScriptApp.newTrigger('pushTick').timeBased().everyHours(1).create();
+  }
   Logger.log('✅ Готово. Теперь: Начать развертывание → Веб-приложение, доступ «Все».');
 }
 
@@ -709,7 +717,7 @@ function ensureDeclineSummary_() {
 // ---------- 🔔 напоминания (js/push.js) ----------
 // Строка листа «Пуши» = одно устройство, ключ — FCM-токен: только это устройство его знает → никто не отпишет и не
 // перепишет чужого. Ник берётся только из токена входа (body.nick не читается); гость — без ника; «Выйти» → следующий
-// push-state придёт без входа → ник стирается, подписка остаётся гостевой. Отправки здесь нет (задача 11в).
+// push-state придёт без входа → ник стирается, подписка остаётся гостевой. Отправка — ниже (pushTick, задача 11в).
 const PUSH_FREQ = ['3d', '1d', '2d', '2w', '1w', '2m', '1m'];
 const PUSH_HOURS_3D = [9, 14, 19];      // 3 раза в день: утро / день / вечер (местное время)
 const PUSH_DAYS = { '1d': 1, '2d': 2, '1w': 7, '2m': 15, '1m': 30 };
@@ -744,7 +752,7 @@ function tzMs_(y, m, d, h, tz) {
 }
 function dayStr_(y, m, d) { const x = new Date(Date.UTC(y, m - 1, d)); return x.toISOString().slice(0, 10); }
 /**
- * Когда следующее напоминание (мс, UTC). Её же берёт отправка (11в).
+ * Когда следующее напоминание (мс, UTC). Её же берёт отправка (pushTickAt_).
  *   freq: 3d (9, 14, 19) | 1d | 2d (через день) | 2w (пн и чт — каждые 3–4 дня) | 1w | 2m (15 дней) | 1m (30 дней)
  *   hour: местный час для ≤ 1/день (8…21); tz: часовой пояс игрока (Intl); from: «сейчас», мс
  *   lastSent: когда слали в последний раз (мс); anchor: с какого момента считать (подписка / смена частоты или часа).
@@ -797,11 +805,13 @@ function pushRow_(fcm) {
   for (let i = 0; i < col.length; i++) if (plain_(col[i][0]) === fcm) return i + 2;
   return 0;
 }
-function pushRead_(row) {
-  const r = sheet_('Пуши').getRange(row, 1, 1, 11).getValues()[0];
+function pushRead_(row) { return pushParse_(sheet_('Пуши').getRange(row, 1, 1, 11).getValues()[0]); }
+// строка листа (массив из 11 ячеек) → подписка; created — как в ячейке (пишется обратно), createdMs / updated — мс
+function pushParse_(r) {
   const t = v => { const x = new Date(plain_(v)).getTime(); return isNaN(x) ? 0 : x; };
-  return { freq: pushFreq_(String(r[2])), hour: pushHour_(r[3]), tz: pushTz_(r[4]), nick: plain_(r[1]), sent: t(r[8]), next: t(r[9]),
-    created: r[6], anchor: t(r[10]) || t(r[6]) };
+  let snap = {}; try { snap = JSON.parse(plain_(r[5]) || '{}') || {}; } catch (e) { }
+  return { fcm: plain_(r[0]), freq: pushFreq_(String(r[2])), hour: pushHour_(r[3]), tz: pushTz_(r[4]), nick: plain_(r[1]), sent: t(r[8]), next: t(r[9]),
+    created: r[6], createdMs: t(r[6]), updated: t(r[7]), anchor: t(r[10]) || t(r[6]), snap: snap };
 }
 const iso_ = ms => "'" + new Date(ms).toISOString();
 // путь push-info: сервер это умеет (старый ответит «unknown path» → клиент 🔔 не предлагает);
@@ -859,6 +869,184 @@ function pushOff_(b) {
   const row = pushRow_(pushToken_(b.fcm));
   if (row) sheet_('Пуши').deleteRow(row);
   return { ok: true };
+}
+
+// ---------- 🔔 отправка (задача 11в): триггер раз в час → Firebase Cloud Messaging HTTP v1 ----------
+// Ключ — Script Properties «FCM_SA» = весь JSON ключа сервисного аккаунта (gas/FIREBASE.md). Нет ключа → молчим (Logger).
+// Ключ нигде не логируется и клиенту не отдаётся. Сообщение — только data (sw.js сам показывает уведомление).
+const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging', FCM_OAUTH = 'https://oauth2.googleapis.com/token';
+// повтор — через 50 мин (триггер раз в час «гуляет» по минутам: с 60 мин вышло бы 2 ч); тихие часы: слот, пропущенный
+// опоздавшим триггером меньше чем на 70 мин (21:00 → тик в 22:05), ещё шлём
+const PUSH_TICK_MAX = 500, PUSH_BATCH = 50, PUSH_RETRY = 50 * 60000, PUSH_LATE = 70 * 60000, PUSH_IDLE_DAYS = 14;
+function fcmKey_() {
+  const raw = PropertiesService.getScriptProperties().getProperty('FCM_SA');
+  if (!raw) return null;
+  try { const k = JSON.parse(raw); if (k && k.project_id && k.client_email && k.private_key) return k; } catch (e) { }
+  Logger.log('🔔 FCM_SA: не тот JSON (нужны project_id, client_email, private_key)');
+  return null;
+}
+const b64url_ = x => Utilities.base64EncodeWebSafe(x).replace(/=+$/, '');
+// OAuth-токен для FCM: JWT (RS256) сервисного аккаунта → oauth2.googleapis.com/token; в кэше 50 мин
+function fcmAccess_(key) {
+  const cache = CacheService.getScriptCache(), hit = cache.get('fcm:at');
+  if (hit) return hit;
+  const iat = Math.floor(Date.now() / 1000);
+  const head = b64url_(JSON.stringify({ alg: 'RS256', typ: 'JWT' }));
+  const claim = b64url_(JSON.stringify({ iss: key.client_email, scope: FCM_SCOPE, aud: FCM_OAUTH, iat: iat, exp: iat + 3600 }));
+  const jwt = head + '.' + claim + '.' + b64url_(Utilities.computeRsaSha256Signature(head + '.' + claim, key.private_key));
+  let r = null, at = '';
+  try {
+    r = UrlFetchApp.fetch(FCM_OAUTH, { method: 'post', payload: { grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion: jwt }, muteHttpExceptions: true });
+    at = r.getResponseCode() === 200 && JSON.parse(r.getContentText()).access_token || '';
+  } catch (e) { }
+  if (!at) { Logger.log('🔔 OAuth FCM: не дали токен (ответ ' + (r ? r.getResponseCode() : 'нет сети') + ')'); return ''; }
+  cache.put('fcm:at', at, 3000);
+  return at;
+}
+// склонение: 1 слово / 2 слова / 5 слов
+function plural_(n, one, few, many) {
+  const a = n % 10, b = n % 100;
+  return a === 1 && b !== 11 ? one : a >= 2 && a <= 4 && (b < 12 || b > 14) ? few : many;
+}
+const dayAdd_ = (day, k) => { const d = new Date(day + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + k); return d.toISOString().slice(0, 10); };
+const dayDiff_ = (a, b) => Math.round((Date.parse(b + 'T00:00:00Z') - Date.parse(a + 'T00:00:00Z')) / 86400000);
+const tzDay_ = (ms, tz) => { const p = tzParts_(ms, tz); return dayStr_(p.y, p.m, p.d); };
+/**
+ * Текст напоминания {title, body, link}. today — местный сегодня, snapDay — местный день снимка («Обновлён»).
+ * Снимок мог устареть: due[0] = к повторению на день снимка (с долгами), due[i] — через i дней → на сегодня всё ≤ today суммой.
+ * Порядок: слова к повторению → следующий урок главы → серия под угрозой → всё пройдено («✨ Создай новый урок») → общий.
+ */
+function pushText_(snap, today, snapDay) {
+  snap = snap || {};
+  const k = snapDay && snapDay < today ? dayDiff_(snapDay, today) : 0, due = Array.isArray(snap.due) ? snap.due : [];
+  let n = 0;
+  for (let i = 0; i <= k && i < due.length; i++) n += Number(due[i]) || 0;
+  const st = snap.streak || {}, sc = Number(st.count) || 0;
+  const streak = sc > 0 && st.last === dayAdd_(today, -1) ? '🔥 Серия ' + sc + ' ' + plural_(sc, 'день', 'дня', 'дней') + ' — не прерви' : '';
+  let m;
+  if (n > 0) m = { title: '🔁 ' + n + ' ' + plural_(n, 'слово ждёт', 'слова ждут', 'слов ждут') + ' повторения', body: 'Повтори сейчас — это пара минут.' };
+  else if (snap.next && snap.next.title) m = { title: '▶ Дальше: ' + snap.next.title, body: 'Следующий урок главы ждёт.' };
+  else if (streak) return { title: streak, body: 'Один урок сегодня — и серия продолжится.', link: 'lessons' };
+  else if (snap.allDone) return { title: '✨ Создай новый урок', body: 'Всё пройдено и повторено — добавь новый текст.', link: 'add' };
+  else m = { title: 'Пора позаниматься литовским 🇱🇹', body: 'Пять минут сегодня — и слова не забудутся.' };
+  if (streak) m.body += '\n' + streak;
+  m.link = 'lessons';
+  return m;
+}
+function pushMsg_(fcm, t) {
+  return { message: { token: fcm, data: { title: String(t.title), body: String(t.body), link: String(t.link), tag: 'ltq-remind' },
+    webpush: { headers: { TTL: '86400', Urgency: 'normal' } } } };
+}
+// не занимается ≥ 14 дней → частота на шаг реже за каждые 14 дней (3d→1d→2d→2w→1w→2m→1m, дальше 1m — НИКОГДА не стоп).
+// «Частота» в листе (выбор игрока) не меняется: эффективная — только для расчёта; вернулся → обычная
+function pushFreqNow_(p, today) {
+  const last = p.snap.last || (p.createdMs ? tzDay_(p.createdMs, p.tz) : today);
+  const i = PUSH_FREQ.indexOf(p.freq) + Math.floor(Math.max(0, dayDiff_(last, today)) / PUSH_IDLE_DAYS);
+  return PUSH_FREQ[Math.min(i, PUSH_FREQ.length - 1)];
+}
+// что делать со строкой, которой пора: {act: today | quiet | send, freq, next | msg}
+function pushDecide_(p, now) {
+  const n = tzParts_(now, p.tz), today = dayStr_(n.y, n.m, n.d), freq = pushFreqNow_(p, today);
+  const d = { fcm: p.fcm, freq: freq };
+  // уже занимался сегодня → не слать, следующее — не сегодня
+  if (p.snap.last === today) return Object.assign(d, { act: 'today', next: pushNext_(freq, p.hour, p.tz, now, p.sent, today, p.anchor) });
+  // тихие часы (22–8 местного) → не слать, только пересчитать; кроме слота, пропущенного опоздавшим триггером < 70 мин
+  const quiet = h => h < PUSH_QUIET_TO || h >= PUSH_QUIET_FROM;
+  if (quiet(n.h) && !(p.next && now - p.next < PUSH_LATE && !quiet(tzParts_(p.next, p.tz).h))) return Object.assign(d, { act: 'quiet', next: pushNext_(freq, p.hour, p.tz, now, p.sent, '', p.anchor) });
+  return Object.assign(d, { act: 'send', msg: pushMsg_(p.fcm, pushText_(p.snap, today, p.updated ? tzDay_(p.updated, p.tz) : today)) });
+}
+// ответ FCM → [итог, почему]: sent | gone (токен мёртв → строку удалить) | retry (через 50 мин) | auth (401: OAuth заново)
+function pushResult_(r) {
+  if (!r) return ['retry', 'сеть'];
+  const code = r.getResponseCode();
+  if (code === 200) return ['sent', '200'];
+  let e = {};
+  try { e = JSON.parse(r.getContentText()).error || {}; } catch (x) { }
+  const fe = (Array.isArray(e.details) ? e.details : []).map(d => d && d.errorCode), has = c => fe.indexOf(c) >= 0;
+  const why = (code + ' ' + (fe.filter(Boolean)[0] || e.status || '')).trim();
+  if (has('UNREGISTERED') || has('SENDER_ID_MISMATCH') || (code === 404 && e.status === 'NOT_FOUND')) return ['gone', why];
+  if (code === 400 && (e.status === 'INVALID_ARGUMENT' || has('INVALID_ARGUMENT')) && /token/i.test(String(e.message || ''))) return ['gone', why];
+  if (code === 401 && !has('THIRD_PARTY_AUTH_ERROR')) return ['auth', why];   // THIRD_PARTY_AUTH_ERROR — беда одного токена → повтор
+  return [code === 400 ? 'skip' : 'retry', why];                               // 400 не про токен — наша ошибка: не долбить
+}
+/** Триггер раз в час (ставит ▶ setup): разослать напоминания, которым пора. */
+function pushTick() {
+  const r = pushTickAt_(Date.now());
+  Logger.log('🔔 ' + JSON.stringify({ sent: r.sent, waited: r.waited, deleted: r.deleted, retry: r.retry, nokey: r.nokey }));
+}
+// now — «сейчас» (мс; тесты подставляют своё). Решение и запись — под блокировкой, отправка — вне её
+function pushTickAt_(now) {
+  const out = { ok: true, sent: 0, waited: 0, deleted: 0, retry: 0, rows: [] };
+  const key = fcmKey_();
+  if (!key) { Logger.log('🔔 нет ключа FCM_SA в Script Properties — напоминания не шлются'); out.ok = false; out.nokey = true; return out; }
+  // 1) кому пора: «не слать» (сегодня занимался / тихие часы) — сразу новое «Следующее»; остальные — в отправку
+  const todo = locked_(() => {
+    const sh = sheet_('Пуши'), last = sh.getLastRow(), list = [];
+    if (last < 2) return list;
+    sh.getRange(2, 1, last - 1, 11).getValues().forEach((r, i) => {
+      const p = pushParse_(r);
+      if (!p.fcm || p.next > now || list.length >= PUSH_TICK_MAX) return;
+      const d = pushDecide_(p, now);
+      if (d.msg) { list.push(d); return; }
+      sh.getRange(i + 2, PUSH_COL.next).setValue(iso_(d.next));
+      out.waited++; out.rows.push({ fcm: d.fcm, act: d.act, freq: d.freq });
+    });
+    return list;
+  });
+  if (!todo.length) return out;
+  // 2) отправка пачками по 50, без блокировки. 401 от OAuth → один раз за тик новый токен и та же пачка ещё раз
+  let at = fcmAccess_(key), renewed = false, gone = 0;
+  const url = 'https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(key.project_id) + '/messages:send';
+  const send = list => {
+    let rs = null;
+    if (at) {
+      try {
+        rs = UrlFetchApp.fetchAll(list.map(d => ({ url: url, method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + at },
+          payload: JSON.stringify(d.msg), muteHttpExceptions: true })));
+      } catch (e) { Logger.log('🔔 FCM: нет сети — повтор через 50 мин'); }
+    }
+    list.forEach((d, j) => { const x = pushResult_(rs && rs[j]); d.res = x[0]; d.why = x[1]; });
+  };
+  for (let i = 0; i < todo.length; i += PUSH_BATCH) {
+    const part = todo.slice(i, i + PUSH_BATCH);
+    send(part);
+    let bad = part.filter(d => d.res === 'auth');
+    if (bad.length && !renewed) {
+      renewed = true; CacheService.getScriptCache().remove('fcm:at'); at = fcmAccess_(key);
+      send(bad); bad = bad.filter(d => d.res === 'auth');
+    }
+    if (bad.length) CacheService.getScriptCache().remove('fcm:at');
+    bad.forEach(d => { d.res = 'retry'; });
+    // вся пачка (≥ 3) — «токен мёртв»: скорее не тот ключ / проект, чем все разом отписались → не удалять
+    if (part.length >= 3 && part.every(d => d.res === 'gone')) part.forEach(d => { d.res = 'retry'; d.why += ' (пачка)'; });
+    gone += part.filter(d => d.res === 'gone').length;
+  }
+  if (todo.length >= 3 && gone === todo.length) todo.forEach(d => { d.res = 'retry'; d.why += ' (весь тик)'; });
+  if (todo.some(d => / \((пачка|весь тик)\)$/.test(d.why))) Logger.log('🔔 FCM: все ответы «токен мёртв» — строки не удалены. Проверь FCM_SA / проект (SENDER_ID_MISMATCH?)');
+  // в лог — итог по строке: конец токена (6 знаков), не токен и не ключ
+  todo.forEach(d => Logger.log('🔔 …' + d.fcm.slice(-6) + ' ' + d.res + ' ' + d.why));
+  // 3) итоги — под блокировкой; строки ищем заново по токену (пока слали, их могли удалить или сдвинуть)
+  locked_(() => {
+    const sh = sheet_('Пуши'), last = sh.getLastRow();
+    if (last < 2) return;
+    const vals = sh.getRange(2, 1, last - 1, 11).getValues(), idx = {}, del = [];
+    vals.forEach((r, i) => { idx[plain_(r[0])] = i; });
+    todo.forEach(d => {
+      const i = idx[d.fcm];
+      if (i == null) return;                                   // отписался, пока слали
+      const p = pushParse_(vals[i]), row = i + 2, today = tzDay_(now, p.tz), f = pushFreqNow_(p, today);
+      out.rows.push({ fcm: d.fcm, act: d.res, freq: f });
+      if (d.res === 'gone') { del.push(row); out.deleted++; return; }
+      let sent = p.sent, next;
+      const skip = p.snap.last === today ? today : '';
+      if (d.res === 'sent') { sent = now; next = pushNext_(f, p.hour, p.tz, now, now, skip, p.anchor); out.sent++; }
+      else if (d.res === 'skip') next = pushNext_(f, p.hour, p.tz, now, p.sent, skip, p.anchor);
+      else { next = now + PUSH_RETRY; out.retry++; }
+      sh.getRange(row, PUSH_COL.sent, 1, 2).setValues([[sent ? iso_(sent) : '', iso_(next)]]);
+    });
+    del.sort((a, b) => b - a).forEach(r => sh.deleteRow(r));
+  });
+  return out;
 }
 
 // ---------- progress ----------
