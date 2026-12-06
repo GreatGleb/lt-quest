@@ -939,3 +939,19 @@ header .pill:not(#mePill){padding:0 10px}
 @media (max-width:759px){ :is(.ch,.pk,.fold):has(.pk-more.open){position:relative;z-index:17;opacity:1} }
 /* ≤400px: the lesson's emoji tile goes (its title starts with the same emoji) — the room goes to the title */
 @media (max-width:400px){ .packlist .pk:not(.arch) > span[style*="font-size:26px"],.ch-head > span[style*="font-size:26px"]{display:none} }
+
+/* ---------- 🎓 Как играть (js/intro.js): 4 cards, dots, «✕ Пропустить» on each ---------- */
+.intro-card{max-width:520px}
+.intro-top{justify-content:space-between;align-items:center;margin-bottom:6px}
+.intro-dots{display:flex;gap:6px}
+.intro-dots i{width:8px;height:8px;border-radius:99px;background:color-mix(in srgb,var(--text) 28%,transparent);transition:width .2s,background .2s}
+.intro-dots i.on{width:22px;background:var(--accent)}
+.intro-card h2{margin:8px 0 10px;font-size:23px}
+.intro-body{font-size:16px;line-height:1.5;min-height:180px}
+.intro-body p{margin:0 0 10px}
+.intro-body ol{margin:0 0 10px;padding-left:22px}
+.intro-body li{margin-bottom:8px}
+.intro-nav{justify-content:space-between;margin-top:8px}
+.intro-nav #introNext{flex:1 1 auto}
+.intro-nav #introPrev{flex:0 0 auto}
+.linkish{display:inline-block;margin:10px 0 0 4px;padding:8px 2px;min-height:44px;background:none;border:0;color:var(--accent-text);font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}

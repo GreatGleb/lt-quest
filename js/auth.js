@@ -48,6 +48,7 @@ async function init(){
   if (seeded) renderDue();
   goalHold = false; renderGoal();
   if ((seeded || filled) && CLOUD) saveProgress();
+  if (typeof introMaybe === "function") introMaybe();      // 🎓 the first visit: how to play (js/intro.js)
 }
 
 // ---------- auth ----------
