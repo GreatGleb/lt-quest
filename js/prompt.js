@@ -5,7 +5,7 @@
 //     (isProblem, js/review.js: mistakes and the last answer not clean; most mistakes first), then the ones due today.
 //     A phrase of ≤ 4 words goes whole, a longer one gives its meaningful words (dueKey, js/duewords.js).
 //   «Это новый чат в ChatGPT» — on: the full rules + the chapter format of 4.1–4.3 ({title, level, story:[…]},
-//     "practice": false, ≤ 80 phrases); off: a short follow-up for a chat that already has the rules.
+//     "practice": false, ≤ CH_MAX_SENTS = 120 phrases); off: a short follow-up for a chat that already has the rules.
 // Chips and checkboxes are remembered (ltq_prompt_opts), the topic is not.
 // «📊 Скопировать промпт с моим отчётом» — the old way: PLAYER_PROMPT.md + the report of the lessons not sent yet
 // (js/report.js reportFor / unsentGroups); they are marked 📨 sent, as on the finish screen.
@@ -22,6 +22,9 @@ const PROMPT_SIZES = [
 ];
 const PROMPT_LEVELS = ["auto", "A1", "A2", "B1", "B2"];
 const PROMPT_WORDS_MAX = 8, PROMPT_OPTS_KEY = "ltq_prompt_opts";
+// what the prompt is for (one switch; task 8 adds «продолжить главу»): a new story / my own text (js/owntext.js)
+const PROMPT_MODES = [["new", "✨ Новая история"], ["own", "📝 Мой текст"]];
+let promptMode = "new", promptPart = 1;
 
 const promptOpts = () => ({style: "daily", level: "auto", size: "lesson", weave: true, fresh: true, ...store.get(PROMPT_OPTS_KEY, {})});
 
@@ -86,7 +89,7 @@ function buildPrompt(o){
   L.push("## Что написать");
   L.push(`- Стиль: ${p.style}.`);
   L.push(`- Уровень: ${p.level} — слова и грамматика под этот уровень.`);
-  L.push(`- Объём: ${p.size}. Никогда не больше 80 фраз.`);
+  L.push(`- Объём: ${p.size}. Никогда не больше ${CH_MAX_SENTS} фраз.`);
   if (p.topic) L.push(`- О чём: ${p.topic}.`);
   if (wordsLine) L.push(`- ${wordsLine}`);
   L.push("- Связный сюжет: герои, место, что случилось, чем кончилось. Фразы строго в порядке рассказа, по 3–12 слов.");
@@ -116,6 +119,12 @@ function promptChips(id, list, cur){
   return `<div class="chips" id="${id}">${list.map(([v, label]) => `<button type="button" data-v="${v}" class="${v === cur ? "on" : ""}">${label}</button>`).join("")}</div>`;
 }
 function renderPromptSheet(){
+  $("#promptMode").innerHTML = PROMPT_MODES.map(([v, label]) => `<button type="button" data-mode="${v}" class="${v === promptMode ? "on" : ""}" aria-pressed="${v === promptMode}">${label}</button>`).join("");
+  $("#promptMode").querySelectorAll("button").forEach(b => b.onclick = () => { promptMode = b.dataset.mode; renderPromptSheet(); });
+  $("#promptNewBox").classList.toggle("hidden", promptMode !== "new");
+  $("#promptOwnBox").classList.toggle("hidden", promptMode !== "own");
+  $("#promptReport").classList.toggle("hidden", promptMode !== "new");
+  if (promptMode === "own"){ renderOwnBox(); return updatePromptText(); }
   const o = promptOpts(), words = promptWords();
   const levels = PROMPT_LEVELS.map(v => [v, v === "auto" ? `Авто · ${autoLevel()}` : v]);
   $("#promptStyle").outerHTML = promptChips("promptStyle", PROMPT_STYLES, o.style);
@@ -133,11 +142,27 @@ function savePromptOpt(k, v){
   store.set(PROMPT_OPTS_KEY, {...store.get(PROMPT_OPTS_KEY, {}), [k]: v});
   renderPromptSheet();
 }
+// «📝 Мой текст»: how many phrases / parts, the part chips (a part already accepted gets ✅)
+function renderOwnBox(){
+  const s = ownSetText($("#promptOwn").value), info = $("#promptOwnInfo"), chips = $("#promptParts");
+  if (!s){ info.textContent = ""; chips.classList.add("hidden"); return; }
+  const n = s.parts.length, cnt = s.parts.reduce((a, p) => a + p.length, 0);
+  if (promptPart > n) promptPart = 1;
+  info.innerHTML = cnt < 2 ? "Нужно хотя бы 2 предложения." : `${cnt} ${plural(cnt, "фраза", "фразы", "фраз")}${s.title ? ` · название «${esc(s.title)}»` : ""}`
+    + (n > 1 ? ` · ${n} части по ~${Math.ceil(cnt / n)} — по одному промпту на часть, глава появится после последней` : "")
+    + (s.total > cnt ? `<br>✂️ Текст длиннее ${CH_MAX_SENTS} фраз — взяли первые ${CH_MAX_SENTS}.` : "");
+  chips.classList.toggle("hidden", n < 2);
+  chips.innerHTML = n < 2 ? "" : s.parts.map((_, i) => `<button type="button" data-part="${i + 1}" class="${i + 1 === promptPart ? "on" : ""}">${s.got && s.got[i + 1] ? "✅ " : ""}Часть ${i + 1}</button>`).join("");
+  chips.querySelectorAll("button").forEach(b => b.onclick = () => { promptPart = +b.dataset.part; renderOwnBox(); updatePromptText(); });
+}
 function currentPrompt(){
+  if (promptMode === "own"){ const s = ownState(); return s ? buildOwnPrompt(s, promptPart) : ""; }
   return buildPrompt({...promptOpts(), weave: $("#promptWeave").checked, topic: $("#promptTopic").value});
 }
 function updatePromptText(){ $("#promptBox").value = currentPrompt(); }
-function openPrompt(){
+function openPrompt(mode, part){
+  if (mode === "own" || mode === "new") promptMode = mode;
+  if (mode === "own"){ const s = ownState(); if (s) $("#promptOwn").value = s.text; promptPart = part || 1; }
   $("#promptCopy").textContent = "📋 Скопировать промпт";
   renderPromptSheet();
   $("#promptSheet").classList.remove("hidden");
@@ -153,8 +178,10 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#promp
 $("#promptWeave").onchange = e => { store.set(PROMPT_OPTS_KEY, {...store.get(PROMPT_OPTS_KEY, {}), weave: e.target.checked}); updatePromptText(); };
 $("#promptFresh").onchange = e => { store.set(PROMPT_OPTS_KEY, {...store.get(PROMPT_OPTS_KEY, {}), fresh: e.target.checked}); updatePromptText(); };
 $("#promptTopic").oninput = updatePromptText;
+$("#promptOwn").oninput = () => { renderOwnBox(); updatePromptText(); };
 $("#promptCopy").onclick = async e => {
   const t = currentPrompt(); $("#promptBox").value = t;
+  if (!t){ flash(e.target, "Сначала вставь свой текст"); return; }
   if (await copyText(t)) flash(e.target, "✅ Скопировано — вставь в ChatGPT");
   else { $("#promptMore").open = true; $("#promptBox").select(); flash(e.target, "Выделено ниже — нажми Ctrl+C"); }
 };

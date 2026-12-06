@@ -238,7 +238,7 @@ async function gtranslate(lines){
 async function packFromText(text){
   const {title, sents, total} = splitStory(text);
   if (sents.length < 2) throw new Error("нужно хотя бы 2 предложения");
-  // up to 80 sentences: translated 20 at a time (one GET request must stay short)
+  // up to CH_MAX_SENTS sentences: translated 20 at a time (one GET request must stay short)
   let ru = [];
   for (let i = 0; i < sents.length; i += 20){
     const part = sents.slice(i, i+20);

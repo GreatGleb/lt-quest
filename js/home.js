@@ -34,6 +34,7 @@ function renderHome(){
   $("#addHint").textContent = CLOUD ? "Новый урок — 🔒 личный: его видишь только ты. Опубликовать для всех можно галочкой выше или потом кнопкой 🌐 в списке уроков. Уровень — заявленный в JSON (A1–C2), иначе определится автоматически."
                                     : "Урок сохранится в этом браузере — его видишь только ты.";
   $("#publishRow").classList.toggle("hidden", !CLOUD);
+  renderOwnCard();
   askOnHome();                               // «💬 Запросы» line under import, the poll after the 3rd import (js/asks.js)
   const rc = $("#resumeCard");
   const started = [...AT.attempts].filter(a=>AT.packs[a.key]).sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)));
@@ -262,14 +263,20 @@ $("#loadBtn").onclick = async () => {
   saveLastInput(raw);
   let chs;
   const isText = !looksLikeJson(raw), err = $("#loadErr");
-  if (!isText){ try { chs = parseImport(raw); } catch(e){ err.textContent = "⚠️ " + e.message; return; } }
+  let ownFix = null;
+  if (!isText){
+    try { chs = parseImport(raw); } catch(e){ err.textContent = "⚠️ " + e.message; return; }
+    ownFix = ownImport(raw, chs);           // «📝 Мой текст»: the check against the source, parts (js/owntext.js)
+    if (!ownFix) return;
+    chs = ownFix.chs;
+  }
   err.textContent = isText ? "⏳ перевожу историю через Google…" : ""; $("#loadBtn").disabled = true;
   let added = [];
   try {
     if (isText){ const p = await packFromText(raw); err.textContent = ""; chs = [{title: p.pack, story: true, source: "text", sentences: p.sentences, total: p.total}]; }
     const pub = CLOUD && $("#publishNow").checked;
     const packs = chs.flatMap(chapterLessons).map(p => ({...p, private: !pub}));
-    // longer than one chapter (80 phrases) — the rest was cut: invite to the «книга» poll (js/asks.js)
+    // longer than one chapter (CH_MAX_SENTS = 120 phrases) — the rest was cut: invite to the «книга» poll (js/asks.js)
     const cut = (isText && chs[0].total > CH_MAX_SENTS) || chs.some(c => c.sentences.length > CH_MAX_SENTS);
     try { added = await addLessons(packs, err); }
     catch(e){ added = e.added || []; if (!added.length) throw e;
@@ -284,7 +291,8 @@ $("#loadBtn").onclick = async () => {
                        : `✅ Добавлено ${n} ${plural(n,"урок","урока","уроков")} в ${chs.length} ${plural(chs.length,"главе","главах","главах")}${where}`)
       : r.duplicate ? `ℹ️ Такой урок уже есть: «${esc(r.lesson.pack)}» (автор ${esc(r.lesson.author||"?")}) — используем его.`
       : `✅ Урок «${esc(r.lesson.pack)}» добавлен · уровень ${levelBadge(r.lesson.level)}${where}`)
-      + (cut ? `<br>✂️ Текст длиннее ${CH_MAX_SENTS} фраз — взяли первые ${CH_MAX_SENTS}.` + askInvite("long") : ""));
+      + (cut ? `<br>✂️ Текст длиннее ${CH_MAX_SENTS} фраз — взяли первые ${CH_MAX_SENTS}.` + askInvite("long") : "")
+      + (ownFix && ownFix.fixes.length ? ownFixesLine(ownFix.fixes) : "") + (ownFix && ownFix.note ? `<br>ℹ️ ${esc(ownFix.note)}` : ""));
     askCountImport();
     // a chapter starts from its first lesson that is not finished yet (a re-import of a half-played chapter)
     const first = added.find(x => !lessonFinished(x.lesson)) || r;
