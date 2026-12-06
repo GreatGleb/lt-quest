@@ -88,7 +88,8 @@ function ownCheckPart(src, d){
   // a fix = a whole word / phrase, in every place it stands (not inside another word: «as» → «aš» must not touch «Kasdien»)
   const esc_ = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   (d.fixes || []).forEach(f => { const w = ownNorm(f && f.was), n = ownNorm(f && f.now);
-    if (w) s = s.replace(new RegExp("(?<![\\p{L}\\p{N}])" + esc_(w) + "(?![\\p{L}\\p{N}])", "gu"), () => n); });
+    // no look-behind (Safari < 16.4): the char before is captured and put back
+    if (w) s = s.replace(new RegExp("(^|[^\\p{L}\\p{N}])" + esc_(w) + "(?![\\p{L}\\p{N}])", "gu"), (_, pre) => pre + n); });
   const got = ownNorm((d.story || []).map(x => x && x.lt).filter(Boolean).join(" "));
   return got === s ? [] : ownDiff(s, got);
 }
@@ -107,7 +108,8 @@ function ownImport(raw, chs){
   const diff = ownForce ? [] : ownCheckPart(s.parts[k - 1].join(" "), d).concat(long.map(x => ({was: "", now: x.slice(0, 60) + "…", long: true})));
   ownForce = false;
   if (diff.length){
-    err.innerHTML = `⚠️ ChatGPT изменил твой текст${n > 1 ? ` (часть ${k} из ${n})` : ""} — и не перечислил это в «fixes»:<ul class="own-diff">${diff.map(x =>
+    const onlyLong = diff.every(x => x.long);
+    err.innerHTML = `⚠️ ${onlyLong ? "В ответе слишком длинная фраза" : "ChatGPT изменил твой текст — и не перечислил это в «fixes»"}${n > 1 ? ` (часть ${k} из ${n})` : ""}:<ul class="own-diff">${diff.map(x =>
       `<li>${x.long ? `<b>${esc(x.now)}</b> <i>(фраза длиннее 200 знаков — игра её обрежет; попроси разбить)</i>` : `${x.was ? `<s>${esc(x.was)}</s>` : ""}${x.was && x.now ? " → " : ""}${x.now ? `<b>${esc(x.now)}</b>${x.was ? "" : " <i>(лишнее)</i>"}` : x.was ? " <i>(пропущено)</i>" : ""}`}</li>`).join("")}</ul>
       <div class="row"><button class="btn small" id="ownAsIs" type="button">Добавить как есть</button><button class="btn ghost small" id="ownAsk" type="button">📋 Попросить ChatGPT вернуть мой текст</button></div>`;
     err.scrollIntoView({block: "center", behavior: "smooth"});
@@ -148,6 +150,13 @@ function renderOwnCard(){
   c.classList.toggle("hidden", !have);
   if (!have) return;
   const n = s.parts.length, next = s.parts.findIndex((_, i) => !s.got[i + 1]) + 1;
+  if (!next){                       // all parts are in, the chapter didn't go through (a day limit / no connection)
+    c.innerHTML = `<div class="row"><div style="flex:1 1 200px;min-width:0"><b>📄 Твой текст: все ${n} части приняты</b><br><span class="muted" style="font-size:13px">Глава не добавилась — вставь последнюю часть ещё раз (можно завтра, если упёрся в лимит)</span></div>
+      <span class="row" style="flex:none;gap:6px"><button class="btn small" id="ownGo" type="button">➕ Новый →</button><button class="btn ghost small" id="ownDrop" type="button" title="Забыть этот текст" aria-label="Забыть этот текст">✕</button></span></div>`;
+    $("#ownGo").onclick = () => { setTab("add"); $("#packInput").focus(); };
+    $("#ownDrop").onclick = () => { if (confirm("Забыть этот текст и принятые части?")){ store.set(OWN_KEY, null); renderOwnCard(); } };
+    return;
+  }
   c.innerHTML = `<div class="row"><div style="flex:1 1 200px;min-width:0"><b>📄 Твой текст: ${have} из ${n}</b><br><span class="muted" style="font-size:13px">${esc(s.title || s.parts[0][0])} · глава появится после части ${n}</span></div>
     <span class="row" style="flex:none;gap:6px"><button class="btn small" id="ownGo" type="button">Часть ${next} →</button><button class="btn ghost small" id="ownDrop" type="button" title="Забыть этот текст" aria-label="Забыть этот текст">✕</button></span></div>`;
   $("#ownGo").onclick = () => openPrompt("own", next);
