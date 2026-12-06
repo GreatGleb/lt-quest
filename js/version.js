@@ -13,7 +13,8 @@ const Ver = (() => {
   let want = null, last = 0, timer = null;
   const typing = el => el && (el.isContentEditable || el.tagName === "TEXTAREA" || el.tagName === "SELECT" ||
     (el.tagName === "INPUT" && !/^(checkbox|radio|button|submit|range|file)$/.test(el.type)));
-  // what a reload would cut: a lesson / its results, an open window, a field in use, typed text, a request on its way
+  // what a reload would cut: a lesson / its results, an open window, a field in use, typed text, a request on its way,
+// progress that failed to save
   function busy(){
     const scr = document.body.dataset.screen;
     if (scr === "play" || scr === "done") return "screen";
@@ -22,6 +23,8 @@ const Ver = (() => {
     // typed text: the import box, the prompt topic…; the login fields only on the login screen (they keep the nick after it)
     if ([...document.querySelectorAll("textarea:not([readonly]), #auth:not(.hidden) input")].some(f => f.value.trim())) return "text";
     if (typeof CALLS !== "undefined" && CALLS > 0) return "request";
+    // a save that failed («⚠️ … ↻»): XP / SRS / attempt steps of a logged-in player live only in this page until it goes
+    if (document.querySelector(".ld-retry")) return "unsaved";
     return "";
   }
   let going = false;
