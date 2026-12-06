@@ -209,7 +209,8 @@ async function askArchived(ids){
   ids = [...new Set(ids)].filter(id => /^L[0-9a-z]{4,}$/.test(id || "") && !archAsked.has(id) && !lessons.some(l => l.id === id));
   if (!ids.length || !CLOUD_URL) return false;
   ids.forEach(id => archAsked.add(id));
-  try { setArchived((await call("lessons-status", {ids}, 8000)).archived); return true; } catch(e){ return false; }
+  try { setArchived((await call("lessons-status", {ids}, 8000)).archived); return true; }
+  catch(e){ ids.forEach(id => archAsked.delete(id)); return false; }    // no connection → ask again next time
 }
 // the ids a guest has played / started that are not in the list → ask the server what happened to them
 async function guestArchived(){

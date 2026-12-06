@@ -83,7 +83,12 @@ function dictBuild(){
   dict.idx = dictLessonIndex();
   // ids of lessons that are not in my list and the server didn't say why (e.g. the lesson of an SRS card) → ask it once
   const unknown = [...met.values()].flatMap(m => [...m.values()].map(r => r.id)).filter(id => id && !dict.idx.idx.has(id) && !archivedWhy(id));
-  if (unknown.length) askArchived(unknown).then(got => { if (got && activeTab === "dict") renderDict(); });
+  // the answer redraws only those grey lines (a full redraw would close the word / the word view the player has open)
+  if (unknown.length) askArchived(unknown).then(got => { if (got) document.querySelectorAll("#dictList .dl.gone[data-gone]").forEach(b => {
+    const id = b.dataset.gone, w = b.querySelector(".dl-why"), a = archivedInfo(id);
+    if (w && archivedWhy(id)) w.textContent = archText(id) + " ›";
+    if (a && a.title && b.dataset.goneTitle === "урок"){ b.dataset.goneTitle = a.title; const nm = b.querySelector(".dl-name"); if (nm) nm.textContent = "📚 " + a.title; }
+  }); });
   const words = new Map();
   phrases.forEach(p => {
     const c = p.card, s = sentOf.get(p.lt), r = (progress.sentences || {})[p.lt];

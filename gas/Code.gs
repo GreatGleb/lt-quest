@@ -523,7 +523,12 @@ function archivedOf_(ids, me) {
   if (!ids.length) return [];
   const rows = {};
   lessonRows_().rows.forEach(r => { if (r[0]) rows[String(r[0])] = r; });
-  // автор и название: у скрытого — из его строки, у удалённого — из _deleted (уроки, удалённые до этого, — без автора)
+  // автор и название: у скрытого — из его строки, у удалённого — из _deleted (уроки, удалённые до этого, — без автора).
+  // Только вошедшему игроку, у которого этот урок был (_use: начат или пройден) или который сам его автор: по одному
+  // id личного урока посторонний не узнает ни названия, ни автора.
+  let mine = '';
+  if (me) { const sh = sheet_('_use'), row = findRow_(sh, me.id); if (row) mine = sh.getRange(row, 2, 1, 2).getValues()[0].join(''); }
+  const mayKnow = (id, author) => !!me && (mine.indexOf(',' + id + ',') >= 0 || String(author || '').toLowerCase() === me.id);
   const gone = {}, need = ids.filter(id => !rows[id]);
   if (need.length) {
     const sh = sheet_('_deleted'), last = sh.getLastRow();
@@ -532,7 +537,7 @@ function archivedOf_(ids, me) {
   return ids.filter(id => !rows[id] || !canSee_(rows[id], me)).map(id => {
     const o = { id: id, why: rows[id] ? 'hidden' : 'deleted' };
     const info = rows[id] ? { author: String(rows[id][5]), title: String(rows[id][2]).replace(/^'/, '') } : gone[id];
-    if (info && info.author) { o.author = info.author; o.title = info.title; }
+    if (info && info.author && mayKnow(id, info.author)) { o.author = info.author; o.title = info.title; }
     return o;
   });
 }
