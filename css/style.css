@@ -232,7 +232,9 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
   padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
   animation:scrimIn .2s ease both}
 .sheet-card{width:100%;max-width:720px;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;
-  background:var(--surface);border:0;border-radius:var(--r-xl);padding:18px;box-shadow:var(--shadow-pop);animation:sheetIn .26s cubic-bezier(.2,.9,.3,1) both}
+  background:var(--surface);border:0;border-radius:var(--r-xl);padding:18px;box-shadow:var(--shadow-pop);animation:sheetIn .26s cubic-bezier(.2,.9,.3,1) backwards}
+/* backwards, not both: a kept transform would make the card the box of its position:fixed children (the word card
+   .wpop) — on a PC it shrank to 136px */
 .sheet-card > .row:first-child b{font-size:19px!important;letter-spacing:-.015em}
 @keyframes scrimIn{from{opacity:0}to{opacity:1}}
 @keyframes sheetIn{from{opacity:0;transform:translateY(28px) scale(.98)}to{opacity:1;transform:none}}
