@@ -679,7 +679,7 @@ function saveDecline_(me, b) {
   const why = (Array.isArray(b.why) ? b.why : []).map(x => String(x)).filter(x => DECLINE_OPTIONS.indexOf(x) >= 0);
   const better = str_(b.better, 1000);
   if (!why.length && !better) throw new Error('пустой ответ');
-  const from = ['first', 'left', 'profile'].indexOf(b.from) >= 0 ? { first: 'после первого урока', left: 'вернулся посреди урока', profile: 'из профиля' }[b.from] : '';
+  const from = ['first', 'left', 'profile', 'again'].indexOf(b.from) >= 0 ? { first: 'после первого урока', left: 'вернулся посреди урока', profile: 'из профиля', again: 'повторный вопрос' }[b.from] : '';
   const dev = ['android', 'ios', 'pc', 'inapp'].indexOf(b.device) >= 0 ? b.device : '';
   sheet_('Отказы').appendRow(["'" + new Date().toISOString(), cell_(nick), why.join('; '), cell_(better), from, dev, me ? 'аккаунт' : 'гость']);
   ensureDeclineSummary_();
