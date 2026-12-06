@@ -16,6 +16,7 @@
  *   SRS      — интервальное повторение: строка на игрока × фразу, когда её показать снова
  * Служебные (скрыты, руками не трогать): _auth, _tokens, _data, _lessons,
  *   _use — индекс: у кого какие уроки в незаконченных попытках и пройдены (для предупреждения автору при скрытии/удалении)
+ *   _deleted — удалённые уроки: id, автор, название, когда (игрокам, у которых урок был, видно, кто и что удалил)
  */
 
 const SCENES = ['cafe', 'forest', 'home', 'city', 'lake', 'shop', 'street', 'school', 'night', 'beach', 'work'];
@@ -44,7 +45,8 @@ const HEAD = {
   '_tokens':  ['token', 'id', 'Ник', 'Создан'],
   '_data':    ['key', 'data…'],
   '_lessons': ['id', 'data…'],
-  '_use':     ['id', 'попытки', 'пройдены']
+  '_use':     ['id', 'попытки', 'пройдены'],
+  '_deleted': ['id', 'Автор', 'Название', 'Удалён', 'Кто удалил']
 };
 
 /** Запусти один раз в редакторе (▶ Выполнить → setup): создаст все листы. */
@@ -489,6 +491,8 @@ function lessonsAccess_(me, ids, action) {
       res.errors.push({ id: id, error: action === 'delete' ? 'удалить урок может только его автор' : 'менять доступ может только автор' }); return;
     }
     if (action === 'delete') {
+      const r = t.rows[i];
+      sheet_('_deleted').appendRow([id, cell_(String(r[5])), cell_(String(r[2]).replace(/^'/, '')), new Date(), cell_(me.nick)]);
       t.sh.deleteRow(i + 2);
       deleteRowByKey_(sheet_('_lessons'), id);
     } else {
@@ -569,7 +573,26 @@ function archivedOf_(ids, me) {
   if (!ids.length) return [];
   const rows = {};
   lessonRows_().rows.forEach(r => { if (r[0]) rows[String(r[0])] = r; });
-  return ids.filter(id => !rows[id] || !canSee_(rows[id], me)).map(id => ({ id: id, why: rows[id] ? 'hidden' : 'deleted' }));
+  // автор и название: у скрытого — из его строки, у удалённого — из _deleted (уроки, удалённые до этого, — без автора).
+  // Только вошедшему игроку, у которого этот урок был (_use: начат или пройден) или который сам его автор: по одному
+  // id личного урока посторонний не узнает ни названия, ни автора.
+  let mine = '';
+  if (me) { const sh = sheet_('_use'), row = findRow_(sh, me.id); if (row) mine = sh.getRange(row, 2, 1, 2).getValues()[0].join(''); }
+  const mayKnow = (id, author) => !!me && (mine.indexOf(',' + id + ',') >= 0 || String(author || '').toLowerCase() === me.id);
+  const gone = {}, need = ids.filter(id => !rows[id]);
+  if (need.length) {
+    const sh = sheet_('_deleted'), last = sh.getLastRow();
+    if (last > 1) sh.getRange(2, 1, last - 1, 5).getValues().forEach(r => { gone[String(r[0])] = { author: String(r[1]).replace(/^'/, ''), title: String(r[2]).replace(/^'/, ''), by: String(r[4] || '').replace(/^'/, '') }; });
+  }
+  return ids.filter(id => !rows[id] || !canSee_(rows[id], me)).map(id => {
+    const o = { id: id, why: rows[id] ? 'hidden' : 'deleted' };
+    const info = rows[id] ? { author: String(rows[id][5]), title: String(rows[id][2]).replace(/^'/, '') } : gone[id];
+    if (info && info.author && mayKnow(id, info.author)) {
+      o.author = info.author; o.title = info.title;
+      if (info.by && info.by.toLowerCase() !== info.author.toLowerCase()) o.by = ADMINS.indexOf(info.by.toLowerCase()) >= 0 ? 'admin' : 'owner';   // не сам автор
+    }
+    return o;
+  });
 }
 
 // ---------- запросы: опрос «загрузить книгу / больше уроков» ----------

@@ -223,7 +223,7 @@ function finish(){
   const gone = archivedWhy(G.pack.id);
   $("#againBtn").classList.toggle("hidden", !!gone);
   $("#doneGone").classList.toggle("hidden", !gone);
-  $("#doneGone").textContent = gone ? `${ARCH_TEXT[gone]} — заново его не начать, но результат сохранён` : "";
+  $("#doneGone").textContent = gone ? `${archText(G.pack.id)} — заново его не начать, но результат сохранён` : "";
   repMode = "day";
   renderDoneReport();
   show("done"); if (pct>=70) confetti();
