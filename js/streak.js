@@ -96,7 +96,7 @@ function goalMergeLocal(){
 // ---------- card ----------
 function renderGoal(){
   const el = $("#goalCard");
-  if (goalHold){ el.classList.add("hidden"); return; }
+  if (goalHold){ el.classList.add("hidden"); $("#streakChip").classList.add("hidden"); $("#goalChip").classList.add("hidden"); return; }
   const s = streakState(), g = dayGoal(), n = streakShown(), t = todayKey();
   const lit = s.last === t, full = g.done >= g.target;
   const pct = Math.min(100, Math.round(100 * g.done / g.target));
@@ -114,4 +114,47 @@ function renderGoal(){
     vocabHTML();                               // 🎓 Выучено / Слов из пройденных уроков / Прочитано (js/vocab.js)
   wireVocab();
   el.classList.remove("hidden");
+  renderChips(n, lit, g, full, pct);
 }
+
+// ---------- header chips «🔥 7» «◔ 3/15»: the card above lives in a pop-over, opened by a tap on a chip ----------
+// (on a phone the card took the whole first screen, so a tap on a tab changed nothing visible)
+function renderChips(n, lit, g, full, pct){
+  const sc = $("#streakChip"), gc = $("#goalChip"), done = Math.min(g.done, g.target);
+  sc.className = "sc fire " + (lit ? "lit" : n ? "dim" : "off");
+  sc.innerHTML = `🔥<b>${n}</b>`;
+  sc.title = n ? `Серия: ${n} ${plural(n, "день", "дня", "дней")} подряд${lit ? "" : " — сделай занятие сегодня"}` : "Серия: начни сегодня";
+  sc.setAttribute("aria-label", sc.title);
+  gc.className = "sc goal" + (full ? " full" : "");
+  gc.innerHTML = `<span class="ring" style="--p:${pct}" aria-hidden="true"></span><b>${done}/${g.target}</b>`;
+  gc.title = `Цель дня: ${done} из ${g.target}${full ? " — выполнена!" : ""}`;
+  gc.setAttribute("aria-label", gc.title);
+}
+function statPop(open, from){
+  const p = $("#statPop"), scr = $("#statScrim");
+  if (open === undefined) open = p.classList.contains("hidden");
+  p.classList.toggle("hidden", !open); scr.classList.toggle("hidden", !open);
+  ["#streakChip", "#goalChip"].forEach(id => { const b = $(id), on = open && b === from;
+    b.classList.toggle("on", on); b.setAttribute("aria-expanded", String(on)); });
+  if (open){
+    const h = document.querySelector("header").getBoundingClientRect();
+    p.style.top = Math.max(8, h.bottom + 8) + "px";
+    if (from){                                   // under the chip, inside the window; the little arrow points at the chip
+      const r = from.getBoundingClientRect(), w = p.offsetWidth, cx = r.left + r.width / 2;
+      const left = Math.max(12, Math.min(cx - 60, innerWidth - w - 12));
+      p.style.left = left + "px";
+      p.style.setProperty("--ax", Math.round(Math.max(14, Math.min(cx - left - 7, w - 28))) + "px");
+    }
+  }
+  return open;
+}
+const statPopOpen = () => !$("#statPop").classList.contains("hidden");
+$("#streakChip").onclick = e => statPop(!(statPopOpen() && e.currentTarget.classList.contains("on")), e.currentTarget);
+$("#goalChip").onclick = e => statPop(!(statPopOpen() && e.currentTarget.classList.contains("on")), e.currentTarget);
+$("#statScrim").onclick = () => statPop(false);
+// a button / the vocabulary panel inside the card opens its own window: the pop-over goes away first
+$("#statPop").addEventListener("click", e => { if (e.target.closest("button, a, .vocab")) statPop(false); });
+window.addEventListener("keydown", e => {
+  if (e.key === "Escape" && statPopOpen()){ statPop(false); e.preventDefault(); e.stopImmediatePropagation(); }
+}, true);
+addEventListener("resize", () => { if (statPopOpen()) statPop(false); });

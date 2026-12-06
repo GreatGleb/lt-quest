@@ -991,3 +991,65 @@ button.dl.gone:hover .dl-why{color:var(--text)}
 .append-row{align-items:center;gap:8px}
 #appendTo,.prompt-card .pr-ch{flex:1 1 220px;min-width:0;max-width:100%;text-align:left}
 .prompt-card .pr-mode button{padding:6px 6px;font-size:12px}
+
+/* ===================== compact top (phone: the cards above the tabs filled the screen, a tab tap seemed to do nothing) =====================
+   header = 🇱🇹 · 🔥 7 · ◔ 3/15 · … ⭐ XP · nick · theme; the big «🔥 Серия + 🎯 Цель дня + 🎓» card opens as a pop-over from a chip
+   (js/streak.js statPop); what to do now (▶ started lessons, 🔁/⚠️, 📮 report, 🎧) = a compact block on top of the «Уроки» tab only. */
+header h1{flex:none}
+header > .pill:not(#mePill){margin-left:auto}
+.sc{flex:none;display:inline-flex;align-items:center;gap:5px;height:36px;min-height:0;padding:0 11px;border:0;border-radius:999px;background:var(--surface);
+  font:800 15px/1 var(--font);color:var(--text);cursor:pointer;font-variant-numeric:tabular-nums;white-space:nowrap;transition:transform .08s,box-shadow .15s,background .15s}
+.sc:hover{background:var(--surface-2)}
+.sc:active{transform:scale(.94)}
+.sc.on{box-shadow:inset 0 0 0 2px var(--accent)}
+.sc b{font-weight:800}
+.sc.fire.lit b{color:var(--streak)}
+.sc.fire.dim,.sc.fire.off{color:var(--muted);filter:saturate(.25)}
+.sc .ring{flex:none;width:18px;height:18px;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p) * 1%),var(--surface-3) 0);
+  -webkit-mask:radial-gradient(circle,transparent 4.5px,#000 5px);mask:radial-gradient(circle,transparent 4.5px,#000 5px)}
+.sc.goal.full .ring{background:var(--ok)}
+.sc.goal.full b{color:var(--ok-text)}
+.sc.cele{animation:goalPop .9s cubic-bezier(.2,.9,.3,1.2)}
+body:not([data-screen=home]):not([data-screen=done]) .sc{display:none}
+.stat-scrim{position:fixed;inset:0;z-index:30;background:var(--scrim)}
+.stat-pop{position:fixed;z-index:31;left:12px;width:min(460px,calc(100vw - 24px));border-radius:var(--r-lg);box-shadow:var(--shadow-pop);animation:popIn .16s ease-out}
+.stat-pop .card{margin:0;box-shadow:none;max-height:calc(100vh - 100px);overflow:auto}
+.stat-pop::before{content:"";position:absolute;top:-6px;left:var(--ax,40px);width:14px;height:14px;background:var(--surface);transform:rotate(45deg);border-radius:3px}
+@keyframes popIn{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.stat-pop,.sc.cele{animation:none}}
+/* «today» block (top of the «Уроки» tab) */
+.today > .card{margin:0 0 10px}
+#resumeCard{padding:6px 8px 6px 12px}
+#resumeCard .task{display:none}
+#resumeCard .packlist .pk{flex-wrap:nowrap;gap:10px;padding:4px 0}
+#resumeCard .pk > span[style*="font-size"]{width:36px;height:36px;border-radius:10px;font-size:20px!important}
+#resumeCard .pk br{display:none}
+#resumeCard .pk b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#resumeCard .pk .muted{display:block;font-size:12.5px!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#resumeCard [data-res],#resumeCard [data-res]:not(#resumeBtn){width:44px;height:44px;font-size:16px}
+#resumeCard [data-delat]{width:36px;min-width:36px;height:36px;min-height:0;font-size:14px}
+#resumeCard .rc-more{font-size:12.5px;padding:0 0 4px}
+#ownCard{padding:10px 12px 10px 14px;margin-bottom:10px}
+#ownCard b{font-size:15px}
+.today .due-note{margin:0 0 10px}
+.today .due-btn{min-height:40px;padding:8px 14px;line-height:22px;font-size:14px;border-radius:999px;box-shadow:0 2px 0 var(--edge)}
+.today .due-btn.problems{box-shadow:0 2px 0 var(--edge),inset 0 0 0 1.5px color-mix(in srgb,var(--prob) 45%,transparent)}
+.today .due-done{font-size:13px}
+#unsentCard{padding:8px 8px 8px 14px}
+#unsentCard .row{flex-wrap:nowrap;align-items:center;gap:8px}
+#unsentCard .row > .us-txt{flex:1 1 auto!important;min-width:0;font-size:14px;font-weight:600;color:var(--muted);line-height:1.3}
+#unsentCard .row > .us-txt b{display:inline;margin:0;font-size:14px;color:var(--text)}
+#unsentCard .btn{flex:none}
+.today .listen-off{margin:0 0 10px}
+/* phone: the header sticks on home (the chips stay at hand), shorter: the flag alone is the logo, no 🏠 on home itself */
+@media (max-width:759px){
+  .logo-txt{display:none}
+  header h1{font-size:26px}
+  body[data-screen=home] #homeBtn,body[data-screen=home] #mePill{display:none}   /* the nick is in the «👤 Я» tab */
+  body[data-screen=home] #themeBtn{width:40px;height:40px}
+  body[data-screen=home] header{position:sticky;top:0;z-index:14;margin:-12px -16px 12px;padding:calc(8px + env(safe-area-inset-top)) 16px 8px;
+    background:color-mix(in srgb,var(--bg) 88%,transparent);-webkit-backdrop-filter:blur(18px);backdrop-filter:blur(18px);
+    box-shadow:0 1px 0 color-mix(in srgb,var(--text) 8%,transparent)}
+}
+@media (max-width:374px){ header > .pill:not(#mePill){display:none} header #themeBtn{display:grid;margin-left:auto} .sc{padding:0 9px} }
+@media (max-width:360px){ body[data-screen=home] header{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px} }

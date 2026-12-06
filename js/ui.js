@@ -136,7 +136,9 @@ window.addEventListener("keydown", e => {
   new MutationObserver(() => {
     const full = !!card.querySelector(".goal-bar.full");
     if (wasFull === false && full){ card.classList.remove("cele"); void card.offsetWidth; card.classList.add("cele");
-      setTimeout(() => card.classList.remove("cele"), 1800); }
+      setTimeout(() => card.classList.remove("cele"), 1800);
+      const gc = $("#goalChip"); gc.classList.remove("cele"); void gc.offsetWidth; gc.classList.add("cele");   // the card is in a pop-over: the chip pulses
+      setTimeout(() => gc.classList.remove("cele"), 1800); }
     if (card.querySelector(".goal-bar")) wasFull = full;
   }).observe(card, {childList: true});
 })();

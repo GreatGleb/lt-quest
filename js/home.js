@@ -2,13 +2,15 @@
 
 // ---------- home ----------
 let filt = {level:"all", q:"", sort:"new"}, activeTab = "lessons";
-function show(id){ if (id !== "home" && activeTab === "dict") dictLeave(); if (typeof closeMore === "function") closeMore();   // 📖 the place in the dictionary is kept (js/dict.js)
+function show(id){ if (id !== "home" && activeTab === "dict") dictLeave(); if (typeof closeMore === "function") closeMore();
+  if (typeof statPop === "function") statPop(false);   // 🔥 / 🎯 pop-over (js/streak.js)   // 📖 the place in the dictionary is kept (js/dict.js)
   ["auth","home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); document.body.dataset.screen = id; window.scrollTo(0,0) }
 function setTab(t){
   if (activeTab === "dict" && t !== "dict") dictLeave();   // 📖 keep the place in the dictionary (js/dict.js)
   if (t !== "lessons") dict.back = false;                   // «← В словарь» only right after «в списке»
   $("#dictBackBtn").classList.toggle("hidden", !(t === "lessons" && dict.back));
   activeTab = t;
+  if (typeof statPop === "function") statPop(false);
   document.querySelectorAll("#tabs button").forEach(b=>b.classList.toggle("on", b.dataset.tab===t));
   document.querySelectorAll(".tab").forEach(el=>el.classList.toggle("hidden", el.id!=="tab-"+t));
   if (t==="rating") renderRating();
@@ -39,14 +41,14 @@ function renderHome(){
   const rc = $("#resumeCard");
   const started = [...AT.attempts].filter(a=>AT.packs[a.key]).sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)));
   if (started.length){
-    const shown = started.slice(0, 5);
+    const shown = started.slice(0, 3);             // compact: 3 rows at most, the rest are ▶ in the lesson list
     rc.innerHTML = `<div class="task">⏸ Начатые уроки</div><div class="packlist">` + shown.map((a,k)=>{
       const p = AT.packs[a.key];
       return `<div class="pk"><span style="font-size:24px">${esc(lessonEmoji(p))}</span>
         <div><b>${esc(p.pack).replace(/ · /g, "&nbsp;· ")}</b><br><span class="muted" style="font-size:13px">${esc(attemptLine(a))} · ${esc(attemptDate(a))}${archivedWhy(a.key) ? ` · ${archText(a.key)} — можно доиграть` : ""}<span class="ld-inline" data-save="${a.aid}"></span></span></div>
         <button class="btn small"${k===0?' id="resumeBtn"':""} data-res="${a.aid}">▶</button>
         <button class="btn ghost small" data-delat="${a.aid}" title="Удалить попытку">✕</button></div>`;
-    }).join("") + `</div>` + (started.length > 5 ? `<div class="muted" style="font-size:13px">и ещё ${started.length-5} — в списке уроков</div>` : "");
+    }).join("") + `</div>` + (started.length > 3 ? `<div class="muted rc-more">и ещё ${started.length-3} — ▶ в списке уроков</div>` : "");
     rc.classList.remove("hidden");
     rc.querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>resumeAttempt(b.dataset.res));
     rc.querySelectorAll("[data-delat]").forEach(b=>b.onclick=()=>{ if (confirm("Удалить эту попытку?")){ dropAttempt(b.dataset.delat); renderHome(); } });
