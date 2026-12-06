@@ -55,6 +55,7 @@ function setup() {
   Object.keys(HEAD).forEach(n => sheet_(n));
   // после обновления: индекс _use новый или пустой → заполняем по сохранениям всех игроков (один раз)
   if (fresh || sheet_('_use').getLastRow() < 2) Logger.log('_use: ' + rebuildUse() + ' игроков');
+  ensureRequestSummary_();
   ensureDeclineSummary_();
   Logger.log('✅ Готово. Теперь: Начать развертывание → Веб-приложение, доступ «Все».');
 }
@@ -637,18 +638,30 @@ function myRequests_(me, guest) {
     payMonth: String(r[6]), perDay: String(r[7]), comment: String(r[8]).replace(/^'/, ''), from: String(r[9])
   })).reverse().slice(0, 50);
 }
-// лист «Запросы — итоги»: сколько раз выбран каждый ответ (формулы COUNTIF — пересчитываются сами)
+// лист «Запросы — итоги»: сколько раз выбран каждый ответ. Готовые числа, без формул (формулы ломались
+// от локали таблицы: ru/lt ждут «;» между аргументами) — пересчёт при каждом новом ответе и в setup()
 function ensureRequestSummary_() {
-  if (ss_().getSheetByName('Запросы — итоги')) return;
-  const sh = ss_().insertSheet('Запросы — итоги');
   const title = { type: 'Тип', volume: 'Объём', how: 'Как обработать', payBook: 'Оплата за книгу', payMonth: 'Оплата в месяц', perDay: 'Уроков в день' };
-  const col = { type: 'C', volume: 'D', how: 'E', payBook: 'F', payMonth: 'G', perDay: 'H' };
+  const data = summaryData_('Запросы', 8), n = {};
+  data.forEach(r => REQ_FIELDS.forEach((f, i) => { const k = f + '\u0000' + plain_(r[2 + i]); n[k] = (n[k] || 0) + 1; }));
   const rows = [['Вопрос', 'Ответ', 'Сколько раз']];
-  REQ_FIELDS.forEach(f => REQ_OPTIONS[f].forEach(o =>
-    rows.push([title[f], o, "=COUNTIF('Запросы'!" + col[f] + ':' + col[f] + ',"' + o + '")'])));
-  rows.push(['Всего запросов', '', "=COUNTA('Запросы'!B:B)-1"]);
-  sh.getRange(1, 1, rows.length, 3).setValues(rows);
-  sh.getRange(1, 1, 1, 3).setFontWeight('bold');
+  REQ_FIELDS.forEach(f => REQ_OPTIONS[f].forEach(o => rows.push([title[f], o, n[f + '\u0000' + o] || 0])));
+  rows.push(['Всего запросов', '', data.length]);
+  writeSummary_('Запросы — итоги', rows);
+}
+// строки данных листа (без заголовка и пустых — по колонке «Ник»)
+function summaryData_(name, cols) {
+  const sh = ss_().getSheetByName(name), last = sh ? sh.getLastRow() : 0;
+  return last < 2 ? [] : sh.getRange(2, 1, last - 1, cols).getValues().filter(r => plain_(r[1]));
+}
+function plain_(v) { return String(v == null ? '' : v).replace(/^'/, '').trim(); }
+// переписать лист итогов целиком (старые формулы и лишние строки — стираются)
+function writeSummary_(name, rows) {
+  const sh = ss_().getSheetByName(name) || ss_().insertSheet(name), w = rows[0].length;
+  const old = sh.getLastRow();
+  if (old) sh.getRange(1, 1, old, Math.max(w, 3)).clearContent();
+  sh.getRange(1, 1, rows.length, w).setValues(rows);
+  sh.getRange(1, 1, 1, w).setFontWeight('bold');
   sh.setFrozenRows(1);
 }
 
@@ -672,16 +685,14 @@ function saveDecline_(me, b) {
   ensureDeclineSummary_();
   return { ok: true };
 }
-// лист «Отказы — итоги»: сколько раз выбран каждый ответ (COUNTIF по подстроке — в ячейке их может быть несколько)
+// лист «Отказы — итоги»: сколько раз выбран каждый ответ (в ячейке их может быть несколько, через «; »). Готовые числа
 function ensureDeclineSummary_() {
-  if (ss_().getSheetByName('Отказы — итоги')) return;
-  const sh = ss_().insertSheet('Отказы — итоги');
+  const data = summaryData_('Отказы', 3), n = {};
+  data.forEach(r => plain_(r[2]).split(/;\s*/).forEach(o => { if (o) n[o] = (n[o] || 0) + 1; }));
   const rows = [['Почему не сохранил', 'Сколько раз']];
-  DECLINE_OPTIONS.forEach(o => rows.push([o, "=COUNTIF('Отказы'!C:C,\"*" + o + "*\")"]));
-  rows.push(['Всего ответов', "=COUNTA('Отказы'!B:B)-1"]);
-  sh.getRange(1, 1, rows.length, 2).setValues(rows);
-  sh.getRange(1, 1, 1, 2).setFontWeight('bold');
-  sh.setFrozenRows(1);
+  DECLINE_OPTIONS.forEach(o => rows.push([o, n[o] || 0]));
+  rows.push(['Всего ответов', data.length]);
+  writeSummary_('Отказы — итоги', rows);
 }
 
 // ---------- progress ----------
