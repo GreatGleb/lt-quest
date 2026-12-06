@@ -53,7 +53,10 @@ async function init(){
 }
 
 // ---------- auth ----------
-function showAuth(){ show("auth"); $("#authMsg").textContent = ""; setTimeout(()=>$("#authNick").focus(), 50); }
+// the nick field gets the focus — unless the player (or a test) is already typing somewhere: a late focus moved the
+// typing into the nick field (the long-time «введи ник и пароль» flake of the e2e tests: «1234» landed in the nick)
+function showAuth(){ show("auth"); $("#authMsg").textContent = "";
+  setTimeout(()=>{ const a = document.activeElement; if (!a || a === document.body) $("#authNick").focus(); }, 50); }
 async function doAuth(kind){
   const nick = $("#authNick").value.trim(), password = $("#authPass").value;
   if (!nick || !password){ $("#authMsg").textContent = "введи ник и пароль"; return; }
