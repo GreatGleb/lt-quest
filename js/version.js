@@ -24,7 +24,7 @@ const Ver = (() => {
     if ([...document.querySelectorAll("textarea:not([readonly]), #auth:not(.hidden) input")].some(f => f.value.trim())) return "text";
     if (typeof CALLS !== "undefined" && CALLS > 0) return "request";
     // a save that failed («⚠️ … ↻»): XP / SRS / attempt steps of a logged-in player live only in this page until it goes
-    if (document.querySelector(".ld-retry")) return "unsaved";
+    if ((typeof UNSAVED !== "undefined" && UNSAVED.size) || document.querySelector(".ld-retry")) return "unsaved";
     return "";
   }
   let going = false;
