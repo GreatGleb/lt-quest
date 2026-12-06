@@ -24,7 +24,7 @@
 
 ## 4. Сервисный аккаунт только для пушей (секрет)
 Готовый ключ во вкладке Firebase «Сервисные аккаунты» даёт права администратора на весь проект, поэтому делаем отдельный, с одной ролью:
-1. Открой https://console.cloud.google.com/iam-admin/serviceaccounts и вверху выбери проект `lt-quest`.
+1. Открой https://console.cloud.google.com/iam-admin/serviceaccounts?project=lt-quest-9489c (это тот же проект, что в Firebase: ID `lt-quest-9489c`). Новый проект **не** создавай: ключ из другого проекта Firebase отклонит.
 2. **+ Создать сервисный аккаунт** → имя `ltq-push` → **Создать и продолжить**.
 3. Роль: начни писать `Firebase Cloud Messaging` → выбери **Firebase Cloud Messaging API Admin** → **Продолжить** → **Готово**.
 4. Нажми на `ltq-push@…` → вкладка **Ключи** → **Добавить ключ → Создать новый ключ** → **JSON** → **Создать**. Скачается файл `lt-quest-….json`.
