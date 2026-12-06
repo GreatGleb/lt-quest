@@ -61,7 +61,7 @@ function introMaybe(){
 }
 $("#introSkip").onclick = closeIntro;
 $("#introAddBtn").onclick = () => openIntro(2);           // «➕ Новый» → straight to «Как добавить свой урок»
-$("#introPrev").onclick = () => { if (introAt > 0){ introAt--; introDraw(); } };
+$("#introPrev").onclick = () => { if (introAt > 0){ introAt--; introDraw(); if (!introAt) $("#introNext").focus(); } };   // the key hides on card 1
 $("#introNext").onclick = () => {
   if (introAt < INTRO.length - 1){ introAt++; introDraw(); return; }
   const L = introLesson(); closeIntro();
