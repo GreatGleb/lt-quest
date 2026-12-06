@@ -875,7 +875,9 @@ function pushOff_(b) {
 // Ключ — Script Properties «FCM_SA» = весь JSON ключа сервисного аккаунта (gas/FIREBASE.md). Нет ключа → молчим (Logger).
 // Ключ нигде не логируется и клиенту не отдаётся. Сообщение — только data (sw.js сам показывает уведомление).
 const FCM_SCOPE = 'https://www.googleapis.com/auth/firebase.messaging', FCM_OAUTH = 'https://oauth2.googleapis.com/token';
-const PUSH_TICK_MAX = 500, PUSH_BATCH = 50, PUSH_RETRY = 3600000, PUSH_IDLE_DAYS = 14;
+// повтор — через 50 мин (триггер раз в час «гуляет» по минутам: с 60 мин вышло бы 2 ч); тихие часы: слот, пропущенный
+// опоздавшим триггером меньше чем на 70 мин (21:00 → тик в 22:05), ещё шлём
+const PUSH_TICK_MAX = 500, PUSH_BATCH = 50, PUSH_RETRY = 50 * 60000, PUSH_LATE = 70 * 60000, PUSH_IDLE_DAYS = 14;
 function fcmKey_() {
   const raw = PropertiesService.getScriptProperties().getProperty('FCM_SA');
   if (!raw) return null;
@@ -948,23 +950,24 @@ function pushDecide_(p, now) {
   const d = { fcm: p.fcm, freq: freq };
   // уже занимался сегодня → не слать, следующее — не сегодня
   if (p.snap.last === today) return Object.assign(d, { act: 'today', next: pushNext_(freq, p.hour, p.tz, now, p.sent, today, p.anchor) });
-  // триггер опоздал в тихие часы (22–8 местного) → не слать, только пересчитать
-  if (n.h < PUSH_QUIET_TO || n.h >= PUSH_QUIET_FROM) return Object.assign(d, { act: 'quiet', next: pushNext_(freq, p.hour, p.tz, now, p.sent, '', p.anchor) });
+  // тихие часы (22–8 местного) → не слать, только пересчитать; кроме слота, пропущенного опоздавшим триггером < 70 мин
+  const quiet = h => h < PUSH_QUIET_TO || h >= PUSH_QUIET_FROM;
+  if (quiet(n.h) && !(p.next && now - p.next < PUSH_LATE && !quiet(tzParts_(p.next, p.tz).h))) return Object.assign(d, { act: 'quiet', next: pushNext_(freq, p.hour, p.tz, now, p.sent, '', p.anchor) });
   return Object.assign(d, { act: 'send', msg: pushMsg_(p.fcm, pushText_(p.snap, today, p.updated ? tzDay_(p.updated, p.tz) : today)) });
 }
-// ответ FCM → sent | gone (токен мёртв → строку удалить) | retry (через час) | auth (401: сбросить OAuth) | skip
+// ответ FCM → [итог, почему]: sent | gone (токен мёртв → строку удалить) | retry (через 50 мин) | auth (401: OAuth заново)
 function pushResult_(r) {
-  if (!r) return 'retry';
+  if (!r) return ['retry', 'сеть'];
   const code = r.getResponseCode();
-  if (code === 200) return 'sent';
+  if (code === 200) return ['sent', '200'];
   let e = {};
   try { e = JSON.parse(r.getContentText()).error || {}; } catch (x) { }
   const fe = (Array.isArray(e.details) ? e.details : []).map(d => d && d.errorCode), has = c => fe.indexOf(c) >= 0;
-  if (code === 404 || has('UNREGISTERED') || has('SENDER_ID_MISMATCH')) return 'gone';
-  if (code === 400 && (e.status === 'INVALID_ARGUMENT' || has('INVALID_ARGUMENT')) && /token/i.test(String(e.message || ''))) return 'gone';
-  if (code === 401) return 'auth';
-  Logger.log('🔔 FCM: ответ ' + code + ' ' + (e.status || ''));
-  return code === 429 || code >= 500 || code === 403 ? 'retry' : 'skip';
+  const why = (code + ' ' + (fe.filter(Boolean)[0] || e.status || '')).trim();
+  if (has('UNREGISTERED') || has('SENDER_ID_MISMATCH') || (code === 404 && e.status === 'NOT_FOUND')) return ['gone', why];
+  if (code === 400 && (e.status === 'INVALID_ARGUMENT' || has('INVALID_ARGUMENT')) && /token/i.test(String(e.message || ''))) return ['gone', why];
+  if (code === 401 && !has('THIRD_PARTY_AUTH_ERROR')) return ['auth', why];   // THIRD_PARTY_AUTH_ERROR — беда одного токена → повтор
+  return [code === 400 ? 'skip' : 'retry', why];                               // 400 не про токен — наша ошибка: не долбить
 }
 /** Триггер раз в час (ставит ▶ setup): разослать напоминания, которым пора. */
 function pushTick() {
@@ -991,21 +994,37 @@ function pushTickAt_(now) {
     return list;
   });
   if (!todo.length) return out;
-  // 2) отправка пачками по 50, без блокировки
-  let at = fcmAccess_(key);
+  // 2) отправка пачками по 50, без блокировки. 401 от OAuth → один раз за тик новый токен и та же пачка ещё раз
+  let at = fcmAccess_(key), renewed = false, gone = 0;
   const url = 'https://fcm.googleapis.com/v1/projects/' + encodeURIComponent(key.project_id) + '/messages:send';
-  for (let i = 0; i < todo.length; i += PUSH_BATCH) {
-    const part = todo.slice(i, i + PUSH_BATCH);
+  const send = list => {
     let rs = null;
     if (at) {
       try {
-        rs = UrlFetchApp.fetchAll(part.map(d => ({ url: url, method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + at },
+        rs = UrlFetchApp.fetchAll(list.map(d => ({ url: url, method: 'post', contentType: 'application/json', headers: { Authorization: 'Bearer ' + at },
           payload: JSON.stringify(d.msg), muteHttpExceptions: true })));
-      } catch (e) { Logger.log('🔔 FCM: нет сети — повтор через час'); }
+      } catch (e) { Logger.log('🔔 FCM: нет сети — повтор через 50 мин'); }
     }
-    part.forEach((d, j) => { d.res = pushResult_(rs && rs[j]); });
-    if (part.some(d => d.res === 'auth')) { CacheService.getScriptCache().remove('fcm:at'); at = ''; }   // 401 → OAuth заново в следующий тик
+    list.forEach((d, j) => { const x = pushResult_(rs && rs[j]); d.res = x[0]; d.why = x[1]; });
+  };
+  for (let i = 0; i < todo.length; i += PUSH_BATCH) {
+    const part = todo.slice(i, i + PUSH_BATCH);
+    send(part);
+    let bad = part.filter(d => d.res === 'auth');
+    if (bad.length && !renewed) {
+      renewed = true; CacheService.getScriptCache().remove('fcm:at'); at = fcmAccess_(key);
+      send(bad); bad = bad.filter(d => d.res === 'auth');
+    }
+    if (bad.length) CacheService.getScriptCache().remove('fcm:at');
+    bad.forEach(d => { d.res = 'retry'; });
+    // вся пачка (≥ 3) — «токен мёртв»: скорее не тот ключ / проект, чем все разом отписались → не удалять
+    if (part.length >= 3 && part.every(d => d.res === 'gone')) part.forEach(d => { d.res = 'retry'; d.why += ' (пачка)'; });
+    gone += part.filter(d => d.res === 'gone').length;
   }
+  if (todo.length >= 3 && gone === todo.length) todo.forEach(d => { d.res = 'retry'; d.why += ' (весь тик)'; });
+  if (todo.some(d => / \((пачка|весь тик)\)$/.test(d.why))) Logger.log('🔔 FCM: все ответы «токен мёртв» — строки не удалены. Проверь FCM_SA / проект (SENDER_ID_MISMATCH?)');
+  // в лог — итог по строке: конец токена (6 знаков), не токен и не ключ
+  todo.forEach(d => Logger.log('🔔 …' + d.fcm.slice(-6) + ' ' + d.res + ' ' + d.why));
   // 3) итоги — под блокировкой; строки ищем заново по токену (пока слали, их могли удалить или сдвинуть)
   locked_(() => {
     const sh = sheet_('Пуши'), last = sh.getLastRow();
