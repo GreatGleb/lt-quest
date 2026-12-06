@@ -978,3 +978,7 @@ header .pill:not(#mePill){padding:0 10px}
 .save-acts{margin-top:12px}
 .save-acts .btn{flex:1 1 auto}
 #saveBetter{width:100%;box-sizing:border-box;font:500 15px/1.45 var(--font)}
+/* ---------- ➕ Добавить в главу (js/append.js) ---------- */
+.append-row{align-items:center;gap:8px}
+#appendTo,.prompt-card .pr-ch{flex:1 1 220px;min-width:0;max-width:100%;text-align:left}
+.prompt-card .pr-mode button{padding:6px 6px;font-size:12px}

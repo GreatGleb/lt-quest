@@ -5,7 +5,8 @@
  * Листы, которые удобно смотреть:
  *   Игроки   — рейтинг: ник, XP, игры, точность, освоено фраз
  *   Уроки    — база уроков: уровень (заявленный A1–C2, иначе автоматический), автор, сколько раз сыграно,
- *              Доступ (личный — видит только автор и админ; общий или пусто — все, и гости), глава «Урок k/n»
+ *              Доступ (личный — видит только автор и админ; общий или пусто — все, и гости), глава «Урок k/n»,
+ *              Продолжение — урок игрока в конце ЧУЖОЙ главы: ключ той главы «c|автор|название|n»
  *   Запросы  — ответы игроков на опрос «загрузить книгу / больше уроков»; Запросы — итоги — подсчёт ответов
  *   Отказы   — «почему не хочешь сохранить сайт» (после «Нет» на «📲 Сохрани сайт»); Отказы — итоги — подсчёт ответов
  *   Игры     — история всех игр всех игроков
@@ -31,7 +32,7 @@ const MAX_REQUEST = 400000;
 
 const HEAD = {
   'Игроки':   ['Ник', 'XP', 'Игр', 'Средняя точность', 'Освоено фраз', 'Последняя игра', 'Зарегистрирован'],
-  'Уроки':    ['ID', 'Иконка', 'Название', 'Уровень', 'Сложность', 'Автор', 'Предложений', 'Добавлен', 'Сыграно', 'Предложения', 'Хеш', 'Тип', 'Доступ', 'Глава', 'Урок k/n', 'Заявлен'],
+  'Уроки':    ['ID', 'Иконка', 'Название', 'Уровень', 'Сложность', 'Автор', 'Предложений', 'Добавлен', 'Сыграно', 'Предложения', 'Хеш', 'Тип', 'Доступ', 'Глава', 'Урок k/n', 'Заявлен', 'Продолжение'],
   'Запросы':  ['Дата', 'Ник', 'Тип', 'Объём', 'Как обработать', 'Оплата за книгу', 'Оплата в месяц', 'Уроков в день', 'Комментарий', 'Откуда', 'Аккаунт'],
   'Отказы':   ['Дата', 'Ник', 'Почему не сохранил', 'Что сделать лучше', 'Когда спросили', 'Устройство', 'Аккаунт'],
   'Игры':     ['Дата', 'Ник', 'Урок', 'Уровень', 'Точность', 'Правильно', 'Всего', 'Минут', 'Ошибки'],
@@ -89,6 +90,7 @@ function route_(path, b, token) {
     case 'state': return state_(me);
     case 'logout': return locked_(() => { deleteRowByKey_(sheet_('_tokens'), token); return { ok: true }; });
     case 'add-lesson': return locked_(() => addLesson_(me, b.pack));
+    case 'append-lessons': return locked_(() => appendLessons_(me, b.ids, b.packs));
     case 'delete-lesson': return locked_(() => deleteLesson_(me, b.id));
     case 'lessons-access': return locked_(() => lessonsAccess_(me, b.ids, b.action));
     case 'lessons-usage': return lessonsUsage_(me, b.ids);
@@ -261,8 +263,11 @@ function cleanPack_(p) {
   if (p.source === 'text') out.source = 'text';    // вставлен простым текстом, перевод машинный
   if (CEFR_.indexOf(p.chLevel) >= 0) out.chLevel = p.chLevel;   // уровень всей главы (заявленный или по всем её фразам)
   const c = p.chapter;
-  if (c && typeof c === 'object' && str_(c.title, 80) && Number(c.n) > 1 && Number(c.k) >= 1 && Number(c.k) <= Number(c.n))
+  if (c && typeof c === 'object' && str_(c.title, 80) && Number(c.n) > 1 && Number(c.k) >= 1 && Number(c.k) <= Number(c.n)) {
     out.chapter = { title: str_(c.title, 80), k: Math.floor(Number(c.k)), n: Math.floor(Number(c.n)) };
+    // продолжение чужой главы: ключ той главы (её уроки не трогаем — урок пристраивается в конец у тех, кто его видит)
+    if (typeof c.base === 'string' && /^c\|[^|]{1,60}\|[^|]{1,80}\|\d{1,3}$/.test(c.base)) out.chapter.base = str_(c.base, 160);
+  }
   return out;
 }
 
@@ -293,7 +298,7 @@ function assessLevel_(sentences) {
   return { level: level, score: Math.round(score * 100) / 100 };
 }
 
-const L_COLS = 16;
+const L_COLS = 17;
 const PRIVATE = 'личный', PUBLIC = 'общий';
 // строки листа «Уроки» (с колонками доступа и главы; старые таблицы получают заголовки)
 function lessonRows_() {
@@ -316,6 +321,7 @@ function lessonIndex_(me) {
     if (ADMINS.indexOf(rowAuthor_(r)) >= 0) o.byAdmin = true;   // автор — админ: в списке у ника значок 🛡
     const kn = /^(\d+)\/(\d+)$/.exec(String(r[14]).replace(/^'/, ''));
     if (r[13] && kn) { o.chapter = { title: String(r[13]).replace(/^'/, ''), k: +kn[1], n: +kn[2] }; o.chLevel = o.level; }
+    if (o.chapter && r[16]) o.chapter.base = String(r[16]).replace(/^'/, '');
     if (r[15]) o.declaredLevel = String(r[15]);
     return o;
   }).reverse();
@@ -330,7 +336,7 @@ function getLesson_(id, me) {
   if (!l) throw new Error('урок не найден');
   return l;
 }
-// В старых таблицах у листа «Уроки» нет колонок «Тип», «Доступ», «Глава», «Урок k/n», «Заявлен» — дописываем заголовки.
+// В старых таблицах у листа «Уроки» нет колонок «Тип», «Доступ», «Глава», «Урок k/n», «Заявлен», «Продолжение» — дописываем заголовки.
 function ensureLessonHeaders_(sh) {
   const h = HEAD['Уроки'], cur = sh.getRange(1, 1, 1, L_COLS).getValues()[0];
   for (let c = 12; c <= L_COLS; c++) if (cur[c - 1] !== h[c - 1]) sh.getRange(1, c).setValue(h[c - 1]).setFontWeight('bold');
@@ -340,10 +346,10 @@ function lessonRowVals_(p) {
   return { emoji: cell_((p.sentences[0].emoji || [])[0] || '📘'), name: cell_(p.pack),
     preview: cell_(p.sentences.map(s => s.lt + ' — ' + s.ru).join('\n')) };
 }
-// колонки 13–16: Доступ, Глава, Урок k/n (текстом, иначе таблица сделает из 1/3 дату), Заявлен
+// колонки 13–17: Доступ, Глава, Урок k/n (текстом, иначе таблица сделает из 1/3 дату), Заявлен, Продолжение (ключ чужой главы)
 function lessonExtraVals_(p) {
   const c = p.chapter;
-  return [p.private ? PRIVATE : PUBLIC, c ? cell_(c.title) : '', c ? "'" + c.k + '/' + c.n : '', str_(p.declaredLevel, 10)];
+  return [p.private ? PRIVATE : PUBLIC, c ? cell_(c.title) : '', c ? "'" + c.k + '/' + c.n : '', str_(p.declaredLevel, 10), c && c.base ? cell_(c.base) : ''];
 }
 // private: true — урок личный (новый клиент шлёт так по умолчанию); нет поля — общий, как раньше
 function addLesson_(me, raw) {
@@ -410,13 +416,54 @@ function adminImport_(me, list, publishNew) {
       putBlob_('_lessons', id, lesson);
       const v = lessonRowVals_(p);
       sh.getRange(row, 2, 1, 6).setValues([[v.emoji, v.name, lv.level, lv.score, lesson.author, p.sentences.length]]);
-      sh.getRange(row, 10, 1, 7).setValues([[v.preview, hash, p.story ? 'история' : ''].concat(lessonExtraVals_(p))]);
+      sh.getRange(row, 10, 1, 8).setValues([[v.preview, hash, p.story ? 'история' : ''].concat(lessonExtraVals_(p))]);
       res.updated.push(p.pack);
     } catch (e) {
       res.errors.push({ pack: name, error: String(e && e.message || e) });
     }
   });
   return res;
+}
+/**
+ * Дописать уроки в конец СВОЕЙ главы (ответ 8а): ids — все уроки главы (k = 1…n), packs — новые уроки по порядку.
+ * Новые получают k = n+1…n+m, у старых n меняется на n+m: название «… · Урок k/N», колонка «Урок k/n», блоб урока.
+ * Ключ главы (автор + название) тот же; если с новым хвостом название не влезает в 80 знаков — оно укорачивается у всех.
+ */
+function appendLessons_(me, ids, packs) {
+  if (!Array.isArray(ids) || ids.length < 2 || ids.length > 200) throw new Error('нужны уроки главы');
+  if (!Array.isArray(packs) || !packs.length || packs.length > 30) throw new Error('нужны новые уроки');
+  const t = lessonRows_(), rows = ids.map(id => t.rows.findIndex(r => String(r[0]) === String(id)));
+  if (rows.some(i => i < 0)) throw new Error('урок главы не найден');
+  if (rows.some(i => rowAuthor_(t.rows[i]) !== me.id)) throw new Error('дописать можно только в свою главу');
+  const chs = rows.map(i => { const kn = /^(\d+)\/(\d+)$/.exec(String(t.rows[i][14]).replace(/^'/, '')); return { title: String(t.rows[i][13]).replace(/^'/, ''), k: kn ? +kn[1] : 0, n: kn ? +kn[2] : 0 }; });
+  const n = chs[0].n, ks = chs.map(c => c.k).sort((a, b) => a - b);
+  if (!chs[0].title || chs.some(c => c.title !== chs[0].title || c.n !== n) || ks.join() !== Array.from({ length: n }, (_, i) => i + 1).join())
+    throw new Error('это не целая глава');
+  const clean = packs.map(cleanPack_), N = n + clean.length;
+  const cache = CacheService.getScriptCache(), ck = 'lc:' + me.id + ':' + new Date().toISOString().slice(0, 10);
+  const cnt = Number(cache.get(ck) || 0), limit = LESSONS_PER_DAY_FOR[me.id] || LESSONS_PER_DAY;
+  if (cnt + clean.length > limit) throw new Error('лимит: не больше ' + limit + ' уроков в день');
+  cache.put(ck, String(cnt + clean.length), 21600);
+  // the chapter's title (column «Глава», the key of the chapter) never changes; only the full lesson NAME is cut to 80
+  const title = chs[0].title, tail = ' · Урок ' + N + '/' + N;
+  const nameTitle = title.length + tail.length <= 80 ? title : title.slice(0, 80 - tail.length - 1).trim() + '…';
+  const renamed = [];
+  rows.forEach((i, j) => {
+    const id = String(t.rows[i][0]), k = chs[j].k, name = nameTitle + ' · Урок ' + k + '/' + N;
+    t.sh.getRange(i + 2, 3).setValue(cell_(name));
+    t.sh.getRange(i + 2, 14, 1, 2).setValues([[cell_(title), "'" + k + '/' + N]]);
+    const l = getBlob_('_lessons', id);
+    if (l) { l.pack = name; l.chapter = { title: title, k: k, n: N }; putBlob_('_lessons', id, l); }
+    renamed.push({ id: id, pack: name, chapter: { title: title, k: k, n: N } });
+  });
+  const priv = isPrivateRow_(t.rows[rows[0]]);
+  const added = clean.map((p, j) => {
+    p.pack = nameTitle + ' · Урок ' + (n + j + 1) + '/' + N;
+    p.chapter = { title: title, k: n + j + 1, n: N };
+    p.private = packs[j] && packs[j].private === false ? false : priv;
+    return insertLesson_(me, p, lessonHash_(p));
+  });
+  return { lessons: added, renamed: renamed };
 }
 function deleteLesson_(me, id) {
   const r = lessonsAccess_(me, [id], 'delete');
@@ -435,7 +482,10 @@ function lessonsAccess_(me, ids, action) {
     const id = str_(raw, 40);
     const t = lessonRows_(), i = t.rows.findIndex(r => String(r[0]) === id);
     if (i < 0 || !canSee_(t.rows[i], me)) { res.errors.push({ id: id, error: 'урок не найден' }); return; }
-    if (rowAuthor_(t.rows[i]) !== me.id && !isAdmin_(me)) {
+    // владелец главы может убрать из неё чужой урок-продолжение (ключ «c|автор|…» в колонке «Продолжение»)
+    const baseOwner = String(t.rows[i][16] || '').replace(/^'/, '').split('|')[1] || '';
+    if (action === 'delete' && baseOwner && baseOwner === me.id) { /* можно */ }
+    else if (rowAuthor_(t.rows[i]) !== me.id && !isAdmin_(me)) {
       res.errors.push({ id: id, error: action === 'delete' ? 'удалить урок может только его автор' : 'менять доступ может только автор' }); return;
     }
     if (action === 'delete') {

@@ -23,7 +23,18 @@ const PROMPT_SIZES = [
 const PROMPT_LEVELS = ["auto", "A1", "A2", "B1", "B2"];
 const PROMPT_WORDS_MAX = 8, PROMPT_OPTS_KEY = "ltq_prompt_opts";
 // what the prompt is for (one switch; task 8 adds «продолжить главу»): a new story / my own text (js/owntext.js)
-const PROMPT_MODES = [["new", "✨ Новая история"], ["own", "📝 Мой текст"]];
+const PROMPT_MODES = [["new", "✨ Новая история"], ["own", "📝 Мой текст"], ["cont", "➕ Продолжить главу"]];
+// «➕ Продолжить главу» (task 8): the chapter + its last phrases go into the prompt (ChatGPT writes on); copying the
+// prompt presets «Куда: ➕ В главу …» of the import (js/append.js). An own text for a chapter: «📝 Мой текст» + «Куда»
+// (the chapter is NOT given to ChatGPT then — the text stays strictly the player's).
+let promptCtx = null;
+async function loadPromptCtx(key){
+  const g = appendTargets().find(x => x.key === key);
+  if (!g){ promptCtx = null; return updatePromptText(); }
+  promptCtx = {key, title: g.title, level: g.level, last: []};
+  updatePromptText();
+  try { const L = await loadLesson(g.lessons[g.lessons.length - 1]); if (promptCtx && promptCtx.key === key){ promptCtx.last = L.sentences.slice(-8).map(s => s.lt); updatePromptText(); } } catch(e){}
+}
 let promptMode = "new", promptPart = 1;
 
 const promptOpts = () => ({style: "daily", level: "auto", size: "lesson", weave: true, fresh: true, ...store.get(PROMPT_OPTS_KEY, {})});
@@ -73,10 +84,14 @@ function promptParts(o){
   return {style: style[2], size: size[2], level, topic: String(o.topic || "").trim(), words: o.weave ? promptWords() : []};
 }
 function buildPrompt(o){
-  const p = promptParts(o), L = [];
+  const p = promptParts(o), L = [], c = o.cont;
+  if (c && CEFR.includes(c.level)) p.level = c.level;
+  const contLines = !c ? [] : [`Это ПРОДОЛЖЕНИЕ главы «${c.title}»: те же герои и место, сюжет идёт дальше с того, чем кончилась глава. "title" — «${c.title}».`]
+    .concat(c.last.length ? ["Последние фразы главы:", ...c.last.map(x => "  " + x)] : []);
   const wordsLine = p.words.length ? `Естественно вплети в сюжет мои слабые слова (можно в другой форме, если так нужно по грамматике): ${p.words.join(", ")}.` : "";
   if (!o.fresh){
-    L.push("Дай новую историю для LT Quest — в том же формате JSON, что и раньше ({title, level, story:[…]}).");
+    L.push(c ? "Дай продолжение главы для LT Quest — в том же формате JSON, что и раньше ({title, level, story:[…]})." : "Дай новую историю для LT Quest — в том же формате JSON, что и раньше ({title, level, story:[…]}).");
+    contLines.forEach(x => L.push(x));
     L.push(`Стиль: ${p.style}.`);
     L.push(`Уровень: ${p.level}. Объём: ${p.size}.`);
     if (p.topic) L.push(`О чём: ${p.topic}.`);
@@ -87,6 +102,7 @@ function buildPrompt(o){
   L.push("Ты — мой учитель литовского для игры LT Quest (https://greatgleb.github.io/lt-quest/). Сам ты в игру не заходишь: ты пишешь новую историю в формате JSON, я вставляю её в игру. Игра сначала даёт прочитать историю целиком, потом тренирует её по фразам.");
   L.push("");
   L.push("## Что написать");
+  contLines.forEach(x => L.push(x.startsWith("  ") ? x : "- " + x));
   L.push(`- Стиль: ${p.style}.`);
   L.push(`- Уровень: ${p.level} — слова и грамматика под этот уровень.`);
   L.push(`- Объём: ${p.size}. Никогда не больше ${CH_MAX_SENTS} фраз.`);
@@ -121,7 +137,16 @@ function promptChips(id, list, cur){
 function renderPromptSheet(){
   $("#promptMode").innerHTML = PROMPT_MODES.map(([v, label]) => `<button type="button" data-mode="${v}" class="${v === promptMode ? "on" : ""}" aria-pressed="${v === promptMode}">${label}</button>`).join("");
   $("#promptMode").querySelectorAll("button").forEach(b => b.onclick = () => { promptMode = b.dataset.mode; renderPromptSheet(); });
-  $("#promptNewBox").classList.toggle("hidden", promptMode !== "new");
+  $("#promptNewBox").classList.toggle("hidden", promptMode === "own");
+  $("#promptContBox").classList.toggle("hidden", promptMode !== "cont");
+  $("#promptLevelRow").classList.toggle("hidden", promptMode === "cont");    // the chapter's level
+  if (promptMode === "cont"){
+    const ts = appendTargets(), sel = $("#promptCh"), cur = promptCtx ? promptCtx.key : sel.value;
+    sel.innerHTML = ts.length ? ts.map(g => `<option value="${esc(g.key)}">${esc(g.title)} · ${g.lessons.length} ${plural(g.lessons.length, "урок", "урока", "уроков")} · ${esc(g.level || "")}</option>`).join("")
+      : `<option value="">Пока нет глав</option>`;
+    if (ts.some(g => g.key === cur)) sel.value = cur;
+    if (!promptCtx || promptCtx.key !== sel.value) loadPromptCtx(sel.value);
+  }
   $("#promptOwnBox").classList.toggle("hidden", promptMode !== "own");
   $("#promptReport").classList.toggle("hidden", promptMode !== "new");
   if (promptMode === "own"){ renderOwnBox(); return updatePromptText(); }
@@ -157,11 +182,12 @@ function renderOwnBox(){
 }
 function currentPrompt(){
   if (promptMode === "own"){ const s = ownState(); return s ? buildOwnPrompt(s, promptPart) : ""; }
+  if (promptMode === "cont") return promptCtx ? buildPrompt({...promptOpts(), weave: $("#promptWeave").checked, topic: $("#promptTopic").value, cont: promptCtx}) : "";
   return buildPrompt({...promptOpts(), weave: $("#promptWeave").checked, topic: $("#promptTopic").value});
 }
 function updatePromptText(){ $("#promptBox").value = currentPrompt(); }
 function openPrompt(mode, part){
-  if (mode === "own" || mode === "new") promptMode = mode;
+  if (mode === "own" || mode === "new" || mode === "cont") promptMode = mode;
   if (mode === "own") promptPart = part || 1;
   { const s = ownState(); if (s && !$("#promptOwn").value.trim()) $("#promptOwn").value = s.text; }   // kept parts: the text is back
   $("#promptCopy").textContent = "📋 Скопировать промпт";
@@ -180,9 +206,11 @@ $("#promptWeave").onchange = e => { store.set(PROMPT_OPTS_KEY, {...store.get(PRO
 $("#promptFresh").onchange = e => { store.set(PROMPT_OPTS_KEY, {...store.get(PROMPT_OPTS_KEY, {}), fresh: e.target.checked}); updatePromptText(); };
 $("#promptTopic").oninput = updatePromptText;
 $("#promptOwn").oninput = () => { renderOwnBox(); updatePromptText(); };
+$("#promptCh").onchange = e => loadPromptCtx(e.target.value);
 $("#promptCopy").onclick = async e => {
   const t = currentPrompt(); $("#promptBox").value = t;
-  if (!t){ flash(e.target, "Сначала вставь свой текст"); return; }
+  if (!t){ flash(e.target, promptMode === "cont" ? "Сначала выбери главу" : "Сначала вставь свой текст"); return; }
+  if (promptMode === "cont" && promptCtx){ renderAppendTo(); $("#appendTo").value = promptCtx.key; }   // the answer goes into that chapter
   if (await copyText(t)) flash(e.target, "✅ Скопировано — вставь в ChatGPT");
   else { $("#promptMore").open = true; $("#promptBox").select(); flash(e.target, "Выделено ниже — нажми Ctrl+C"); }
 };
