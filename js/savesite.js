@@ -12,9 +12,10 @@
 const SAVE_KEY = "ltq_save", SAVE_LESSON = "ltq_inlesson", DAY = 864e5;
 const DECLINE_OPTIONS = ["Не понял, как это сделать", "Сохраню потом сам", "Уже есть закладка", "Не буду сюда возвращаться", "Игра не понравилась", "Другое"];
 let saveWhy = "", installEvt = null;
-// the lesson mark of the LAST visit: still there = that visit ended inside a lesson (not by ✕ / the results)
-const leftLesson = store.get(SAVE_LESSON, null);
-store.set(SAVE_LESSON, null);
+// the lesson mark of the LAST visit: still there = that visit ended inside a lesson (not by ✕ / the results).
+// A live lesson keeps its mark fresh (every 30 s): a FRESH mark is another open tab, not a visit that ended.
+const MARK_STALE = 2 * 60 * 1000;
+const leftLesson = (() => { const m = store.get(SAVE_LESSON, null); if (!m || Date.now() - (m.at || 0) < MARK_STALE) return null; store.set(SAVE_LESSON, null); return m; })();
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; });
 addEventListener("appinstalled", () => { const s = store.get(SAVE_KEY, {}); s.yes = 1; store.set(SAVE_KEY, s); installEvt = null; });
 
@@ -32,6 +33,14 @@ function saveAllowed(){
   return true;
 }
 const saveFree = () => document.body.dataset.screen === "home" && !document.querySelector(".sheet:not(.hidden), .wpop.open");
+// a reason waits in ltq_save.pending until a free home page (the results → «Ещё раз», a closed tab, the next lesson…)
+function savePend(why){ const s = store.get(SAVE_KEY, {}); if (!s.yes && !s.pending){ s.pending = why; s.pendingAt = Date.now(); store.set(SAVE_KEY, s); } }
+function saveTryPending(){
+  const s = store.get(SAVE_KEY, {});
+  if (s.pending && Date.now() - (s.pendingAt || 0) > DAY){ delete s.pending; store.set(SAVE_KEY, s); return; }   // a day later it is stale
+  if (!s.pending || !saveAllowed() || !saveFree()) return;
+  const why = s.pending; delete s.pending; store.set(SAVE_KEY, s); openSave(why);
+}
 // why: "first" — the first lesson is done; "left" — came back after leaving in the middle of a lesson
 function saveSiteMaybe(why){
   if (!saveAllowed()) return false;
@@ -105,17 +114,29 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#saveS
     const now = document.body.dataset.screen;
     if (now === last) return;
     const was = last; last = now;
-    if (now === "play") store.set(SAVE_LESSON, {aid: typeof G !== "undefined" && G ? G.aid : "", at: Date.now()});
+    if (now === "play") markLesson();
     else if (was === "play") store.set(SAVE_LESSON, null);
-    // back home from the results of the very first finished lesson
-    if (was === "done" && now === "home" && (progress.sessions || []).length === 1) setTimeout(() => saveSiteMaybe("first"), 600);
+    // the first finished lesson: the reason waits for the first free home page
+    if (now === "done" && (progress.sessions || []).length === 1 && !store.get(SAVE_KEY, {}).firstSeen){
+      const s = store.get(SAVE_KEY, {}); s.firstSeen = 1; store.set(SAVE_KEY, s); savePend("first"); }
+    if (now === "home") setTimeout(saveTryPending, 600);
   }).observe(document.body, {attributes: true, attributeFilter: ["data-screen"]});
-  // the page goes away inside a lesson: keep the mark (with the time) for the next visit
-  addEventListener("pagehide", () => { if (document.body.dataset.screen === "play") store.set(SAVE_LESSON, {aid: typeof G !== "undefined" && G ? G.aid : "", at: Date.now()}); });
+  // the page goes away inside a lesson: keep the mark (with the time) for the next visit; a live lesson refreshes it
+  addEventListener("pagehide", () => { if (document.body.dataset.screen === "play") markLesson(); });
+  setInterval(() => { if (document.body.dataset.screen === "play") markLesson(); }, 30000);
+  // the same tab: away for more than 30 min in the middle of a lesson (answer 8) → ask on the next free home page
+  let hiddenAt = 0;
+  document.addEventListener("visibilitychange", () => {
+    if (document.visibilityState === "hidden"){ hiddenAt = Date.now(); if (document.body.dataset.screen === "play") markLesson(); return; }
+    if (document.body.dataset.screen === "play"){ markLesson(); if (hiddenAt && Date.now() - hiddenAt > 30 * 60 * 1000) savePend("left"); }
+    hiddenAt = 0;
+  });
 })();
-// called at the end of init(): a new visit after leaving a lesson in the middle (its attempt is still kept)
+function markLesson(){ store.set(SAVE_LESSON, {aid: typeof G !== "undefined" && G ? G.aid : "", at: Date.now()}); }
+// called at the end of init(): a new visit after leaving a lesson in the middle (its attempt is still kept; a reload
+// within 2 min doesn't count), or a reason still waiting from the last visit (the first lesson, the results tab closed)
 function saveSiteStart(){
-  if (!leftLesson || document.querySelector(".sheet:not(.hidden)")) return;
-  const kept = typeof AT !== "undefined" && AT.attempts.some(a => a.aid === leftLesson.aid);
-  if (kept && Date.now() - (leftLesson.at || 0) > 2 * 60 * 1000) saveSiteMaybe("left");   // not a quick reload
+  const kept = leftLesson && typeof AT !== "undefined" && AT.attempts.some(a => a.aid === leftLesson.aid);
+  if (kept) savePend("left");
+  setTimeout(saveTryPending, 300);
 }
