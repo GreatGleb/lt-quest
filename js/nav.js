@@ -199,6 +199,20 @@ const NAV = (() => {
   const typing = el => el && /INPUT|TEXTAREA|SELECT/.test(el.tagName) && !/^(checkbox|radio|button|submit|range)$/.test(el.type || "");
   addEventListener("focusin", e => { if (coarse.matches && typing(e.target)) isl.classList.add("kbd"); });
   addEventListener("focusout", () => setTimeout(() => { if (!typing(document.activeElement)) isl.classList.remove("kbd"); }));
+  // the system Back closes the keyboard but the field keeps its focus: no focusout comes, the island and the tabs bar
+  // would stay hidden. The visual viewport tells: it shrank (keyboard up) and grew back (keyboard down) → drop the focus.
+  const vv = window.visualViewport;
+  if (vv){
+    let full = vv.height, up = false;
+    vv.addEventListener("resize", () => {
+      const h = vv.height, ae = document.activeElement;
+      if (!coarse.matches || !typing(ae)){ full = h; up = false; return; }
+      if (h > full) full = h;
+      if (h < full - 150) up = true;
+      else if (up && h > full - 100){ up = false; ae.blur(); }
+    });
+    addEventListener("orientationchange", () => { up = false; setTimeout(() => { full = vv.height; }, 400); });
+  }
   // a new screen starts at the top (show() scrolls there): the island is back
   new MutationObserver(() => { isl.classList.remove("away"); lastY = scrollY; cover(); }).observe(document.body, {attributes: true, attributeFilter: ["data-screen"]});
   // a main action under it (a filled button like «📋 Скопировать отчёт», ▶ of a lesson, «🔁 Повторить сегодня»): out of the way
