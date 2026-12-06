@@ -936,4 +936,4 @@ header .pill:not(#mePill){padding:0 10px}
    (a finished chapter is .85 opaque — its own layer — the menu inside could not rise above anything otherwise) */
 @media (max-width:759px){ :is(.ch,.pk,.fold):has(.pk-more.open){position:relative;z-index:17;opacity:1} }
 /* ≤400px: the lesson's emoji tile goes (its title starts with the same emoji) — the room goes to the title */
-@media (max-width:400px){ .packlist .pk > span[style*="font-size:26px"],.ch-head > span[style*="font-size:26px"]{display:none} }
+@media (max-width:400px){ .packlist .pk:not(.arch) > span[style*="font-size:26px"],.ch-head > span[style*="font-size:26px"]{display:none} }
