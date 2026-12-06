@@ -831,13 +831,15 @@ function pushInfo_(me, b) {
   }
   return out;
 }
-// новых подписок (новых строк) — не больше PUSH_NEW_PER_MIN в минуту на всех: против заливки листа мусором.
-// Счётчик в кэше, без запросов наружу → подписка не медленнее; смена частоты / часа и обновление токена не считаются
-const PUSH_NEW_PER_MIN = 20;
+// новых подписок (новых строк): не больше PUSH_NEW_PER_MIN в минуту и PUSH_NEW_PER_6H за 6 часов на всех — против заливки
+// листа мусором. Счётчики в кэше, без запросов наружу → подписка не медленнее; смена частоты / часа и обновление токена
+// не считаются. Окна фиксированные (минута / 6 ч по часам сервера)
+const PUSH_NEW_PER_MIN = 20, PUSH_NEW_PER_6H = 300;
 function pushNewLimit_(now) {
-  const c = CacheService.getScriptCache(), k = 'push:new:' + Math.floor(now / 60000), n = Number(c.get(k)) || 0;
-  if (n >= PUSH_NEW_PER_MIN) throw new Error('push: сейчас слишком много подписок — попробуй через минуту');
-  c.put(k, String(n + 1), 120);
+  const c = CacheService.getScriptCache(), km = 'push:new:' + Math.floor(now / 60000), kh = 'push:new:6h:' + Math.floor(now / 21600000);
+  const m = Number(c.get(km)) || 0, h = Number(c.get(kh)) || 0;
+  if (m >= PUSH_NEW_PER_MIN || h >= PUSH_NEW_PER_6H) throw new Error('Сейчас слишком много новых подписок — попробуй ' + (m >= PUSH_NEW_PER_MIN ? 'через минуту' : 'позже'));
+  c.put(km, String(m + 1), 120); c.put(kh, String(h + 1), 21600);
 }
 // путь push-subscribe {fcm, freq, hour, tz, snap, old}: включить / изменить; old — прежний токен этого устройства (сменился)
 function pushSubscribe_(me, b) {
