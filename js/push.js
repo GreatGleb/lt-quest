@@ -180,7 +180,11 @@ function pushSaveBlock(){
   if (!pushShown() || pushSub().on || (pushEnv() === "ok" && pushPerm() === "denied")) return "";
   if (pushEnv() === "ios-browser") return `<div class="push-block push-ios">🔔 На iPhone напоминания работают только со значка на экране «Домой».</div>`;
   // seen = asked about 🔔 today (no own window the same day); without the tick → own window after the next lesson
-  const p = pushAskState(); p.blockSeen = lessonsDone(); p.blockAt = Date.now(); pushAskSet(p);
+  const p = pushAskState(), now = Date.now(); p.blockSeen = lessonsDone(); p.blockAt = now;
+  // a repeat (🔔 was already declined once): the block itself is this time's question — not ticked = «Позже» again
+  // (next in 30 days, no toast); a tick + «Включить» makes it moot
+  if (p.declines){ p.declines++; p.noAt = now; p.nextAt = now + PUSH_AGAIN_DAYS * DAY; p.afterLesson = 0; }
+  pushAskSet(p);
   const d = pushDefaults();
   return `<div class="push-block"><label class="save-never push-tick"><input type="checkbox" id="savePush"><span>🔔 Напоминать заниматься?</span></label>
     <div class="hidden" id="savePushWrap">${pushPickHtml("savePushPick", d.freq, d.hour)}</div></div>`;
