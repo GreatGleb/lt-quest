@@ -2,7 +2,7 @@
 
 // ---------- lessons ----------
 function metaOf(L){ return {id:L.id, emoji:lessonEmoji(L), pack:L.pack, level:L.level, score:L.score, author:L.author, count:L.sentences.length, created:L.created||"", plays:0, story:!!L.story,
-  access: L.private ? "private" : "public", ...(L.chapter ? {chapter: L.chapter} : {}), ...(L.chLevel ? {chLevel: L.chLevel} : {})}; }
+  access: L.private ? "private" : "public", ...(L.chapter ? {chapter: {...L.chapter}} : {}), ...(L.chLevel ? {chLevel: L.chLevel} : {})}; }
 // guest: only the guest's own lessons stay in this browser (🌐 published ones come from the server at every start)
 const saveGuestLessons = () => store.set("ltq_packs", lessons.filter(l => !l.remote).slice(0, 100));
 // A new lesson is 🔒 private (only its author sees it) unless raw.private === false (✅ «сразу опубликовать»).
@@ -157,7 +157,9 @@ async function lessonsAccess(list, action, name){
     try { use = await withLoader($("#homeSave"), "проверяю, у кого есть урок…", () => call("lessons-usage", {ids}), {wait:false}); }
     catch(e){ use = null; }                         // an old server / no connection → ask without the numbers
   }
-  if (!confirm(ACCESS_ASK[action](name, list.length) + usageText(use, action, list.length, false))) return false;
+  const foreignCont = action === "publish" && list.some(l => isContinuation(l) && chKeyOwner(l.chapter.base) !== (AUTH ? AUTH.nick.toLowerCase() : ""));
+  if (!confirm(ACCESS_ASK[action](name, list.length) + usageText(use, action, list.length, false)
+    + (foreignCont ? "\n\nЭто продолжение чужой главы: владелец главы может удалить твой урок из своей главы." : ""))) return false;
   try {
     if (CLOUD){
       const r = await withLoader($("#homeSave"), action === "delete" ? "удаляю…" : "меняю доступ…",

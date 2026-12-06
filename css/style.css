@@ -963,3 +963,8 @@ header .pill:not(#mePill){padding:0 10px}
 .intro-nav #introNext{flex:1 1 auto}
 .intro-nav #introPrev{flex:0 0 auto}
 .linkish{display:inline-block;margin:10px 0 0 4px;padding:8px 2px;min-height:44px;background:none;border:0;color:var(--accent-text);font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* ---------- ➕ Добавить в главу (js/append.js) ---------- */
+.append-row{align-items:center;gap:8px}
+#appendTo,.prompt-card .pr-ch{flex:1 1 220px;min-width:0;max-width:100%;text-align:left}
+.prompt-card .pr-mode button{padding:6px 6px;font-size:12px}

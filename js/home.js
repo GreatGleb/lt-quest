@@ -34,7 +34,7 @@ function renderHome(){
   $("#addHint").textContent = CLOUD ? "Новый урок — 🔒 личный: его видишь только ты. Опубликовать для всех можно галочкой выше или потом кнопкой 🌐 в списке уроков. Уровень — заявленный в JSON (A1–C2), иначе определится автоматически."
                                     : "Урок сохранится в этом браузере — его видишь только ты.";
   $("#publishRow").classList.toggle("hidden", !CLOUD);
-  renderOwnCard();
+  renderOwnCard(); renderAppendTo();
   askOnHome();                               // «💬 Запросы» line under import, the poll after the 3rd import (js/asks.js)
   const rc = $("#resumeCard");
   const started = [...AT.attempts].filter(a=>AT.packs[a.key]).sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)));
@@ -111,15 +111,19 @@ function renderLessons(){
   const row = (g, l) => {
     const i = rows.push(l) - 1, st = myStat(l), att = attemptsFor(l), inCh = !!g.chapter, locked = lessonLocked(g, l);
     const mine = st ? `&nbsp;· <span style="color:var(--green)"><span class="nw">твой лучший ${st.best}%</span></span>` : "";
-    const info = inCh ? `<span class="nw">${lessonCount(l)} предл.</span>${mine}${locked ? `&nbsp;· сначала пройди Урок ${l._k-1}` : ""}`
+    const contBy = inCh && isContinuation(l) ? `&nbsp;· <span class="nw">продолжение: ${authorChip(l)}</span>${accBadge([l])}` : "";
+    const info = inCh ? `<span class="nw">${lessonCount(l)} предл.</span>${contBy}${mine}${locked ? `&nbsp;· сначала пройди Урок ${l._k-1}` : ""}`
       : `${levelBadge(l.level)}${l.story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge([l])} ${authorChip(l)}&nbsp;· <span class="nw">${lessonCount(l)} предл.</span>${l.plays?`&nbsp;· <span class="nw">сыграно ${l.plays}×</span>`:""}${mine}`;
     const head = inCh ? `<span class="pk-k">${st ? "✓" : locked ? "🔒" : l._k}</span>` : `<span style="font-size:26px">${esc(lessonEmoji(l))}</span>`;
     const btns = locked ? ""                       // 🔒 is on the left, the reason in the grey line
       : att.length ? `<button class="btn small" data-i="${i}" title="Продолжить">▶ ${att[0].pos+1}/${att[0].queue.length}${att.length>1?` <span style="opacity:.7">+${att.length-1}</span>`:""}</button>`
       : `<button class="btn small${st?" ghost":""}" data-i="${i}">${st?"↻":"Играть"}</button>`;
+    // inside a chapter only a continuation (js/append.js) has its own tools: its author's 🌐/🔒 🗑, the chapter owner's 🗑
+    const cont = inCh && isContinuation(l), own = (!inCh || cont) && canManage(l);
     const tools = (!locked && att.length ? `<button class="btn ghost small" data-new="${i}" title="Начать заново (старая попытка сохранится)">↺${lbl("Начать заново")}</button>` : "")
-      + (!inCh ? accBtn(`data-acc="${i}"`, [l]) : "")
-      + (!inCh && canManage(l) ? `<button class="btn ghost small pk-tool" data-del="${i}" title="Удалить урок">🗑${lbl("Удалить урок")}</button>` : "");
+      + (!inCh || cont ? accBtn(`data-acc="${i}"`, [l]) : "")
+      + (own ? `<button class="btn ghost small pk-tool" data-del="${i}" title="Удалить урок">🗑${lbl("Удалить урок")}</button>`
+        : canRemoveCont(l) ? `<button class="btn ghost small pk-tool" data-del="${i}" title="Убрать этот урок из моей главы">🗑${lbl("Убрать из моей главы")}</button>` : "");
     return `<div class="pk${locked?" locked":""}${st?" fin":""}"${l.id ? ` data-lid="${esc(l.id)}"` : ""}>${head}
       <div><b>${!inCh && st ? "✓ " : ""}${esc(inCh ? `Урок ${l._k}` : l.pack)}</b><br><span class="muted" style="font-size:13px">${info}</span></div>
       ${btns}${more(tools)}</div>`;
@@ -275,7 +279,16 @@ $("#loadBtn").onclick = async () => {
   let added = [];
   try {
     if (isText){ const p = await packFromText(raw); err.textContent = ""; chs = [{title: p.pack, story: true, source: "text", sentences: p.sentences, total: p.total}]; }
-    const pub = CLOUD && $("#publishNow").checked;
+    const pub = CLOUD && $("#publishNow").checked, target = $("#appendTo") ? $("#appendTo").value : "";
+    if (target){          // «➕ В главу: …» (js/append.js)
+      const res = await appendToChapter(target, chs, err);
+      $("#packInput").value = ""; err.textContent = ""; $("#publishNow").checked = false; $("#appendTo").value = "";
+      const L0 = res[0].lesson, k0 = chapterOf(L0);
+      toast(`✅ Добавлено в главу «${esc(k0 ? k0.title : "")}»: ${res.length} ${plural(res.length, "урок", "урока", "уроков")}`
+        + (isContinuation(L0) ? (L0.private !== false && CLOUD ? " · 🔒 личный: видишь только ты" : "") + "<br>Откроется после последнего урока главы." : "")
+        + (ownFix && ownFix.fixes.length ? ownFixesLine(ownFix.fixes) : ""));
+      renderHome(); setTab("lessons"); return;
+    }
     const packs = chs.flatMap(chapterLessons).map(p => ({...p, private: !pub}));
     // longer than one chapter (CH_MAX_SENTS = 120 phrases) — the rest was cut: invite to the «книга» poll (js/asks.js)
     const cut = (isText && chs[0].total > CH_MAX_SENTS) || chs.some(c => c.sentences.length > CH_MAX_SENTS);

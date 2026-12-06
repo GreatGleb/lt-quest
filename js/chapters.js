@@ -23,7 +23,7 @@ function fitText(s, max){
 const chapterTitle = (title, n) => fitText(title, CH_NAME_MAX - ` · Урок ${n}/${n}`.length) || "Глава";
 function chapterName(title, k, n){ return chapterTitle(title, n) + ` · Урок ${k}/${n}`; }
 function chapterOf(l){
-  if (l.chapter && l.chapter.title && l.chapter.n > 1) return l.chapter;
+  if (l.chapter && l.chapter.title && (l.chapter.n > 1 || l.chapter.base)) return l.chapter;
   const m = CH_RE.exec(l.pack || "");
   if (!m) return null;
   const k = +m[2], n = +m[3];
@@ -96,13 +96,18 @@ function parseImport(raw){
 // ---------- the lesson list ----------
 // groups: a chapter (its lessons by k) or a single lesson; all lessons of a chapter get the chapter's level
 // (chLevel from the import if the lesson has it — guest; else the most frequent server level, ties → the lower one)
+// a continuation of someone else's chapter (js/append.js, chapter.base = that chapter's key) joins that chapter at its end
+// (after its lessons, by k); its chapter is gone → it stays a chapter of its own (its author's)
+const chKeyOf = (l, c) => "c|" + String(l.author || "").toLowerCase() + "|" + c.title + "|" + c.n;
 function lessonGroups(list){
   const groups = [], byKey = {};
+  const keys = new Set(list.map(l => { const c = chapterOf(l); return c && !c.base ? chKeyOf(l, c) : ""; }));
   list.forEach((l, i) => {
     const c = chapterOf(l);
-    const key = c ? "c|" + String(l.author || "").toLowerCase() + "|" + c.title + "|" + c.n : "l|" + (l.id || l.pack) + "|" + i;
+    const key = c ? (c.base && keys.has(c.base) ? c.base : chKeyOf(l, c)) : "l|" + (l.id || l.pack) + "|" + i;
     let g = byKey[key];
     if (!g){ g = byKey[key] = {key, chapter: c, title: c ? c.title : l.pack, lessons: [], order: groups.length}; groups.push(g); }
+    else if (c && !c.base && g.chapter && g.chapter.base){ g.chapter = c; g.title = c.title; }
     l._k = c ? c.k : 1;
     g.lessons.push(l);
   });

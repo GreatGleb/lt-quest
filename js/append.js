@@ -1,0 +1,52 @@
+// LT Quest — «➕ Добавить в главу» (task 8): a new lesson at the end of an existing chapter (any chapter for now).
+// • My own chapter (answer 8а): the server appends it — k = n+1…, the old lessons get n+1 (names «… · Урок k/N»,
+//   columns «Глава», «Урок k/n»; gas/Code.gs appendLessons_). A guest: the same, in this browser.
+// • Someone else's chapter (✓ LT Quest too): their lessons can't change → my lesson is a continuation that points to the
+//   chapter (chapter.base = its key «c|author|title|n», js/chapters.js lessonGroups puts it at the end; it opens after
+//   the chapter's last lesson). Private by default; publishing is allowed with a warning — the chapter's owner may remove
+//   it from their chapter (🗑 «Убрать из моей главы», the server lets the owner delete continuations of their chapter).
+//   If the owner deletes / hides the chapter, the continuation stays with its author as a chapter of its own.
+// Target: a chapter (n ≥ 2) — a single lesson can't be continued. Picked in «➕ Новый» (#appendTo) or by the prompt mode
+// «➕ Продолжить главу» (js/prompt.js), which presets #appendTo.
+const chKeyOwner = key => String(key || "").split("|")[1] || "";
+// the chapters I can add to: every chapter in my list (title · k/n · author)
+function appendTargets(){ return lessonGroups(allLessons()).filter(g => g.chapter && g.lessons.length >= 2); }
+const ownChapter = g => g.lessons.every(l => isMine(l) && !isSiteLesson(l) && (!CLOUD || /^L/.test(String(l.id || ""))));
+function renderAppendTo(){
+  const sel = $("#appendTo"); if (!sel) return;
+  const cur = sel.value, ts = appendTargets();
+  $("#appendRow").classList.toggle("hidden", !ts.length);
+  sel.innerHTML = `<option value="">Новый урок / новая глава</option>` + ts.map(g =>
+    `<option value="${esc(g.key)}">➕ В главу: ${esc(g.title)} (${g.lessons.length} ${plural(g.lessons.length, "урок", "урока", "уроков")}${ownChapter(g) ? "" : " · " + esc(g.lessons[0].author || "")})</option>`).join("");
+  if (ts.some(g => g.key === cur)) sel.value = cur;
+}
+// the import went to a chapter: packs (from chapterLessons of ONE chapter spec) → appended; returns the added results
+async function appendToChapter(key, chs, err){
+  const g = appendTargets().find(x => x.key === key);
+  if (!g) throw new Error("Глава не найдена — выбери её ещё раз");
+  if (chs.length !== 1) throw new Error("В главу можно добавить одну историю за раз");
+  const sents = chs[0].sentences, parts = splitParts(sents.slice(0, CH_MAX_SENTS)), m = parts.length, n = g.lessons.length;
+  const pub = CLOUD && $("#publishNow").checked;
+  const mk = (p, j, N, extra) => ({pack: chapterName(g.title, n + j + 1, N), level: g.level || "", chLevel: g.level || "", story: true,
+    chapter: {title: chapterTitle(g.title, N), k: n + j + 1, n: N, ...extra}, sentences: p, private: !pub});
+  if (ownChapter(g)){
+    const N = n + m;
+    if (!CLOUD){                                   // a guest: everything in this browser
+      g.lessons.forEach(l => { l.chapter = {title: chapterTitle(g.title, N), k: l._k, n: N}; l.pack = chapterName(g.title, l._k, N); });
+      const out = [];
+      for (let j = 0; j < m; j++) out.push(await addLesson(mk(parts[j], j, N)));
+      saveGuestLessons(); return out;
+    }
+    const r = await withLoader(err, m > 1 ? `добавляю ${m} ${plural(m, "урок", "урока", "уроков")} в главу…` : "добавляю урок в главу…",
+      () => call("append-lessons", {ids: g.lessons.map(l => l.id), packs: parts.map((p, j) => mk(p, j, N))}));
+    (r.renamed || []).forEach(x => { const l = lessons.find(y => y.id === x.id); if (l){ l.pack = x.pack; l.chapter = x.chapter; } if (lessonCache[x.id]) Object.assign(lessonCache[x.id], {pack: x.pack, chapter: x.chapter}); });
+    return (r.lessons || []).map(L => { lessonCache[L.id] = L; if (!lessons.some(x => x.id === L.id)) lessons.unshift(metaOf(L)); return {lesson: L, duplicate: false}; });
+  }
+  // someone else's chapter: continuations pointing to it
+  if (pub && !confirm(`Опубликовать продолжение чужой главы «${g.title}»?\nВладелец главы может удалить твой урок из своей главы.`)) $("#publishNow").checked = false;
+  const pub2 = CLOUD && $("#publishNow").checked, N = n + m;
+  return addLessons(parts.map((p, j) => ({...mk(p, j, N, {base: g.key}), private: !pub2})), err);
+}
+const isContinuation = l => !!(l.chapter && l.chapter.base);
+// the owner of the chapter a continuation points to (not its author): may remove it from the chapter
+const canRemoveCont = l => isContinuation(l) && CLOUD && AUTH && chKeyOwner(l.chapter.base) === AUTH.nick.toLowerCase() && !isMine(l);
