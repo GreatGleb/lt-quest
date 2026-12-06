@@ -163,14 +163,16 @@ async function call(path, body, timeout = REQ_TIMEOUT){
 // a spinner if it takes longer than 300 ms; on a connection error / 15 s timeout a message with a retry button.
 // wait=true (loading): the promise waits until a retry succeeds. wait=false (background save): it rejects,
 // but the retry button keeps working. Other errors (wrong password etc.) clear the box and reject as before.
-function withLoader(box, text, fn, {fail = "Не удалось загрузить, попробуй ещё раз", wait = true, okText = ""} = {}){
+// quiet=true: no spinner in the box (the pressed button spins itself, see btnSpin); onTry / onFail: each try starts / fails.
+function withLoader(box, text, fn, {fail = "Не удалось загрузить, попробуй ещё раз", wait = true, okText = "", quiet = false, onTry, onFail} = {}){
   return new Promise((resolve, reject) => {
     let settled = false;
     const run = () => {
-      if (!box) return Promise.resolve().then(fn).then(v=>{ settled = true; resolve(v); }, reject);
+      if (onTry) onTry();
+      if (!box) return Promise.resolve().then(fn).then(v=>{ settled = true; resolve(v); }, e=>{ if (onFail) onFail(); reject(e); });
       // small boxes (corner of the lesson card, inside a lesson line) = just a small spinner, its text in the tooltip
       const mini = box.classList.contains("ld-mini"), small = mini || box.classList.contains("ld-inline");
-      const t = setTimeout(()=>{ box.innerHTML = small ? `<span class="ld" title="${esc(text)}"><i class="spin"></i></span>`
+      const t = quiet ? 0 : setTimeout(()=>{ box.innerHTML = small ? `<span class="ld" title="${esc(text)}"><i class="spin"></i></span>`
                                                      : `<span class="ld"><i class="spin"></i>${esc(text)}</span>`; }, LOADER_DELAY);
       return Promise.resolve().then(fn).then(v=>{
         clearTimeout(t); box.innerHTML = okText ? `<span class="ld ok">${esc(okText)}</span>` : "";
@@ -181,6 +183,7 @@ function withLoader(box, text, fn, {fail = "Не удалось загрузит
         box.innerHTML = small ? `<button class="ld-retry ld-err-chip" title="${esc(fail)}">⚠️ ${esc(mini ? "не сохранилось" : fail)} ↻</button>`
                               : `<span class="ld err">⚠️ ${esc(fail)}</span> <button class="btn ghost small ld-retry">↻ Повторить</button>`;
         box.querySelector(".ld-retry").onclick = run;
+        if (onFail) onFail();
         if (!wait && !settled){ settled = true; reject(e); }
       });
     };

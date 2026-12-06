@@ -156,8 +156,8 @@ function renderLessons(){
     $("#emptyAdd").onclick = () => { setTab("add"); $("#packInput").focus(); };
     $("#emptyPrompt").onclick = () => openPrompt();
   }
-  box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>playLesson(rows[+b.dataset.i], false, statusBox(b.closest(".pk"))));
-  box.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>playLesson(rows[+b.dataset.new], true, statusBox(b.closest(".pk"))));
+  box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>playLesson(rows[+b.dataset.i], false, statusBox(b.closest(".pk")), b));
+  box.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>playLesson(rows[+b.dataset.new], true, statusBox(b.closest(".pk")), b));
   box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>deleteLesson(rows[+b.dataset.del]));
   box.querySelectorAll("[data-acc]").forEach(b=>b.onclick=()=>{ const l = rows[+b.dataset.acc]; lessonsAccess([l], b.dataset.act, l.pack); });
   // chapter buttons sit in its head: the click must not fold / unfold it

@@ -651,6 +651,12 @@ table.lb tr.me td{background:var(--accent-soft);color:var(--accent-text);font-we
 .ld.err{color:var(--bad-text)}.ld.ok{color:var(--ok-text)}
 .spin{width:14px;height:14px;border:2px solid var(--surface-3);border-top-color:var(--accent);border-radius:50%;animation:spin .8s linear infinite;flex:none}
 @keyframes spin{to{transform:rotate(360deg)}}
+/* the pressed «Играть» / ↻ / ↺ / ▶ while its lesson loads (js/lessons.js btnSpin): same size and colour, the label hidden,
+   a spinner in it; not :disabled (that would turn it grey) — taps are off by pointer-events + the loading flag */
+.spinning{position:relative;color:transparent!important;pointer-events:none}
+.spinning::after{content:"";position:absolute;inset:0;margin:auto;width:18px;height:18px;border-radius:50%;
+  border:2.5px solid var(--spin-c,var(--accent-ink));border-top-color:transparent;animation:spin .7s linear infinite}
+.btn.ghost.spinning,.dl-btn.spinning{--spin-c:var(--text)}
 
 /* ---------- 🔔 toasts ---------- */
 .toasts{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));
