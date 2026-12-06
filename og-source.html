@@ -1,35 +1,54 @@
 <!doctype html>
-<html><head><meta charset="utf-8">
+<!-- Source of og2.png (the link preview, 1200×630). Render: open at 1200×630 and take a screenshot (see README).
+     «Янтарь» night colours of css/style.css, font Manrope from fonts/. A phrase of the site's own chapter «Svetimas lagaminas». -->
+<html lang="ru"><head><meta charset="utf-8">
 <style>
+@font-face{font-family:Manrope;font-weight:200 800;src:url(fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Manrope;font-weight:200 800;src:url(fonts/manrope-latin-ext.woff2) format("woff2");unicode-range:U+0100-02AF}
+@font-face{font-family:Manrope;font-weight:200 800;src:url(fonts/manrope-cyrillic.woff2) format("woff2");unicode-range:U+0400-045F}
+:root{--bg:#0b1310;--surface:#141f1a;--surface-2:#1b2923;--surface-3:#233530;--edge:#060d0a;--text:#f3f6f2;--muted:#9caea4;
+  --accent:#ffb420;--accent-hi:#ffcb55;--accent-ink:#2b1a00;--accent-edge:#b06d00;--accent-text:#ffc24a;--teal:#4fd1b5}
 html,body{margin:0;width:1200px;height:630px;overflow:hidden}
-body{background:#14161c;font-family:system-ui,"Segoe UI",Roboto,sans-serif;color:#eef0f4;position:relative}
-.flag{position:absolute;left:0;top:0;bottom:0;width:22px;display:flex;flex-direction:column}
+body{background:radial-gradient(900px 520px at 85% 30%,#173326 0%,transparent 70%),var(--bg);font-family:Manrope,system-ui,sans-serif;color:var(--text);position:relative}
+.flag{position:absolute;left:0;top:0;bottom:0;width:18px;display:flex;flex-direction:column}
 .flag div{flex:1}
-.left{position:absolute;left:74px;top:110px;width:580px}
-h1{font-size:84px;line-height:1;margin:0 0 28px;font-weight:800;letter-spacing:-2px;white-space:nowrap}
-h1 span{color:#f4c430}
-p{font-size:34px;line-height:1.3;margin:0 0 34px;color:#c9ced8}
+.left{position:absolute;left:78px;top:96px;width:540px}
+.logo{font-size:40px;font-weight:800;letter-spacing:-1px;margin-bottom:34px}
+.logo span{color:var(--accent-text)}
+h1{font-size:70px;line-height:1.04;margin:0 0 26px;font-weight:800;letter-spacing:-2.2px}
+h1 em{font-style:normal;color:var(--accent-text)}
+p{font-size:29px;line-height:1.35;margin:0 0 34px;color:var(--muted);font-weight:600}
 .chips{display:flex;gap:10px;flex-wrap:wrap}
-.chip{font-size:23px;font-weight:700;padding:10px 20px;border-radius:999px;background:#272b35;border:2px solid #333845}
-.card{position:absolute;right:70px;top:78px;width:440px;height:474px;background:#1e2129;border:2px solid #333845;border-radius:34px;padding:26px;box-sizing:border-box}
-.scene{height:220px;border-radius:22px;background:linear-gradient(#7a4b2a 0 68%,#4a2c17 68%);display:flex;align-items:flex-end;justify-content:center;gap:10px;padding-bottom:26px;box-sizing:border-box;font-size:78px}
-.lt{font-size:40px;font-weight:800;margin-top:26px}
-.ru{font-size:28px;color:#9aa1ae;margin-top:8px}
-.btn{position:absolute;left:26px;bottom:26px;background:#f4c430;color:#1a1a1a;font-weight:800;font-size:26px;padding:14px 26px;border-radius:16px}
-.xp{position:absolute;right:26px;bottom:34px;font-size:26px;font-weight:700;color:#3ecf7a}
+.chip{font-size:22px;font-weight:800;padding:10px 18px;border-radius:999px;background:var(--surface-2);box-shadow:0 3px 0 var(--edge)}
+.card{position:absolute;right:66px;top:58px;width:470px;height:514px;background:var(--surface);border-radius:34px;padding:28px;box-sizing:border-box;
+  box-shadow:0 6px 0 var(--edge),0 30px 60px -20px rgba(0,0,0,.7)}
+.ch{font-size:20px;font-weight:800;color:var(--muted);display:flex;justify-content:space-between}
+.ch b{color:var(--accent-text)}
+.bar{height:10px;border-radius:99px;background:var(--surface-3);margin:14px 0 22px;overflow:hidden}
+.bar i{display:block;height:100%;width:58%;border-radius:99px;background:linear-gradient(90deg,#ff9d1c,var(--accent-hi))}
+.scene{height:118px;border-radius:22px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;gap:18px;font-size:66px}
+.lt{font-size:36px;font-weight:800;margin-top:58px;letter-spacing:-.5px;line-height:1.2}
+.w{position:relative;background:rgba(255,180,32,.16);color:var(--accent-text);border-radius:8px;padding:0 6px}
+.pop{position:absolute;left:-4px;bottom:calc(100% + 12px);white-space:nowrap;letter-spacing:0;background:var(--text);color:var(--bg);font-size:22px;font-weight:800;padding:8px 16px;border-radius:14px;box-shadow:0 10px 24px -8px rgba(0,0,0,.6)}
+.pop::after{content:"";position:absolute;left:30px;bottom:-7px;width:14px;height:14px;background:inherit;transform:rotate(45deg);border-radius:2px}
+.ru{font-size:26px;color:var(--muted);margin-top:10px;font-weight:600}
+.btn{position:absolute;left:28px;right:28px;bottom:26px;text-align:center;background:linear-gradient(var(--accent-hi),var(--accent));color:var(--accent-ink);
+  font-weight:800;font-size:24px;padding:12px;border-radius:18px;box-shadow:0 5px 0 var(--accent-edge)}
 </style></head>
 <body>
   <div class="flag"><div style="background:#FDB913"></div><div style="background:#006A44"></div><div style="background:#C1272D"></div></div>
   <div class="left">
-    <h1>🇱🇹 LT <span>Quest</span></h1>
-    <p>Учи литовский, играя: фразы с картинками, уроки от ChatGPT и рейтинг игроков</p>
-    <div class="chips"><span class="chip">🧩 собери фразу</span><span class="chip">🔊 озвучка</span><span class="chip">🏆 рейтинг</span></div>
+    <div class="logo">🇱🇹 LT <span>Quest</span></div>
+    <h1>Учи литовский <em>по историям</em></h1>
+    <p>Читай главу, тапай слова, собирай фразы. Бесплатно, с телефона и компьютера.</p>
+    <div class="chips"><span class="chip">📖 истории</span><span class="chip">🔊 озвучка</span><span class="chip">🔁 повторение</span></div>
   </div>
   <div class="card">
-    <div class="scene"><span>🙋‍♂️</span><span>☕</span><span>🥐</span></div>
-    <div class="lt">Norėčiau kavos.</div>
-    <div class="ru">Я бы хотел кофе.</div>
-    <div class="btn">Teisingai! ✅</div>
-    <div class="xp">+12 XP 🔥</div>
+    <div class="ch"><span>🧳 Svetimas lagaminas · Урок 1</span><b>A1</b></div>
+    <div class="bar"><i></i></div>
+    <div class="scene"><span>😱</span><span>🧳</span><span>❓</span></div>
+        <div class="lt">Bet <span class="w">lagamine<span class="pop">в чемодане</span></span> ne jos daiktai!</div>
+    <div class="ru">Но в чемодане не её вещи!</div>
+    <div class="btn">Дальше →</div>
   </div>
 </body></html>
