@@ -831,6 +831,14 @@ function pushInfo_(me, b) {
   }
   return out;
 }
+// новых подписок (новых строк) — не больше PUSH_NEW_PER_MIN в минуту на всех: против заливки листа мусором.
+// Счётчик в кэше, без запросов наружу → подписка не медленнее; смена частоты / часа и обновление токена не считаются
+const PUSH_NEW_PER_MIN = 20;
+function pushNewLimit_(now) {
+  const c = CacheService.getScriptCache(), k = 'push:new:' + Math.floor(now / 60000), n = Number(c.get(k)) || 0;
+  if (n >= PUSH_NEW_PER_MIN) throw new Error('push: сейчас слишком много подписок — попробуй через минуту');
+  c.put(k, String(n + 1), 120);
+}
 // путь push-subscribe {fcm, freq, hour, tz, snap, old}: включить / изменить; old — прежний токен этого устройства (сменился)
 function pushSubscribe_(me, b) {
   const fcm = pushToken_(b.fcm), freq = pushFreq_(b.freq), hour = pushHour_(b.hour), snap = pushSnap_(b.snap);
@@ -843,6 +851,7 @@ function pushSubscribe_(me, b) {
   }
   const row = pushRow_(fcm);
   if (row) prev = pushRead_(row);
+  if (!prev) pushNewLimit_(now);
   // отсчёт: прежний, если частота и час те же; новая частота / час (или новая подписка) → с этого момента
   const same = prev && prev.freq === freq && prev.hour === hour;
   const anchor = same ? (prev.anchor || now) : now, sent = prev ? prev.sent : 0;
@@ -947,7 +956,7 @@ function pushFreqNow_(p, today) {
 // что делать со строкой, которой пора: {act: today | quiet | send, freq, next | msg}
 function pushDecide_(p, now) {
   const n = tzParts_(now, p.tz), today = dayStr_(n.y, n.m, n.d), freq = pushFreqNow_(p, today);
-  const d = { fcm: p.fcm, freq: freq };
+  const d = { fcm: p.fcm, freq: freq, sent: p.sent };
   // уже занимался сегодня → не слать, следующее — не сегодня
   if (p.snap.last === today) return Object.assign(d, { act: 'today', next: pushNext_(freq, p.hour, p.tz, now, p.sent, today, p.anchor) });
   // тихие часы (22–8 местного) → не слать, только пересчитать; кроме слота, пропущенного опоздавшим триггером < 70 мин
@@ -955,7 +964,7 @@ function pushDecide_(p, now) {
   if (quiet(n.h) && !(p.next && now - p.next < PUSH_LATE && !quiet(tzParts_(p.next, p.tz).h))) return Object.assign(d, { act: 'quiet', next: pushNext_(freq, p.hour, p.tz, now, p.sent, '', p.anchor) });
   return Object.assign(d, { act: 'send', msg: pushMsg_(p.fcm, pushText_(p.snap, today, p.updated ? tzDay_(p.updated, p.tz) : today)) });
 }
-// ответ FCM → [итог, почему]: sent | gone (токен мёртв → строку удалить) | retry (через 50 мин) | auth (401: OAuth заново)
+// ответ FCM → [итог, почему]: sent | gone (токен мёртв → строку удалить) | bad (не токен → удалить) | retry (через 50 мин) | auth (401: OAuth заново)
 function pushResult_(r) {
   if (!r) return ['retry', 'сеть'];
   const code = r.getResponseCode();
@@ -965,7 +974,8 @@ function pushResult_(r) {
   const fe = (Array.isArray(e.details) ? e.details : []).map(d => d && d.errorCode), has = c => fe.indexOf(c) >= 0;
   const why = (code + ' ' + (fe.filter(Boolean)[0] || e.status || '')).trim();
   if (has('UNREGISTERED') || has('SENDER_ID_MISMATCH') || (code === 404 && e.status === 'NOT_FOUND')) return ['gone', why];
-  if (code === 400 && (e.status === 'INVALID_ARGUMENT' || has('INVALID_ARGUMENT')) && /token/i.test(String(e.message || ''))) return ['gone', why];
+  // «это не токен» (выдуманный / мусорный): так не отвечают при ошибке настройки → удалять всегда, без защиты ниже
+  if (code === 400 && (e.status === 'INVALID_ARGUMENT' || has('INVALID_ARGUMENT')) && /token/i.test(String(e.message || ''))) return ['bad', why];
   if (code === 401 && !has('THIRD_PARTY_AUTH_ERROR')) return ['auth', why];   // THIRD_PARTY_AUTH_ERROR — беда одного токена → повтор
   return [code === 400 ? 'skip' : 'retry', why];                               // 400 не про токен — наша ошибка: не долбить
 }
@@ -1017,11 +1027,15 @@ function pushTickAt_(now) {
     }
     if (bad.length) CacheService.getScriptCache().remove('fcm:at');
     bad.forEach(d => { d.res = 'retry'; });
-    // вся пачка (≥ 3) — «токен мёртв»: скорее не тот ключ / проект, чем все разом отписались → не удалять
-    if (part.length >= 3 && part.every(d => d.res === 'gone')) part.forEach(d => { d.res = 'retry'; d.why += ' (пачка)'; });
-    gone += part.filter(d => d.res === 'gone').length;
+    // вся пачка (≥ 3) — «токен мёртв»: скорее не тот ключ / проект, чем все разом отписались → не удалять. Защищаем только
+    // проверенные строки (уже было успешное «Когда слали»): мусор, которому ни разу не дошло, удаляется, а не копится
+    // навсегда; настоящая подписка, удалённая зря, вернётся сама при следующем заходе игрока (push-state → missing)
+    const dead = d => d.res === 'gone' || d.res === 'bad', keep = d => d.res === 'gone' && d.sent > 0;
+    if (part.length >= 3 && part.every(dead)) part.filter(keep).forEach(d => { d.res = 'retry'; d.why += ' (пачка)'; });
+    gone += part.filter(dead).length;
   }
-  if (todo.length >= 3 && gone === todo.length) todo.forEach(d => { d.res = 'retry'; d.why += ' (весь тик)'; });
+  if (todo.length >= 3 && gone === todo.length) todo.filter(d => d.res === 'gone' && d.sent > 0).forEach(d => { d.res = 'retry'; d.why += ' (весь тик)'; });
+  if (todo.length >= 3 && gone === todo.length && !todo.some(d => / \((пачка|весь тик)\)$/.test(d.why))) Logger.log('🔔 FCM: все ответы «токен мёртв». Если это все игроки — проверь FCM_SA / проект (SENDER_ID_MISMATCH?)');
   if (todo.some(d => / \((пачка|весь тик)\)$/.test(d.why))) Logger.log('🔔 FCM: все ответы «токен мёртв» — строки не удалены. Проверь FCM_SA / проект (SENDER_ID_MISMATCH?)');
   // в лог — итог по строке: конец токена (6 знаков), не токен и не ключ
   todo.forEach(d => Logger.log('🔔 …' + d.fcm.slice(-6) + ' ' + d.res + ' ' + d.why));
@@ -1036,7 +1050,7 @@ function pushTickAt_(now) {
       if (i == null) return;                                   // отписался, пока слали
       const p = pushParse_(vals[i]), row = i + 2, today = tzDay_(now, p.tz), f = pushFreqNow_(p, today);
       out.rows.push({ fcm: d.fcm, act: d.res, freq: f });
-      if (d.res === 'gone') { del.push(row); out.deleted++; return; }
+      if (d.res === 'gone' || d.res === 'bad') { del.push(row); out.deleted++; return; }
       let sent = p.sent, next;
       const skip = p.snap.last === today ? today : '';
       if (d.res === 'sent') { sent = now; next = pushNext_(f, p.hour, p.tz, now, now, skip, p.anchor); out.sent++; }

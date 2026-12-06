@@ -313,22 +313,24 @@ function pushTurnOn(btn){
     else { toast(pushResultText(r), {ms: 5000}); if (wasAsk) closePush(); }
   });
 }
-// «👤 Я», reminders on: a new frequency / time goes to the server at once; «Следующее» from its answer
+// «👤 Я», reminders on: a new frequency / time is saved at once — «✓ Сохранено» right away (no waiting for the server,
+// ~1–2 s); the request goes in the background, its answer only fills «Следующее». Failed → toast + the window shows the
+// last saved choice again (the local copy changes only on the server's «ok», in pushSubscribe)
 let pushSaveSeq = 0;
 async function pushSaveChange(){
-  const s = pushSub(), p = pushPickRead($("#pushPick")), seq = ++pushSaveSeq, msg = $("#pushSaved");
-  if (msg) msg.textContent = "сохраняю…";
+  const s = pushSub(), p = pushPickRead($("#pushPick")), seq = ++pushSaveSeq;
+  const msg = document.getElementById("pushSaved"), at = document.getElementById("pushNextAt");
+  if (msg) msg.textContent = "✓ Сохранено";
+  if (at) at.textContent = "Следующее: считаю…";
   try {
     const r = await pushSubscribe(s.fcm, p.freq, p.hour);
     if (seq !== pushSaveSeq) return;                                  // a newer change is on its way
-    const at = document.getElementById("pushNextAt");
-    if (at) at.textContent = "Следующее: " + pushWhen(r.next);
-    const m = document.getElementById("pushSaved");
-    if (m) m.textContent = "✓ Сохранено";
+    const a = document.getElementById("pushNextAt");
+    if (a) a.textContent = "Следующее: " + pushWhen(r.next);
   } catch(e){
     if (seq !== pushSaveSeq) return;
-    const m = document.getElementById("pushSaved");
-    if (m) m.textContent = ""; toast("⚠️ Не сохранилось: " + esc(e.message));
+    toast("⚠️ Не сохранилось: " + esc(e.message));
+    if (document.getElementById("pushNextAt") && PUSH.mode !== "ask") pushDraw();   // window still open → back to the saved choice
   }
 }
 // «Позже» / ✕ / Esc on the question (the first time: the 5th lesson or 30 days)
