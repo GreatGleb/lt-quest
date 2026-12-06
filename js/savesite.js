@@ -21,7 +21,9 @@ let saveWhy = "", installEvt = null, saveStage = "";       // saveStage: "ask" |
 const MARK_STALE = 2 * 60 * 1000;
 const leftLesson = (() => { const m = store.get(SAVE_LESSON, null); if (!m || Date.now() - (m.at || 0) < MARK_STALE) return null; store.set(SAVE_LESSON, null); return m; })();
 addEventListener("beforeinstallprompt", e => { e.preventDefault(); installEvt = e; saveProfileBtn(); });
-addEventListener("appinstalled", () => { const s = store.get(SAVE_KEY, {}); s.yes = 1; store.set(SAVE_KEY, s); installEvt = null; saveProfileBtn(); });
+addEventListener("appinstalled", () => saveInstalled());
+// installed from this browser: no more questions, and the «👤 Я» button hides (this tab is not standalone itself)
+function saveInstalled(){ const s = store.get(SAVE_KEY, {}); s.yes = 1; s.installed = 1; store.set(SAVE_KEY, s); installEvt = null; saveProfileBtn(); }
 
 const installed = () => matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 const ua = navigator.userAgent || "";
@@ -53,7 +55,8 @@ function saveAllowed(){
 }
 const saveFree = () => document.body.dataset.screen === "home" && !document.querySelector(".sheet:not(.hidden), .wpop.open");
 // a reason waits in ltq_save.pending until a free home page (the results → «Ещё раз», a closed tab, the next lesson…)
-function savePend(why){ const s = store.get(SAVE_KEY, {}); if (!s.yes && !s.never && !s.pending){ s.pending = why; s.pendingAt = Date.now(); store.set(SAVE_KEY, s); } }
+// force: replace a reason that is still waiting (its time has not come yet) — «again» is due now, the old text is stale
+function savePend(why, force){ const s = store.get(SAVE_KEY, {}); if (!s.yes && !s.never && (force || !s.pending)){ s.pending = why; s.pendingAt = Date.now(); store.set(SAVE_KEY, s); } }
 function saveTryPending(){
   const s = store.get(SAVE_KEY, {});
   if (s.pending && Date.now() - (s.pendingAt || 0) > 7 * DAY){ delete s.pending; store.set(SAVE_KEY, s); return; }   // a week later it is stale
@@ -80,7 +83,8 @@ function openSave(why){
   const n = lessonsDone();
   $("#saveTitle").textContent = why === "left" ? "👋 С возвращением!" : "📲 Сохрани сайт";
   $("#saveBody").innerHTML = `<p>${why === "left" ? "В прошлый раз ты вышел посреди урока — сохрани сайт, чтобы легко вернуться и продолжить."
-    : why === "again" ? `Уже ${n} ${plural(n, "урок", "урока", "уроков")} пройдено! Сохрани сайт, чтобы легко возвращаться.`
+    : why === "again" ? (n >= 2 ? `Ты прошёл уже ${n} ${plural(n, "урок", "урока", "уроков")}! Сохрани сайт, чтобы легко возвращаться.`
+      : "Сохрани сайт, чтобы легко возвращаться к урокам.")
     : "Первый урок пройден! Сохрани сайт, чтобы легко вернуться завтра."}</p>`
     + (canInstall() ? `<p class="muted" style="font-size:14px">Значок игры появится на экране — открывается как приложение.</p>` : "");
   $("#saveActs").innerHTML = `<button class="btn" id="saveYes" type="button">${canInstall() ? "📲 Установить" : "Да, покажи как"}</button><button class="btn ghost" id="saveNo" type="button">Не сейчас</button>
@@ -88,18 +92,18 @@ function openSave(why){
     <label class="save-never"><input type="checkbox" id="saveNever"><span>Больше не спрашивать <span class="muted">(сохранить можно в «👤 Я»)</span></span></label></div>`;
   $("#saveYes").onclick = () => canInstall() ? saveInstall() : saveGuide();
   $("#saveNo").onclick = () => $("#saveNever").checked ? saveNever() : saveLater();
-  $("#saveNever").onchange = e => { $("#saveNo").textContent = e.target.checked ? "Больше не спрашивать" : "Не сейчас"; $("#saveNext").classList.toggle("hidden", e.target.checked); };
+  $("#saveNever").onchange = e => { $("#saveNo").textContent = e.target.checked ? "Закрыть" : "Не сейчас"; $("#saveNext").classList.toggle("hidden", e.target.checked); };
   $("#saveSheet").classList.remove("hidden");
   setTimeout(() => $("#saveYes").focus(), 50);
 }
-const SAVE_WHERE = "«👤 Я» → «📲 Сохранить сайт»";
+const saveWhere = () => `«👤 Я» → «${canInstall() ? "📲 Установить приложение" : "📲 Сохранить сайт"}»`;
 // «Не сейчас» / ✕ / Esc on the question: ask again later (the first time: the 5th lesson or 30 days)
 function saveLater(){
   const s = saveState(), now = Date.now();
   s.declines = (s.declines || 0) + 1; s.noAt = now; s.nextAt = now + SAVE_AGAIN_DAYS * DAY;
   s.afterLesson = s.declines === 1 && lessonsDone() < SAVE_AGAIN_LESSON ? SAVE_AGAIN_LESSON : 0;
   store.set(SAVE_KEY, s); closeSave();
-  if (s.declines === 1) toast(`👌 Хорошо. Сохранить можно в ${SAVE_WHERE}.`);
+  if (s.declines === 1) toast(`👌 Хорошо. Сохранить можно в ${saveWhere()}.`, {ms: 4000});
 }
 // the browser's own install dialog straight from our button; «Отмена» there = «Не сейчас»
 async function saveInstall(){
@@ -108,7 +112,7 @@ async function saveInstall(){
   const fromAsk = saveStage === "ask"; closeSave();
   let outcome = "";
   try { e.prompt(); outcome = ((await e.userChoice) || {}).outcome; } catch(err){}
-  if (outcome === "accepted"){ const s = store.get(SAVE_KEY, {}); s.yes = 1; store.set(SAVE_KEY, s); toast("✅ Готово — значок игры на экране."); }
+  if (outcome === "accepted"){ saveInstalled(); toast("✅ Готово — значок игры на экране."); }
   else if (outcome === "dismissed" && fromAsk) saveLater();
 }
 function closeSave(){ $("#saveSheet").classList.add("hidden"); saveStage = ""; }
@@ -152,7 +156,7 @@ function saveNever(){
   saveSurvey();
 }
 // the survey closed without sending: still say where to find it
-function saveSurveyClose(){ const b = $("#saveBetter"); if (b) b.value = ""; closeSave(); toast(`👌 Хорошо, больше не спросим. Сохранить можно в ${SAVE_WHERE}.`); }
+function saveSurveyClose(){ const b = $("#saveBetter"); if (b) b.value = ""; closeSave(); toast(`👌 Хорошо, больше не спросим. Сохранить можно в ${saveWhere()}.`, {ms: 4000}); }
 function saveSurvey(){
   saveStage = "survey";
   $("#saveTitle").textContent = "Почему не хочешь сохранить?";
@@ -166,7 +170,7 @@ function saveSurvey(){
     const why = [...document.querySelectorAll("#saveSheet .save-opt input:checked")].map(x => x.value), better = $("#saveBetter").value.trim();
     if (!why.length && !better){ $("#saveMsg").textContent = "Отметь причину или напиши пару слов — или нажми «Не сейчас»."; return; }
     $("#saveBetter").value = ""; closeSave();
-    const where = `Сохранить сайт можно в ${SAVE_WHERE}.`;
+    const where = `Сохранить сайт можно в ${saveWhere()}.`;
     if (!CLOUD_URL){ toast(`👌 ${where}`); return; }
     const body = {why, better, from: saveWhy, device: device()};
     if (!AUTH) body.guest = guestCode();
@@ -179,7 +183,7 @@ function saveSurvey(){
 function saveProfileBtn(){
   const b = document.getElementById("saveSiteBtn");
   if (!b) return;
-  b.classList.toggle("hidden", installed());
+  b.classList.toggle("hidden", installed() || !!store.get(SAVE_KEY, {}).installed);
   b.textContent = canInstall() ? "📲 Установить приложение" : "📲 Сохранить сайт";
   b.onclick = () => { saveWhy = "profile"; if (canInstall()) saveInstall(); else { $("#saveSheet").classList.remove("hidden"); saveGuide(); } };
 }
@@ -200,7 +204,7 @@ document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#saveS
     if (now === "done" && (progress.sessions || []).length === 1 && !store.get(SAVE_KEY, {}).firstSeen){
       const s = store.get(SAVE_KEY, {}); s.firstSeen = 1; store.set(SAVE_KEY, s); savePend("first"); }
     // after «Не сейчас»: a finished lesson may be the 5th one (or 30 days are over) → ask again on the home page
-    else if (now === "done" && saveState().declines && saveDue(saveState())) savePend("again");
+    else if (now === "done" && saveState().declines && saveDue(saveState())) savePend("again", true);
     if (now === "home") setTimeout(saveTryPending, 600);
   }).observe(document.body, {attributes: true, attributeFilter: ["data-screen"]});
   // the page goes away inside a lesson: keep the mark (with the time) for the next visit; a live lesson refreshes it
@@ -220,6 +224,6 @@ function markLesson(){ store.set(SAVE_LESSON, {aid: typeof G !== "undefined" && 
 function saveSiteStart(){
   const kept = leftLesson && typeof AT !== "undefined" && AT.attempts.some(a => a.aid === leftLesson.aid);
   if (kept) savePend("left");
-  else if (saveState().declines && saveDue(saveState())) savePend("again");   // 30 days after «Не сейчас» are over
+  else if (saveState().declines && saveDue(saveState())) savePend("again", true);   // 30 days after «Не сейчас» are over
   setTimeout(saveTryPending, 300);
 }
