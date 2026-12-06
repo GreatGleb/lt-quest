@@ -3,7 +3,7 @@
 // author + title + n = one chapter. Since 4.3 a lesson also carries l.chapter = {title, k, n} (server columns «Глава»,
 // «Урок k/n»); lessons added before that have only the name.
 // Here: auto-split of a long import, the order of the home lesson list, locks inside a chapter.
-const CH_NAME_MAX = 80, CH_SPLIT_OVER = 12, CH_EX_MIN = 12, CH_EX_MAX = 20, CH_EX_AIM = 16, CH_MAX_SENTS = 80;
+const CH_NAME_MAX = 80, CH_SPLIT_OVER = 12, CH_EX_MIN = 12, CH_EX_MAX = 20, CH_EX_AIM = 16, CH_MAX_SENTS = 120;
 const CH_RE = /^(.*) · Урок (\d+)\/(\d+)$/;
 const CEFR = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const levelRank = lv => { const i = CEFR.indexOf(lv); return i < 0 ? 99 : i; };      // no level → last

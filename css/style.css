@@ -940,6 +940,14 @@ header .pill:not(#mePill){padding:0 10px}
 /* ≤400px: the lesson's emoji tile goes (its title starts with the same emoji) — the room goes to the title */
 @media (max-width:400px){ .packlist .pk:not(.arch) > span[style*="font-size:26px"],.ch-head > span[style*="font-size:26px"]{display:none} }
 
+/* ---------- 📝 Мой текст (js/owntext.js) in the prompt sheet ---------- */
+.prompt-card .pr-mode{display:flex;width:100%;margin:2px 0 4px}
+.prompt-card .pr-mode button{flex:1}
+.prompt-card #promptOwn{min-height:140px;font:500 15px/1.45 var(--font)}
+.pr-own-info{font-size:13px;margin:6px 0}
+.pr-own-hint{font-size:13px;margin:8px 0 0}
+.own-diff{margin:6px 0 8px;padding-left:20px;font-size:14px}
+.own-diff s{color:var(--bad,#e06c6c)}
 /* ---------- 🎓 Как играть (js/intro.js): 4 cards, dots, «✕ Пропустить» on each ---------- */
 .intro-card{max-width:520px}
 .intro-top{justify-content:space-between;align-items:center;margin-bottom:6px}
