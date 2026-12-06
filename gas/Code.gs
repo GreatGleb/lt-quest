@@ -46,7 +46,7 @@ const HEAD = {
   '_data':    ['key', 'data…'],
   '_lessons': ['id', 'data…'],
   '_use':     ['id', 'попытки', 'пройдены'],
-  '_deleted': ['id', 'Автор', 'Название', 'Удалён']
+  '_deleted': ['id', 'Автор', 'Название', 'Удалён', 'Кто удалил']
 };
 
 /** Запусти один раз в редакторе (▶ Выполнить → setup): создаст все листы. */
@@ -492,7 +492,7 @@ function lessonsAccess_(me, ids, action) {
     }
     if (action === 'delete') {
       const r = t.rows[i];
-      sheet_('_deleted').appendRow([id, cell_(String(r[5])), cell_(String(r[2]).replace(/^'/, '')), new Date()]);
+      sheet_('_deleted').appendRow([id, cell_(String(r[5])), cell_(String(r[2]).replace(/^'/, '')), new Date(), cell_(me.nick)]);
       t.sh.deleteRow(i + 2);
       deleteRowByKey_(sheet_('_lessons'), id);
     } else {
@@ -582,12 +582,15 @@ function archivedOf_(ids, me) {
   const gone = {}, need = ids.filter(id => !rows[id]);
   if (need.length) {
     const sh = sheet_('_deleted'), last = sh.getLastRow();
-    if (last > 1) sh.getRange(2, 1, last - 1, 3).getValues().forEach(r => { gone[String(r[0])] = { author: String(r[1]).replace(/^'/, ''), title: String(r[2]).replace(/^'/, '') }; });
+    if (last > 1) sh.getRange(2, 1, last - 1, 5).getValues().forEach(r => { gone[String(r[0])] = { author: String(r[1]).replace(/^'/, ''), title: String(r[2]).replace(/^'/, ''), by: String(r[4] || '').replace(/^'/, '') }; });
   }
   return ids.filter(id => !rows[id] || !canSee_(rows[id], me)).map(id => {
     const o = { id: id, why: rows[id] ? 'hidden' : 'deleted' };
     const info = rows[id] ? { author: String(rows[id][5]), title: String(rows[id][2]).replace(/^'/, '') } : gone[id];
-    if (info && info.author && mayKnow(id, info.author)) { o.author = info.author; o.title = info.title; }
+    if (info && info.author && mayKnow(id, info.author)) {
+      o.author = info.author; o.title = info.title;
+      if (info.by && info.by.toLowerCase() !== info.author.toLowerCase()) o.by = ADMINS.indexOf(info.by.toLowerCase()) >= 0 ? 'admin' : 'owner';   // не сам автор
+    }
     return o;
   });
 }

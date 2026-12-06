@@ -195,9 +195,11 @@ const archivedInfo = id => { const a = id && ARCH[id]; return !a ? null : typeof
 const archivedWhy = id => { const a = archivedInfo(id); return (a && a.why) || ""; };
 const archMine = a => !!a && (a.author === "я" || (AUTH && String(a.author || "").toLowerCase() === AUTH.nick.toLowerCase()));
 // the same words everywhere (dictionary, «Пройдено ранее», attempts, results): who did it, if it was me
-const archText = id => { const a = archivedInfo(id); return a ? (archMine(a) ? ARCH_SELF : ARCH_TEXT)[a.why] : ""; };
+// deleted not by its author: the owner of the chapter it continued (task 8) or the admin
+const ARCH_BY = {owner: "🗑 удалён владельцем главы", admin: "🗑 удалён админом"};
+const archText = id => { const a = archivedInfo(id); return !a ? "" : a.why === "deleted" && ARCH_BY[a.by] ? ARCH_BY[a.by] : (archMine(a) ? ARCH_SELF : ARCH_TEXT)[a.why]; };
 function setArchived(list){ (list || []).forEach(x => { if (x && x.id && !lessons.some(l => l.id === x.id))
-  ARCH[x.id] = {why: x.why, ...(x.author ? {author: x.author, title: x.title || ""} : (ARCH[x.id] && ARCH[x.id].author ? {author: ARCH[x.id].author, title: ARCH[x.id].title} : {}))}; }); }
+  ARCH[x.id] = {why: x.why, ...(x.author ? {author: x.author, title: x.title || "", ...(x.by ? {by: x.by} : {})} : (ARCH[x.id] && ARCH[x.id].author ? {author: ARCH[x.id].author, title: ARCH[x.id].title} : {}))}; }); }
 function markArchived(ids, why, extra){ ids.forEach(id => { if (!lessons.some(l => l.id === id)) ARCH[id] = {why, ...(extra && extra[id] || {})}; }); }
 // a guest deleted an own lesson: remember it (its id g… is unknown to the server)
 function guestGone(list){
