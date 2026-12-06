@@ -17,7 +17,7 @@
 - `css/style.css` — стили, дизайн «Янтарь»: токены двух тем вверху файла (`:root` — ночь, `:root[data-theme=light]` — день), дальше компоненты;
   слои разделены тоном и отступами, «объёмные» кнопки утапливаются (transform + тень), фокус с клавиатуры, `prefers-reduced-motion`
 - `fonts/` — шрифт Manrope (woff2, латиница + литовские буквы + кириллица, лицензия OFL — `fonts/OFL.txt`), работает без сети
-- `version.json` + `bump-version.sh` — версия сайта. **Перед каждым пушем сайта: `sh bump-version.sh`** — одна новая версия
+- `version.json` + `bump-version.sh` — версия сайта. **Версию ставит GitHub Actions при выкладке (.github/workflows/pages.yml), руками не нужно** — одна новая версия
   в 3 местах (`APP_VERSION` в `js/version.js`, `version.json`, `?v=` у всех `<script>`/`<link>` в `index.html`). Открытые вкладки
   увидят новую версию и тихо перезагрузятся на главной (не в уроке, не при наборе текста, не поверх окна)
 - `manifest.webmanifest`, `icons/` — установка на экран телефона / ПК (js/savesite.js)

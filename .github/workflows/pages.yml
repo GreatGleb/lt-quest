@@ -1,0 +1,33 @@
+# Deploy to GitHub Pages on every push to main. The version (js/version.js, version.json, ?v= in index.html)
+# is stamped here by bump-version.sh, only in the deployed copy — no "bump version" commits in git.
+# Repo setting needed once: Settings → Pages → Source: GitHub Actions.
+name: Deploy Pages
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+  cancel-in-progress: true
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Stamp version
+        run: sh bump-version.sh "$(TZ=Europe/Vilnius date +%Y%m%d%H%M)-${GITHUB_SHA::7}"
+      - name: Prepare site
+        run: rm -rf .git .github
+      - uses: actions/configure-pages@v5
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: .
+      - id: deploy
+        uses: actions/deploy-pages@v4
