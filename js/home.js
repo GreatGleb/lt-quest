@@ -244,14 +244,15 @@ function renderProfile(){
       <div><div class="muted" style="font-size:13px">Освоено фраз</div><b style="font-size:22px">${mastered}</b></div></div>`;
   if (AUTH){
     $("#profileCard").innerHTML = `<div class="task">Аккаунт</div><b style="font-size:20px">👤 ${esc(AUTH.nick)}</b>${stats}
-      <div class="row"><button class="btn ghost small" id="introBtn">🎓 Как играть</button><button class="btn ghost small" id="logoutBtn">Выйти</button></div>`;
+      <div class="row"><button class="btn ghost small" id="introBtn">🎓 Как играть</button><button class="btn ghost small" id="saveSiteBtn">📲 Сохранить сайт</button><button class="btn ghost small" id="logoutBtn">Выйти</button></div>`;
     $("#logoutBtn").onclick = logout;
   } else {
     $("#profileCard").innerHTML = `<div class="task">Гость</div><div class="muted">Прогресс хранится только в этом браузере.</div>${stats}
-      <div class="row">${CLOUD_URL?`<button class="btn small" id="toAuthBtn">Войти или создать аккаунт</button>`:""}<button class="btn ghost small" id="introBtn">🎓 Как играть</button></div>`;
+      <div class="row">${CLOUD_URL?`<button class="btn small" id="toAuthBtn">Войти или создать аккаунт</button>`:""}<button class="btn ghost small" id="introBtn">🎓 Как играть</button><button class="btn ghost small" id="saveSiteBtn">📲 Сохранить сайт</button></div>`;
     const b = $("#toAuthBtn"); if (b) b.onclick = () => { store.set("ltq_guest", false); showAuth(); };
   }
   $("#introBtn").onclick = () => openIntro(0);
+  $("#saveSiteBtn").onclick = () => { saveWhy = "profile"; $("#saveSheet").classList.remove("hidden"); saveGuide(); };
 }
 
 // ---------- add lesson ----------
