@@ -106,7 +106,7 @@ function renderLessons(){
     ? `<button class="btn ghost small pk-tool" ${attr} data-act="publish" title="Опубликовать: увидят все игроки и гости">🌐${lbl("Опубликовать")}</button>`
     : `<button class="btn ghost small pk-tool" ${attr} data-act="hide" title="Скрыть: сделать личным">🔒${lbl("Сделать личным")}</button>`) : "";
   // the tools of a row / chapter (↺ 🌐/🔒 🗑): on a PC in the row; on a phone behind one «⋯» (decision 3). Nothing → no «⋯».
-  const more = items => items ? `<span class="pk-more"><button class="btn ghost small pk-tool pk-dots" type="button" aria-haspopup="true" aria-expanded="false" title="Ещё" aria-label="Ещё действия">⋯</button><span class="pk-menu">${items}</span></span>` : "";
+  const more = items => items ? `<span class="pk-more"><button class="btn ghost small pk-tool pk-dots" type="button" aria-haspopup="menu" aria-expanded="false" title="Ещё" aria-label="Ещё действия">⋯</button><span class="pk-menu" role="menu">${items.replace(/<button /g, '<button role="menuitem" ')}</span></span>` : "";
   const row = (g, l) => {
     const i = rows.push(l) - 1, st = myStat(l), att = attemptsFor(l), inCh = !!g.chapter, locked = lessonLocked(g, l);
     const mine = st ? `&nbsp;· <span style="color:var(--green)"><span class="nw">твой лучший ${st.best}%</span></span>` : "";
@@ -167,6 +167,7 @@ function renderLessons(){
   box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ closeMore(); deleteLesson(rows[+b.dataset.del]); });
   box.querySelectorAll("[data-acc]").forEach(b=>b.onclick=()=>{ closeMore(); const l = rows[+b.dataset.acc]; lessonsAccess([l], b.dataset.act, l.pack); });
   box.querySelectorAll(".pk-dots").forEach(b=>b.onclick=e=>{ e.stopPropagation(); toggleMore(b.parentElement); });
+  box.querySelectorAll(".pk-menu").forEach(m=>m.onclick=e=>e.stopPropagation());   // its padding / gaps: not the chapter head
   // chapter buttons sit in its head: the click must not fold / unfold it
   const chList = g => g.lessons.filter(canManage);
   box.querySelectorAll("[data-chacc]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); closeMore(); const g = chs[+b.dataset.chacc]; lessonsAccess(chList(g), b.dataset.act, g.title); });
@@ -187,11 +188,27 @@ function closeMore(){
 function toggleMore(m){
   const was = m.classList.contains("open"); closeMore(); if (was) return;
   m.classList.add("open"); m.querySelector(".pk-dots").setAttribute("aria-expanded", "true");
-  const r = m.querySelector(".pk-menu").getBoundingClientRect(), t = $("#tabs").getBoundingClientRect();
-  const floor = getComputedStyle($("#tabs")).position === "fixed" && t.height ? t.top : innerHeight;
+  // the floor: the tab pill (phone) and the ‹ › island, when they are on screen
+  const r = m.querySelector(".pk-menu").getBoundingClientRect(), t = $("#tabs").getBoundingClientRect(), isl = $("#navIsland");
+  let floor = getComputedStyle($("#tabs")).position === "fixed" && t.height ? t.top : innerHeight;
+  if (isl && isl.offsetParent && !isl.matches(".away, .kbd, .cover")){ const ir = isl.getBoundingClientRect(); if (ir.left < r.right) floor = Math.min(floor, ir.top); }
   if (r.bottom > floor - 8 && m.getBoundingClientRect().top - r.height - 8 > 0) m.classList.add("up");
 }
-document.addEventListener("click", e => { if (!e.target.closest(".pk-menu")) closeMore(); });
+// a tap outside an open menu only closes it (does not also press what is under the finger)
+document.addEventListener("click", e => {
+  const m = document.querySelector(".pk-more.open");
+  if (!m || m.contains(e.target)) return;
+  closeMore(); if (m.offsetParent){ e.stopPropagation(); e.preventDefault(); }
+}, true);
+// Tab out of the menu closes it (keyboard only: a press moves the focus on pointerdown, before the click above decides)
+let morePress = false;
+document.addEventListener("pointerdown", () => { morePress = true; }, true);
+document.addEventListener("pointerup", () => setTimeout(() => { morePress = false; }), true);
+document.addEventListener("keydown", () => { morePress = false; }, true);
+document.addEventListener("focusout", e => {
+  const m = e.target.closest && e.target.closest(".pk-more.open");
+  if (m && !morePress && e.relatedTarget && !m.contains(e.relatedTarget)) closeMore();
+});
 document.addEventListener("keydown", e => {
   const m = e.key === "Escape" && document.querySelector(".pk-more.open");
   if (!m) return;

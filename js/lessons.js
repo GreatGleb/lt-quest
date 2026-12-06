@@ -52,7 +52,8 @@ function btnSpin(btn){
   let t = 0;
   return {
     on(){ clearTimeout(t); btn.dataset.loading = "1"; t = setTimeout(() => { btn.classList.add("spinning"); btn.setAttribute("aria-busy", "true"); btn.setAttribute("aria-disabled", "true"); }, SPIN_DELAY); },
-    off(){ clearTimeout(t); delete btn.dataset.loading; btn.classList.remove("spinning"); btn.removeAttribute("aria-busy"); btn.removeAttribute("aria-disabled"); }
+    // ↺ in the phone «⋯» menu: it stayed open for the spinner; done / failed → close it (the ↻ retry is in the row)
+    off(){ clearTimeout(t); if (btn.closest(".pk-menu") && typeof closeMore === "function") closeMore(); delete btn.dataset.loading; btn.classList.remove("spinning"); btn.removeAttribute("aria-busy"); btn.removeAttribute("aria-disabled"); }
   };
 }
 async function playLesson(meta, fresh, box, btn){
