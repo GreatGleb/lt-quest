@@ -51,7 +51,10 @@ async function appendToChapter(key, chs, err){
   // someone else's chapter: continuations pointing to it
   if (pub && !confirm(`Опубликовать продолжение чужой главы «${g.title}»?\nВладелец главы может удалить твой урок из своей главы.`)) $("#publishNow").checked = false;
   const pub2 = CLOUD && $("#publishNow").checked, N = n + m;
-  const res = await addLessons(parts.map((p, j) => ({...mk(p, j, N, {base: g.key}), private: !pub2})), err);
+  // its own name (not «· Урок k/N» of the chapter: the owner may append a lesson with that very name later)
+  const who = AUTH ? AUTH.nick : "я";
+  const res = await addLessons(parts.map((p, j) => ({...mk(p, j, N, {base: g.key}), private: !pub2,
+    pack: fitText(`${g.title} · продолжение · ${who}${m > 1 ? " " + (j + 1) : ""}`, CH_NAME_MAX)})), err);
   // an older server drops chapter.base → the lesson is a chapter of its own; say so
   if (CLOUD && res.some(x => !(x.lesson.chapter && x.lesson.chapter.base))) res.oldServer = true;
   return res;

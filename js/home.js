@@ -136,7 +136,7 @@ function renderLessons(){
     const c = chs.push(g) - 1, own = g.lessons.filter(l => !isContinuation(l)).some(canManage);
     return `<div class="ch${open?" open":""}${g.finished?" fin":""}" data-ch="${esc(g.key)}">
       <div class="ch-head" role="button" tabindex="0"><span style="font-size:26px">${esc(lessonEmoji(l0))}</span>
-        <div><b>${g.finished?"✓ ":""}${esc(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge(g.lessons)} ${authorChip(g.lessons[0])}&nbsp;· <span class="nw">${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span></span>
+        <div><b>${g.finished?"✓ ":""}${esc(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge(g.lessons.filter(l => !isContinuation(l)))} ${authorChip(g.lessons[0])}&nbsp;· <span class="nw">${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span></span>
           <span class="ch-bar"><i style="width:${Math.round(100*g.done/n)}%"></i></span></div>
         ${own ? `<span class="ch-tools">${more(accBtn(`data-chacc="${c}"`, g.lessons) + `<button class="btn ghost small pk-tool" data-chdel="${c}" title="Удалить главу">🗑${lbl("Удалить главу")}</button>`)}</span>` : ""}
         <span class="ch-arrow">▸</span></div>

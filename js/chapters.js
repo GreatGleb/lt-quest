@@ -119,6 +119,8 @@ function lessonGroups(list){
     // the chapter's own lessons by k, then the continuations (js/append.js) by k
     const isC = l => !!(l.chapter && l.chapter.base) && g.chapter && !g.chapter.base;
     g.lessons.sort((a, b) => isC(a) - isC(b) || a._k - b._k);
+    // with continuations the number shown is the place in the chapter (an own lesson appended later gets the same k)
+    if (g.lessons.some(isC)) g.lessons.forEach((l, i) => { l._k = i + 1; });
     const ls = g.lessons;
     const declared = ls.map(l => l.chLevel).find(Boolean);
     const scored = ls.filter(l => typeof l.score === "number" && isFinite(l.score) && lessonCount(l));
