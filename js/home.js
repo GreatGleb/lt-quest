@@ -2,7 +2,7 @@
 
 // ---------- home ----------
 let filt = {level:"all", q:"", sort:"new"}, activeTab = "lessons";
-function show(id){ if (id !== "home" && activeTab === "dict") dictLeave();   // 📖 the place in the dictionary is kept (js/dict.js)
+function show(id){ if (id !== "home" && activeTab === "dict") dictLeave(); if (typeof closeMore === "function") closeMore();   // 📖 the place in the dictionary is kept (js/dict.js)
   ["auth","home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); document.body.dataset.screen = id; window.scrollTo(0,0) }
 function setTab(t){
   if (activeTab === "dict" && t !== "dict") dictLeave();   // 📖 keep the place in the dictionary (js/dict.js)
@@ -100,9 +100,13 @@ function renderLessons(){
   const accBadge = ls => !CLOUD || !ls.some(canManage) ? ""
     : ls.some(l=>l.access==="private") ? ` <span class="lv lv-priv" title="Видишь только ты${ADMIN && !isMine(ls[0]) ? " (и админ)" : ""}">🔒 ${ls.length > 1 ? "личная" : "личный"}</span>`
     : ` <span class="lv lv-pub" title="Видят все игроки и гости">🌐 ${ls.length > 1 ? "общая" : "общий"}</span>`;
+  // the label is shown only in the phone «⋯» menu; on a PC the key is the icon alone, as before
+  const lbl = t => `<span class="pk-lbl">${t}</span>`;
   const accBtn = (attr, ls) => CLOUD && ls.some(canManage) ? (ls.some(l=>l.access==="private")
-    ? `<button class="btn ghost small pk-tool" ${attr} data-act="publish" title="Опубликовать: увидят все игроки и гости">🌐</button>`
-    : `<button class="btn ghost small pk-tool" ${attr} data-act="hide" title="Скрыть: сделать личным">🔒</button>`) : "";
+    ? `<button class="btn ghost small pk-tool" ${attr} data-act="publish" title="Опубликовать: увидят все игроки и гости">🌐${lbl("Опубликовать")}</button>`
+    : `<button class="btn ghost small pk-tool" ${attr} data-act="hide" title="Скрыть: сделать личным">🔒${lbl("Сделать личным")}</button>`) : "";
+  // the tools of a row / chapter (↺ 🌐/🔒 🗑): on a PC in the row; on a phone behind one «⋯» (decision 3). Nothing → no «⋯».
+  const more = items => items ? `<span class="pk-more"><button class="btn ghost small pk-tool pk-dots" type="button" aria-haspopup="true" aria-expanded="false" title="Ещё" aria-label="Ещё действия">⋯</button><span class="pk-menu">${items}</span></span>` : "";
   const row = (g, l) => {
     const i = rows.push(l) - 1, st = myStat(l), att = attemptsFor(l), inCh = !!g.chapter, locked = lessonLocked(g, l);
     const mine = st ? `&nbsp;· <span style="color:var(--green)"><span class="nw">твой лучший ${st.best}%</span></span>` : "";
@@ -110,12 +114,14 @@ function renderLessons(){
       : `${levelBadge(l.level)}${l.story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge([l])} ${authorChip(l)}&nbsp;· <span class="nw">${lessonCount(l)} предл.</span>${l.plays?`&nbsp;· <span class="nw">сыграно ${l.plays}×</span>`:""}${mine}`;
     const head = inCh ? `<span class="pk-k">${st ? "✓" : locked ? "🔒" : l._k}</span>` : `<span style="font-size:26px">${esc(lessonEmoji(l))}</span>`;
     const btns = locked ? ""                       // 🔒 is on the left, the reason in the grey line
-      : att.length ? `<button class="btn small" data-i="${i}" title="Продолжить">▶ ${att[0].pos+1}/${att[0].queue.length}${att.length>1?` <span style="opacity:.7">+${att.length-1}</span>`:""}</button>
-        <button class="btn ghost small" data-new="${i}" title="Начать заново (старая попытка сохранится)">↺</button>`
+      : att.length ? `<button class="btn small" data-i="${i}" title="Продолжить">▶ ${att[0].pos+1}/${att[0].queue.length}${att.length>1?` <span style="opacity:.7">+${att.length-1}</span>`:""}</button>`
       : `<button class="btn small${st?" ghost":""}" data-i="${i}">${st?"↻":"Играть"}</button>`;
+    const tools = (!locked && att.length ? `<button class="btn ghost small" data-new="${i}" title="Начать заново (старая попытка сохранится)">↺${lbl("Начать заново")}</button>` : "")
+      + (!inCh ? accBtn(`data-acc="${i}"`, [l]) : "")
+      + (!inCh && canManage(l) ? `<button class="btn ghost small pk-tool" data-del="${i}" title="Удалить урок">🗑${lbl("Удалить урок")}</button>` : "");
     return `<div class="pk${locked?" locked":""}${st?" fin":""}"${l.id ? ` data-lid="${esc(l.id)}"` : ""}>${head}
       <div><b>${!inCh && st ? "✓ " : ""}${esc(inCh ? `Урок ${l._k}` : l.pack)}</b><br><span class="muted" style="font-size:13px">${info}</span></div>
-      ${btns}${!inCh ? accBtn(`data-acc="${i}"`, [l]) : ""}${!inCh && canManage(l)?`<button class="btn ghost small pk-tool" data-del="${i}" title="Удалить урок">🗑</button>`:""}</div>`;
+      ${btns}${more(tools)}</div>`;
   };
   const group = (g, isCurrent) => {
     if (!g.chapter) return row(g, g.lessons[0]);
@@ -126,7 +132,7 @@ function renderLessons(){
       <div class="ch-head" role="button" tabindex="0"><span style="font-size:26px">${esc(lessonEmoji(l0))}</span>
         <div><b>${g.finished?"✓ ":""}${esc(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge(g.lessons)} ${authorChip(g.lessons[0])}&nbsp;· <span class="nw">${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span></span>
           <span class="ch-bar"><i style="width:${Math.round(100*g.done/n)}%"></i></span></div>
-        ${own ? `<span class="ch-tools">${accBtn(`data-chacc="${c}"`, g.lessons)}<button class="btn ghost small pk-tool" data-chdel="${c}" title="Удалить главу">🗑</button></span>` : ""}
+        ${own ? `<span class="ch-tools">${more(accBtn(`data-chacc="${c}"`, g.lessons) + `<button class="btn ghost small pk-tool" data-chdel="${c}" title="Удалить главу">🗑${lbl("Удалить главу")}</button>`)}</span>` : ""}
         <span class="ch-arrow">▸</span></div>
       <div class="ch-body"><div class="ch-read"><button class="btn ghost small" data-chread="${c}" title="Весь текст главы на одном экране: озвучка и перевод, без заданий">📖 Читать всю главу</button></div>${g.lessons.map(l=>row(g, l)).join("")}</div></div>`;
   };
@@ -158,13 +164,14 @@ function renderLessons(){
   }
   box.querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>playLesson(rows[+b.dataset.i], false, statusBox(b.closest(".pk")), b));
   box.querySelectorAll("[data-new]").forEach(b=>b.onclick=()=>playLesson(rows[+b.dataset.new], true, statusBox(b.closest(".pk")), b));
-  box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>deleteLesson(rows[+b.dataset.del]));
-  box.querySelectorAll("[data-acc]").forEach(b=>b.onclick=()=>{ const l = rows[+b.dataset.acc]; lessonsAccess([l], b.dataset.act, l.pack); });
+  box.querySelectorAll("[data-del]").forEach(b=>b.onclick=()=>{ closeMore(); deleteLesson(rows[+b.dataset.del]); });
+  box.querySelectorAll("[data-acc]").forEach(b=>b.onclick=()=>{ closeMore(); const l = rows[+b.dataset.acc]; lessonsAccess([l], b.dataset.act, l.pack); });
+  box.querySelectorAll(".pk-dots").forEach(b=>b.onclick=e=>{ e.stopPropagation(); toggleMore(b.parentElement); });
   // chapter buttons sit in its head: the click must not fold / unfold it
   const chList = g => g.lessons.filter(canManage);
-  box.querySelectorAll("[data-chacc]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const g = chs[+b.dataset.chacc]; lessonsAccess(chList(g), b.dataset.act, g.title); });
+  box.querySelectorAll("[data-chacc]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); closeMore(); const g = chs[+b.dataset.chacc]; lessonsAccess(chList(g), b.dataset.act, g.title); });
   box.querySelectorAll("[data-chread]").forEach(b=>b.onclick=()=>openChapterReader(chs[+b.dataset.chread], statusBox(b.parentElement)));
-  box.querySelectorAll("[data-chdel]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); const g = chs[+b.dataset.chdel]; lessonsAccess(chList(g), "delete", g.title); });
+  box.querySelectorAll("[data-chdel]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); closeMore(); const g = chs[+b.dataset.chdel]; lessonsAccess(chList(g), "delete", g.title); });
   const key = (el, fn) => { el.onclick = fn; el.onkeydown = e => { if (e.target === el && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); fn(); } }; };
   box.querySelectorAll(".ch-head").forEach(h=>key(h, ()=>{
     const c = h.parentElement, open = c.classList.toggle("open"), m = store.get("ltq_chopen", {});
@@ -172,6 +179,25 @@ function renderLessons(){
   }));
   box.querySelectorAll(".fold-head").forEach(h=>key(h, ()=>{ const f = h.parentElement; foldOpen[f.dataset.fold] = f.classList.toggle("open"); }));
 }
+// ---------- «⋯» of a lesson row / chapter head (phone): a small menu under it (over it near the bottom / the tab pill);
+// closes on a tap outside, Esc, an action (↺ keeps it open: its own spinner shows there while the lesson loads)
+function closeMore(){
+  document.querySelectorAll(".pk-more.open").forEach(m => { m.classList.remove("open", "up"); m.querySelector(".pk-dots").setAttribute("aria-expanded", "false"); });
+}
+function toggleMore(m){
+  const was = m.classList.contains("open"); closeMore(); if (was) return;
+  m.classList.add("open"); m.querySelector(".pk-dots").setAttribute("aria-expanded", "true");
+  const r = m.querySelector(".pk-menu").getBoundingClientRect(), t = $("#tabs").getBoundingClientRect();
+  const floor = getComputedStyle($("#tabs")).position === "fixed" && t.height ? t.top : innerHeight;
+  if (r.bottom > floor - 8 && m.getBoundingClientRect().top - r.height - 8 > 0) m.classList.add("up");
+}
+document.addEventListener("click", e => { if (!e.target.closest(".pk-menu")) closeMore(); });
+document.addEventListener("keydown", e => {
+  const m = e.key === "Escape" && document.querySelector(".pk-more.open");
+  if (!m) return;
+  if (!m.offsetParent){ closeMore(); return; }   // left behind on a hidden screen (↺ started a lesson): Esc is the lesson's
+  closeMore(); m.querySelector(".pk-dots").focus(); e.stopPropagation(); e.preventDefault();
+}, true);
 $("#lessonSearch").oninput = e => { filt.q = e.target.value; renderLessons(); };
 $("#lessonSort").onchange = e => { filt.sort = e.target.value; renderLessons(); };
 
