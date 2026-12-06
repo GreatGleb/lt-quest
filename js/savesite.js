@@ -118,7 +118,11 @@ async function saveInstall(){
 function closeSave(){ $("#saveSheet").classList.add("hidden"); saveStage = ""; }
 // ✕ / Esc / a tap outside: on the question it counts as «Не сейчас»; on the guide / the survey just closes
 function dismissSave(){
-  if (saveStage === "ask") saveLater();
+  if (saveStage === "ask"){
+    const nv = $("#saveNever");
+    if (nv && nv.checked){ const s = saveState(); s.never = 1; s.noAt = Date.now(); store.set(SAVE_KEY, s); saveSurveyClose(); }   // the tick stays: never, no survey
+    else saveLater();
+  }
   else if (saveStage === "survey") saveSurveyClose();
   else closeSave();
 }
