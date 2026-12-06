@@ -3,7 +3,7 @@
 // author + title + n = one chapter. Since 4.3 a lesson also carries l.chapter = {title, k, n} (server columns «Глава»,
 // «Урок k/n»); lessons added before that have only the name.
 // Here: auto-split of a long import, the order of the home lesson list, locks inside a chapter.
-const CH_NAME_MAX = 80, CH_SPLIT_OVER = 12, CH_EX_MIN = 12, CH_EX_MAX = 20, CH_EX_AIM = 16, CH_MAX_SENTS = 80;
+const CH_NAME_MAX = 80, CH_SPLIT_OVER = 12, CH_EX_MIN = 12, CH_EX_MAX = 20, CH_EX_AIM = 16, CH_MAX_SENTS = 120;
 const CH_RE = /^(.*) · Урок (\d+)\/(\d+)$/;
 const CEFR = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const levelRank = lv => { const i = CEFR.indexOf(lv); return i < 0 ? 99 : i; };      // no level → last
@@ -23,7 +23,7 @@ function fitText(s, max){
 const chapterTitle = (title, n) => fitText(title, CH_NAME_MAX - ` · Урок ${n}/${n}`.length) || "Глава";
 function chapterName(title, k, n){ return chapterTitle(title, n) + ` · Урок ${k}/${n}`; }
 function chapterOf(l){
-  if (l.chapter && l.chapter.title && l.chapter.n > 1) return l.chapter;
+  if (l.chapter && l.chapter.title && (l.chapter.n > 1 || l.chapter.base)) return l.chapter;
   const m = CH_RE.exec(l.pack || "");
   if (!m) return null;
   const k = +m[2], n = +m[3];
@@ -96,18 +96,31 @@ function parseImport(raw){
 // ---------- the lesson list ----------
 // groups: a chapter (its lessons by k) or a single lesson; all lessons of a chapter get the chapter's level
 // (chLevel from the import if the lesson has it — guest; else the most frequent server level, ties → the lower one)
+// a continuation of someone else's chapter (js/append.js, chapter.base = that chapter's key) joins that chapter at its end
+// (after its lessons, by k); its chapter is gone → it stays a chapter of its own (its author's)
+const chKeyOf = (l, c) => "c|" + String(l.author || "").toLowerCase() + "|" + c.title + "|" + c.n;
+// the base chapter may have grown since (its owner appended lessons: n changed) → found by author + title as well
+const chKeyStem = k => String(k || "").replace(/\|\d+$/, "");
 function lessonGroups(list){
   const groups = [], byKey = {};
+  const keys = new Set(), stems = {};
+  list.forEach(l => { const c = chapterOf(l); if (c && !c.base){ const k = chKeyOf(l, c); keys.add(k); stems[chKeyStem(k)] = stems[chKeyStem(k)] || k; } });
+  const baseOf = b => keys.has(b) ? b : stems[chKeyStem(b)] || "";
   list.forEach((l, i) => {
     const c = chapterOf(l);
-    const key = c ? "c|" + String(l.author || "").toLowerCase() + "|" + c.title + "|" + c.n : "l|" + (l.id || l.pack) + "|" + i;
+    const key = c ? (c.base && baseOf(c.base) ? baseOf(c.base) : chKeyOf(l, c)) : "l|" + (l.id || l.pack) + "|" + i;
     let g = byKey[key];
     if (!g){ g = byKey[key] = {key, chapter: c, title: c ? c.title : l.pack, lessons: [], order: groups.length}; groups.push(g); }
+    else if (c && !c.base && g.chapter && g.chapter.base){ g.chapter = c; g.title = c.title; }
     l._k = c ? c.k : 1;
     g.lessons.push(l);
   });
   groups.forEach(g => {
-    g.lessons.sort((a, b) => a._k - b._k);
+    // the chapter's own lessons by k, then the continuations (js/append.js) by k
+    const isC = l => !!(l.chapter && l.chapter.base) && g.chapter && !g.chapter.base;
+    g.lessons.sort((a, b) => isC(a) - isC(b) || a._k - b._k);
+    // with continuations the number shown is the place in the chapter (an own lesson appended later gets the same k)
+    if (g.lessons.some(isC)) g.lessons.forEach((l, i) => { l._k = i + 1; });
     const ls = g.lessons;
     const declared = ls.map(l => l.chLevel).find(Boolean);
     const scored = ls.filter(l => typeof l.score === "number" && isFinite(l.score) && lessonCount(l));

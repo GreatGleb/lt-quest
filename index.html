@@ -78,6 +78,7 @@
     <div id="listenOffHome"></div>
     <div class="card hidden" id="resumeCard"></div>
     <div class="card hidden" id="unsentCard"></div>
+    <div class="card hidden" id="ownCard"></div>
     <div class="tabs" id="tabs">
       <button data-tab="lessons" class="on"><i>📚</i>Уроки</button>
       <button data-tab="dict"><i>📖</i>Словарь</button>
@@ -116,6 +117,8 @@
       <div class="card">
         <div class="task">Вставь урок от ChatGPT — или просто литовский текст истории</div>
         <textarea id="packInput" placeholder='JSON от ChatGPT (можно прямо с ```json ... ```) — или просто текст истории на литовском: первая короткая строка станет названием, перевод сделает Google.'></textarea>
+        <div class="row hidden append-row" id="appendRow" style="margin-top:8px"><label for="appendTo" class="muted" style="font-size:13px">Куда:</label>
+          <select id="appendTo" class="btn ghost small"></select></div>
         <div class="row" style="margin-top:10px">
           <button class="btn" id="loadBtn">▶ Добавить и играть</button>
           <button class="btn ghost small hidden" id="lastBtn">↩ Последний вставленный</button>
@@ -209,14 +212,29 @@
   <!-- PROMPT BUILDER SHEET (js/prompt.js) -->
   <div class="sheet hidden" id="promptSheet">
     <div class="sheet-card prompt-card">
-      <div class="row" style="margin-bottom:8px"><b style="flex:1;font-size:18px">📋 Новая история для ChatGPT</b><button class="icon-btn" id="promptClose">✕</button></div>
+      <div class="row" style="margin-bottom:8px"><b style="flex:1;font-size:18px">📋 Промпт для ChatGPT</b><button class="icon-btn" id="promptClose">✕</button></div>
+      <div class="seg-sw pr-mode" id="promptMode" role="group" aria-label="Что сделать"></div>
+      <div id="promptOwnBox" class="hidden">
+        <div class="pr-label">Твой литовский текст</div>
+        <textarea id="promptOwn" rows="6" maxlength="40000" placeholder="Вставь сюда свой текст на литовском. Первая короткая строка без точки станет названием."></textarea>
+        <div class="muted pr-own-info" id="promptOwnInfo"></div>
+        <div class="chips hidden" id="promptParts"></div>
+        <p class="muted pr-own-hint">ChatGPT сохранит текст как есть: только разобьёт длинные предложения и исправит опечатки / литовские буквы — и перечислит, что исправил. Вставь промпт в <b>новый чат</b> ChatGPT; следующие части длинного текста — в тот же чат.</p>
+      </div>
+      <div id="promptContBox" class="hidden">
+        <div class="pr-label">Какую главу продолжить</div>
+        <select id="promptCh" class="btn ghost small pr-ch"></select>
+        <p class="muted pr-own-hint">ChatGPT получит название главы и её последние фразы. Ответ вставь как обычно — он добавится в конец этой главы.</p>
+      </div>
+      <div id="promptNewBox">
       <div class="pr-label">Стиль</div><div class="chips" id="promptStyle"></div>
-      <div class="pr-label">Уровень</div><div class="chips" id="promptLevel"></div>
+      <div id="promptLevelRow"><div class="pr-label">Уровень</div><div class="chips" id="promptLevel"></div></div>
       <div class="pr-label">Объём</div><div class="chips" id="promptSize"></div>
       <div class="pr-label">О чём история?</div>
       <textarea id="promptTopic" rows="2" maxlength="300" placeholder="например: забыл ключи дома, разговор у врача, покупка билета"></textarea>
       <label class="publish-row"><input type="checkbox" id="promptWeave"> <span>Вплести мои проблемные слова <span class="muted" id="promptWeaveNote"></span></span></label>
       <label class="publish-row"><input type="checkbox" id="promptFresh"> <span>Это новый чат в ChatGPT <span class="muted">(выкл — короткое продолжение)</span></span></label>
+      </div>
       <button class="btn" id="promptCopy" style="width:100%;margin-top:12px">📋 Скопировать промпт</button>
       <details id="promptMore"><summary class="muted">Показать текст промпта</summary><textarea id="promptBox" readonly></textarea></details>
       <button class="ask-link pr-report" id="promptReport">📊 Скопировать промпт с моим отчётом</button>
@@ -361,6 +379,8 @@
 <script src="js/duewords.js?v=202612061800"></script>
 <script src="js/asks.js?v=202612061800"></script>
 <script src="js/prompt.js?v=202612061800"></script>
+<script src="js/owntext.js?v=202612061800"></script>
+<script src="js/append.js?v=202612061800"></script>
 <script src="js/reader.js?v=202612061800"></script>
 <script src="js/ui.js?v=202612061800"></script>
 <script src="js/intro.js?v=202612061800"></script>

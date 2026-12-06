@@ -45,11 +45,12 @@ function dictLessonIndex(){
   }));
   return {idx, byPack};
 }
+// (a continuation of a chapter, js/append.js, is labelled by its own name)
 function dictLessonOf(ref){
   const I = dict.idx, x = (ref.id && I.idx.get(ref.id)) || (ref.pack && I.byPack.get(ref.pack)) || null;
   if (!x){ const a = archivedInfo(ref.id); return {gone: true, id: ref.id || "", label: ref.pack || (a && a.title) || "урок", why: archivedWhy(ref.id)}; }
   const c = chapterOf(x.l);
-  return {l: x.l, g: x.g, label: c ? `${c.title} · Урок ${c.k}/${c.n}` : x.l.pack, locked: lessonLocked(x.g, x.l), k: x.l._k};
+  return {l: x.l, g: x.g, label: c && !c.base ? `${c.title} · Урок ${c.k}/${c.n}` : x.l.pack, locked: lessonLocked(x.g, x.l), k: x.l._k};
 }
 
 // ---------- index ----------
