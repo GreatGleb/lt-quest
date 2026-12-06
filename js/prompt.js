@@ -162,7 +162,8 @@ function currentPrompt(){
 function updatePromptText(){ $("#promptBox").value = currentPrompt(); }
 function openPrompt(mode, part){
   if (mode === "own" || mode === "new") promptMode = mode;
-  if (mode === "own"){ const s = ownState(); if (s) $("#promptOwn").value = s.text; promptPart = part || 1; }
+  if (mode === "own") promptPart = part || 1;
+  { const s = ownState(); if (s && !$("#promptOwn").value.trim()) $("#promptOwn").value = s.text; }   // kept parts: the text is back
   $("#promptCopy").textContent = "📋 Скопировать промпт";
   renderPromptSheet();
   $("#promptSheet").classList.remove("hidden");

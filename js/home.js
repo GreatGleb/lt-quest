@@ -258,6 +258,7 @@ function renderProfile(){
 // ---------- add lesson ----------
 $("#lastBtn").onclick = () => { $("#packInput").value = lastInput; };
 // JSON / plain text → chapter specs → lessons (a long one is cut into a chapter «… · Урок k/n», js/chapters.js)
+$("#packInput").addEventListener("input", () => { if (typeof ownForce !== "undefined") ownForce = false; });
 $("#loadBtn").onclick = async () => {
   const raw = $("#packInput").value;
   if (!raw.trim()) return;
@@ -294,6 +295,7 @@ $("#loadBtn").onclick = async () => {
       : `✅ Урок «${esc(r.lesson.pack)}» добавлен · уровень ${levelBadge(r.lesson.level)}${where}`)
       + (cut ? `<br>✂️ Текст длиннее ${CH_MAX_SENTS} фраз — взяли первые ${CH_MAX_SENTS}.` + askInvite("long") : "")
       + (ownFix && ownFix.fixes.length ? ownFixesLine(ownFix.fixes) : "") + (ownFix && ownFix.note ? `<br>ℹ️ ${esc(ownFix.note)}` : ""));
+    if (ownFix && ownFix.done) ownFix.done();          // the own text is in → forget its source (js/owntext.js)
     askCountImport();
     // a chapter starts from its first lesson that is not finished yet (a re-import of a half-played chapter)
     const first = added.find(x => !lessonFinished(x.lesson)) || r;
