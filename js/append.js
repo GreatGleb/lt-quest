@@ -10,8 +10,11 @@
 // «➕ Продолжить главу» (js/prompt.js), which presets #appendTo.
 const chKeyOwner = key => String(key || "").split("|")[1] || "";
 // the chapters I can add to: every chapter in my list (title · k/n · author)
-function appendTargets(){ return lessonGroups(allLessons()).filter(g => g.chapter && g.lessons.length >= 2); }
-const ownChapter = g => g.lessons.every(l => isMine(l) && !isSiteLesson(l) && (!CLOUD || /^L/.test(String(l.id || ""))));
+// (a chapter from before 4.3 — only «· Урок k/n» in the name, no chapter field — can't be renumbered: left out)
+function appendTargets(){ return lessonGroups(allLessons()).filter(g => g.chapter && g.lessons.length >= 2 && chOwn(g).every(l => l.chapter)); }
+// the chapter's own lessons (without the continuations of other players)
+const chOwn = g => g.lessons.filter(l => !(l.chapter && l.chapter.base));
+const ownChapter = g => chOwn(g).length >= 2 && chOwn(g).every(l => isMine(l) && !isSiteLesson(l) && (!CLOUD || /^L/.test(String(l.id || ""))));
 function renderAppendTo(){
   const sel = $("#appendTo"); if (!sel) return;
   const cur = sel.value, ts = appendTargets();
@@ -25,28 +28,35 @@ async function appendToChapter(key, chs, err){
   const g = appendTargets().find(x => x.key === key);
   if (!g) throw new Error("Глава не найдена — выбери её ещё раз");
   if (chs.length !== 1) throw new Error("В главу можно добавить одну историю за раз");
-  const sents = chs[0].sentences, parts = splitParts(sents.slice(0, CH_MAX_SENTS)), m = parts.length, n = g.lessons.length;
+  const own = ownChapter(g), sents = chs[0].sentences, parts = splitParts(sents.slice(0, CH_MAX_SENTS)), m = parts.length;
+  const n = own ? chOwn(g).length : g.lessons.length;     // own: its own lessons are renumbered; a continuation: after all
   const pub = CLOUD && $("#publishNow").checked;
   const mk = (p, j, N, extra) => ({pack: chapterName(g.title, n + j + 1, N), level: g.level || "", chLevel: g.level || "", story: true,
     chapter: {title: chapterTitle(g.title, N), k: n + j + 1, n: N, ...extra}, sentences: p, private: !pub});
-  if (ownChapter(g)){
+  if (own){
     const N = n + m;
     if (!CLOUD){                                   // a guest: everything in this browser
-      g.lessons.forEach(l => { l.chapter = {title: chapterTitle(g.title, N), k: l._k, n: N}; l.pack = chapterName(g.title, l._k, N); });
+      chOwn(g).forEach(l => { l.chapter = {title: chapterTitle(g.title, N), k: l._k, n: N}; l.pack = chapterName(g.title, l._k, N); });
       const out = [];
       for (let j = 0; j < m; j++) out.push(await addLesson(mk(parts[j], j, N)));
       saveGuestLessons(); return out;
     }
-    const r = await withLoader(err, m > 1 ? `добавляю ${m} ${plural(m, "урок", "урока", "уроков")} в главу…` : "добавляю урок в главу…",
-      () => call("append-lessons", {ids: g.lessons.map(l => l.id), packs: parts.map((p, j) => mk(p, j, N))}));
+    let r;
+    try { r = await withLoader(err, m > 1 ? `добавляю ${m} ${plural(m, "урок", "урока", "уроков")} в главу…` : "добавляю урок в главу…",
+      () => call("append-lessons", {ids: chOwn(g).map(l => l.id), packs: parts.map((p, j) => mk(p, j, N))})); }
+    catch(e){ if (/unknown path/.test(e.message || "")) throw new Error("Сервер игры ещё не обновлён — добавить урок в свою главу пока нельзя. Добавь его как новый урок."); throw e; }
     (r.renamed || []).forEach(x => { const l = lessons.find(y => y.id === x.id); if (l){ l.pack = x.pack; l.chapter = x.chapter; } if (lessonCache[x.id]) Object.assign(lessonCache[x.id], {pack: x.pack, chapter: x.chapter}); });
     return (r.lessons || []).map(L => { lessonCache[L.id] = L; if (!lessons.some(x => x.id === L.id)) lessons.unshift(metaOf(L)); return {lesson: L, duplicate: false}; });
   }
   // someone else's chapter: continuations pointing to it
   if (pub && !confirm(`Опубликовать продолжение чужой главы «${g.title}»?\nВладелец главы может удалить твой урок из своей главы.`)) $("#publishNow").checked = false;
   const pub2 = CLOUD && $("#publishNow").checked, N = n + m;
-  return addLessons(parts.map((p, j) => ({...mk(p, j, N, {base: g.key}), private: !pub2})), err);
+  const res = await addLessons(parts.map((p, j) => ({...mk(p, j, N, {base: g.key}), private: !pub2})), err);
+  // an older server drops chapter.base → the lesson is a chapter of its own; say so
+  if (CLOUD && res.some(x => !(x.lesson.chapter && x.lesson.chapter.base))) res.oldServer = true;
+  return res;
 }
 const isContinuation = l => !!(l.chapter && l.chapter.base);
 // the owner of the chapter a continuation points to (not its author): may remove it from the chapter
+// (the owner may DELETE it — it is gone for its author too: the menu says so)
 const canRemoveCont = l => isContinuation(l) && CLOUD && AUTH && chKeyOwner(l.chapter.base) === AUTH.nick.toLowerCase() && !isMine(l);

@@ -123,7 +123,7 @@ function renderLessons(){
     const tools = (!locked && att.length ? `<button class="btn ghost small" data-new="${i}" title="Начать заново (старая попытка сохранится)">↺${lbl("Начать заново")}</button>` : "")
       + (!inCh || cont ? accBtn(`data-acc="${i}"`, [l]) : "")
       + (own ? `<button class="btn ghost small pk-tool" data-del="${i}" title="Удалить урок">🗑${lbl("Удалить урок")}</button>`
-        : canRemoveCont(l) ? `<button class="btn ghost small pk-tool" data-del="${i}" title="Убрать этот урок из моей главы">🗑${lbl("Убрать из моей главы")}</button>` : "");
+        : canRemoveCont(l) ? `<button class="btn ghost small pk-tool" data-del="${i}" title="Удалить этот урок другого игрока из моей главы (он удалится совсем)">🗑${lbl("Удалить чужой урок из главы")}</button>` : "");
     return `<div class="pk${locked?" locked":""}${st?" fin":""}"${l.id ? ` data-lid="${esc(l.id)}"` : ""}>${head}
       <div><b>${!inCh && st ? "✓ " : ""}${esc(inCh ? `Урок ${l._k}` : l.pack)}</b><br><span class="muted" style="font-size:13px">${info}</span></div>
       ${btns}${more(tools)}</div>`;
@@ -132,7 +132,8 @@ function renderLessons(){
     if (!g.chapter) return row(g, g.lessons[0]);
     const n = g.lessons.length, l0 = g.lessons[0], story = g.lessons.some(l=>l.story);
     const open = g.key in chOpen ? chOpen[g.key] : (compact ? isCurrent : true);
-    const c = chs.push(g) - 1, own = g.lessons.some(canManage);
+    // the head's tools act on the chapter's OWN lessons only (never on the continuations of other players)
+    const c = chs.push(g) - 1, own = g.lessons.filter(l => !isContinuation(l)).some(canManage);
     return `<div class="ch${open?" open":""}${g.finished?" fin":""}" data-ch="${esc(g.key)}">
       <div class="ch-head" role="button" tabindex="0"><span style="font-size:26px">${esc(lessonEmoji(l0))}</span>
         <div><b>${g.finished?"✓ ":""}${esc(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge(g.lessons)} ${authorChip(g.lessons[0])}&nbsp;· <span class="nw">${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span></span>
@@ -174,7 +175,7 @@ function renderLessons(){
   box.querySelectorAll(".pk-dots").forEach(b=>b.onclick=e=>{ e.stopPropagation(); toggleMore(b.parentElement); });
   box.querySelectorAll(".pk-menu").forEach(m=>m.onclick=e=>e.stopPropagation());   // its padding / gaps: not the chapter head
   // chapter buttons sit in its head: the click must not fold / unfold it
-  const chList = g => g.lessons.filter(canManage);
+  const chList = g => g.lessons.filter(l => canManage(l) && !isContinuation(l));
   box.querySelectorAll("[data-chacc]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); closeMore(); const g = chs[+b.dataset.chacc]; lessonsAccess(chList(g), b.dataset.act, g.title); });
   box.querySelectorAll("[data-chread]").forEach(b=>b.onclick=()=>openChapterReader(chs[+b.dataset.chread], statusBox(b.parentElement)));
   box.querySelectorAll("[data-chdel]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); closeMore(); const g = chs[+b.dataset.chdel]; lessonsAccess(chList(g), "delete", g.title); });
@@ -285,9 +286,11 @@ $("#loadBtn").onclick = async () => {
       const res = await appendToChapter(target, chs, err);
       $("#packInput").value = ""; err.textContent = ""; $("#publishNow").checked = false; $("#appendTo").value = "";
       const L0 = res[0].lesson, k0 = chapterOf(L0);
-      toast(`✅ Добавлено в главу «${esc(k0 ? k0.title : "")}»: ${res.length} ${plural(res.length, "урок", "урока", "уроков")}`
-        + (isContinuation(L0) ? (L0.private !== false && CLOUD ? " · 🔒 личный: видишь только ты" : "") + "<br>Откроется после последнего урока главы." : "")
-        + (ownFix && ownFix.fixes.length ? ownFixesLine(ownFix.fixes) : ""));
+      toast((res.oldServer ? `⚠️ Сервер игры ещё не обновлён: урок добавлен отдельной главой «${esc(k0 ? k0.title : "")}».`
+          : `✅ Добавлено в главу «${esc(k0 ? k0.title : "")}»: ${res.length} ${plural(res.length, "урок", "урока", "уроков")}`
+        + (isContinuation(L0) ? (CLOUD ? (L0.private ? " · 🔒 личный: видишь только ты" : " · 🌐 общий: видят все") : "") + "<br>Откроется после последнего урока главы." : ""))
+        + (ownFix && ownFix.fixes.length ? ownFixesLine(ownFix.fixes) : "") + (ownFix && ownFix.note ? `<br>ℹ️ ${esc(ownFix.note)}` : ""));
+      if (ownFix && ownFix.done) ownFix.done();
       renderHome(); setTab("lessons"); return;
     }
     const packs = chs.flatMap(chapterLessons).map(p => ({...p, private: !pub}));

@@ -99,12 +99,16 @@ function parseImport(raw){
 // a continuation of someone else's chapter (js/append.js, chapter.base = that chapter's key) joins that chapter at its end
 // (after its lessons, by k); its chapter is gone → it stays a chapter of its own (its author's)
 const chKeyOf = (l, c) => "c|" + String(l.author || "").toLowerCase() + "|" + c.title + "|" + c.n;
+// the base chapter may have grown since (its owner appended lessons: n changed) → found by author + title as well
+const chKeyStem = k => String(k || "").replace(/\|\d+$/, "");
 function lessonGroups(list){
   const groups = [], byKey = {};
-  const keys = new Set(list.map(l => { const c = chapterOf(l); return c && !c.base ? chKeyOf(l, c) : ""; }));
+  const keys = new Set(), stems = {};
+  list.forEach(l => { const c = chapterOf(l); if (c && !c.base){ const k = chKeyOf(l, c); keys.add(k); stems[chKeyStem(k)] = stems[chKeyStem(k)] || k; } });
+  const baseOf = b => keys.has(b) ? b : stems[chKeyStem(b)] || "";
   list.forEach((l, i) => {
     const c = chapterOf(l);
-    const key = c ? (c.base && keys.has(c.base) ? c.base : chKeyOf(l, c)) : "l|" + (l.id || l.pack) + "|" + i;
+    const key = c ? (c.base && baseOf(c.base) ? baseOf(c.base) : chKeyOf(l, c)) : "l|" + (l.id || l.pack) + "|" + i;
     let g = byKey[key];
     if (!g){ g = byKey[key] = {key, chapter: c, title: c ? c.title : l.pack, lessons: [], order: groups.length}; groups.push(g); }
     else if (c && !c.base && g.chapter && g.chapter.base){ g.chapter = c; g.title = c.title; }
@@ -112,7 +116,9 @@ function lessonGroups(list){
     g.lessons.push(l);
   });
   groups.forEach(g => {
-    g.lessons.sort((a, b) => a._k - b._k);
+    // the chapter's own lessons by k, then the continuations (js/append.js) by k
+    const isC = l => !!(l.chapter && l.chapter.base) && g.chapter && !g.chapter.base;
+    g.lessons.sort((a, b) => isC(a) - isC(b) || a._k - b._k);
     const ls = g.lessons;
     const declared = ls.map(l => l.chLevel).find(Boolean);
     const scored = ls.filter(l => typeof l.score === "number" && isFinite(l.score) && lessonCount(l));

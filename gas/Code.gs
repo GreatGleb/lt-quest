@@ -440,11 +440,12 @@ function appendLessons_(me, ids, packs) {
   const cnt = Number(cache.get(ck) || 0), limit = LESSONS_PER_DAY_FOR[me.id] || LESSONS_PER_DAY;
   if (cnt + clean.length > limit) throw new Error('лимит: не больше ' + limit + ' уроков в день');
   cache.put(ck, String(cnt + clean.length), 21600);
-  const tail = ' · Урок ' + N + '/' + N;
-  const title = chs[0].title.length + tail.length <= 80 ? chs[0].title : chs[0].title.slice(0, 80 - tail.length - 1).trim() + '…';
+  // the chapter's title (column «Глава», the key of the chapter) never changes; only the full lesson NAME is cut to 80
+  const title = chs[0].title, tail = ' · Урок ' + N + '/' + N;
+  const nameTitle = title.length + tail.length <= 80 ? title : title.slice(0, 80 - tail.length - 1).trim() + '…';
   const renamed = [];
   rows.forEach((i, j) => {
-    const id = String(t.rows[i][0]), k = chs[j].k, name = title + ' · Урок ' + k + '/' + N;
+    const id = String(t.rows[i][0]), k = chs[j].k, name = nameTitle + ' · Урок ' + k + '/' + N;
     t.sh.getRange(i + 2, 3).setValue(cell_(name));
     t.sh.getRange(i + 2, 14, 1, 2).setValues([[cell_(title), "'" + k + '/' + N]]);
     const l = getBlob_('_lessons', id);
@@ -453,7 +454,7 @@ function appendLessons_(me, ids, packs) {
   });
   const priv = isPrivateRow_(t.rows[rows[0]]);
   const added = clean.map((p, j) => {
-    p.pack = title + ' · Урок ' + (n + j + 1) + '/' + N;
+    p.pack = nameTitle + ' · Урок ' + (n + j + 1) + '/' + N;
     p.chapter = { title: title, k: n + j + 1, n: N };
     p.private = packs[j] && packs[j].private === false ? false : priv;
     return insertLesson_(me, p, lessonHash_(p));
