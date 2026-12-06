@@ -955,3 +955,18 @@ header .pill:not(#mePill){padding:0 10px}
 .intro-nav #introNext{flex:1 1 auto}
 .intro-nav #introPrev{flex:0 0 auto}
 .linkish{display:inline-block;margin:10px 0 0 4px;padding:8px 2px;min-height:44px;background:none;border:0;color:var(--accent-text);font-weight:700;font-size:14px;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* ---------- 📲 Сохрани сайт (js/savesite.js) ---------- */
+.save-card{max-width:520px}
+.save-body{font-size:16px;line-height:1.5}
+.save-body p{margin:0 0 10px}
+.save-body ol{margin:0 0 10px;padding-left:22px}
+.save-body li{margin-bottom:6px}
+.save-guest{margin:6px 0 12px;padding:12px 14px;border-radius:var(--r-md);background:var(--surface-2)}
+.save-guest p{margin:0 0 8px;font-size:15px}
+.save-opts{display:flex;flex-direction:column;gap:6px}
+.save-opt{display:flex;align-items:center;gap:10px;min-height:44px;padding:0 12px;border-radius:var(--r-sm);background:var(--surface-2);font-weight:700;font-size:15px;cursor:pointer}
+.save-opt input{width:20px;height:20px;accent-color:var(--accent)}
+.save-acts{margin-top:12px}
+.save-acts .btn{flex:1 1 auto}
+#saveBetter{width:100%;box-sizing:border-box;font:500 15px/1.45 var(--font)}

@@ -7,6 +7,7 @@
  *   Уроки    — база уроков: уровень (заявленный A1–C2, иначе автоматический), автор, сколько раз сыграно,
  *              Доступ (личный — видит только автор и админ; общий или пусто — все, и гости), глава «Урок k/n»
  *   Запросы  — ответы игроков на опрос «загрузить книгу / больше уроков»; Запросы — итоги — подсчёт ответов
+ *   Отказы   — «почему не хочешь сохранить сайт» (после «Нет» на «📲 Сохрани сайт»); Отказы — итоги — подсчёт ответов
  *   Игры     — история всех игр всех игроков
  *   Прогресс — по каждому игроку и предложению: правильно/ошибок
  *   Отчёты   — отчёты для ChatGPT (по уроку)
@@ -32,6 +33,7 @@ const HEAD = {
   'Игроки':   ['Ник', 'XP', 'Игр', 'Средняя точность', 'Освоено фраз', 'Последняя игра', 'Зарегистрирован'],
   'Уроки':    ['ID', 'Иконка', 'Название', 'Уровень', 'Сложность', 'Автор', 'Предложений', 'Добавлен', 'Сыграно', 'Предложения', 'Хеш', 'Тип', 'Доступ', 'Глава', 'Урок k/n', 'Заявлен'],
   'Запросы':  ['Дата', 'Ник', 'Тип', 'Объём', 'Как обработать', 'Оплата за книгу', 'Оплата в месяц', 'Уроков в день', 'Комментарий', 'Откуда', 'Аккаунт'],
+  'Отказы':   ['Дата', 'Ник', 'Почему не сохранил', 'Что сделать лучше', 'Когда спросили', 'Устройство', 'Аккаунт'],
   'Игры':     ['Дата', 'Ник', 'Урок', 'Уровень', 'Точность', 'Правильно', 'Всего', 'Минут', 'Ошибки'],
   'Прогресс': ['Ник', 'Литовский', 'Русский', 'Правильно', 'Ошибок', 'Игр', 'Последний раз', 'Результат'],
   'Отчёты':   ['Дата', 'Ник', 'Урок', 'Отчёт'],
@@ -50,6 +52,7 @@ function setup() {
   Object.keys(HEAD).forEach(n => sheet_(n));
   // после обновления: индекс _use новый или пустой → заполняем по сохранениям всех игроков (один раз)
   if (fresh || sheet_('_use').getLastRow() < 2) Logger.log('_use: ' + rebuildUse() + ' игроков');
+  ensureDeclineSummary_();
   Logger.log('✅ Готово. Теперь: Начать развертывание → Веб-приложение, доступ «Все».');
 }
 
@@ -74,6 +77,7 @@ function route_(path, b, token) {
   if (path === 'lessons') return { lessons: lessonIndex_(optAuth_(token)) };
   if (path === 'lesson') return { lesson: getLesson_(b.id, optAuth_(token)) };
   if (path === 'request') return locked_(() => saveRequest_(optAuth_(token), b));
+  if (path === 'decline') return locked_(() => saveDecline_(optAuth_(token), b));
   if (path === 'my-requests') return { requests: myRequests_(optAuth_(token), b.guest) };
   if (path === 'lessons-status') return { archived: archivedOf_(b.ids, optAuth_(token)) };
   if (path === 'leaderboard') return { players: leaderboard_() };
@@ -572,6 +576,38 @@ function ensureRequestSummary_() {
   rows.push(['Всего запросов', '', "=COUNTA('Запросы'!B:B)-1"]);
   sh.getRange(1, 1, rows.length, 3).setValues(rows);
   sh.getRange(1, 1, 1, 3).setFontWeight('bold');
+  sh.setFrozenRows(1);
+}
+
+// ---------- «Отказы»: почему игрок не стал сохранять сайт (js/savesite.js) ----------
+// варианты — те же тексты, что у клиента (DECLINE_OPTIONS); несколько ответов в одной ячейке через «; »
+const DECLINE_OPTIONS = ['Не понял, как это сделать', 'Сохраню потом сам', 'Уже есть закладка', 'Не буду сюда возвращаться', 'Игра не понравилась', 'Другое'];
+const DECLINE_PER_DAY = 5;
+function saveDecline_(me, b) {
+  const nick = requestNick_(me, b.guest);
+  const cache = CacheService.getScriptCache();
+  const ck = 'dc:' + nick.toLowerCase() + ':' + new Date().toISOString().slice(0, 10);
+  const cnt = Number(cache.get(ck) || 0);
+  if (cnt >= DECLINE_PER_DAY) throw new Error('лимит: не больше ' + DECLINE_PER_DAY + ' ответов в день');
+  cache.put(ck, String(cnt + 1), 21600);
+  const why = (Array.isArray(b.why) ? b.why : []).map(x => String(x)).filter(x => DECLINE_OPTIONS.indexOf(x) >= 0);
+  const better = str_(b.better, 1000);
+  if (!why.length && !better) throw new Error('пустой ответ');
+  const from = ['first', 'left', 'profile'].indexOf(b.from) >= 0 ? { first: 'после первого урока', left: 'вернулся посреди урока', profile: 'из профиля' }[b.from] : '';
+  const dev = ['android', 'ios', 'pc', 'inapp'].indexOf(b.device) >= 0 ? b.device : '';
+  sheet_('Отказы').appendRow(["'" + new Date().toISOString(), cell_(nick), why.join('; '), cell_(better), from, dev, me ? 'аккаунт' : 'гость']);
+  ensureDeclineSummary_();
+  return { ok: true };
+}
+// лист «Отказы — итоги»: сколько раз выбран каждый ответ (COUNTIF по подстроке — в ячейке их может быть несколько)
+function ensureDeclineSummary_() {
+  if (ss_().getSheetByName('Отказы — итоги')) return;
+  const sh = ss_().insertSheet('Отказы — итоги');
+  const rows = [['Почему не сохранил', 'Сколько раз']];
+  DECLINE_OPTIONS.forEach(o => rows.push([o, "=COUNTIF('Отказы'!C:C,\"*" + o + "*\")"]));
+  rows.push(['Всего ответов', "=COUNTA('Отказы'!B:B)-1"]);
+  sh.getRange(1, 1, rows.length, 2).setValues(rows);
+  sh.getRange(1, 1, 1, 2).setFontWeight('bold');
   sh.setFrozenRows(1);
 }
 

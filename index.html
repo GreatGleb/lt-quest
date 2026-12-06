@@ -34,6 +34,9 @@
 </script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 3'><rect width='3' height='1' fill='%23FDB913'/><rect y='1' width='3' height='1' fill='%23006A44'/><rect y='2' width='3' height='1' fill='%23C1272D'/></svg>">
 <link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="LT Quest">
 <link rel="stylesheet" href="css/style.css?v=202612061800">
 </head>
 <body>
@@ -221,6 +224,14 @@
   </div>
 
   <!-- VOCABULARY SHEET (js/vocab.js) -->
+  <!-- 📲 Сохрани сайт (js/savesite.js): ask → guide / «почему нет» -->
+  <div class="sheet hidden" id="saveSheet" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
+    <div class="sheet-card save-card">
+      <div class="row" style="align-items:flex-start"><h2 id="saveTitle" style="flex:1;margin:4px 0 8px"></h2><button class="icon-btn" id="saveClose" type="button" aria-label="Закрыть">✕</button></div>
+      <div class="save-body" id="saveBody"></div>
+      <div class="row save-acts" id="saveActs"></div>
+    </div>
+  </div>
   <!-- 🎓 Как играть (js/intro.js) -->
   <div class="sheet hidden" id="introSheet" role="dialog" aria-modal="true" aria-labelledby="introTitle">
     <div class="sheet-card intro-card">
@@ -344,6 +355,7 @@
 <script src="js/reader.js?v=202612061800"></script>
 <script src="js/ui.js?v=202612061800"></script>
 <script src="js/intro.js?v=202612061800"></script>
+<script src="js/savesite.js?v=202612061800"></script>
 <script src="js/nav.js?v=202612061800"></script>
 <script src="js/version.js?v=202612061800"></script>
 <script>init();</script>
