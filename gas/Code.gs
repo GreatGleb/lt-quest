@@ -14,6 +14,11 @@
  *   Отчёты   — отчёты для ChatGPT (по уроку)
  *   Отчёты за день — один отчёт на игрока за день, обновляется после каждого урока
  *   SRS      — интервальное повторение: строка на игрока × фразу, когда её показать снова
+ *   Пуши     — подписки на напоминания (js/push.js): строка = одно устройство, ключ — FCM-токен (знает только это
+ *              устройство); ник — только через вход (гость — пусто), частота, час, часовой пояс, снимок (JSON без ника
+ *              и текстов уроков: слова к повторению по дням, следующий урок, серия), когда слали, следующее,
+ *              «Отсчёт с» — от него считаются редкие частоты (подписка / смена частоты или часа).
+ *              Отправки пока нет (задача 11в: триггер раз в час + Firebase Cloud Messaging)
  * Служебные (скрыты, руками не трогать): _auth, _tokens, _data, _lessons,
  *   _use — индекс: у кого какие уроки в незаконченных попытках и пройдены (для предупреждения автору при скрытии/удалении)
  *   _deleted — удалённые уроки: id, автор, название, когда (игрокам, у которых урок был, видно, кто и что удалил)
@@ -41,6 +46,7 @@ const HEAD = {
   'Отчёты':   ['Дата', 'Ник', 'Урок', 'Отчёт'],
   'Отчёты за день': ['День', 'Ник', 'Уроков', 'Точность', 'Минут', 'XP', 'Отправлено в ChatGPT', 'Отчёт', 'key'],
   'SRS':      ['ник', 'предложение', 'lesson_id', 'next_review', 'interval', 'ease', 'last_result', 'error_count', 'review_count', 'added', 'last_review', 'active_ok', 'hint_count', 'ru'],
+  'Пуши':     ['Токен', 'Ник', 'Частота', 'Час', 'Часовой пояс', 'Снимок', 'Создан', 'Обновлён', 'Когда слали', 'Следующее', 'Отсчёт с'],
   '_auth':    ['id', 'Ник', 'salt', 'hash', 'Создан', 'fails', 'lockUntil'],
   '_tokens':  ['token', 'id', 'Ник', 'Создан'],
   '_data':    ['key', 'data…'],
@@ -84,6 +90,11 @@ function route_(path, b, token) {
   if (path === 'decline') return locked_(() => saveDecline_(optAuth_(token), b));
   if (path === 'my-requests') return { requests: myRequests_(optAuth_(token), b.guest) };
   if (path === 'lessons-status') return { archived: archivedOf_(b.ids, optAuth_(token)) };
+  // 🔔 напоминания (js/push.js): строка = FCM-токен; ник — только через вход
+  if (path === 'push-info') return pushInfo_(optAuth_(token), b);
+  if (path === 'push-subscribe') return locked_(() => pushSubscribe_(optAuth_(token), b));
+  if (path === 'push-state') return locked_(() => pushState_(optAuth_(token), b));
+  if (path === 'push-off') return locked_(() => pushOff_(b));
   if (path === 'leaderboard') return { players: leaderboard_() };
   if (path === 'register') return locked_(() => register_(b.nick, b.password));
   if (path === 'login') return locked_(() => login_(b.nick, b.password));
@@ -693,6 +704,161 @@ function ensureDeclineSummary_() {
   DECLINE_OPTIONS.forEach(o => rows.push([o, n[o] || 0]));
   rows.push(['Всего ответов', data.length]);
   writeSummary_('Отказы — итоги', rows);
+}
+
+// ---------- 🔔 напоминания (js/push.js) ----------
+// Строка листа «Пуши» = одно устройство, ключ — FCM-токен: только это устройство его знает → никто не отпишет и не
+// перепишет чужого. Ник берётся только из токена входа (body.nick не читается); гость — без ника; «Выйти» → следующий
+// push-state придёт без входа → ник стирается, подписка остаётся гостевой. Отправки здесь нет (задача 11в).
+const PUSH_FREQ = ['3d', '1d', '2d', '2w', '1w', '2m', '1m'];
+const PUSH_HOURS_3D = [9, 14, 19];      // 3 раза в день: утро / день / вечер (местное время)
+const PUSH_DAYS = { '1d': 1, '2d': 2, '1w': 7, '2m': 15, '1m': 30 };
+const PUSH_QUIET_FROM = 22, PUSH_QUIET_TO = 8;   // тихие часы 22–8: свой час — только 8…21
+const PUSH_COL = { nick: 2, freq: 3, hour: 4, tz: 5, snap: 6, created: 7, updated: 8, sent: 9, next: 10, anchor: 11 };
+const PUSH_RE = /^[\w:\-]{20,400}$/;
+function pushToken_(t) {
+  const s = String(t || '');
+  if (!PUSH_RE.test(s)) throw new Error('push: плохой токен');
+  return s;
+}
+function pushFreq_(f) { return PUSH_FREQ.indexOf(f) >= 0 ? f : '1d'; }
+function pushHour_(h) { h = Math.round(Number(h)); return h >= PUSH_QUIET_TO && h < PUSH_QUIET_FROM ? h : 19; }
+function pushTz_(tz) {
+  tz = String(tz || '').slice(0, 60);
+  try { if (tz) { tzParts_(Date.now(), tz); return tz; } } catch (e) { }
+  return 'UTC';
+}
+// местные дата и время в поясе tz
+function tzParts_(ms, tz) {
+  const o = {};
+  new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', weekday: 'short' })
+    .formatToParts(new Date(ms)).forEach(p => { o[p.type] = p.value; });
+  return { y: +o.year, m: +o.month, d: +o.day, h: +o.hour % 24, mi: +o.minute, wd: ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'].indexOf(o.weekday) };
+}
+// местное время «день + час» в поясе tz → мс (UTC); переход на летнее время учтён (две поправки)
+function tzMs_(y, m, d, h, tz) {
+  const want = Date.UTC(y, m - 1, d, h);
+  let t = want;
+  for (let i = 0; i < 3; i++) { const p = tzParts_(t, tz); t += want - Date.UTC(p.y, p.m - 1, p.d, p.h, p.mi); }
+  return t;
+}
+function dayStr_(y, m, d) { const x = new Date(Date.UTC(y, m - 1, d)); return x.toISOString().slice(0, 10); }
+/**
+ * Когда следующее напоминание (мс, UTC). Её же берёт отправка (11в).
+ *   freq: 3d (9, 14, 19) | 1d | 2d (через день) | 2w (пн и чт — каждые 3–4 дня) | 1w | 2m (15 дней) | 1m (30 дней)
+ *   hour: местный час для ≤ 1/день (8…21); tz: часовой пояс игрока (Intl); from: «сейчас», мс
+ *   lastSent: когда слали в последний раз (мс); anchor: с какого момента считать (подписка / смена частоты или часа).
+ *   Отсчёт — от более позднего из них, НИКОГДА от «сейчас»: иначе заход в игру чаще интервала отодвигал бы напоминание
+ *   навсегда. Редкие (2d / 1w / 2m / 1m) — только дни «отсчёт + k × интервал»; пропущенный день → следующий из них.
+ *   skipDay: местный день «YYYY-MM-DD», когда не слать (уже занимался сегодня)
+ */
+function pushNext_(freq, hour, tz, from, lastSent, skipDay, anchor) {
+  freq = pushFreq_(freq); hour = pushHour_(hour); tz = pushTz_(tz);
+  const useSent = !!lastSent && lastSent >= (anchor || 0);
+  const s = tzParts_(useSent ? lastSent : (anchor || from), tz);
+  const lastDay = lastSent ? (p => dayStr_(p.y, p.m, p.d))(tzParts_(lastSent, tz)) : '';
+  const n = PUSH_DAYS[freq] || 1, daily = freq === '3d' || freq === '1d' || freq === '2w';
+  const step = daily ? 1 : n;
+  const first = freq === '3d' ? 0 : daily ? (useSent ? 1 : 0) : n;
+  const hours = freq === '3d' ? PUSH_HOURS_3D : [hour];
+  // старый отсчёт: сразу к сегодняшнему дню (тот же шаг «отсчёт + k × интервал»), а не по дню от него
+  const nw = tzParts_(from, tz), diff = Math.round((Date.UTC(nw.y, nw.m - 1, nw.d) - Date.UTC(s.y, s.m - 1, s.d)) / 86400000);
+  for (let k = Math.max(0, Math.floor((diff - first) / step) - 1), end = k + 400; k < end; k++) {
+    const dt = new Date(Date.UTC(s.y, s.m - 1, s.d + first + k * step));
+    const y = dt.getUTCFullYear(), m = dt.getUTCMonth() + 1, d = dt.getUTCDate(), day = dayStr_(y, m, d);
+    if (day === skipDay || (lastDay && day < lastDay)) continue;
+    if (freq === '2w' && [1, 4].indexOf(dt.getUTCDay()) < 0) continue;
+    for (let i = 0; i < hours.length; i++) {
+      const t = tzMs_(y, m, d, hours[i], tz);
+      if (t > from && (!lastSent || t > lastSent)) return t;
+    }
+  }
+  return from + 86400000;
+}
+// снимок от клиента: только известные поля, без ника и текстов уроков
+function pushSnap_(s) {
+  s = s && typeof s === 'object' ? s : {};
+  const DAY = /^\d{4}-\d{2}-\d{2}$/;
+  const out = {
+    tz: pushTz_(s.tz),
+    last: DAY.test(String(s.last || '')) ? String(s.last) : '',
+    due: (Array.isArray(s.due) ? s.due : []).slice(0, 31).map(x => Math.max(0, Math.min(99999, Math.round(Number(x)) || 0))),
+    allDone: s.allDone === true
+  };
+  if (s.next && s.next.title) out.next = { title: str_(s.next.title, 120) };
+  if (s.streak) out.streak = { count: Math.max(0, Math.round(Number(s.streak.count)) || 0), last: DAY.test(String(s.streak.last || '')) ? String(s.streak.last) : '' };
+  return out;
+}
+// строка по токену: сравнение без защитного апострофа (токен может начинаться с «-» → пишется через cell_)
+function pushRow_(fcm) {
+  const sh = sheet_('Пуши'), last = sh.getLastRow();
+  if (last < 2) return 0;
+  const col = sh.getRange(2, 1, last - 1, 1).getValues();
+  for (let i = 0; i < col.length; i++) if (plain_(col[i][0]) === fcm) return i + 2;
+  return 0;
+}
+function pushRead_(row) {
+  const r = sheet_('Пуши').getRange(row, 1, 1, 11).getValues()[0];
+  const t = v => { const x = new Date(plain_(v)).getTime(); return isNaN(x) ? 0 : x; };
+  return { freq: pushFreq_(String(r[2])), hour: pushHour_(r[3]), tz: pushTz_(r[4]), nick: plain_(r[1]), sent: t(r[8]), next: t(r[9]),
+    created: r[6], anchor: t(r[10]) || t(r[6]) };
+}
+const iso_ = ms => "'" + new Date(ms).toISOString();
+// путь push-info: сервер это умеет (старый ответит «unknown path» → клиент 🔔 не предлагает);
+// mine — подписка этого устройства (по токену), acct — настройки аккаунта с другого устройства (значок iPhone)
+function pushInfo_(me, b) {
+  const out = { ok: true, freqs: PUSH_FREQ, mine: null, acct: null };
+  if (b && PUSH_RE.test(String(b.fcm || ''))) {
+    const row = pushRow_(String(b.fcm));
+    if (row) { const p = pushRead_(row); out.mine = { freq: p.freq, hour: p.hour, next: p.next }; }
+  }
+  if (me) {
+    const sh = sheet_('Пуши'), last = sh.getLastRow();
+    if (last >= 2) {
+      const rows = sh.getRange(2, 1, last - 1, 4).getValues();
+      for (let i = rows.length - 1; i >= 0; i--) if (plain_(rows[i][1]) === me.nick) { out.acct = { freq: pushFreq_(String(rows[i][2])), hour: pushHour_(rows[i][3]) }; break; }
+    }
+  }
+  return out;
+}
+// путь push-subscribe {fcm, freq, hour, tz, snap, old}: включить / изменить; old — прежний токен этого устройства (сменился)
+function pushSubscribe_(me, b) {
+  const fcm = pushToken_(b.fcm), freq = pushFreq_(b.freq), hour = pushHour_(b.hour), snap = pushSnap_(b.snap);
+  const tz = pushTz_(b.tz || snap.tz), now = Date.now(), sh = sheet_('Пуши');
+  // прежний токен этого устройства: его строка уходит, отсчёт и «когда слали» переходят в новую
+  let prev = null;
+  if (b.old && b.old !== fcm && PUSH_RE.test(String(b.old))) {
+    const orow = pushRow_(String(b.old));
+    if (orow) { prev = pushRead_(orow); sh.deleteRow(orow); }
+  }
+  const row = pushRow_(fcm);
+  if (row) prev = pushRead_(row);
+  // отсчёт: прежний, если частота и час те же; новая частота / час (или новая подписка) → с этого момента
+  const same = prev && prev.freq === freq && prev.hour === hour;
+  const anchor = same ? (prev.anchor || now) : now, sent = prev ? prev.sent : 0;
+  const next = pushNext_(freq, hour, tz, now, sent, snap.last, anchor);
+  const created = prev && prev.created ? prev.created : iso_(now);
+  const vals = [me ? cell_(me.nick) : '', freq, hour, tz, JSON.stringify(snap), created, iso_(now), sent ? iso_(sent) : '', iso_(next), iso_(anchor)];
+  if (row) sh.getRange(row, 2, 1, 10).setValues([vals]); else sh.appendRow([cell_(fcm)].concat(vals));
+  return { ok: true, next: next, freq: freq, hour: hour };
+}
+// путь push-state {fcm, snap}: свежий снимок (при входе / после урока); ник — по входу (вышел → стирается)
+function pushState_(me, b) {
+  const fcm = pushToken_(b.fcm), row = pushRow_(fcm);
+  if (!row) return { ok: false, missing: true };
+  const sh = sheet_('Пуши'), p = pushRead_(row), snap = pushSnap_(b.snap), tz = pushTz_(b.snap && b.snap.tz || p.tz), now = Date.now();
+  const next = pushNext_(p.freq, p.hour, tz, now, p.sent, snap.last, p.anchor);
+  sh.getRange(row, PUSH_COL.nick).setValue(me ? cell_(me.nick) : '');
+  sh.getRange(row, PUSH_COL.tz, 1, 2).setValues([[tz, JSON.stringify(snap)]]);
+  sh.getRange(row, PUSH_COL.updated).setValue(iso_(now));
+  sh.getRange(row, PUSH_COL.next).setValue(iso_(next));
+  return { ok: true, next: next, freq: p.freq, hour: p.hour };
+}
+// путь push-off {fcm}: выключить на этом устройстве
+function pushOff_(b) {
+  const row = pushRow_(pushToken_(b.fcm));
+  if (row) sheet_('Пуши').deleteRow(row);
+  return { ok: true };
 }
 
 // ---------- progress ----------
