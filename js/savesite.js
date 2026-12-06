@@ -37,7 +37,7 @@ const saveFree = () => document.body.dataset.screen === "home" && !document.quer
 function savePend(why){ const s = store.get(SAVE_KEY, {}); if (!s.yes && !s.pending){ s.pending = why; s.pendingAt = Date.now(); store.set(SAVE_KEY, s); } }
 function saveTryPending(){
   const s = store.get(SAVE_KEY, {});
-  if (s.pending && Date.now() - (s.pendingAt || 0) > DAY){ delete s.pending; store.set(SAVE_KEY, s); return; }   // a day later it is stale
+  if (s.pending && Date.now() - (s.pendingAt || 0) > 7 * DAY){ delete s.pending; store.set(SAVE_KEY, s); return; }   // a week later it is stale
   if (!s.pending || !saveAllowed() || !saveFree()) return;
   const why = s.pending; delete s.pending; store.set(SAVE_KEY, s); openSave(why);
 }
