@@ -18,8 +18,10 @@ function ownSplit(text){
 // the text box of the prompt sheet changed → a new source (the answers of an older text are dropped)
 function ownSetText(text){
   const t = String(text || "").trim(), s = ownState();
-  if (!t){ store.set(OWN_KEY, null); return null; }
+  if (!t) return s;                                     // an empty box (after a reload…) never wipes the kept parts
   if (s && s.text === t) return s;
+  if (s && Object.keys(s.got || {}).length && !confirm(`Это другой текст. Забыть принятые части прежнего (${Object.keys(s.got).length} из ${s.parts.length})?`)){
+    $("#promptOwn").value = s.text; return s; }
   const {title, parts, total} = ownSplit(t);
   const ns = {text: t, title, parts, total, got: {}, at: Date.now()};
   store.set(OWN_KEY, ns); return ns;
@@ -27,12 +29,13 @@ function ownSetText(text){
 function buildOwnPrompt(s, k){
   const n = s.parts.length, part = s.parts[k - 1] || [], L = [];
   L.push("Ты помогаешь мне учить литовский в игре LT Quest (https://greatgleb.github.io/lt-quest/). Я даю СВОЙ литовский текст — сделай из него урок в формате JSON. Игра сначала даёт прочитать текст целиком, потом тренирует его по фразам.");
-  if (n > 1) L.push(`Это часть ${k} из ${n} моего текста. Остальные части я пришлю отдельными сообщениями — на каждую отвечай отдельным JSON.`);
+  if (n > 1) L.push(k === 1 ? `Это часть 1 из ${n} моего текста. Остальные части я пришлю следующими сообщениями в этот же чат — на каждую отвечай отдельным JSON.`
+    : `Это часть ${k} из ${n} моего текста (предыдущие уже были). Правила те же — повторяю их полностью.`);
   L.push("");
   L.push("## Главное правило: текст мой — строго как есть");
   L.push('- Каждое предложение моего текста — в "story", в том же порядке. Ничего не добавляй, не пропускай, не пересказывай, не упрощай, не меняй слова.');
-  L.push("- Можно только РАЗБИТЬ: предложение длиннее 180 знаков раздели по запятой (или перед «ir», «bet») на 2–3 фразы, слова не трогая.");
-  L.push('- Опечатки и пропущенные литовские буквы (a вместо ą, s вместо š, e вместо ė…) — исправь, но КАЖДОЕ исправление перечисли в "fixes": {"was": "как было", "now": "как стало", "why": "коротко почему"}. Больше ничего не меняй. Нет исправлений — "fixes": [].');
+  L.push("- Можно только РАЗБИТЬ: предложение длиннее 180 знаков раздели по запятой (или перед «ir», «bet») на 2–3 фразы, слова не трогая. Знаки препинания и заглавные буквы не меняй: запятая остаётся в конце первой части, вторая начинается с той же (маленькой) буквы.");
+  L.push('- Опечатки и пропущенные литовские буквы (a вместо ą, s вместо š, e вместо ė…) — исправь, но КАЖДОЕ исправление перечисли в "fixes": {"was": "как было", "now": "как стало", "why": "коротко почему"}. Каждое исправленное место — отдельной записью; "was" — ровно как в моём тексте (лучше 2–3 слова вместе с соседними). Больше ничего не меняй. Нет исправлений — "fixes": [].');
   L.push("- Не вплетай мои слабые слова и прошлые ошибки из других разговоров — только этот текст.");
   L.push("");
   L.push(`## Мой текст${n > 1 ? ` — часть ${k} из ${n}` : ""} (между строками <<<ТЕКСТ и ТЕКСТ>>>)`);
@@ -82,7 +85,10 @@ function ownDiff(a, b, max = 5){
 }
 function ownCheckPart(src, d){
   let s = ownNorm(src);
-  (d.fixes || []).forEach(f => { const w = ownNorm(f && f.was), n = ownNorm(f && f.now); if (w && s.includes(w)) s = s.replace(w, n); });
+  // a fix = a whole word / phrase, in every place it stands (not inside another word: «as» → «aš» must not touch «Kasdien»)
+  const esc_ = x => x.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  (d.fixes || []).forEach(f => { const w = ownNorm(f && f.was), n = ownNorm(f && f.now);
+    if (w) s = s.replace(new RegExp("(?<![\\p{L}\\p{N}])" + esc_(w) + "(?![\\p{L}\\p{N}])", "gu"), () => n); });
   const got = ownNorm((d.story || []).map(x => x && x.lt).filter(Boolean).join(" "));
   return got === s ? [] : ownDiff(s, got);
 }
@@ -93,24 +99,30 @@ function ownImport(raw, chs){
   const d = ownRaw(raw);
   if (!d || !Array.isArray(d.story) || !(Array.isArray(d.fixes) || d.part)) return {chs, fixes: []};   // not an own-text answer
   const s = ownState(), err = $("#loadErr"), fixes = (d.fixes || []).filter(f => f && (f.was || f.now));
-  if (!s) return {chs, fixes, note: "Исходного текста нет в этом браузере — сверку пропустили."};
+  if (!s && (+d.parts || 1) > 1){ err.innerHTML = `⚠️ Это часть ${+d.part || "?"} из ${+d.parts} длинного текста, а сам текст вставлен не в этом браузере. Открой «📋 Промпт для ChatGPT» → «📝 Мой текст» здесь, вставь текст и пришли части отсюда.`; return null; }
+  if (!s) return {chs, fixes, done(){}, note: "Исходного текста нет в этом браузере — сверку пропустили."};
   const n = s.parts.length, k = Math.max(1, Math.min(n, +d.part || 1));
   if ((+d.parts || 1) !== n){ err.innerHTML = `⚠️ Это ответ на другой текст: в нём ${+d.parts || 1} ч., а в твоём тексте ${n}. Открой «📋 Промпт для ChatGPT» → «📝 Мой текст» и скопируй промпт заново.`; return null; }
-  const diff = ownForce ? [] : ownCheckPart(s.parts[k - 1].join(" "), d);
+  const long = d.story.map(x => x && x.lt || "").filter(x => x.length > 200);
+  const diff = ownForce ? [] : ownCheckPart(s.parts[k - 1].join(" "), d).concat(long.map(x => ({was: "", now: x.slice(0, 60) + "…", long: true})));
   ownForce = false;
   if (diff.length){
     err.innerHTML = `⚠️ ChatGPT изменил твой текст${n > 1 ? ` (часть ${k} из ${n})` : ""} — и не перечислил это в «fixes»:<ul class="own-diff">${diff.map(x =>
-      `<li>${x.was ? `<s>${esc(x.was)}</s>` : ""}${x.was && x.now ? " → " : ""}${x.now ? `<b>${esc(x.now)}</b>` : x.was ? " <i>(пропущено)</i>" : ""}</li>`).join("")}</ul>
+      `<li>${x.long ? `<b>${esc(x.now)}</b> <i>(фраза длиннее 200 знаков — игра её обрежет; попроси разбить)</i>` : `${x.was ? `<s>${esc(x.was)}</s>` : ""}${x.was && x.now ? " → " : ""}${x.now ? `<b>${esc(x.now)}</b>${x.was ? "" : " <i>(лишнее)</i>"}` : x.was ? " <i>(пропущено)</i>" : ""}`}</li>`).join("")}</ul>
       <div class="row"><button class="btn small" id="ownAsIs" type="button">Добавить как есть</button><button class="btn ghost small" id="ownAsk" type="button">📋 Попросить ChatGPT вернуть мой текст</button></div>`;
     err.scrollIntoView({block: "center", behavior: "smooth"});
     $("#ownAsIs").onclick = () => { ownForce = true; $("#loadBtn").click(); };
     $("#ownAsk").onclick = async e => {
-      const t = `В JSON ты изменил мой текст, а в "fixes" этого нет: ${diff.filter(x => x.was || x.now).map(x => `«${x.was}» → «${x.now}»`).join("; ")}. Верни строго мой текст${n > 1 ? ` (часть ${k} из ${n})` : ""}: только разбивка длинных предложений и исправления, перечисленные в "fixes". Тот же формат JSON.`;
+      const ch = diff.filter(x => !x.long && (x.was || x.now)), lg = diff.filter(x => x.long);
+      const t = (ch.length ? `В JSON ты изменил мой текст, а в "fixes" этого нет: ${ch.map(x => `«${x.was}» → «${x.now}»`).join("; ")}. ` : "")
+        + (lg.length ? `Фразы длиннее 200 знаков раздели по запятой: ${lg.map(x => `«${x.now}»`).join("; ")}. ` : "")
+        + `Верни строго мой текст${n > 1 ? ` (часть ${k} из ${n})` : ""}: только разбивка длинных предложений и исправления, перечисленные в "fixes". Тот же формат JSON.`;
       flash(e.target, await copyText(t) ? "✅ Скопировано — вставь в ChatGPT" : "⚠️ не скопировалось");
     };
     return null;
   }
-  if (n === 1){ store.set(OWN_KEY, null); return {chs, fixes}; }
+  const done = () => { store.set(OWN_KEY, null); renderOwnCard(); };
+  if (n === 1) return {chs, fixes, done};
   s.got[k] = {title: d.title, level: d.level, story: d.story, fixes}; store.set(OWN_KEY, s);
   const have = Object.keys(s.got).length;
   if (have < n){
@@ -123,8 +135,9 @@ function ownImport(raw, chs){
   const all = [], allFixes = [];
   for (let i = 1; i <= n; i++){ all.push(...s.got[i].story.filter(x => x && x.lt && x.ru)); allFixes.push(...(s.got[i].fixes || [])); }
   const first = s.got[1];
-  store.set(OWN_KEY, null); renderOwnCard();
-  return {chs: [{title: String(first.title || s.title || "Мой текст"), level: first.level || "", story: true, source: "", sentences: all}], fixes: allFixes};
+  // the source stays until the chapter is in (a day limit / no connection → paste the last part again: the server
+  // skips the lessons already added and adds the rest)
+  return {chs: [{title: String(first.title || s.title || "Мой текст"), level: first.level || "", story: true, source: "", sentences: all}], fixes: allFixes, done};
 }
 const ownFixesLine = fixes => `<br>✏️ ChatGPT исправил: ${fixes.slice(0, 6).map(f => `${esc(f.was || "")} → <b>${esc(f.now || "")}</b>${f.why ? ` (${esc(f.why)})` : ""}`).join("; ")}${fixes.length > 6 ? ` …и ещё ${fixes.length - 6}` : ""}`;
 
@@ -136,7 +149,7 @@ function renderOwnCard(){
   if (!have) return;
   const n = s.parts.length, next = s.parts.findIndex((_, i) => !s.got[i + 1]) + 1;
   c.innerHTML = `<div class="row"><div style="flex:1 1 200px;min-width:0"><b>📄 Твой текст: ${have} из ${n}</b><br><span class="muted" style="font-size:13px">${esc(s.title || s.parts[0][0])} · глава появится после части ${n}</span></div>
-    <button class="btn small" id="ownGo" type="button">Часть ${next} →</button><button class="btn ghost small" id="ownDrop" type="button" title="Забыть этот текст">✕</button></div>`;
+    <span class="row" style="flex:none;gap:6px"><button class="btn small" id="ownGo" type="button">Часть ${next} →</button><button class="btn ghost small" id="ownDrop" type="button" title="Забыть этот текст" aria-label="Забыть этот текст">✕</button></span></div>`;
   $("#ownGo").onclick = () => openPrompt("own", next);
   $("#ownDrop").onclick = () => { if (confirm("Забыть этот текст и принятые части?")){ store.set(OWN_KEY, null); renderOwnCard(); } };
 }
