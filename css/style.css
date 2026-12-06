@@ -944,7 +944,7 @@ header .pill:not(#mePill){padding:0 10px}
 .intro-card{max-width:520px}
 .intro-top{justify-content:space-between;align-items:center;margin-bottom:6px}
 .intro-dots{display:flex;gap:6px}
-.intro-dots i{width:8px;height:8px;border-radius:99px;background:var(--surface-3);transition:width .2s,background .2s}
+.intro-dots i{width:8px;height:8px;border-radius:99px;background:color-mix(in srgb,var(--text) 28%,transparent);transition:width .2s,background .2s}
 .intro-dots i.on{width:22px;background:var(--accent)}
 .intro-card h2{margin:8px 0 10px;font-size:23px}
 .intro-body{font-size:16px;line-height:1.5;min-height:180px}
