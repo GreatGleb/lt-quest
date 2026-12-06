@@ -91,7 +91,7 @@ const NAV = (() => {
 
   function closeSheets(keep){
     const fn = {attemptsSheet: "closeAttempts", stepsSheet: "closeSteps", promptSheet: "closePrompt", vocabSheet: "closeVocab",
-                askSheet: "closeAsk", askListSheet: "closeAskList", readerSheet: "closeReader", introSheet: "closeIntro", saveSheet: "closeSave", goneSheet: "closeGone"};
+                askSheet: "closeAsk", askListSheet: "closeAskList", readerSheet: "closeReader", introSheet: "closeIntro", saveSheet: "dismissSave", goneSheet: "closeGone"};
     Object.keys(NAV_SHEETS).forEach(id => {
       if (id === keep || !$v(id)) return;
       if (typeof window[fn[id]] === "function") window[fn[id]](); else $("#" + id).classList.add("hidden");

@@ -262,7 +262,7 @@ function renderProfile(){
     const b = $("#toAuthBtn"); if (b) b.onclick = () => { store.set("ltq_guest", false); showAuth(); };
   }
   $("#introBtn").onclick = () => openIntro(0);
-  $("#saveSiteBtn").onclick = () => { saveWhy = "profile"; $("#saveSheet").classList.remove("hidden"); saveGuide(); };
+  saveProfileBtn();                 // js/savesite.js: «📲 Установить приложение» / «📲 Сохранить сайт», hidden when installed
 }
 
 // ---------- add lesson ----------
