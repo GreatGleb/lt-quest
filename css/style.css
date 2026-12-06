@@ -970,3 +970,12 @@ header .pill:not(#mePill){padding:0 10px}
 .save-acts{margin-top:12px}
 .save-acts .btn{flex:1 1 auto}
 #saveBetter{width:100%;box-sizing:border-box;font:500 15px/1.45 var(--font)}
+
+/* ---------- a lesson that is gone (js/gone.js): the grey line is a button; the card ---------- */
+button.dl.gone{display:flex;width:100%;border:0;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer;padding:inherit}
+button.dl.gone:hover .dl-why{color:var(--text)}
+.pk.arch{cursor:pointer}
+.gone-card{max-width:520px}
+.gone-why{font-size:16px;font-weight:700;padding:12px 14px;border-radius:var(--r-md);background:var(--surface-2);margin:8px 0 0}
+.gone-left{margin:0;padding-left:20px;font-size:15px;line-height:1.5}
+.gone-left li{margin-bottom:6px}

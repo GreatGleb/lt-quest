@@ -15,6 +15,7 @@
  *   SRS      — интервальное повторение: строка на игрока × фразу, когда её показать снова
  * Служебные (скрыты, руками не трогать): _auth, _tokens, _data, _lessons,
  *   _use — индекс: у кого какие уроки в незаконченных попытках и пройдены (для предупреждения автору при скрытии/удалении)
+ *   _deleted — удалённые уроки: id, автор, название, когда (игрокам, у которых урок был, видно, кто и что удалил)
  */
 
 const SCENES = ['cafe', 'forest', 'home', 'city', 'lake', 'shop', 'street', 'school', 'night', 'beach', 'work'];
@@ -43,7 +44,8 @@ const HEAD = {
   '_tokens':  ['token', 'id', 'Ник', 'Создан'],
   '_data':    ['key', 'data…'],
   '_lessons': ['id', 'data…'],
-  '_use':     ['id', 'попытки', 'пройдены']
+  '_use':     ['id', 'попытки', 'пройдены'],
+  '_deleted': ['id', 'Автор', 'Название', 'Удалён']
 };
 
 /** Запусти один раз в редакторе (▶ Выполнить → setup): создаст все листы. */
@@ -439,6 +441,8 @@ function lessonsAccess_(me, ids, action) {
       res.errors.push({ id: id, error: action === 'delete' ? 'удалить урок может только его автор' : 'менять доступ может только автор' }); return;
     }
     if (action === 'delete') {
+      const r = t.rows[i];
+      sheet_('_deleted').appendRow([id, cell_(String(r[5])), cell_(String(r[2]).replace(/^'/, '')), new Date()]);
       t.sh.deleteRow(i + 2);
       deleteRowByKey_(sheet_('_lessons'), id);
     } else {
@@ -519,7 +523,18 @@ function archivedOf_(ids, me) {
   if (!ids.length) return [];
   const rows = {};
   lessonRows_().rows.forEach(r => { if (r[0]) rows[String(r[0])] = r; });
-  return ids.filter(id => !rows[id] || !canSee_(rows[id], me)).map(id => ({ id: id, why: rows[id] ? 'hidden' : 'deleted' }));
+  // автор и название: у скрытого — из его строки, у удалённого — из _deleted (уроки, удалённые до этого, — без автора)
+  const gone = {}, need = ids.filter(id => !rows[id]);
+  if (need.length) {
+    const sh = sheet_('_deleted'), last = sh.getLastRow();
+    if (last > 1) sh.getRange(2, 1, last - 1, 3).getValues().forEach(r => { gone[String(r[0])] = { author: String(r[1]).replace(/^'/, ''), title: String(r[2]).replace(/^'/, '') }; });
+  }
+  return ids.filter(id => !rows[id] || !canSee_(rows[id], me)).map(id => {
+    const o = { id: id, why: rows[id] ? 'hidden' : 'deleted' };
+    const info = rows[id] ? { author: String(rows[id][5]), title: String(rows[id][2]).replace(/^'/, '') } : gone[id];
+    if (info && info.author) { o.author = info.author; o.title = info.title; }
+    return o;
+  });
 }
 
 // ---------- запросы: опрос «загрузить книгу / больше уроков» ----------

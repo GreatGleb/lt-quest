@@ -42,7 +42,7 @@ function renderHome(){
     rc.innerHTML = `<div class="task">⏸ Начатые уроки</div><div class="packlist">` + shown.map((a,k)=>{
       const p = AT.packs[a.key];
       return `<div class="pk"><span style="font-size:24px">${esc(lessonEmoji(p))}</span>
-        <div><b>${esc(p.pack).replace(/ · /g, "&nbsp;· ")}</b><br><span class="muted" style="font-size:13px">${esc(attemptLine(a))} · ${esc(attemptDate(a))}${archivedWhy(a.key) ? ` · ${ARCH_TEXT[archivedWhy(a.key)]} — можно доиграть` : ""}<span class="ld-inline" data-save="${a.aid}"></span></span></div>
+        <div><b>${esc(p.pack).replace(/ · /g, "&nbsp;· ")}</b><br><span class="muted" style="font-size:13px">${esc(attemptLine(a))} · ${esc(attemptDate(a))}${archivedWhy(a.key) ? ` · ${archText(a.key)} — можно доиграть` : ""}<span class="ld-inline" data-save="${a.aid}"></span></span></div>
         <button class="btn small"${k===0?' id="resumeBtn"':""} data-res="${a.aid}">▶</button>
         <button class="btn ghost small" data-delat="${a.aid}" title="Удалить попытку">✕</button></div>`;
     }).join("") + `</div>` + (started.length > 5 ? `<div class="muted" style="font-size:13px">и ещё ${started.length-5} — в списке уроков</div>` : "");
@@ -140,8 +140,9 @@ function renderLessons(){
       <div class="fold-head" role="button" tabindex="0">${title} <span class="ch-arrow">▸</span></div>
       <div class="fold-body">${list.map(g=>group(g)).join("")}${extra}</div></div>` : "";
   // a finished lesson / chapter its author hid or deleted: a grey line, no buttons (js/lessons.js archivedLines)
-  const archLine = a => `<div class="pk arch" data-arch="${esc(a.items.map(x=>x.id).join(","))}"><span style="font-size:26px">${a.why === "deleted" ? "🗑" : "🔒"}</span>
-      <div><b>✓ ${esc(a.title)}</b><br><span class="muted" style="font-size:13px"><span class="nw">${ARCH_TEXT[a.why]} ·</span> ${a.n ? `пройдено ${a.items.length} из ${a.n} ${plural(a.n,"урока","уроков","уроков")}` : `<span class="nw">твой лучший ${a.best}%</span>`}&nbsp;· <span class="nw">заново не сыграть</span></span></div></div>`;
+  // tap → what happened to it (js/gone.js)
+  const archLine = a => `<div class="pk arch" data-arch="${esc(a.items.map(x=>x.id).join(","))}" data-arch-title="${esc(a.title)}" role="button" tabindex="0" aria-label="${esc(a.title)}: что с уроком"><span style="font-size:26px">${a.why === "deleted" ? "🗑" : "🔒"}</span>
+      <div><b>✓ ${esc(a.title)}</b><br><span class="muted" style="font-size:13px"><span class="nw">${archText(a.items[0].id) || ARCH_TEXT[a.why]} ·</span> ${a.n ? `пройдено ${a.items.length} из ${a.n} ${plural(a.n,"урока","уроков","уроков")}` : `<span class="nw">твой лучший ${a.best}%</span>`}&nbsp;· <span class="nw">заново не сыграть</span></span></div></div>`;
   let html;
   if (compact){
     const L = compactLayout(groups);
@@ -178,6 +179,7 @@ function renderLessons(){
     const c = h.parentElement, open = c.classList.toggle("open"), m = store.get("ltq_chopen", {});
     m[c.dataset.ch] = open; store.set("ltq_chopen", m);
   }));
+  box.querySelectorAll(".pk.arch").forEach(r=>key(r, ()=>openGone(r.dataset.arch.split(","), r.dataset.archTitle)));
   box.querySelectorAll(".fold-head").forEach(h=>key(h, ()=>{ const f = h.parentElement; foldOpen[f.dataset.fold] = f.classList.toggle("open"); }));
 }
 // ---------- «⋯» of a lesson row / chapter head (phone): a small menu under it (over it near the bottom / the tab pill);

@@ -47,7 +47,7 @@ function dictLessonIndex(){
 }
 function dictLessonOf(ref){
   const I = dict.idx, x = (ref.id && I.idx.get(ref.id)) || (ref.pack && I.byPack.get(ref.pack)) || null;
-  if (!x) return {gone: true, label: ref.pack || "урок", why: archivedWhy(ref.id)};
+  if (!x){ const a = archivedInfo(ref.id); return {gone: true, id: ref.id || "", label: ref.pack || (a && a.title) || "урок", why: archivedWhy(ref.id)}; }
   const c = chapterOf(x.l);
   return {l: x.l, g: x.g, label: c ? `${c.title} · Урок ${c.k}/${c.n}` : x.l.pack, locked: lessonLocked(x.g, x.l), k: x.l._k};
 }
@@ -81,6 +81,9 @@ function dictBuild(){
   (progress.sessions || []).forEach(x => (x.results || []).forEach(r => r && meet(r.lt, x.lessonId || "", x.pack || "", x.date || "")));
   Object.values(SRS.deck).forEach(c => meet(c.lt, c.lesson_id || "", "", c.added || ""));
   dict.idx = dictLessonIndex();
+  // ids of lessons that are not in my list and the server didn't say why (e.g. the lesson of an SRS card) → ask it once
+  const unknown = [...met.values()].flatMap(m => [...m.values()].map(r => r.id)).filter(id => id && !dict.idx.idx.has(id) && !archivedWhy(id));
+  if (unknown.length) askArchived(unknown).then(got => { if (got && activeTab === "dict") renderDict(); });
   const words = new Map();
   phrases.forEach(p => {
     const c = p.card, s = sentOf.get(p.lt), r = (progress.sentences || {})[p.lt];
@@ -288,7 +291,8 @@ function dictPhrase(p, k){
 }
 function dictLessonLine(ref){
   const L = dictLessonOf(ref);
-  if (L.gone) return `<div class="dl gone"><span class="dl-name">📚 ${esc(L.label)}</span><span class="dl-why">${L.why ? ARCH_TEXT[L.why] : "урок недоступен"}</span></div>`;
+  // a lesson that is gone: a grey line you can tap → what happened (js/gone.js)
+  if (L.gone) return `<button type="button" class="dl gone" data-gone="${esc(L.id)}" data-gone-title="${esc(L.label)}"><span class="dl-name">📚 ${esc(L.label)}</span><span class="dl-why">${L.why ? archText(L.id) : "урок недоступен"} ›</span></button>`;
   const id = esc(L.l.id || ""), pack = esc(L.l.pack || "");
   return `<div class="dl"><span class="dl-name" title="${esc(L.label)}">📚 ${esc(L.label)}</span><span class="dl-btns">${L.locked
       ? `<span class="dl-lock" title="Сначала пройди Урок ${L.k - 1}">🔒</span>`
@@ -315,6 +319,7 @@ $("#dictList").onclick = e => {
   const t = e.target.closest("[data-train]"); if (t) return dictTrain([t.dataset.train]);
   const m = e.target.closest("[data-lsmore]");
   if (m){ const r = m.nextElementSibling, open = r.classList.toggle("hidden") === false; m.classList.toggle("open", open); return; }
+  const go = e.target.closest("[data-gone]"); if (go){ openGone(go.dataset.gone ? [go.dataset.gone] : [], go.dataset.goneTitle); return; }
   const pl = e.target.closest("[data-play]"); if (pl){ const l = dictFind(pl); if (l) dictPlay(l, pl); return; }
   const sh = e.target.closest("[data-show]"); if (sh){ const l = dictFind(sh); if (l) dictShowLesson(l); return; }
   const r = e.target.closest(".dw-row"); if (r) dictToggle(r);

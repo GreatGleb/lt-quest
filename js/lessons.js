@@ -166,14 +166,14 @@ async function lessonsAccess(list, action, name){
       if (action === "delete") lessons = lessons.filter(x=>!done.has(x.id));
       else lessons.forEach(x => { if (done.has(x.id)) x.access = action === "hide" ? "private" : "public"; });
       done.forEach(id => delete lessonCache[id]);
-      if (action === "delete") markArchived([...done], "deleted");   // my own finished copy → «🗑 удалён автором»
+      if (action === "delete") markArchived([...done], "deleted", Object.fromEntries(list.map(l => [l.id, {author: l.author, title: l.pack}])));   // my copy → «🗑 ты удалил урок»
       const info = usageText(use, action, list.length, true);
       if ((r.errors||[]).length) toast("⚠️ " + esc(r.errors[0].error) + (r.errors.length > 1 ? ` (и ещё ${r.errors.length-1})` : ""));
       else if (info) toast(`✅ ${action === "hide" ? "Скрыто" : action === "delete" ? "Удалено" : "Опубликовано"}.<br>${info}`);
     } else {
       const ids = new Set(list.map(l=>l.id));
       lessons = lessons.filter(x=>!ids.has(x.id));
-      saveGuestLessons();
+      saveGuestLessons(); guestGone(list);
     }
     renderLessons();
     return true;
@@ -183,18 +183,41 @@ async function lessonsAccess(list, action, name){
 // ---- lessons hidden / deleted by their author, that I started or finished ----
 // ARCH: id → "hidden" | "deleted" (server: state.archived, guest: lessons-status). An unfinished attempt is played to the
 // end from its own copy; a finished one stays in «✅ Пройдено ранее» as a grey line, not playable, outside chapters/locks.
+// ARCH[id] = {why, author?, title?} (task 9: the server also says WHO — gas/Code.gs archivedOf_, sheet _deleted).
+// The answers are MERGED (several asks: state, the guest's lessons-status, the dictionary's unknown ids).
+// A guest's own deleted lessons (id g…) are kept in localStorage ltq_gone (the server never knew them).
 let ARCH = {};
 const ARCH_TEXT = {hidden: "🔒 скрыт автором", deleted: "🗑 удалён автором"};
-const archivedWhy = id => (id && ARCH[id]) || "";
-function setArchived(list){ ARCH = {}; (list || []).forEach(x => { if (x && x.id && !lessons.some(l => l.id === x.id)) ARCH[x.id] = x.why; }); }
-function markArchived(ids, why){ ids.forEach(id => { if (!lessons.some(l => l.id === id)) ARCH[id] = why; }); }
+const ARCH_SELF = {hidden: "🔒 ты скрыл урок", deleted: "🗑 ты удалил урок"};
+const archivedInfo = id => { const a = id && ARCH[id]; return !a ? null : typeof a === "string" ? {why: a} : a; };   // (an old plain "why" too)
+const archivedWhy = id => { const a = archivedInfo(id); return (a && a.why) || ""; };
+const archMine = a => !!a && (a.author === "я" || (AUTH && String(a.author || "").toLowerCase() === AUTH.nick.toLowerCase()));
+// the same words everywhere (dictionary, «Пройдено ранее», attempts, results): who did it, if it was me
+const archText = id => { const a = archivedInfo(id); return a ? (archMine(a) ? ARCH_SELF : ARCH_TEXT)[a.why] : ""; };
+function setArchived(list){ (list || []).forEach(x => { if (x && x.id && !lessons.some(l => l.id === x.id))
+  ARCH[x.id] = {why: x.why, ...(x.author ? {author: x.author, title: x.title || ""} : (ARCH[x.id] && ARCH[x.id].author ? {author: ARCH[x.id].author, title: ARCH[x.id].title} : {}))}; }); }
+function markArchived(ids, why, extra){ ids.forEach(id => { if (!lessons.some(l => l.id === id)) ARCH[id] = {why, ...(extra && extra[id] || {})}; }); }
+// a guest deleted an own lesson: remember it (its id g… is unknown to the server)
+function guestGone(list){
+  const g = store.get("ltq_gone", {});
+  list.forEach(l => { if (String(l.id || "").startsWith("g")) g[l.id] = {why: "deleted", author: "я", title: l.pack}; });
+  store.set("ltq_gone", g); setArchived(Object.entries(g).map(([id, x]) => ({id, ...x})));
+}
+// ask the server what happened to these ids (guest and logged-in alike; one ask per id per visit)
+const archAsked = new Set();
+async function askArchived(ids){
+  ids = [...new Set(ids)].filter(id => /^L[0-9a-z]{4,}$/.test(id || "") && !archAsked.has(id) && !lessons.some(l => l.id === id));
+  if (!ids.length || !CLOUD_URL) return false;
+  ids.forEach(id => archAsked.add(id));
+  try { setArchived((await call("lessons-status", {ids}, 8000)).archived); return true; } catch(e){ return false; }
+}
 // the ids a guest has played / started that are not in the list → ask the server what happened to them
 async function guestArchived(){
-  const known = new Set(lessons.map(l => l.id)), ids = new Set();
-  (progress.sessions || []).forEach(s => { if (/^L[0-9a-z]{4,}$/.test(s.lessonId || "") && !known.has(s.lessonId)) ids.add(s.lessonId); });
-  AT.attempts.forEach(a => { if (/^L[0-9a-z]{4,}$/.test(a.key || "") && !known.has(a.key)) ids.add(a.key); });
-  if (!ids.size) return;
-  try { setArchived((await call("lessons-status", {ids: [...ids]}, 8000)).archived); } catch(e){}
+  guestGone([]);                                   // the guest's own deleted lessons (this browser)
+  const ids = [];
+  (progress.sessions || []).forEach(s => ids.push(s.lessonId || ""));
+  AT.attempts.forEach(a => ids.push(a.key || ""));
+  await askArchived(ids);
 }
 // «✅ Пройдено ранее» lines: finished (progress.sessions) archived lessons; a chapter = one line «пройдено k из n»;
 // not shown when a visible lesson has the same name again (re-imported / published again)

@@ -223,6 +223,14 @@
     </div>
   </div>
 
+  <!-- a lesson that is gone (js/gone.js) -->
+  <div class="sheet hidden" id="goneSheet" role="dialog" aria-modal="true" aria-labelledby="goneTitle">
+    <div class="sheet-card gone-card">
+      <div class="row" style="align-items:flex-start"><h2 id="goneTitle" style="flex:1;margin:4px 0 6px;font-size:20px"></h2><button class="icon-btn" id="goneClose" type="button" aria-label="Закрыть">✕</button></div>
+      <div id="goneBody"></div>
+      <button class="btn ghost" id="goneOk" type="button" style="width:100%;margin-top:8px">Понятно</button>
+    </div>
+  </div>
   <!-- VOCABULARY SHEET (js/vocab.js) -->
   <!-- 📲 Сохрани сайт (js/savesite.js): ask → guide / «почему нет» -->
   <div class="sheet hidden" id="saveSheet" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
@@ -349,6 +357,7 @@
 <script src="js/streak.js?v=202612061800"></script>
 <script src="js/vocab.js?v=202612061800"></script>
 <script src="js/dict.js?v=202612061800"></script>
+<script src="js/gone.js?v=202612061800"></script>
 <script src="js/duewords.js?v=202612061800"></script>
 <script src="js/asks.js?v=202612061800"></script>
 <script src="js/prompt.js?v=202612061800"></script>
