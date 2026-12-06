@@ -107,9 +107,8 @@ function renderUnsent(){
   const n = groups.reduce((a,g)=>a+g[1].length,0);
   if (!n){ card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
-  card.innerHTML = `<div class="row"><div style="flex:1"><b>📮 Не отправлено в ChatGPT</b><br>
-    <span class="muted" style="font-size:13px">${n} ${lessonsWord(n)}${groups.length>1?` за ${groups.length} дн.`:""} — можно отправить одним отчётом</span></div>
-    <button class="btn small" id="sendUnsentBtn">📋 Скопировать отчёт</button></div>`;
+  card.innerHTML = `<div class="row"><div class="us-txt">📮 <b>${n} ${lessonsWord(n)}</b>${groups.length>1?` за ${groups.length} дн.`:""} не отправлено в ChatGPT</div>
+    <button class="btn small" id="sendUnsentBtn" title="Скопировать отчёт для ChatGPT">📋 Отчёт</button></div>`;
   $("#sendUnsentBtn").onclick = async e => { if (await copyAndMark(reportFor(groups), groups.flatMap(g=>g[1]), e.target)) setTimeout(renderUnsent, 1500); };
 }
 // "🕐 10:05 → 10:17" (start → finish). Start = saved `started`; for older lessons it is worked out from the duration.

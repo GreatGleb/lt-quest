@@ -45,12 +45,19 @@
 <div class="au-tip" id="auTip" role="tooltip"></div>
 <div class="wrap">
   <header>
-    <h1><a href="./" class="logo" id="logoLink" title="На главную">🇱🇹 LT <span>Quest</span></a></h1>
+    <h1><a href="./" class="logo" id="logoLink" title="На главную">🇱🇹<span class="logo-txt"> LT <span>Quest</span></span></a></h1>
+    <button class="sc hidden" id="streakChip" type="button" aria-haspopup="dialog" aria-controls="statPop" aria-expanded="false"></button>
+    <button class="sc hidden" id="goalChip" type="button" aria-haspopup="dialog" aria-controls="statPop" aria-expanded="false"></button>
     <div class="pill">⭐ <b id="xp">0</b> XP</div>
     <div class="pill hidden" id="mePill">👤 <b id="meNick"></b></div>
     <button class="hbtn" id="themeBtn" type="button" aria-label="Тема: день или ночь" title="Тема: день / ночь"><svg class="t-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="t-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button>
     <button class="btn ghost small" id="homeBtn" aria-label="На главную" title="На главную">🏠</button>
   </header>
+  <!-- 🔥 / 🎯 in the header → the big card as a pop-over (js/streak.js statPop) -->
+  <div class="stat-scrim hidden" id="statScrim"></div>
+  <div class="stat-pop hidden" id="statPop" role="dialog" aria-label="Серия и цель дня">
+    <div class="card goal-card hidden" id="goalCard"></div>
+  </div>
 
   <!-- AUTH -->
   <section id="auth" class="hidden">
@@ -73,12 +80,6 @@
   <!-- HOME -->
   <section id="home" class="hidden">
     <div class="note hidden" id="banner" style="margin:0 0 14px"></div>
-    <div class="card goal-card hidden" id="goalCard"></div>
-    <div class="due-note hidden" id="dueNote"></div>
-    <div id="listenOffHome"></div>
-    <div class="card hidden" id="resumeCard"></div>
-    <div class="card hidden" id="unsentCard"></div>
-    <div class="card hidden" id="ownCard"></div>
     <div class="tabs" id="tabs">
       <button data-tab="lessons" class="on"><i>📚</i>Уроки</button>
       <button data-tab="dict"><i>📖</i>Словарь</button>
@@ -89,6 +90,13 @@
     </div>
 
     <div class="tab" id="tab-lessons">
+      <!-- «today»: what to do now, compact, only on this tab -->
+      <div class="today" id="todayBox">
+        <div class="card hidden" id="resumeCard"></div>
+        <div class="due-note hidden" id="dueNote"></div>
+        <div class="card hidden" id="unsentCard"></div>
+        <div id="listenOffHome"></div>
+      </div>
       <button class="btn ghost small hidden dict-back" id="dictBackBtn">← В словарь</button>
       <div class="card">
         <div class="chips" id="levelChips"></div>
@@ -114,6 +122,7 @@
     </div>
 
     <div class="tab hidden" id="tab-add">
+      <div class="card hidden" id="ownCard"></div>   <!-- 📄 own text in parts: 1 of 3 (js/owntext.js) -->
       <div class="card">
         <div class="task">Вставь урок от ChatGPT — или просто литовский текст истории</div>
         <textarea id="packInput" placeholder='JSON от ChatGPT (можно прямо с ```json ... ```) — или просто текст истории на литовском: первая короткая строка станет названием, перевод сделает Google.'></textarea>
