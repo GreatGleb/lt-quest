@@ -128,6 +128,7 @@
         <div class="task">Нет урока? Попроси ChatGPT</div>
         <p class="muted" style="font-size:14px;margin-top:0">Выбери стиль, уровень и тему — игра соберёт промпт, ChatGPT напишет новую историю под тебя и вплетёт твои проблемные слова.</p>
         <button class="btn ghost small" id="promptBtn">📋 Промпт для ChatGPT</button>
+        <button class="linkish" id="introAddBtn" type="button">🎓 Как добавить урок?</button>
       </div>
     </div>
 
@@ -231,6 +232,15 @@
   </div>
 
   <!-- VOCABULARY SHEET (js/vocab.js) -->
+  <!-- 🎓 Как играть (js/intro.js) -->
+  <div class="sheet hidden" id="introSheet" role="dialog" aria-modal="true" aria-labelledby="introTitle">
+    <div class="sheet-card intro-card">
+      <div class="row intro-top"><span class="intro-dots" id="introDots" role="img"></span><button class="btn ghost small" id="introSkip" type="button">✕ Пропустить</button></div>
+      <h2 id="introTitle"></h2>
+      <div class="intro-body" id="introBody"></div>
+      <div class="row intro-nav"><button class="btn ghost" id="introPrev" type="button">‹ Назад</button><button class="btn" id="introNext" type="button">Дальше ›</button></div>
+    </div>
+  </div>
   <div class="sheet hidden" id="vocabSheet">
     <div class="sheet-card">
       <div class="row" style="margin-bottom:10px"><b style="flex:1;font-size:18px">🎓 Словарь</b><button class="icon-btn" id="vocabClose">✕</button></div>
@@ -345,6 +355,7 @@
 <script src="js/owntext.js?v=202612061800"></script>
 <script src="js/reader.js?v=202612061800"></script>
 <script src="js/ui.js?v=202612061800"></script>
+<script src="js/intro.js?v=202612061800"></script>
 <script src="js/nav.js?v=202612061800"></script>
 <script src="js/version.js?v=202612061800"></script>
 <script>init();</script>
