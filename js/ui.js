@@ -154,3 +154,20 @@ window.addEventListener("keydown", e => {
   const stuck = () => t.classList.toggle("stuck", pc.matches && scrollY > 0 && t.getBoundingClientRect().top <= h.offsetHeight + 1);
   addEventListener("scroll", stuck, {passive: true}); addEventListener("resize", stuck);
 })();
+
+// ---------- PC home: PageDown / PageUp / Space page by «screen minus the sticky bar» ----------
+// The browser pages by the whole window, so with header + tabs stuck on top ~13px of the new screen went under the bar
+// (scroll-padding would fix it, but made the page jump when a tab got the focus). Only on home, ≥760px, when no field /
+// button / window has the key; everything else (wheel, touch, arrows, Home / End) is the browser's.
+addEventListener("keydown", e => {
+  const up = e.key === "PageUp" || (e.key === " " && e.shiftKey), down = e.key === "PageDown" || (e.key === " " && !e.shiftKey);
+  if ((!up && !down) || e.defaultPrevented || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (document.body.dataset.screen !== "home" || !matchMedia("(min-width: 760px)").matches) return;
+  if (document.querySelector(".sheet:not(.hidden), .wpop.open")) return;
+  const t = e.target;
+  if (t && t.closest && t.closest("input, textarea, select, button, a, [contenteditable], [role=button], summary, label")) return;
+  const tabs = $("#tabs"), bar = tabs && tabs.offsetHeight ? Math.max(0, tabs.getBoundingClientRect().bottom) : 0;
+  const step = Math.max(100, innerHeight - bar - 40);          // 40px of the old screen stay as a guide line
+  e.preventDefault();
+  scrollBy({top: up ? -step : step, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth"});
+});
