@@ -50,6 +50,7 @@ async function init(){
   if ((seeded || filled) && CLOUD) saveProgress();
   if (typeof introMaybe === "function") introMaybe();      // 🎓 the first visit: how to play (js/intro.js)
   if (typeof saveSiteStart === "function") saveSiteStart(); // 📲 back after leaving in the middle of a lesson (js/savesite.js)
+  if (typeof pushStart === "function") pushStart();         // 🔔 server knows reminders? token + snapshot (js/push.js)
 }
 
 // ---------- auth ----------
@@ -78,6 +79,7 @@ async function logout(){
   if (!confirm("Выйти из аккаунта на этом устройстве?")) return;
   try { await call("logout"); } catch(e){}
   AUTH = null; store.set("ltq_auth", null); store.set("ltq_guest", false);
+  if (typeof pushLogout === "function") pushLogout();   // 🔔 the device's reminders stay, as a guest's (js/push.js)
   init();
 }
 // progress made as a guest → move into the account once

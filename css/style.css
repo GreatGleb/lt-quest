@@ -982,6 +982,17 @@ header .pill:not(#mePill){padding:0 10px}
 .save-never{display:flex;align-items:center;gap:10px;min-height:44px;font-size:14px;font-weight:600;cursor:pointer}
 .save-never input{width:20px;height:20px;flex:none;accent-color:var(--accent)}
 .save-never .muted{font-weight:500}
+.push-block{margin:4px 0 2px;padding:6px 14px 10px;border-radius:var(--r-md);background:var(--surface-2)}
+.push-block .push-tick{font-size:16px;font-weight:800}
+.push-ios{padding:12px 14px;font-size:15px;font-weight:600}
+.push-pick{display:flex;flex-wrap:wrap;gap:10px;margin:2px 0 6px}
+.push-field{flex:1 1 160px;display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:700;color:var(--muted)}
+.push-field select.btn{width:100%;color:var(--text);font-family:inherit;font-weight:700;
+  background:var(--surface-2) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23999' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat right 12px center}
+.push-block .push-field select.btn{background-color:var(--surface)}
+.push-3d{justify-content:flex-end;min-height:44px;padding-bottom:10px;font-size:14px}
+.push-status{font-weight:700}
+.push-status .muted{font-weight:500;font-size:15px}
 #saveBetter{width:100%;box-sizing:border-box;font:500 15px/1.45 var(--font)}
 
 /* ---------- a lesson that is gone (js/gone.js): the grey line is a button; the card ---------- */

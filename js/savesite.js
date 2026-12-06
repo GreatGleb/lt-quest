@@ -13,9 +13,12 @@
 // Guides: Android — ⋮ → «Добавить на главный экран»; Firefox Android — ⋮ → «Установить»; iPhone / iPad — Поделиться →
 // «На экран „Домой“»; Mac Safari — Файл → «Добавить в Dock»; a PC — Ctrl+D / ⌘+D; Telegram / Instagram in-app browser —
 // «open it in the browser» first. A guest: progress lives in this browser only → offer an account (answer 7).
+// Task 11б: the question carries the block «🔔 Напоминать заниматься?» (js/push.js pushSaveBlock; iPhone in Safari — a note
+// «only from the icon»). Ticked: the main button / «Не сейчас» turn reminders on (the permission from that tap); with
+// «📲 Установить» the install is a second tap (stage "install"). Not ticked → js/push.js asks after the next lesson.
 const SAVE_KEY = "ltq_save", SAVE_LESSON = "ltq_inlesson", DAY = 864e5, SAVE_AGAIN_DAYS = 30, SAVE_AGAIN_LESSON = 5;
 const DECLINE_OPTIONS = ["Не понял, как это сделать", "Сохраню потом сам", "Уже есть закладка", "Не буду сюда возвращаться", "Игра не понравилась", "Другое"];
-let saveWhy = "", installEvt = null, saveStage = "";       // saveStage: "ask" | "guide" | "survey" — what the window shows
+let saveWhy = "", installEvt = null, saveStage = "";       // saveStage: "ask" | "install" | "guide" | "survey" — what the window shows
 // the lesson mark of the LAST visit: still there = that visit ended inside a lesson (not by ✕ / the results).
 // A live lesson keeps its mark fresh (every 30 s): a FRESH mark is another open tab, not a visit that ended.
 const MARK_STALE = 2 * 60 * 1000;
@@ -86,15 +89,32 @@ function openSave(why){
     : why === "again" ? (n >= 2 ? `Ты прошёл уже ${n} ${plural(n, "урок", "урока", "уроков")}! Сохрани сайт, чтобы легко возвращаться.`
       : "Сохрани сайт, чтобы легко возвращаться к урокам.")
     : "Первый урок пройден! Сохрани сайт, чтобы легко вернуться завтра."}</p>`
-    + (canInstall() ? `<p class="muted" style="font-size:14px">Значок игры появится на экране — открывается как приложение.</p>` : "");
+    + (canInstall() ? `<p class="muted" style="font-size:14px">Значок игры появится на экране — открывается как приложение.</p>` : "")
+    + (typeof pushSaveBlock === "function" ? pushSaveBlock() : "");          // 🔔 «Напоминать заниматься?» (js/push.js)
   $("#saveActs").innerHTML = `<button class="btn" id="saveYes" type="button">${canInstall() ? "📲 Установить" : "Да, покажи как"}</button><button class="btn ghost" id="saveNo" type="button">Не сейчас</button>
     <div class="save-later"><p class="muted" id="saveNext">${saveNextText()}</p>
     <label class="save-never"><input type="checkbox" id="saveNever"><span>Больше не спрашивать <span class="muted">(сохранить можно в «👤 Я»)</span></span></label></div>`;
-  $("#saveYes").onclick = () => canInstall() ? saveInstall() : saveGuide();
-  $("#saveNo").onclick = () => $("#saveNever").checked ? saveNever() : saveLater();
+  // 🔔 ticked: the browser's permission question comes from THIS tap; the install dialog then needs its own tap
+  // (never two system questions from one tap) → the window shows «📲 Установить» once more
+  $("#saveYes").onclick = () => {
+    if (pushTicked()){ pushFromSave(); if (canInstall()) return saveInstallStep(); }
+    canInstall() ? saveInstall() : saveGuide();
+  };
+  $("#saveNo").onclick = () => { if (pushTicked()) pushFromSave(); $("#saveNever").checked ? saveNever() : saveLater(); };
+  if (typeof pushSaveWire === "function") pushSaveWire();
   $("#saveNever").onchange = e => { $("#saveNo").textContent = e.target.checked ? "Закрыть" : "Не сейчас"; $("#saveNext").classList.toggle("hidden", e.target.checked); };
   $("#saveSheet").classList.remove("hidden");
   setTimeout(() => $("#saveYes").focus(), 50);
+}
+const pushTicked = () => typeof pushSaveTicked === "function" && pushSaveTicked();
+// after «🔔 + Установить»: reminders are being turned on (the line below), the install is one more tap
+function saveInstallStep(){
+  saveStage = "install";
+  $("#saveBody").innerHTML = `<p id="savePushMsg">🔔 Включаю напоминания…</p><p>Теперь установи игру — значок появится на экране, открывается как приложение.</p>`;
+  $("#saveActs").innerHTML = `<button class="btn" id="saveInstall" type="button">📲 Установить</button><button class="btn ghost" id="saveNo" type="button">Не сейчас</button>`;
+  $("#saveInstall").onclick = saveInstall;
+  $("#saveNo").onclick = saveLater;
+  setTimeout(() => $("#saveInstall").focus(), 50);
 }
 const saveWhere = () => `«👤 Я» → «${canInstall() ? "📲 Установить приложение" : "📲 Сохранить сайт"}»`;
 // «Не сейчас» / ✕ / Esc on the question: ask again later (the first time: the 5th lesson or 30 days)
@@ -109,7 +129,7 @@ function saveLater(){
 async function saveInstall(){
   const e = installEvt; installEvt = null; saveProfileBtn();
   if (!e){ saveGuide(); return; }
-  const fromAsk = saveStage === "ask"; closeSave();
+  const fromAsk = saveStage === "ask" || saveStage === "install"; closeSave();
   let outcome = "";
   try { e.prompt(); outcome = ((await e.userChoice) || {}).outcome; } catch(err){}
   if (outcome === "accepted"){ saveInstalled(); toast("✅ Готово — значок игры на экране."); }
@@ -118,7 +138,8 @@ async function saveInstall(){
 function closeSave(){ $("#saveSheet").classList.add("hidden"); saveStage = ""; }
 // ✕ / Esc / a tap outside: on the question it counts as «Не сейчас»; on the guide / the survey just closes
 function dismissSave(){
-  if (saveStage === "ask"){
+  if (saveStage === "install") saveLater();
+  else if (saveStage === "ask"){
     const nv = $("#saveNever");
     if (nv && nv.checked){ const s = saveState(); s.never = 1; s.noAt = Date.now(); store.set(SAVE_KEY, s); saveSurveyClose(); }   // the tick stays: never, no survey
     else saveLater();

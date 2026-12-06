@@ -19,7 +19,7 @@
 // Dates: none stored. Login screen: never an entry.
 const NAV_TABS = ["lessons", "dict", "add", "history", "rating", "profile"];
 const NAV_SHEETS = {attemptsSheet: "Попытки", stepsSheet: "Шаги", promptSheet: "Промпт", vocabSheet: "Шкала A1–C2",
-                    askSheet: "Запрос", askListSheet: "Запросы", readerSheet: "Глава", introSheet: "Как играть", saveSheet: "Сохранить сайт", goneSheet: "Урок"};
+                    askSheet: "Запрос", askListSheet: "Запросы", readerSheet: "Глава", introSheet: "Как играть", saveSheet: "Сохранить сайт", pushSheet: "Напоминания", goneSheet: "Урок"};
 { const h = location.hash.slice(1); if (NAV_TABS.includes(h)) activeTab = h; }   // a reload: the same tab
 
 const NAV = (() => {
@@ -91,7 +91,7 @@ const NAV = (() => {
 
   function closeSheets(keep){
     const fn = {attemptsSheet: "closeAttempts", stepsSheet: "closeSteps", promptSheet: "closePrompt", vocabSheet: "closeVocab",
-                askSheet: "closeAsk", askListSheet: "closeAskList", readerSheet: "closeReader", introSheet: "closeIntro", saveSheet: "dismissSave", goneSheet: "closeGone"};
+                askSheet: "closeAsk", askListSheet: "closeAskList", readerSheet: "closeReader", introSheet: "closeIntro", saveSheet: "dismissSave", pushSheet: "dismissPush", goneSheet: "closeGone"};
     Object.keys(NAV_SHEETS).forEach(id => {
       if (id === keep || !$v(id)) return;
       if (typeof window[fn[id]] === "function") window[fn[id]](); else $("#" + id).classList.add("hidden");

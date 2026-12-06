@@ -267,6 +267,14 @@
       <div class="row save-acts" id="saveActs"></div>
     </div>
   </div>
+  <!-- 🔔 Напоминания (js/push.js): own question / «👤 Я» settings -->
+  <div class="sheet hidden" id="pushSheet" role="dialog" aria-modal="true" aria-labelledby="pushTitle">
+    <div class="sheet-card save-card push-card">
+      <div class="row" style="align-items:flex-start"><h2 id="pushTitle" style="flex:1;margin:4px 0 8px"></h2><button class="icon-btn" id="pushClose" type="button" aria-label="Закрыть">✕</button></div>
+      <div class="save-body" id="pushBody"></div>
+      <div class="row save-acts" id="pushActs"></div>
+    </div>
+  </div>
   <!-- 🎓 Как играть (js/intro.js) -->
   <div class="sheet hidden" id="introSheet" role="dialog" aria-modal="true" aria-labelledby="introTitle">
     <div class="sheet-card intro-card">
@@ -394,6 +402,7 @@
 <script src="js/ui.js?v=202612061635"></script>
 <script src="js/intro.js?v=202612061635"></script>
 <script src="js/savesite.js?v=202612061635"></script>
+<script src="js/push.js?v=202612061635"></script>
 <script src="js/nav.js?v=202612061635"></script>
 <script src="js/version.js?v=202612061635"></script>
 <script>init();</script>

@@ -1,4 +1,5 @@
-// LT Quest — Service Worker: ONLY the voice (requests to …/translate_tts). Every other request is not touched,
+// LT Quest — Service Worker: the voice (requests to …/translate_tts) + 🔔 reminders (push / notificationclick, below).
+// Every other request is not touched,
 // so the site itself loads and updates exactly as without it.
 // Google sends no CORS header → the page can't read the sound, but the worker can keep the (opaque) answer in
 // Cache API and give it back to the <audio>: instant on the next play, after a reload, without network.
@@ -23,5 +24,31 @@ self.addEventListener("fetch", e => {
       try { await (await caches.open(TTS_TEMP)).put(key, r.clone()); } catch(err){}   // no room → just play it
     }
     return r;
+  })());
+});
+
+// 🔔 Reminders (js/push.js, task 11). Firebase is NOT loaded here (no importScripts: without gstatic the voice cache
+// must still work) — the push is shown by this worker itself. FCM puts our fields into .data (a data message); a message
+// with .notification, or a plain JSON {title, body, link}, works too. Every push ALWAYS shows a notification.
+// link: "add" → «➕ Новый» (✨ Создай новый урок), anything else → the lessons.
+self.addEventListener("push", e => {
+  let d = {};
+  try { d = e.data ? e.data.json() : {}; } catch(err){ try { d = {body: e.data.text()}; } catch(err2){} }
+  const n = d.notification || {}, x = d.data || {};
+  const title = x.title || n.title || d.title || "LT Quest";
+  const body = x.body || n.body || d.body || "Пора позаниматься литовским 🇱🇹";
+  const link = x.link || d.link || (d.fcmOptions && d.fcmOptions.link) || "";
+  e.waitUntil(self.registration.showNotification(title, {body, icon: "icons/icon-192.png", badge: "icons/icon-192.png",
+    tag: x.tag || d.tag || "ltq-remind", data: {link}}));
+});
+self.addEventListener("notificationclick", e => {
+  e.notification.close();
+  const tab = (e.notification.data || {}).link === "add" ? "add" : "lessons";
+  const url = new URL("./#" + tab, self.registration.scope).href;
+  e.waitUntil((async () => {
+    const list = await self.clients.matchAll({type: "window", includeUncontrolled: true});
+    const c = list.find(w => w.url.startsWith(self.registration.scope));
+    if (c){ try { await c.focus(); } catch(err){} c.postMessage({ltq: "open", tab}); return; }
+    await self.clients.openWindow(url);
   })());
 });
