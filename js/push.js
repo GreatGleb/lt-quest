@@ -179,7 +179,8 @@ const pushPickRead = root => ({freq: root.querySelector("[data-pf]").value, hour
 function pushSaveBlock(){
   if (!pushShown() || pushSub().on || (pushEnv() === "ok" && pushPerm() === "denied")) return "";
   if (pushEnv() === "ios-browser") return `<div class="push-block push-ios">🔔 На iPhone напоминания работают только со значка на экране «Домой».</div>`;
-  const p = pushAskState(); p.blockSeen = lessonsDone(); pushAskSet(p);     // seen without the tick → own window after the next lesson
+  // seen = asked about 🔔 today (no own window the same day); without the tick → own window after the next lesson
+  const p = pushAskState(); p.blockSeen = lessonsDone(); p.blockAt = Date.now(); pushAskSet(p);
   const d = pushDefaults();
   return `<div class="push-block"><label class="save-never push-tick"><input type="checkbox" id="savePush"><span>🔔 Напоминать заниматься?</span></label>
     <div class="hidden" id="savePushWrap">${pushPickHtml("savePushPick", d.freq, d.hour)}</div></div>`;
@@ -208,14 +209,14 @@ function pushAskAllowed(){
   if (window.LTQ_QUIET_POPUPS || !pushCan()) return false;
   const p = pushAskState(), now = Date.now();
   if (pushSub().on || p.never || pushPerm() === "denied") return false;   // blocked: only «👤 Я» says how to unblock
-  if (p.shownAt && dayOf(now) === dayOf(p.shownAt)) return false;
+  if ([p.shownAt, p.blockAt].some(t => t && dayOf(now) === dayOf(t))) return false;   // own window / save-window block today
   if (!p.declines) return true;
   if (p.nextAt && now >= p.nextAt) return true;
   return !!p.afterLesson && lessonsDone() >= p.afterLesson && dayOf(now) !== dayOf(p.noAt || 0);
 }
 const pushFree = () => typeof saveFree === "function" ? saveFree() : document.body.dataset.screen === "home" && !document.querySelector(".sheet:not(.hidden)");
 // why: "start" (installed, the first start) | "lesson" (after a finished lesson) | "again" (the time after «Позже» has come)
-function pushPend(why){ const p = pushAskState(); if (!p.never){ p.pending = why; p.pendingAt = Date.now(); pushAskSet(p); } }
+function pushPend(why){ if (!pushCan()) return; const p = pushAskState(); if (!p.never){ p.pending = why; p.pendingAt = Date.now(); pushAskSet(p); } }
 function pushTryPending(){
   const p = pushAskState();
   if (!p.pending) return;
@@ -265,9 +266,10 @@ function pushDraw(why){
       $("#pushBody").innerHTML = pushBlockedHtml();
       $("#pushActs").innerHTML = `<button class="btn" id="pushDone" type="button">Понятно</button>`;
     } else if (s.on){
-      $("#pushBody").innerHTML = `<p class="push-status">✅ Напоминания включены.${s.next ? `<br><span class="muted" id="pushNextAt">Следующее: ${pushWhen(s.next)}</span>` : ""}</p>`
+      $("#pushBody").innerHTML = `<p class="push-status">✅ Напоминания включены.<br><span class="muted" id="pushNextAt">${s.next ? "Следующее: " + pushWhen(s.next) : ""}</span></p>`
         + pushPickHtml("pushPick", s.freq || d.freq, s.hour || d.hour);
-      $("#pushActs").innerHTML = `<button class="btn" id="pushDone" type="button">Готово</button><button class="btn ghost" id="pushOff" type="button">🔕 Выключить</button>`;
+      $("#pushActs").innerHTML = `<button class="btn" id="pushDone" type="button">Готово</button><button class="btn ghost" id="pushOff" type="button">🔕 Выключить</button>
+        <p class="muted push-saved" id="pushSaved" aria-live="polite"></p>`;
       $("#pushOff").onclick = () => pushBusy($("#pushOff"), async () => {
         try { await pushDisable(); toast("🔕 Напоминания выключены."); pushDraw(); pushProfileBtn(); }
         catch(e){ toast("⚠️ Не получилось выключить: " + esc(e.message)); }
@@ -279,8 +281,8 @@ function pushDraw(why){
   }
   const pick = document.getElementById("pushPick");
   const done = document.getElementById("pushDone");
-  if (pick) pushPickWire(pick, () => { if (done && s.on) done.textContent = "Сохранить"; });
-  if (done) done.onclick = () => s.on && pick && done.textContent === "Сохранить" ? pushBusy(done, pushSaveChange) : closePush();
+  if (pick) pushPickWire(pick, s.on ? pushSaveChange : null);          // on: a change is saved right away
+  if (done) done.onclick = closePush;
   const on = document.getElementById("pushOn");
   if (on) on.onclick = () => pushTurnOn(on);
 }
@@ -307,10 +309,23 @@ function pushTurnOn(btn){
     else { toast(pushResultText(r), {ms: 5000}); if (wasAsk) closePush(); }
   });
 }
+// «👤 Я», reminders on: a new frequency / time goes to the server at once; «Следующее» from its answer
+let pushSaveSeq = 0;
 async function pushSaveChange(){
-  const s = pushSub(), p = pushPickRead($("#pushPick"));
-  try { const r = await pushSubscribe(s.fcm, p.freq, p.hour); toast(`✅ Сохранено. Следующее — ${pushWhen(r.next, "в")}.`, {ms: 4000}); closePush(); }
-  catch(e){ toast("⚠️ Не сохранилось: " + esc(e.message)); }
+  const s = pushSub(), p = pushPickRead($("#pushPick")), seq = ++pushSaveSeq, msg = $("#pushSaved");
+  if (msg) msg.textContent = "сохраняю…";
+  try {
+    const r = await pushSubscribe(s.fcm, p.freq, p.hour);
+    if (seq !== pushSaveSeq) return;                                  // a newer change is on its way
+    const at = document.getElementById("pushNextAt");
+    if (at) at.textContent = "Следующее: " + pushWhen(r.next);
+    const m = document.getElementById("pushSaved");
+    if (m) m.textContent = "✓ Сохранено";
+  } catch(e){
+    if (seq !== pushSaveSeq) return;
+    const m = document.getElementById("pushSaved");
+    if (m) m.textContent = ""; toast("⚠️ Не сохранилось: " + esc(e.message));
+  }
 }
 // «Позже» / ✕ / Esc on the question (the first time: the 5th lesson or 30 days)
 function pushLater(){

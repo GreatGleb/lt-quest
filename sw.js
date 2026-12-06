@@ -34,7 +34,8 @@ self.addEventListener("fetch", e => {
 self.addEventListener("push", e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch(err){ try { d = {body: e.data.text()}; } catch(err2){} }
-  const n = d.notification || {}, x = d.data || {};
+  d = d && typeof d === "object" ? d : {};                          // null / a number / a string → still a notification
+  const n = d.notification && typeof d.notification === "object" ? d.notification : {}, x = d.data && typeof d.data === "object" ? d.data : {};
   const title = x.title || n.title || d.title || "LT Quest";
   const body = x.body || n.body || d.body || "Пора позаниматься литовским 🇱🇹";
   const link = x.link || d.link || (d.fcmOptions && d.fcmOptions.link) || "";
