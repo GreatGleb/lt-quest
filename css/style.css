@@ -560,7 +560,7 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 }
 /* a phone keyboard is open (search, the import box): the bar would ride on top of it */
 @media (max-width:759px) and (pointer:coarse){
-  body:has(:is(input:not([type=checkbox],[type=radio],[type=range]),textarea,select):focus) .tabs{display:none}
+  body:has(:is(input:not([type=checkbox],[type=radio],[type=range]),textarea):focus) .tabs{display:none}
 }
 /* ---------- lesson list: rows by tone, no lines; only the next action is loud ---------- */
 .packlist .pk{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border:0;border-radius:var(--r-md);margin-bottom:8px;background:var(--surface-2)}

@@ -196,7 +196,9 @@ const NAV = (() => {
   }).observe(document.body);
   // a phone keyboard (a text field focused on a touch screen): the island would ride on top of it
   const coarse = matchMedia("(pointer: coarse)");
-  const typing = el => el && /INPUT|TEXTAREA|SELECT/.test(el.tagName) && !/^(checkbox|radio|button|submit|range)$/.test(el.type || "");
+  // a <select> is NOT typing: its native picker is a system overlay (not the keyboard) and, unlike a text field, after
+  // «Назад» / choosing it keeps the focus — hiding the bar for it would leave the bar hidden until the focus moves away.
+  const typing = el => el && /INPUT|TEXTAREA/.test(el.tagName) && !/^(checkbox|radio|button|submit|range)$/.test(el.type || "");
   addEventListener("focusin", e => { if (coarse.matches && typing(e.target)) isl.classList.add("kbd"); });
   addEventListener("focusout", () => setTimeout(() => { if (!typing(document.activeElement)) isl.classList.remove("kbd"); }));
   // the system Back closes the keyboard but the field keeps its focus: no focusout comes, the island and the tabs bar
