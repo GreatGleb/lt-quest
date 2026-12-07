@@ -201,17 +201,19 @@ const NAV = (() => {
   addEventListener("focusout", () => setTimeout(() => { if (!typing(document.activeElement)) isl.classList.remove("kbd"); }));
   // the system Back closes the keyboard but the field keeps its focus: no focusout comes, the island and the tabs bar
   // would stay hidden. The visual viewport tells: it shrank (keyboard up) and grew back (keyboard down) → drop the focus.
+  // «Grew back» is measured from the smallest keyboard-open height, not from the full height: after Back the address bar
+  // may stay expanded, so the viewport never quite reaches its full height again (and then the field would never blur).
   const vv = window.visualViewport;
   if (vv){
-    let full = vv.height, up = false;
+    let full = vv.height, up = false, kbdMin = Infinity;
     vv.addEventListener("resize", () => {
       const h = vv.height, ae = document.activeElement;
-      if (!coarse.matches || !typing(ae)){ full = h; up = false; return; }
+      if (!coarse.matches || !typing(ae)){ full = h; up = false; kbdMin = Infinity; return; }
       if (h > full) full = h;
-      if (h < full - 150) up = true;
-      else if (up && h > full - 100){ up = false; ae.blur(); }
+      if (h < full - 150){ up = true; kbdMin = Math.min(kbdMin, h); }
+      else if (up && h >= kbdMin + 100){ up = false; kbdMin = Infinity; ae.blur(); isl.classList.remove("away"); lastY = scrollY; cover(); }
     });
-    addEventListener("orientationchange", () => { up = false; setTimeout(() => { full = vv.height; }, 400); });
+    addEventListener("orientationchange", () => { up = false; setTimeout(() => { full = vv.height; kbdMin = Infinity; }, 400); });
   }
   // a new screen starts at the top (show() scrolls there): the island is back
   new MutationObserver(() => { isl.classList.remove("away"); lastY = scrollY; cover(); }).observe(document.body, {attributes: true, attributeFilter: ["data-screen"]});
