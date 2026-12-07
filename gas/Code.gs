@@ -758,7 +758,7 @@ function dayStr_(y, m, d) { const x = new Date(Date.UTC(y, m - 1, d)); return x.
  *   lastSent: когда слали в последний раз (мс); anchor: с какого момента считать (подписка / смена частоты или часа).
  *   Отсчёт — от более позднего из них, НИКОГДА от «сейчас»: иначе заход в игру чаще интервала отодвигал бы напоминание
  *   навсегда. Редкие (2d / 1w / 2m / 1m) — только дни «отсчёт + k × интервал»; пропущенный день → следующий из них.
- *   skipDay: местный день «YYYY-MM-DD», когда не слать (уже занимался сегодня)
+ *   skipDay: местный день «YYYY-MM-DD», когда не слать (сейчас не используется: шлём и тем, кто сегодня занимался)
  */
 function pushNext_(freq, hour, tz, from, lastSent, skipDay, anchor) {
   freq = pushFreq_(freq); hour = pushHour_(hour); tz = pushTz_(tz);
@@ -857,7 +857,7 @@ function pushSubscribe_(me, b) {
   // отсчёт: прежний, если частота и час те же; новая частота / час (или новая подписка) → с этого момента
   const same = prev && prev.freq === freq && prev.hour === hour;
   const anchor = same ? (prev.anchor || now) : now, sent = prev ? prev.sent : 0;
-  const next = pushNext_(freq, hour, tz, now, sent, snap.last, anchor);
+  const next = pushNext_(freq, hour, tz, now, sent, '', anchor);
   const created = prev && prev.created ? prev.created : iso_(now);
   const vals = [me ? cell_(me.nick) : '', freq, hour, tz, JSON.stringify(snap), created, iso_(now), sent ? iso_(sent) : '', iso_(next), iso_(anchor)];
   if (row) sh.getRange(row, 2, 1, 10).setValues([vals]); else sh.appendRow([cell_(fcm)].concat(vals));
@@ -868,7 +868,7 @@ function pushState_(me, b) {
   const fcm = pushToken_(b.fcm), row = pushRow_(fcm);
   if (!row) return { ok: false, missing: true };
   const sh = sheet_('Пуши'), p = pushRead_(row), snap = pushSnap_(b.snap), tz = pushTz_(b.snap && b.snap.tz || p.tz), now = Date.now();
-  const next = pushNext_(p.freq, p.hour, tz, now, p.sent, snap.last, p.anchor);
+  const next = pushNext_(p.freq, p.hour, tz, now, p.sent, '', p.anchor);
   sh.getRange(row, PUSH_COL.nick).setValue(me ? cell_(me.nick) : '');
   sh.getRange(row, PUSH_COL.tz, 1, 2).setValues([[tz, JSON.stringify(snap)]]);
   sh.getRange(row, PUSH_COL.updated).setValue(iso_(now));
@@ -955,12 +955,11 @@ function pushFreqNow_(p, today) {
   const i = PUSH_FREQ.indexOf(p.freq) + Math.floor(Math.max(0, dayDiff_(last, today)) / PUSH_IDLE_DAYS);
   return PUSH_FREQ[Math.min(i, PUSH_FREQ.length - 1)];
 }
-// что делать со строкой, которой пора: {act: today | quiet | send, freq, next | msg}
+// что делать со строкой, которой пора: {act: quiet | send, freq, next | msg}
 function pushDecide_(p, now) {
   const n = tzParts_(now, p.tz), today = dayStr_(n.y, n.m, n.d), freq = pushFreqNow_(p, today);
   const d = { fcm: p.fcm, freq: freq, sent: p.sent };
-  // уже занимался сегодня → не слать, следующее — не сегодня
-  if (p.snap.last === today) return Object.assign(d, { act: 'today', next: pushNext_(freq, p.hour, p.tz, now, p.sent, today, p.anchor) });
+  // занимался сегодня или нет — шлём по расписанию игрока (Глеб 2026-12-07: «он же сам настраивает»)
   // тихие часы (22–8 местного) → не слать, только пересчитать; кроме слота, пропущенного опоздавшим триггером < 70 мин
   const quiet = h => h < PUSH_QUIET_TO || h >= PUSH_QUIET_FROM;
   if (quiet(n.h) && !(p.next && now - p.next < PUSH_LATE && !quiet(tzParts_(p.next, p.tz).h))) return Object.assign(d, { act: 'quiet', next: pushNext_(freq, p.hour, p.tz, now, p.sent, '', p.anchor) });
@@ -991,7 +990,7 @@ function pushTickAt_(now) {
   const out = { ok: true, sent: 0, waited: 0, deleted: 0, retry: 0, rows: [] };
   const key = fcmKey_();
   if (!key) { Logger.log('🔔 нет ключа FCM_SA в Script Properties — напоминания не шлются'); out.ok = false; out.nokey = true; return out; }
-  // 1) кому пора: «не слать» (сегодня занимался / тихие часы) — сразу новое «Следующее»; остальные — в отправку
+  // 1) кому пора: «не слать» (тихие часы) — сразу новое «Следующее»; остальные — в отправку
   const todo = locked_(() => {
     const sh = sheet_('Пуши'), last = sh.getLastRow(), list = [];
     if (last < 2) return list;
@@ -1054,7 +1053,7 @@ function pushTickAt_(now) {
       out.rows.push({ fcm: d.fcm, act: d.res, freq: f });
       if (d.res === 'gone' || d.res === 'bad') { del.push(row); out.deleted++; return; }
       let sent = p.sent, next;
-      const skip = p.snap.last === today ? today : '';
+      const skip = '';
       if (d.res === 'sent') { sent = now; next = pushNext_(f, p.hour, p.tz, now, now, skip, p.anchor); out.sent++; }
       else if (d.res === 'skip') next = pushNext_(f, p.hour, p.tz, now, p.sent, skip, p.anchor);
       else { next = now + PUSH_RETRY; out.retry++; }

@@ -247,7 +247,7 @@ function openPush(mode, why){
   $("#pushSheet").classList.remove("hidden");
   setTimeout(() => { const b = $("#pushActs .btn"); if (b) b.focus(); }, 50);
 }
-const PUSH_WHAT = `<p>Пришлём короткое напоминание: какие слова пора повторить или какой урок следующий. Если сегодня уже занимался — не побеспокоим.</p>`;
+const PUSH_WHAT = `<p>Пришлём короткое напоминание: какие слова пора повторить или какой урок следующий.</p>`;
 function pushDraw(why){
   const s = pushSub(), d = pushDefaults(), env = pushEnv(), perm = env === "ok" ? pushPerm() : "";
   PUSH.stage = "";
