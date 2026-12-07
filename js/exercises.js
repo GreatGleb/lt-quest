@@ -151,6 +151,13 @@ function matchWords(s){
   const keep = new Set([...out].sort((a, b) => b.w.length - a.w.length).slice(0, MATCH_MAX).map(x => x.i));
   return out.filter(x => keep.has(x.i));
 }
+/** word indexes (in tokens(lt)) where the player's answer differs position by position — for the whole-phrase
+ *  exercises (сборка / перевод / короткое «на слух»): these words get the red wavy underline in the solution line. */
+function wrongWordIdx(got, lt){
+  const a = tokens(got), b = tokens(lt), out = [];
+  for (let i = 0; i < b.length; i++) if (i >= a.length || norm(a[i]) !== norm(b[i])) out.push(i);
+  return out;
+}
 /** 1 decoy for 3 pairs, 2 for more: translations from other sentences (same lesson first), never equal to a right one. */
 function matchDecoys(s, sources, pairs){
   pairs = pairs || matchWords(s);
@@ -244,7 +251,7 @@ function renderBuild(s){
     const ok = norm(got)===norm(s.lt);
     document.querySelectorAll("#stage .tile").forEach(b=>b.disabled=true);
     $("#checkBtn").remove(); say(s.lt);
-    grade(s, ok?"ok":"bad", "сборка", got, 0, null, phraseWordRes(s.lt, ok ? "ok" : "bad"));
+    grade(s, ok?"ok":"bad", "сборка", got, 0, null, phraseWordRes(s.lt, ok ? "ok" : "bad"), ok ? null : wrongWordIdx(got, s.lt));
   };
 }
 
@@ -333,7 +340,7 @@ function renderType(s){
     say(s.lt);
     // the answer line marks the word that was asked — not the whole phrase
     grade(s, res, "впиши «"+target.w+"»", v||"(не знаю)", hints && res!=="bad" ? hints : 0, [target.i],
-          {[norm(target.w)]: hints && res !== "bad" ? "meh" : res});   // 📖 only the word of the gap
+          {[norm(target.w)]: hints && res !== "bad" ? "meh" : res}, res === "bad" ? [target.i] : null);   // 📖 only the word of the gap
   };
   $("#checkBtn").onclick = ()=>check(false);
   $("#skipBtn").onclick = ()=>check(true);
@@ -391,7 +398,7 @@ function renderTranslate(s){
     ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#typeHint"].forEach(q => { const e = $(q); if (e) e.remove(); });
     say(s.lt);   // the sound only now, together with the answer
     grade(s, res, "перевод «" + s.ru + "»", v || "(не знаю)", hints && res !== "bad" ? hints : 0, null,
-          phraseWordRes(s.lt, hints && res !== "bad" ? "meh" : res));
+          phraseWordRes(s.lt, hints && res !== "bad" ? "meh" : res), res === "bad" ? wrongWordIdx(v, s.lt) : null);
     const f = $("#fb .feedback");   // the right order is shown below it (the solution line)
     if (order && !hints && f && f.firstChild) f.firstChild.textContent = "Почти! Слова верные, порядок другой ↔";
   };
@@ -485,7 +492,8 @@ function renderListen(s){
     const ws = {};
     if (blanks) targets.forEach((t, i) => { const k = norm(t); if (k) ws[k] = wsWorst(ws[k], res1[i]); });
     else Object.assign(ws, typedWordRes(vals[0], s.lt));
-    grade(s, res, "на слух «" + targets.join(" … ") + "»", skip || !vals.some(Boolean) ? "(не знаю)" : vals.join(" … "), 0, blanks, ws);
+    const bad = blanks ? blanks.filter((b, i) => res1[i] === "bad") : (res === "bad" ? wrongWordIdx(vals[0], s.lt) : null);
+    grade(s, res, "на слух «" + targets.join(" … ") + "»", skip || !vals.some(Boolean) ? "(не знаю)" : vals.join(" … "), 0, blanks, ws, bad);
   };
   $("#checkBtn").onclick = () => check(false);
   $("#skipBtn").onclick = () => check(true);
