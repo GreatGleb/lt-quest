@@ -336,8 +336,26 @@ function markedLt(lt, marks, bad){
     const isMark = !isBad && marks && marks.includes(k);
     if (!isBad && !isMark) return esc(part);
     const m = /^([„"«(]*)(.*?)([.,!?;:…"»“)]*)$/.exec(part);
-    return `${esc(m[1])}<span class="${isBad ? "sol-bad" : "sol-mark"}">${esc(m[2])}</span>${esc(m[3])}`;
+    const why = isBad ? "в этом слове ошибка" : "это слово спрашивалось";
+    return `${esc(m[1])}<span class="${isBad ? "sol-bad" : "sol-mark"}" data-why="${why}">${esc(m[2])}</span>${esc(m[3])}`;
   }).join("");
+}
+// a tap on a marked word in the solution line → a bubble with the reason (why this word is marked)
+function solWhy(el){
+  const old = $("#solWhy"); if (old) old.remove();
+  const tip = document.createElement("div");
+  tip.id = "solWhy"; tip.className = "sol-tip"; tip.textContent = el.dataset.why;
+  const card = $("#stage").closest(".stage-card") || $("#stage");
+  $("#stage").appendChild(tip);
+  const cr = card.getBoundingClientRect(), wr = el.getBoundingClientRect(), tw = tip.offsetWidth;
+  const center = wr.left - cr.left + wr.width / 2;
+  const left = Math.max(8, Math.min(center - tw / 2, cr.width - tw - 8));
+  tip.style.top = (wr.bottom - cr.top + 8) + "px";
+  tip.style.left = left + "px";
+  tip.style.setProperty("--ax", Math.max(14, Math.min(center - left - 6, tw - 26)) + "px");
+  const close = () => tip.remove();
+  tip.addEventListener("click", close);
+  setTimeout(() => document.addEventListener("click", close, { once: true }), 0);
 }
 // ws: {word: "ok" | "meh" | "bad"} — the words this exercise really asked (js/vocab.js wordsAnswered → ⚠️ in «📖 Словарь»)
 function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
@@ -389,6 +407,7 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
   // sound buttons appear only after the answer — before it, hearing the phrase would give the answer away
   $("#sayBtn").onclick = () => say(s.lt);
   $("#slowBtn").onclick = () => say(s.lt, true);
+  $("#fb").onclick = e => { const w = e.target.closest("[data-why]"); if (w) solWhy(w); };
   applySoundUI();
   // the result stays on screen until "Дальше" / a second Enter; a keyboard press arriving together with
   // the check itself (detail 0 = keyboard) is ignored, mouse/touch clicks always work

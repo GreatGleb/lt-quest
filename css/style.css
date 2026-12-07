@@ -391,6 +391,10 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 @keyframes fbIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .sol-mark{color:var(--accent-text);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
 .sol-bad{color:var(--bad-text);text-decoration:underline wavy var(--bad);text-decoration-thickness:2px;text-underline-offset:3px}
+.sol-tip{position:absolute;z-index:6;max-width:262px;padding:9px 12px;border-radius:var(--r-md);background:var(--surface);
+  box-shadow:var(--shadow-pop),0 0 0 1.5px var(--line);font-size:13px;line-height:1.4;color:var(--text);animation:tipIn .3s cubic-bezier(.2,.9,.3,1.15)}
+.sol-tip::before{content:"";position:absolute;top:-6px;left:var(--ax,30px);width:12px;height:12px;background:var(--surface);transform:rotate(45deg);border-radius:2px 0 0 0;
+  box-shadow:-1.5px -1.5px 0 var(--line)}
 #blank{color:var(--accent-text)!important}
 /* after «Проверить»: «Дальше →» is wide and takes the verdict colour */
 #checkBtn{flex:1 1 100%}
