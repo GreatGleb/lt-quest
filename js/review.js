@@ -305,17 +305,39 @@ function exitReview(){
 // ---------- warm-up: a few due phrases as the first steps of a lesson ----------
 // Same exercises / distractors / SRS / XP as the review mode, but inside the lesson queue (steps with warm:true).
 // They never reach the lesson's stats, accuracy, report, progress.sentences / sessions or SRS.recordLesson.
-// When: the player has a finished lesson, there are due phrases not from this lesson, and NO phrase was reviewed
-// today yet (progress.reviews: a review / problems / words round or a warm-up) — so at most once a day, before the
-// first lesson, and never after a review round (Gleb 2026-12-07: the rest stays on «🔁 Повторить сегодня»).
-// Not in the mistakes run; a resumed attempt keeps its own warm-up.
+// When: the player has a finished lesson, there are due phrases not from this lesson, NO phrase was reviewed
+// today yet (progress.reviews: a review / problems / words round or a warm-up) and no warm-up was SHOWN today
+// (progress.warmDay — even a skipped one counts) — so at most once a day, before the first lesson, and never after
+// a review round (Gleb 2026-12-07: the rest stays on «🔁 Повторить сегодня»). Not in the mistakes run.
+// A resumed attempt keeps its own warm-up only if it was started today and nothing else was reviewed since
+// (trimStaleWarm); otherwise its unanswered warm-up steps are dropped.
 const WARM_SHARE = 0.2, WARM_MIN = 2, WARM_MAX = 5;   // 20% of the lesson's steps, 2…5 phrases
 const WARM_DONE_XP = 5;                               // every warm-up phrase answered
 const WARM_LOAD_MS = 4000;                            // lessons of the phrases not loaded by then → translation from the card
 
 const lessonStepCount = p => (p.story ? 1 : 0) + (p.sentences || []).reduce((n, s) =>
   n + (p.story ? 0 : 1) + 1 + (matchable(s, p.sentences) ? 1 : 0) + (tokens(s.lt).length > 1 ? 1 : 0), 0);
-const warmupBlocked = () => reviewedToday() > 0;
+const warmupBlocked = () => reviewedToday() > 0 || progress.warmDay === todayKey();
+// startGame: a warm-up is shown → no other one today (saved with the progress on exit / at the end of the lesson)
+function warmShown(){ progress.warmDay = todayKey(); G.warmUnsaved = true; }
+// resumeAttempt: an attempt started on another day, or with phrases reviewed today besides its own warm-up answers →
+// its unanswered warm-up steps go (they would be a second review today). Answers / seen are keyed by the queue index.
+function trimStaleWarm(){
+  const W = G.warm || [];
+  if (!W.length) return;
+  const own = W.filter(s => G.warmResults[s.lt]).length;
+  if (dayOf(G.startedAt) === todayKey() && reviewedToday() <= own) return;
+  const drop = q => q.warm && !G.warmResults[q.s.lt];
+  if (!G.queue.some(drop)) return;
+  const map = {}, queue = [];
+  G.queue.forEach((q, i) => { if (!drop(q)) { map[i] = queue.length; queue.push(q); } });
+  const remap = o => { const r = {}; Object.keys(o || {}).forEach(i => { if (i in map) r[map[i]] = o[i]; }); return r; };
+  G.answers = remap(G.answers); G.seen = remap(G.seen);
+  G.pos = G.queue.slice(0, G.pos).filter(q => !drop(q)).length;
+  G.warm = W.filter(s => G.warmResults[s.lt]);
+  Object.keys(G.warmStats || {}).forEach(i => { if (!G.warm.some(s => String(s.i) === i)) delete G.warmStats[i]; });
+  G.queue = queue; G.total = queue.length;
+}
 /** Warm-up phrases for a lesson about to start ([] = no warm-up). Never throws: a problem only means no warm-up. */
 async function pickWarmup(pack){
   try {

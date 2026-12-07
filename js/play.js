@@ -110,6 +110,7 @@ function startGame(pack, onlyIdx, warm){
         warm:W, warmStats:{}, warmResults:{} };
   sents.forEach(s=>{ if (plan.drill.has(s.i)) G.stats[s.i]={s, ok:0, bad:0, errors:[]}; });   // read-only phrases: no stats
   W.forEach(s=>G.warmStats[s.i]={s, ok:0, bad:0, errors:[]});   // warm-up: its own stats, never in the lesson's
+  if (W.length) warmShown();                                     // no other warm-up today (review.js)
   show("play"); next();
 }
 
