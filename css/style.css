@@ -390,6 +390,7 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 .feedback .sol b{font-weight:800}
 @keyframes fbIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 .sol-mark{color:var(--accent-text);text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
+.sol-bad{color:var(--bad-text);text-decoration:underline wavy var(--bad);text-decoration-thickness:2px;text-underline-offset:3px}
 #blank{color:var(--accent-text)!important}
 /* after «Проверить»: «Дальше →» is wide and takes the verdict colour */
 #checkBtn{flex:1 1 100%}

@@ -211,7 +211,9 @@ function renderMatch(s){
     $("#mLeftNote").textContent = decoys.length ? "Все пары найдены · зачёркнутые — лишние" : "Все пары найдены";
     say(s.lt);
     const ws = {}; pairs.forEach((p, k) => { const w = norm(p.w); if (w) ws[w] = wsWorst(ws[w], wrongL.has(k) ? "bad" : "ok"); });
-    grade(s, wrong.length ? "bad" : "ok", "пары", wrong.length ? wrong.join("; ") : "все пары", 0, null, ws);
+    // the words answered wrong now → red wavy in the solution line (bad = their indexes in tokens(), not the pairs' k)
+    const bad = [...wrongL].map(k => pairs[k].i);
+    grade(s, wrong.length ? "bad" : "ok", "пары", wrong.length ? wrong.join("; ") : "все пары", 0, null, ws, bad);
   };
 }
 
