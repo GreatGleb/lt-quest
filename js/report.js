@@ -207,7 +207,6 @@ function finish(){
   // Goes to the sheet «SRS» with the pushProgress() below (guest: localStorage).
   // Warm-up steps are not lesson results (they were already answered to SRS) → left out (null keeps the indexes).
   try { SRS.recordLesson(G.queue.map(q=>q.warm ? null : q), G.answers, G.pack.id || ""); } catch(e){ console.error("SRS", e); }
-  markActivity(Object.keys(G.warmResults || {}).length > 0);   // for the warm-up rule (review.js)
   // rid = id of this result: a retried save carries the same rid, so the server writes it only once
   const reportBody = {rid: G.aid + "-" + now.getTime().toString(36), lessonId:G.pack.id||"", pack:G.pack.pack, level:G.pack.level||"", text:report,
     game:{pct, correct:G.correct, answered:G.answered, mins, weak:weak.map(x=>x.s.lt)}};
