@@ -315,3 +315,9 @@ $("#unsentBtn").onclick = () => {
 $("#againBtn").onclick = () => startLesson(G.pack, $("#doneSave"));
 $("#mistakesBtn").onclick = () => startGame(G.pack, G.weakIdx);
 $("#doneHomeBtn").onclick = () => renderHome();
+// B11: fold/unfold the report window («Отчёт для ChatGPT») — a toggle, so the big report can be hidden.
+$("#repFoldBtn").onclick = () => {
+  const folded = $("#report").classList.toggle("hidden");
+  $("#repFoldBtn").textContent = folded ? "Развернуть ▾" : "Свернуть ▴";
+  $("#repFoldBtn").setAttribute("aria-expanded", String(!folded));
+};
