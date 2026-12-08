@@ -293,17 +293,22 @@ function reviewAnswered(s, res, hints, prev){
   const r = hints ? "hint" : res;
   G.reviewResults[s.lt] = r;
   if (G.reviewMode === "all") wordKeys(s.lt).forEach(k => allCovered.add(k));   // B6: a word is covered when its phrase is answered
-  srsReviewed(s.lt, step.type, r);
+  srsReviewed(s.lt, step.type, r, G.reviewMode);
   G.reviewCount++;
   if (!CLOUD || G.reviewCount % REVIEW_SAVE_EVERY === 0) reviewSave();
 }
-// one reviewed phrase (review mode or warm-up): SRS card + "повторено сегодня" (progress.reviews, last 30 days)
-function srsReviewed(lt, exercise, r){
+// one reviewed phrase (review mode or warm-up): SRS card + "повторено сегодня" (progress.reviews, last 30 days).
+// kind = "review" | "problems" | "words" | "all" | "warm" → progress.reviewKinds[day][kind] for the day report (B9).
+function srsReviewed(lt, exercise, r, kind){
   try { SRS.answerCard(lt, r !== "bad", exercise, undefined, r === "hint" || r === "meh" ? r : ""); }
   catch(e){ console.error("SRS", e); }
   const R = progress.reviews = progress.reviews || {}, day = todayKey(), from = SRS.addDays(day, -(REVIEW_DAYS - 1));
   R[day] = (R[day] || 0) + 1;
   Object.keys(R).forEach(d => { if (d < from) delete R[d]; });
+  const K = progress.reviewKinds = progress.reviewKinds || {};
+  const kd = K[day] = K[day] || {review:0, problems:0, words:0, all:0, warm:0};
+  if (kind && kd[kind] != null) kd[kind]++;
+  Object.keys(K).forEach(d => { if (d < from) delete K[d]; });
 }
 // SRS cards (body.srs) + progress.xp + progress.reviews with the usual "progress" request; sessions don't change,
 // so the server doesn't rebuild «Прогресс». Guest: localStorage.
@@ -441,7 +446,7 @@ function warmAnswered(s, res, hints, prev){
   if (prev || G.warmResults[s.lt]) return;
   const r = hints ? "hint" : res;
   G.warmResults[s.lt] = r;
-  srsReviewed(s.lt, G.queue[G.pos].type, r);
+  srsReviewed(s.lt, G.queue[G.pos].type, r, "warm");
   G.warmUnsaved = true;
   if (G.warm.every(x => G.warmResults[x.lt])){
     warmPay(true);

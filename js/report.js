@@ -12,6 +12,7 @@ function dayLabel(day){
   return new Date(day+"T12:00").toLocaleDateString("ru", {weekday:"short", day:"numeric", month:"long"});
 }
 const lessonsWord = n => n%10===1&&n%100!==11 ? "урок" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "урока" : "уроков";
+const phrWord = n => n%10===1&&n%100!==11 ? "фраза" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "фразы" : "фраз";
 const isLegacy = s => !s.results;           // finished before reports existed — treat as already handled
 function sessionsByDay(){
   const m = new Map();
@@ -53,6 +54,32 @@ function reportFor(groups){
     if (multi) L.push(`📅 ${day}:`);
     sess.forEach(s=>L.push(`- ${s.pack}${s.level?" ("+s.level+")":""} — ${s.pct}%${s.mistakesOnly?" · 🎯 повтор ошибок":""}${s.sent?" · 📨 уже отправлялся":""}`));
   });
+  // ---- B9: the day's activity beyond finished lessons — repetitions, errors (problems), word trainings,
+  //      unfinished (started, not passed) lessons. Added to the report, the finished-lesson part is unchanged. ----
+  const kinds = progress.reviewKinds || {};
+  const act = {reps:0, problems:0, words:0, attempts:[]};
+  groups.forEach(([day])=>{
+    const k = kinds[day] || {};
+    act.reps += k.review || 0;
+    act.problems += k.problems || 0;
+    act.words += (k.words || 0) + (k.all || 0);
+    (AT.attempts||[]).forEach(a=>{ if (dayOf(a.savedAt || a.startedAt) === day) act.attempts.push({a, day}); });
+  });
+  if (act.reps || act.problems || act.words || act.attempts.length){
+    L.push("");
+    L.push("──────── Активность за день ────────");
+    if (act.reps) L.push(`🔁 Повторение: ${act.reps} ${phrWord(act.reps)}`);
+    if (act.problems) L.push(`⚠️ Ошибки (проблемные): ${act.problems} ${phrWord(act.problems)}`);
+    if (act.words) L.push(`🏋️ Тренировки слов: ${act.words} ${phrWord(act.words)}`);
+    if (act.attempts.length){
+      L.push(`⏸ Начатые, но не пройденные уроки (${act.attempts.length}):`);
+      act.attempts.forEach(({a, day})=>{
+        const p = AT.packs[a.key];
+        const name = p ? `${p.pack}${p.level ? " (" + p.level + ")" : ""}` : a.key;
+        L.push(`- ${name}${multi ? ` [${day}]` : ""}`);
+      });
+    }
+  }
   const line = e => `- ${e.lt}${e.ru?" ("+e.ru+")":""}${e.errors.length?" — "+e.errors.slice(0,4).join("; "):""}`;
   L.push("");
   L.push(`✅ Освоено (${sm.mastered.length}):`); sm.mastered.forEach(e=>L.push(`- ${e.lt}`));
