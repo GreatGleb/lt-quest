@@ -15,7 +15,7 @@
 // - The phrases show the ⚠️ / 🔁 words of the text too (≤ 3 per phrase, js/duewords.js focusMarks), the word itself — <mark>.
 //   ⚠️ and 🔁 are tags on top of 🎓 / 🌱; the row badge: ⚠️ > 🔁 > 🎓 > 🌱.
 // - Word translation: s.words of lessons already in the browser (no extra requests); none → «—».
-// - 📖 «Встретилось N раз»: meetings of this exact form (progress.wstat — reading, exercises, reviews).
+// - 📖 «Встретилось в N фразах»: how many distinct phrases contain this exact form (one per phrase, repeats not counted).
 // - Order: «Свежие» (default — the newest phrase with the word: last answer or added) or «А–Я»; kept in ltq_dictsort.
 // - Phrases of a word: newest first — date of a phrase = the latest of its SRS card (last answer / added),
 //   progress.sentences[lt].last and the lesson sessions that had it (progress.sessions[].results), all ISO.
@@ -130,7 +130,7 @@ function dictBuild(){
   out.forEach(e => {
     if (!e.ru) e.ru = anyGloss.get(e.k) || "";
     e.phrases.sort((a, b) => String(b.when).localeCompare(String(a.when)));
-    e.when = e.phrases[0].when; e.n = wsGet(e.k)[0]; e.problem = wsProblem(e.k);
+    e.when = e.phrases[0].when; e.n = e.phrases.length; e.problem = wsProblem(e.k);
     e.stage = e.problem ? "problem" : e.due ? "due" : e.learned ? "learned" : "learning";
     e.plain = plain(e.k); e.ruLow = e.ru.toLowerCase();
     const sh = shows.get(e.k); e.disp = (sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
@@ -215,7 +215,7 @@ function dictView(k, shown){
   $("#dictList").innerHTML = `<div class="dv-head"><button class="btn ghost small" id="dvBack">← К словарю</button>
       <b class="dw-lt">${esc(e.disp || k)}</b><button class="dw-say" data-say="${esc(k)}" title="Озвучить слово" aria-label="Озвучить">🔊</button>
       <span class="dw-badge" title="${DICT_BADGE_TITLE[e.stage]}">${DICT_BADGE[e.stage]}</span>
-      <span class="muted dv-n">${fmtNum(n)} ${plural(n, "фраза", "фразы", "фраз")} · 📖 ${dictTimes(e.n)}</span></div>
+      <span class="muted dv-n">${fmtNum(n)} ${plural(n, "фраза", "фразы", "фраз")}</span></div>
     <div class="dv-ru muted">${esc(e.ru || "")}</div><div class="dv-list" id="dvList"></div>`;
   $("#dvBack").onclick = dictViewClose;
   dictViewMore(e, 0);
@@ -266,12 +266,12 @@ $("#dictSort").querySelectorAll("button").forEach(b => b.onclick = () => {
   dict.sort = b.dataset.sort; store.set("ltq_dictsort", dict.sort);
   dictSort(dict.words); dictSortUI(); dictFilter();
 });
-const dictTimes = n => `${fmtNum(n)} ${plural(n, "раз", "раза", "раз")}`;
+const dictInPhrases = n => `${fmtNum(n)} ${plural(n, "фразе", "фразах", "фразах")}`;
 const dictRow = e => `<div class="dw" data-k="${esc(e.k)}">
     <div class="dw-row" role="button" tabindex="0"><b class="dw-lt">${esc(e.disp || e.k)}</b>
       <button class="dw-say" data-say="${esc(e.k)}" title="Озвучить слово" aria-label="Озвучить">🔊</button>
       <span class="dw-ru${e.ru ? "" : " none"}">${esc(e.ru || "—")}</span>
-      <span class="dw-n" title="Встретилось ${dictTimes(e.n)}">📖${fmtNum(e.n)}</span>
+      <span class="dw-n" title="Встретилось в ${dictInPhrases(e.n)}">📖${fmtNum(e.n)}</span>
       <span class="dw-badge b-${e.stage}" title="${DICT_BADGE_TITLE[e.stage]}">${DICT_BADGE[e.stage]}</span></div></div>`;
 // draws the rows from `from` to dict.shown, then the «Показать ещё» sentinel if there is more
 function dictMore(from){
@@ -335,7 +335,7 @@ function dictToggle(row){
   if (was) return;
   const e = dict.list.find(x => x.k === k); if (!e) return;
   const ph = e.phrases.slice(0, 3), more = e.phrases.length - ph.length;
-  w.insertAdjacentHTML("beforeend", `<div class="dw-ctx"><div class="dw-meet muted">📖 Встретилось ${dictTimes(e.n)}${dictTrainable(e)
+  w.insertAdjacentHTML("beforeend", `<div class="dw-ctx"><div class="dw-meet muted">📖 Встретилось в ${dictInPhrases(e.n)}${dictTrainable(e)
       ? ` <button class="btn small dict-train-btn" data-train="${esc(k)}">🎯 Тренировать слово</button>` : ""}</div>${ph.map(p => dictPhrase(p, k)).join("")}${more > 0
     ? `<button class="btn ghost small dw-all" data-view="${esc(k)}">Все фразы (${fmtNum(e.phrases.length)}) →</button>` : ""}</div>`);
   w.classList.add("open"); dict.open = k;
