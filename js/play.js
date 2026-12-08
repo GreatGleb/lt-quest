@@ -106,7 +106,7 @@ function lessonPlan(pack, opts = {}){
     return out;
   };
   const shuffleChunk = (list, badPrev) => {
-    if (list.length < 2) return list;   // a single exercise has no exercise neighbour to clash with
+    // No early exit: badPrev must be honoured even for a single exercise (interleave has no alternative then).
     for (let t = 0; t < 40; t++){ const r = randShuffle(list); if (!adjacentFail(r, badPrev)) return r; }
     return interleave(list, badPrev);
   };
@@ -119,8 +119,12 @@ function lessonPlan(pack, opts = {}){
   // learn cards in chunks of 4 (every phrase), each chunk followed by the exercises of its drilled phrases
   for (let c=0; c<sents.length; c+=4){
     const chunk = sents.slice(c,c+4);
-    chunk.forEach(s=>steps.push({type:"learn", s}));
-    steps.push(...exOfChunk(chunk, chunk[chunk.length - 1].i));
+    // Read-only phrases (no exercises) go LAST among the chunk's learn cards, so the first exercise after them is
+    // another phrase's — the learn boundary holds even when the chunk drills a single phrase or all its exercises
+    // belong to one phrase. A one-phrase chunk (learn → its own exercises) is a deliberate normal flow.
+    const order = [...chunk.filter(s => drill.has(s.i)), ...chunk.filter(s => !drill.has(s.i))];
+    order.forEach(s=>steps.push({type:"learn", s}));
+    steps.push(...exOfChunk(chunk, order[order.length - 1].i));
   }
   return {drill, readOnly: sents.filter(s => !drill.has(s.i)).map(s => s.i), stage, steps};
 }
