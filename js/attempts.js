@@ -90,6 +90,7 @@ function resumeAttempt(aid){
   closeAttempts();
   G = expandAttempt(a); G.segStart = Date.now();
   if (G.pendingAdvance){ G.pendingAdvance = false; G.pos++; }  // answer already counted
+  trimStaleWarm();                                             // review.js: an old / already-reviewed-today warm-up goes
   show("play"); next();
 }
 const attemptLine = a => `${Math.min(a.pos+1, a.queue.length)}/${a.queue.length} · ${a.correct}/${a.answered} верно${a.onlyMistakes?" · 🎯 ошибки":""}`;
