@@ -54,6 +54,21 @@ function dictLessonOf(ref){
 }
 
 // ---------- index ----------
+// A word is shown by its "display" form, not by the normalized key: a proper noun (a capitalized form in a
+// non-sentence-initial place) keeps its capital, ordinary words stay lower case. "Sentence-initial" includes the
+// first word of a quoted speech (after «…: „Sūris…»), so such capitals are not mistaken for names.
+const DICT_SENT_END = /[:.!?…]$/, DICT_END_QUOTES = /[“”"»]+$/;
+function dictWordShows(lt){
+  const out = [];
+  let start = true;
+  for (const w of String(lt || "").split(/\s+/)){
+    const raw = w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, "");   // same stripping as tokens() (js/core.js)
+    if (!raw) continue;
+    out.push({raw, initial: start});
+    start = DICT_SENT_END.test(w.replace(DICT_END_QUOTES, ""));
+  }
+  return out;
+}
 function dictBuild(){
   const phrases = new Map();                                     // lt → {lt, ru, card}
   Object.values(SRS.deck).forEach(c => phrases.set(c.lt, {lt: c.lt, ru: c.ru || "", card: c}));
@@ -91,12 +106,18 @@ function dictBuild(){
     if (a && a.title && b.dataset.goneTitle === "урок"){ b.dataset.goneTitle = a.title; const nm = b.querySelector(".dl-name"); if (nm) nm.textContent = "📚 " + a.title; }
   }); });
   const words = new Map();
+  const shows = new Map();                                      // key → first capitalized form in a non-initial place (proper noun)
   phrases.forEach(p => {
     const c = p.card, s = sentOf.get(p.lt), r = (progress.sentences || {})[p.lt];
     if (!p.ru && s && s.ru) p.ru = s.ru;
     p.refs = [...(met.get(p.lt) || new Map()).values()].sort((a, b) => String(b.when).localeCompare(String(a.when)));
     p.when = [c && c.last_review, c && c.added, r && r.last, p.refs[0] && p.refs[0].when].filter(Boolean).map(String).sort().pop() || "";
     const mastered = !!c && SRS.isMastered(c);
+    dictWordShows(p.lt).forEach(({raw, initial}) => {
+      const k = norm(raw); if (!/\p{L}/u.test(k)) return;
+      let sh = shows.get(k); if (!sh) shows.set(k, sh = {cap: ""});
+      if (!initial && /^\p{Lu}/u.test(raw) && !sh.cap) sh.cap = raw;
+    });
     wordKeys(p.lt).forEach(k => {
       let e = words.get(k);
       if (!e) words.set(k, e = {k, phrases: [], learned: false, due: dw.due.has(k), card: false, ru: ""});
@@ -112,6 +133,7 @@ function dictBuild(){
     e.when = e.phrases[0].when; e.n = wsGet(e.k)[0]; e.problem = wsProblem(e.k);
     e.stage = e.problem ? "problem" : e.due ? "due" : e.learned ? "learned" : "learning";
     e.plain = plain(e.k); e.ruLow = e.ru.toLowerCase();
+    const sh = shows.get(e.k); e.disp = (sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
   });
   return out;
 }
@@ -191,7 +213,7 @@ function dictView(k, shown){
   if (dict.obs) dict.obs.disconnect();
   const n = e.phrases.length;
   $("#dictList").innerHTML = `<div class="dv-head"><button class="btn ghost small" id="dvBack">← К словарю</button>
-      <b class="dw-lt">${esc(k)}</b><button class="dw-say" data-say="${esc(k)}" title="Озвучить слово" aria-label="Озвучить">🔊</button>
+      <b class="dw-lt">${esc(e.disp || k)}</b><button class="dw-say" data-say="${esc(k)}" title="Озвучить слово" aria-label="Озвучить">🔊</button>
       <span class="dw-badge" title="${DICT_BADGE_TITLE[e.stage]}">${DICT_BADGE[e.stage]}</span>
       <span class="muted dv-n">${fmtNum(n)} ${plural(n, "фраза", "фразы", "фраз")} · 📖 ${dictTimes(e.n)}</span></div>
     <div class="dv-ru muted">${esc(e.ru || "")}</div><div class="dv-list" id="dvList"></div>`;
@@ -246,7 +268,7 @@ $("#dictSort").querySelectorAll("button").forEach(b => b.onclick = () => {
 });
 const dictTimes = n => `${fmtNum(n)} ${plural(n, "раз", "раза", "раз")}`;
 const dictRow = e => `<div class="dw" data-k="${esc(e.k)}">
-    <div class="dw-row" role="button" tabindex="0"><b class="dw-lt">${esc(e.k)}</b>
+    <div class="dw-row" role="button" tabindex="0"><b class="dw-lt">${esc(e.disp || e.k)}</b>
       <button class="dw-say" data-say="${esc(e.k)}" title="Озвучить слово" aria-label="Озвучить">🔊</button>
       <span class="dw-ru${e.ru ? "" : " none"}">${esc(e.ru || "—")}</span>
       <span class="dw-n" title="Встретилось ${dictTimes(e.n)}">📖${fmtNum(e.n)}</span>
