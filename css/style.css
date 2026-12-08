@@ -1071,3 +1071,9 @@ body:not([data-screen=home]):not([data-screen=done]) .sc{display:none}
 }
 @media (max-width:374px){ header > .pill:not(#mePill){display:none} header #themeBtn{display:grid;margin-left:auto} .sc{padding:0 9px} }
 @media (max-width:360px){ body[data-screen=home] header{margin-left:-12px;margin-right:-12px;padding-left:12px;padding-right:12px} }
+/* done screen on a phone (390px): the header holds the whole set at once — 🇱🇹 · 🔥 · 🎯 · ⭐ XP · nick · theme · 🏠 —
+   and no longer fits one line; the ☀️/🌙 key leaves the header (it stays in «Я» → Тема), so the nick and 🏠 fit.
+   Home keeps its own header: mePill / homeBtn are hidden there, and the theme key stays (40px). */
+@media (max-width:480px){
+  body[data-screen=done] #themeBtn{display:none}
+}
