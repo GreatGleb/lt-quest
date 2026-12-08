@@ -108,6 +108,13 @@ function markSent(sess){
   saveProgress();
   [...new Set(sess.map(s=>s.day || dayOf(s.date)))].forEach(pushDayReport);
 }
+// B10: «📮 Отчёт не отправлен» — a copied report can be marked back as NOT sent
+// (it was copied to the clipboard, but the player did not actually paste it into ChatGPT).
+function markUnsent(sess){
+  sess.forEach(s=>{ delete progress.sessions[s._i].sent; });
+  saveProgress();
+  [...new Set(sess.map(s=>s.day || dayOf(s.date)))].forEach(pushDayReport);
+}
 async function copyText(t){
   try { await navigator.clipboard.writeText(t); return true; }
   catch(e){
@@ -135,7 +142,7 @@ function renderUnsent(){
   if (!n){ card.classList.add("hidden"); return; }
   card.classList.remove("hidden");
   card.innerHTML = `<div class="row"><div class="us-txt">📮 <b>${n} ${lessonsWord(n)}</b>${groups.length>1?` за ${groups.length} дн.`:""} не отправлено в ChatGPT</div>
-    <button class="btn small" id="sendUnsentBtn" title="Скопировать отчёт для ChatGPT">📋 Отчёт</button></div>`;
+    <button class="btn small" id="sendUnsentBtn" title="Скопировать выжимку всех неотправленных отчётов для ChatGPT">📋 Взять все неотправленные</button></div>`;
   $("#sendUnsentBtn").onclick = async e => { if (await copyAndMark(reportFor(groups), groups.flatMap(g=>g[1]), e.target)) setTimeout(renderUnsent, 1500); };
 }
 // "🕐 10:05 → 10:17" (start → finish). Start = saved `started`; for older lessons it is worked out from the duration.
@@ -158,11 +165,13 @@ function renderHistory(){
       <div class="row"><div style="flex:1"><b style="font-size:18px">${esc(dayLabel(day))}</b> <span class="muted" style="font-size:13px">${day}</span><br>
         <span class="muted" style="font-size:14px">${sess.length} ${lessonsWord(sess.length)} · ${sm.pct}% · ~${sm.mins} мин${sm.xp?` · +${sm.xp} XP`:""}</span></div>
         <span style="font-size:13px;color:${sent?"var(--green)":"var(--accent)"}">${sent?"✅ отправлено":"📮 не отправлено"}</span></div>
-      <div class="row" style="margin-top:10px"><button class="btn small" data-copyday="${day}">📋 Отчёт за день</button></div>
+      <div class="row" style="margin-top:10px"><button class="btn small" data-copyday="${day}">📋 Отчёт за день</button>
+        ${sent ? `<button class="btn ghost small" data-unsentday="${day}" title="Отметить, что отчёт не был отправлен в ChatGPT">📮 Отчёт не отправлен</button>` : ""}</div>
       <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Уроки (${sess.length})</summary>
         ${[...sess].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(s=>`<div class="pk" style="margin-top:8px"><div><b>${esc(s.pack)}</b>${s.mistakesOnly?" 🎯":""}<br>
             <span class="muted" style="font-size:13px">${lessonWhen(s)} · ${s.pct}%${s.secs!=null?` · ⏱ ${fmtDur(s.secs)}`:""}${s.sent?" · 📨 отправлен":""}</span></div>
-            <button class="btn ghost small" data-copyles="${s._i}" title="Скопировать отчёт урока">📋</button></div>
+            <button class="btn ghost small" data-copyles="${s._i}" title="Скопировать отчёт урока">📋</button>
+            ${s.sent ? `<button class="btn ghost small" data-unsentles="${s._i}" title="Отметить, что отчёт не был отправлен в ChatGPT">📮</button>` : ""}</div>
           <details><summary class="muted" style="cursor:pointer;font-size:13px">показать отчёт</summary><pre class="report">${esc(lessonReport(s))}</pre></details>`).join("")}
       </details></div>`;
   }).join("");
@@ -173,6 +182,13 @@ function renderHistory(){
   box.querySelectorAll("[data-copyles]").forEach(b=>b.onclick=async()=>{
     const i = +b.dataset.copyles, s = {...progress.sessions[i], _i:i};
     if (await copyAndMark(lessonReport(s) + "\n\nОбнови мой прогресс и дай следующий урок.", [s], b)) setTimeout(renderHistory, 1500);
+  });
+  // B10: mark an already-copied report back as «не отправлено»
+  box.querySelectorAll("[data-unsentday]").forEach(b=>b.onclick=()=>{
+    markUnsent(sessionsByDay().get(b.dataset.unsentday) || []); renderHistory();
+  });
+  box.querySelectorAll("[data-unsentles]").forEach(b=>b.onclick=()=>{
+    const i = +b.dataset.unsentles; markUnsent([{...progress.sessions[i], _i:i}]); renderHistory();
   });
 }
 
@@ -282,11 +298,19 @@ function renderDoneReport(){
   $("#report").textContent = repMode==="day" ? reportFor([[day, sess]]) : lessonReport(cur) + "\n\nОбнови мой прогресс и дай следующий урок.";
   const sent = repMode==="day" ? sess.every(s=>s.sent) : !!cur.sent;
   $("#sentMark").textContent = sent ? (repMode==="day" ? "✅ день уже отправлен" : "✅ урок уже отправлен") : "";
+  // B10: after a copy the report is marked sent — «📮 Отчёт не отправлен» lets the player undo that
+  $("#unsentBtn").classList.toggle("hidden", !sent);
 }
 document.querySelectorAll("#repSwitch button").forEach(b=>b.onclick=()=>{ repMode = b.dataset.rep; renderDoneReport(); });
 $("#copyBtn").onclick = async () => {
   const {cur, sess} = doneSessions();
   if (await copyAndMark($("#report").textContent, repMode==="day" ? sess : [cur], $("#copyBtn"))) setTimeout(renderDoneReport, 2300);
+};
+// B10: «📮 Отчёт не отправлен» on the finish screen — mark the shown (day / lesson) report as not sent
+$("#unsentBtn").onclick = () => {
+  const {cur, sess} = doneSessions();
+  markUnsent(repMode==="day" ? sess : [cur]);
+  renderDoneReport();
 };
 $("#againBtn").onclick = () => startLesson(G.pack, $("#doneSave"));
 $("#mistakesBtn").onclick = () => startGame(G.pack, G.weakIdx);
