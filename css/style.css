@@ -1000,6 +1000,7 @@ header .pill:not(#mePill){padding:0 10px}
 .push-3d{justify-content:flex-end;min-height:44px;padding-bottom:10px;font-size:14px}
 .push-status{font-weight:700}
 .push-saved{flex:1 1 100%;margin:2px 0 0;min-height:18px;font-size:13px}
+.push-busy{flex:1 1 100%;margin:2px 0 0;min-height:18px;font-size:13px;font-weight:600}
 .push-status .muted{font-weight:500;font-size:15px}
 #saveBetter{width:100%;box-sizing:border-box;font:500 15px/1.45 var(--font)}
 

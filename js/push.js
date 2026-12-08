@@ -125,9 +125,11 @@ async function pushSendState(force){
 // «Выйти»: the row loses the nick (AUTH is already null → the request goes without the login token)
 function pushLogout(){ pushLastSnap = ""; return pushSendState(true); }
 // turn on (from a tap): permission → token → server. Returns {ok, next} or {err: "denied" | "dismissed" | "fail", msg}
-async function pushEnable(freq, hour){
+// onGranted: called right after the browser allowed — the UI shows the loading state for the ~10 s registration.
+async function pushEnable(freq, hour, onGranted){
   const perm = await pushAskPerm().catch(() => "default");
   if (perm !== "granted") return {err: perm === "denied" ? "denied" : "dismissed"};
+  if (onGranted) onGranted();
   try { const r = await pushSubscribe(await pushToken(), freq, hour); pushProfileBtn(); return {ok: 1, next: r.next}; }
   catch(e){ return {err: "fail", msg: e.message || String(e)}; }
 }
@@ -302,15 +304,29 @@ async function pushBusy(btn, fn){
   PUSH.busy = true; btn.disabled = true;
   try { await fn(); } finally { PUSH.busy = false; if (btn.isConnected) btn.disabled = false; }
 }
+// B13: a small «включаю…» line right under the 🔔 button while the token + the server register (~10 s),
+// shown only after the browser allowed (not while its question is on the screen). Cleared on ok and on error.
+function pushBusyLine(show){
+  const acts = document.getElementById("pushActs");
+  if (!acts) return;
+  let line = document.getElementById("pushBusyLine");
+  if (show){
+    if (!line){ line = document.createElement("p"); line.id = "pushBusyLine"; line.className = "muted push-busy"; acts.appendChild(line); }
+    line.innerHTML = `<span class="ld"><i class="spin"></i>Включаю напоминания…</span>`;
+  } else if (line){ line.remove(); }
+}
 // «🔔 Включить» (own window / «👤 Я»): the permission request starts right in this tap
 function pushTurnOn(btn){
   const pick = pushPickRead($("#pushPick")), wasAsk = PUSH.mode === "ask";
-  const run = pushEnable(pick.freq, pick.hour);       // first: the browser's question, from this tap
+  // first: the browser's question, from this tap; after «разрешаю» the line shows loading for the ~10 s registration
+  const run = pushEnable(pick.freq, pick.hour, () => pushBusyLine(true));
   pushBusy(btn, async () => {
-    const r = await run;
-    if (r.ok){ toast(pushResultText(r), {ms: 4000}); if (wasAsk) closePush(); else pushDraw(); }
-    else if (r.err === "denied" && !wasAsk) pushDraw();          // → «how to unblock»
-    else { toast(pushResultText(r), {ms: 5000}); if (wasAsk) closePush(); }
+    try {
+      const r = await run;
+      if (r.ok){ toast(pushResultText(r), {ms: 4000}); if (wasAsk) closePush(); else pushDraw(); }
+      else if (r.err === "denied" && !wasAsk) pushDraw();          // → «how to unblock»
+      else { toast(pushResultText(r), {ms: 5000}); if (wasAsk) closePush(); }
+    } finally { pushBusyLine(false); }
   });
 }
 // «👤 Я», reminders on: a new frequency / time is saved at once — «✓ Сохранено» right away (no waiting for the server,
