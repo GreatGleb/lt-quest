@@ -208,6 +208,7 @@ function dictDrawList(at){
   $("#tab-dict").classList.remove("dv-on");
   $("#dictChips").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.st === dict.stage));
   dictTrainUI();
+  dictTrainAllUI();
   const box = $("#dictList");
   box.innerHTML = dict.list.length ? "" : `<div class="muted dict-empty">${!dict.words.length
     ? "Пока пусто — слова появятся здесь после первого урока."
@@ -329,6 +330,17 @@ function dictTrainUI(){
   if (keys.length) $("#dictTrainBtn").onclick = () => dictTrain(keys);
 }
 function dictTrain(keys){ dictLeave(); startWordsReview(keys); }
+// 🏋️ B6: отдельный режим — тренировка ВСЕХ слов словаря (любое слово, у которого есть SRS-карточка)
+const dictAllTrainable = e => e.card;
+function dictTrainAllUI(){
+  const box = $("#dictTrainAll");
+  const all = dict.words.filter(dictAllTrainable);
+  box.classList.toggle("hidden", !all.length);
+  box.innerHTML = all.length ? `<button class="btn small dict-train-btn" id="dictTrainAllBtn">🏋️ Тренировать все слова (${fmtNum(all.length)})</button>
+    <span class="muted">весь словарь — по одной фразе на каждое слово</span>` : "";
+  if (all.length) $("#dictTrainAllBtn").onclick = () => dictTrainAll();
+}
+function dictTrainAll(){ dictLeave(); startAllWordsReview(); }
 // the phrase with the word marked (<mark>) and its other ⚠️ / 🔁 words (no «освежено» here)
 function dictPhrase(p, k){
   const marks = focusMarks(p.lt, dict.dw);
