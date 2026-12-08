@@ -59,6 +59,7 @@ const NAV = (() => {
     const b = $("#navBack"), f = $("#navFwd"); if (!b) return;
     const jb = canGo(-1), jf = canGo(1);
     b.disabled = jb < 0; f.disabled = jf < 0;
+    b.classList.toggle("hidden", jb < 0);          // B8: no previous place → no back arrow at all
     b.title = jb < 0 ? "Назад — некуда" : "Назад: " + label(stack[jb]);
     f.title = jf < 0 ? "Вперёд — некуда" : "Вперёд: " + label(stack[jf]);
     b.setAttribute("aria-label", b.title); f.setAttribute("aria-label", f.title);
