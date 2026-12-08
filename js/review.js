@@ -50,7 +50,7 @@ const REVIEW_MODES = {
   words:    { title: "🎯 Слова", loading: "подбираю фразы под слова…", empty: "ℹ️ Нет фраз с этими словами.",
               cards: () => wordCards(wordsScope, wordsShown), allDone: "Готово, слова прогнаны!", badLeft: "вернётся завтра|вернутся завтра" },
   all:      { title: "🏋️ Тренировка всех слов", loading: "собираю все слова словаря…", empty: "ℹ️ Словарь пуст — нечего тренировать.",
-              cards: () => allWordCards(allShown), allDone: "Готово, все слова пройдены!", badLeft: "вернётся завтра|вернутся завтра" }
+              cards: () => allWordCards(allShown, allCovered), allDone: "Готово, все слова пройдены!", badLeft: "вернётся завтра|вернутся завтра" }
 };
 
 // ---------- 🎯 words (step 4.7) ----------
@@ -64,6 +64,7 @@ const WORDS_PER = 2, WORDS_PER_ONE = 4;
 let wordsScope = null;                 // Set of forms or null
 const wordsShown = new Set();          // phrases already shown in this run ("Ещё N" never brings them back)
 const allShown = new Set();            // 🏋️ all-words phrases already shown in this run
+const allCovered = new Set();          // 🏋️ all-words WORDS already trained in this run (B6: completion is by words, not phrases)
 function wordTargets(scope){
   const dw = dueWords(), tg = new Map();
   Object.keys(wstat()).forEach(k => { if (wsProblem(k) && /\p{L}/u.test(k)) tg.set(k, 2 + Math.min(5, wsGet(k)[1]) * 0.1); });
@@ -116,15 +117,21 @@ function farProblemCards(skip){
 // 🏋️ B6: phrases covering EVERY word of the dictionary that has an SRS card (the only words a review can train,
 // same as 🎯). No focus word — the whole phrase is asked as in 🔁 / ⚠️ rounds. Same greedy cover as wordCards,
 // each word covered at least once (shorter phrases preferred on ties).
-function allWordCards(skip){
+// `covered` = word keys already trained in this run. «Ещё N» and the end screen pass it so a word shared by several
+// phrases never counts as "left" once it has been covered — unlike the phrases-only skip, which kept the greedy blind.
+function allWordCards(skip, covered){
   const tg = new Map();
   Object.values(SRS.deck).forEach(c => wordKeys(c.lt).forEach(k => { if (!tg.has(k)) tg.set(k, 1); }));
+  if (covered) covered.forEach(k => tg.delete(k));   // words already covered this run are no longer targets
   if (!tg.size) return [];
   const per = new Map(), max = 1;
   const pool = Object.values(SRS.deck).filter(c => !reviewSkip.has(c.lt) && !(skip && skip.has(c.lt)))
     .map(c => ({c, keys: [...new Set(wordKeys(c.lt))].filter(k => tg.has(k)), len: tokens(c.lt).length}))
     .filter(x => x.keys.length);
   const out = [];
+  // Greedy set cover: each pass rescans the pool and splices the best phrase → O(P²) for P = the deck's SRS phrases.
+  // P is bounded by the player's deck (the very same size the review itself handles) and this runs synchronously only
+  // at round start and on the end screen, so it is acceptable; the same bound applies to the 🎯 cover above.
   while (pool.length){
     let best = -1, bs = 0;
     pool.forEach((x, i) => {
@@ -251,7 +258,7 @@ async function startReview(more, mode = "review"){
   if (reviewBusy) return;
   reviewBusy = true;
   const M = REVIEW_MODES[mode];
-  if (!more){ problemsShown.clear(); wordsShown.clear(); allShown.clear(); }   // a new run from home / the dictionary starts over
+  if (!more){ problemsShown.clear(); wordsShown.clear(); allShown.clear(); allCovered.clear(); }   // a new run from home / the dictionary starts over
   try {
     const items = await withLoader(more ? $("#playSave") : $("#homeSave"), M.loading, () => pickReview(mode));
     if (!more && !$("#play").classList.contains("hidden")) return;   // something else was opened meanwhile
@@ -285,6 +292,7 @@ function reviewAnswered(s, res, hints, prev){
   if (prev || step.retry || G.reviewResults[s.lt]) return;
   const r = hints ? "hint" : res;
   G.reviewResults[s.lt] = r;
+  if (G.reviewMode === "all") wordKeys(s.lt).forEach(k => allCovered.add(k));   // B6: a word is covered when its phrase is answered
   srsReviewed(s.lt, step.type, r);
   G.reviewCount++;
   if (!CLOUD || G.reviewCount % REVIEW_SAVE_EVERY === 0) reviewSave();
