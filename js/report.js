@@ -204,8 +204,10 @@ function finish(){
   const firstTime = !lessonFinished(G.pack);
   const xpGained = firstTime ? (G.xpPending || 0) : 0;
   if (xpGained) addXP(xpGained);
-  const mins = Math.max(1, Math.round(G.elapsedMs/60000));
-  const secs = Math.round(G.elapsedMs/1000);   // exact lesson time, open → finish (pauses while exited not counted)
+  // B12: the TOTAL wall-clock time — startedAt is kept across resumes (attempts.js), so this is the whole
+  // span from the first start, including all заходы (sessions/attempts) and pauses. Not active-exercise time.
+  const secs = Math.max(0, Math.round((Date.now() - (G.startedAt || Date.now()))/1000));
+  const mins = Math.max(1, Math.round(secs/60));
   clearSession();
   const mastered = stats.filter(x=>x.bad===0 && x.errors.length===0);
   const shaky = stats.filter(x=>x.bad===0 && x.errors.length>0);
@@ -215,7 +217,7 @@ function finish(){
 
   const lines = [];
   lines.push(`📊 Урок: ${G.pack.pack}${G.pack.level?" ("+G.pack.level+")":""}${G.pack.author?" · автор "+G.pack.author:""}${G.pack.story?" · 📖 история":""}${G.onlyMistakes?" · 🎯 повтор ошибок":""}`);
-  lines.push(`Время: ${day} ${now.toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})} · урок шёл ${fmtDur(secs)} · +${xpGained} XP`);
+  lines.push(`Время: ${day} ${now.toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})} · общее время ${fmtDur(secs)} (со всеми заходами и паузами) · +${xpGained} XP`);
   lines.push(`Точность: ${G.correct}/${G.answered} (${pct}%)`);
   lines.push("");
   lines.push(`✅ Без ошибок (${mastered.length}):`);
@@ -257,7 +259,7 @@ function finish(){
   $("#doneEmoji").textContent = pct>=90?"🏆":pct>=70?"🎉":"💪";
   $("#doneTitle").textContent = pct>=90?"Puiku!":pct>=70?"Gerai!":"Dar kartą!";
   $("#doneSub").textContent = `${pct}% правильных · ${mastered.length}/${stats.length} предложений без ошибок${readOnly.length ? ` · 📖 ${readOnly.length} только чтение` : ""} · ${firstTime ? `+${xpGained} XP` : "повторное прохождение — без XP"}`;
-  $("#doneTime").textContent = `⏱ Урок пройден за ${fmtDur(secs)}`;
+  $("#doneTime").textContent = `⏱ Общее время (со всеми заходами и паузами): ${fmtDur(secs)}`;
   $("#doneSave").innerHTML = "";
   $("#mistakesBtn").classList.toggle("hidden", !G.weakIdx.length);
   // the author hid / deleted this lesson while the attempt was open: it was played to the end, but not again
@@ -283,7 +285,8 @@ function finish(){
 // 754 s → "12 мин 34 сек"
 function fmtDur(secs){
   secs = Math.max(0, Math.round(secs||0));
-  const m = Math.floor(secs/60), s = secs%60;
+  const h = Math.floor(secs/3600), m = Math.floor(secs%3600/60), s = secs%60;
+  if (h) return `${h} ч ${m} мин ${s} сек`;
   return m ? `${m} мин ${s} сек` : `${s} сек`;
 }
 function doneSessions(){
