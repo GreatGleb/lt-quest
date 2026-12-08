@@ -16,7 +16,7 @@
 //   0 (no chapter): as before — 🔗 match if matchable, 🧩 build for 2+ words, ⌨️ type / 🎧 listen (every 2nd of 2+ words);
 //   1 (k/n ≤ 0.34): 🔗 match + 🧩 build; 1 word → ⌨️ type; no 🎧 / ✍️ (an easy start);
 //   2 (≤ 0.67): 🧩 build + ⌨️/🎧 alternating; 🔗 match only for 6+ words;
-//   3 (> 0.67): no 🔗; 1–4 words with ru → ✍️ translate + ⌨️/🎧; longer → 🧩 build + ⌨️/🎧.
+//   3 (> 0.67): no 🔗; 1–4 words with ru → ⌨️/🎧 + ✍️ translate (easy first); longer → 🧩 build + ⌨️/🎧.
 const PLAN_MIN_STEPS = 4;
 function planStage(pack){
   const ch = chapterOf(pack);
@@ -67,8 +67,14 @@ function lessonPlan(pack, opts = {}){
       if (n > 1) out.push({type:"build", s});
       out.push(typeOrListen(s));
     } else {
-      out.push(n <= 4 && s.ru ? {type:"translate", s} : n > 1 ? {type:"build", s} : {type:"type", s});
-      if (out[0].type !== "type") out.push(typeOrListen(s));
+      // ✍️ translate is the hardest (no Lithuanian on screen): a new phrase gets the easier ⌨️/🎧 first, then it.
+      if (n <= 4 && s.ru){
+        out.push(typeOrListen(s));
+        out.push({type:"translate", s});
+      } else {
+        out.push(n > 1 ? {type:"build", s} : {type:"type", s});
+        if (out[0].type !== "type") out.push(typeOrListen(s));
+      }
     }
     return out;
   };
@@ -83,34 +89,27 @@ function lessonPlan(pack, opts = {}){
     exFor[s.i] = [{type: tokens(s.lt).length > 1 ? "build" : "type", s}];
   }
   const steps = [];
-  // Exercises are shuffled so that no two neighbours drill the same phrase (same s.i); in the chunked path the first
-  // exercise after a chunk's learn cards must not be the phrase of the chunk's last learn card (badPrev). A limited
-  // number of random shuffles is tried; a deterministic greedy interleave (biggest phrase group first, never repeating
-  // the previous s.i) is the fallback, so the invariant always holds whenever the exercise set allows it. The local
-  // randShuffle is used on purpose (not the global shuffle, which fitStage temporarily swaps for length-sorting).
-  const randShuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--){ const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
-  const adjacentFail = (list, badPrev) => list.some((st, i) => st.s && (i > 0 ? list[i - 1].s && list[i - 1].s.i === st.s.i : badPrev != null && st.s.i === badPrev));
+  // A new phrase is drilled easy → hard: 🔗 match, then 🧩 build, then ⌨️/🎧, then ✍️ translate — exFor[] is built in
+  // that order. The chunk's exercises must keep that within-phrase order (a flat shuffle could put a harder exercise
+  // before an easier one of the same phrase), so only the phrase groups are interleaved and each group is popped from
+  // the front, easy first. The greedy pass picks the largest remaining group, ties broken randomly, and never repeats
+  // the previous s.i (badPrev = the phrase of the chunk's last learn card), so no two neighbours drill the same phrase;
+  // when every remaining exercise belongs to the last phrase, that adjacency invariant gives way (no alternative).
   const interleave = (list, badPrev) => {
     const groups = new Map();
     list.forEach(st => { const k = st.s.i, g = groups.get(k) || []; g.push(st); groups.set(k, g); });
-    const q = [...groups.entries()].map(([k, arr]) => ({ k, arr, left: arr.length }))
-      .sort((a, b) => b.left - a.left || a.k - b.k);
+    const q = [...groups.entries()].map(([k, arr]) => ({ k, arr, left: arr.length }));
     const out = []; let last = badPrev == null ? null : badPrev;
     while (q.some(g => g.left > 0)){
-      let pick = null;
-      for (const g of q) if (g.left > 0 && g.k !== last && (!pick || g.left > pick.left)) pick = g;
-      if (!pick) pick = q.find(g => g.left > 0);
-      if (!pick) break;
+      let cands = q.filter(g => g.left > 0 && g.k !== last);
+      if (!cands.length) cands = q.filter(g => g.left > 0);
+      const top = cands.filter(g => g.left === Math.max(...cands.map(x => x.left)));
+      const pick = top[Math.random() * top.length | 0];
       out.push(pick.arr[pick.arr.length - pick.left]); pick.left--; last = pick.k;
     }
     return out;
   };
-  const shuffleChunk = (list, badPrev) => {
-    // No early exit: badPrev must be honoured even for a single exercise (interleave has no alternative then).
-    for (let t = 0; t < 40; t++){ const r = randShuffle(list); if (!adjacentFail(r, badPrev)) return r; }
-    return interleave(list, badPrev);
-  };
-  const exOfChunk = (chunk, badPrev) => shuffleChunk(chunk.flatMap(s => exFor[s.i] || []), badPrev);
+  const exOfChunk = (chunk, badPrev) => interleave(chunk.flatMap(s => exFor[s.i] || []), badPrev);
   if (pack.story && !only){
     // story: read the whole thing first, then practise the drilled sentences
     steps.push({type:"read"});
