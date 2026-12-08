@@ -224,7 +224,7 @@ function renderMatch(s){
   R.forEach(b => b.onclick = () => { if (b.disabled) return; selR = selR === b ? null : b; check(); });
   const finish = () => {
     R.filter(b => !b.disabled).forEach(b => { b.classList.add("extra"); b.disabled = true; });   // the decoys: faded, "лишние"
-    $("#mLeftNote").textContent = decoys.length ? "Все пары найдены · зачёркнутые — лишние" : "Все пары найдены";
+    $("#mLeftNote").textContent = wrong.length ? "Все пары найдены · были ошибки" : decoys.length ? "Все пары найдены · зачёркнутые — лишние" : "Все пары найдены";
     say(s.lt);
     const ws = {}; pairs.forEach((p, k) => { const w = norm(p.w); if (w) ws[w] = wsWorst(ws[w], wrongL.has(k) ? "bad" : "ok"); });
     // the words answered wrong now → red wavy in the solution line (bad = their indexes in tokens(), not the pairs' k)
