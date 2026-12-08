@@ -83,7 +83,34 @@ function lessonPlan(pack, opts = {}){
     exFor[s.i] = [{type: tokens(s.lt).length > 1 ? "build" : "type", s}];
   }
   const steps = [];
-  const exOfChunk = chunk => shuffle(chunk.flatMap(s => exFor[s.i] || []));
+  // Exercises are shuffled so that no two neighbours drill the same phrase (same s.i); in the chunked path the first
+  // exercise after a chunk's learn cards must not be the phrase of the chunk's last learn card (badPrev). A limited
+  // number of random shuffles is tried; a deterministic greedy interleave (biggest phrase group first, never repeating
+  // the previous s.i) is the fallback, so the invariant always holds whenever the exercise set allows it. The local
+  // randShuffle is used on purpose (not the global shuffle, which fitStage temporarily swaps for length-sorting).
+  const randShuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--){ const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const adjacentFail = (list, badPrev) => list.some((st, i) => st.s && (i > 0 ? list[i - 1].s && list[i - 1].s.i === st.s.i : badPrev != null && st.s.i === badPrev));
+  const interleave = (list, badPrev) => {
+    const groups = new Map();
+    list.forEach(st => { const k = st.s.i, g = groups.get(k) || []; g.push(st); groups.set(k, g); });
+    const q = [...groups.entries()].map(([k, arr]) => ({ k, arr, left: arr.length }))
+      .sort((a, b) => b.left - a.left || a.k - b.k);
+    const out = []; let last = badPrev == null ? null : badPrev;
+    while (q.some(g => g.left > 0)){
+      let pick = null;
+      for (const g of q) if (g.left > 0 && g.k !== last && (!pick || g.left > pick.left)) pick = g;
+      if (!pick) pick = q.find(g => g.left > 0);
+      if (!pick) break;
+      out.push(pick.arr[pick.arr.length - pick.left]); pick.left--; last = pick.k;
+    }
+    return out;
+  };
+  const shuffleChunk = (list, badPrev) => {
+    if (list.length < 2) return list;   // a single exercise has no exercise neighbour to clash with
+    for (let t = 0; t < 40; t++){ const r = randShuffle(list); if (!adjacentFail(r, badPrev)) return r; }
+    return interleave(list, badPrev);
+  };
+  const exOfChunk = (chunk, badPrev) => shuffleChunk(chunk.flatMap(s => exFor[s.i] || []), badPrev);
   if (pack.story && !only){
     // story: read the whole thing first, then practise the drilled sentences
     steps.push({type:"read"});
@@ -93,7 +120,7 @@ function lessonPlan(pack, opts = {}){
   for (let c=0; c<sents.length; c+=4){
     const chunk = sents.slice(c,c+4);
     chunk.forEach(s=>steps.push({type:"learn", s}));
-    steps.push(...exOfChunk(chunk));
+    steps.push(...exOfChunk(chunk, chunk[chunk.length - 1].i));
   }
   return {drill, readOnly: sents.filter(s => !drill.has(s.i)).map(s => s.i), stage, steps};
 }
