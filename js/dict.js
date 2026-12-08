@@ -69,6 +69,29 @@ function dictWordShows(lt){
   }
   return out;
 }
+// B5: project the card's own schedule — a clean ACTIVE answer at every due date grows the interval by the real
+// rules (SRS.answer) until it crosses the learned threshold (SRS.isMastered). Returns {reps, date}: how many such
+// reviews remain and the date of the last of them (the day the card counts as learned); null = no scheduled date.
+function dictPlan(c){
+  if (!c || !c.next_review) return null;
+  if (SRS.isMastered(c)) return {reps: 0, date: ""};
+  const lt = c.lt, sim = {[lt]: {...c}};
+  const today = SRS.dayKey();
+  let reps = 0, date = "";
+  for (let i = 0; i < 64 && !SRS.isMastered(sim[lt]); i++){
+    date = sim[lt].next_review <= today ? today : sim[lt].next_review;
+    SRS.answer(sim, lt, true, "build", date);
+    reps++;
+  }
+  return SRS.isMastered(sim[lt]) ? {reps, date} : null;
+}
+// B5 note of a word: when it will be learned, how many reps remain, the exact date (dayLabel, js/report.js).
+function dictNote(e){
+  if (e.learned) return "🎓 Уже выучено";
+  if (!e.plan) return "🌱 Повтор ещё не назначен";
+  const d = e.plan.date ? dayLabel(e.plan.date) : "";
+  return `🌱 Осталось ${e.plan.reps} ${plural(e.plan.reps, "повтор", "повтора", "повторов")} до выученного${d ? ` · ${d}` : ""}`;
+}
 function dictBuild(){
   const phrases = new Map();                                     // lt → {lt, ru, card}
   Object.values(SRS.deck).forEach(c => phrases.set(c.lt, {lt: c.lt, ru: c.ru || "", card: c}));
@@ -132,6 +155,11 @@ function dictBuild(){
     e.phrases.sort((a, b) => String(b.when).localeCompare(String(a.when)));
     e.when = e.phrases[0].when; e.n = e.phrases.length; e.problem = wsProblem(e.k);
     e.stage = e.problem ? "problem" : e.due ? "due" : e.learned ? "learned" : "learning";
+    // B5: the soonest this word can be learned — the best of its SRS phrases, each on its own schedule
+    if (!e.learned){
+      e.plan = e.phrases.map(p => p.card && dictPlan(p.card)).filter(Boolean)
+        .sort((a, b) => a.reps - b.reps || String(a.date).localeCompare(String(b.date)))[0] || null;
+    }
     e.plain = plain(e.k); e.ruLow = e.ru.toLowerCase();
     const sh = shows.get(e.k); e.disp = (sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
   });
@@ -336,7 +364,7 @@ function dictToggle(row){
   const e = dict.list.find(x => x.k === k); if (!e) return;
   const ph = e.phrases.slice(0, 3), more = e.phrases.length - ph.length;
   w.insertAdjacentHTML("beforeend", `<div class="dw-ctx"><div class="dw-meet muted">📖 Встретилось в ${dictInPhrases(e.n)}${dictTrainable(e)
-      ? ` <button class="btn small dict-train-btn" data-train="${esc(k)}">🎯 Тренировать слово</button>` : ""}</div>${ph.map(p => dictPhrase(p, k)).join("")}${more > 0
+      ? ` <button class="btn small dict-train-btn" data-train="${esc(k)}">🎯 Тренировать слово</button>` : ""}</div><div class="dw-note muted">${dictNote(e)}</div>${ph.map(p => dictPhrase(p, k)).join("")}${more > 0
     ? `<button class="btn ghost small dw-all" data-view="${esc(k)}">Все фразы (${fmtNum(e.phrases.length)}) →</button>` : ""}</div>`);
   w.classList.add("open"); dict.open = k;
 }
