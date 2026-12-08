@@ -215,7 +215,9 @@ function renderMatch(s){
       [a, b].forEach(x => { x.classList.add("ok"); x.disabled = true; });
       if (++done === pairs.length) finish();
     } else {
-      wrong.push(`${a.textContent} → ${b.textContent}`); wrongL.add(+a.dataset.k);
+      const pair = `${a.textContent} → ${b.textContent}`;
+      if (!wrong.includes(pair)) wrong.push(pair);   // one wrong pair → one entry in the report, no duplicates
+      wrongL.add(+a.dataset.k);
       [a, b].forEach(x => { x.classList.remove("bad"); void x.offsetWidth; x.classList.add("bad"); setTimeout(() => x.classList.remove("bad"), 600); });
     }
   };
