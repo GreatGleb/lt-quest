@@ -96,6 +96,9 @@ header h1 span{color:var(--accent-text)}
 .hbtn svg{width:21px;height:21px}
 .hbtn:hover,#homeBtn:hover{background:var(--surface-2)}
 .hbtn:active,#homeBtn:active{transform:scale(.92)}
+/* B11: the 🏠 key in the header is confusing on the end-of-lesson screen (it is usually not there) — remove it there;
+   returning home stays available via the prominent «Дальше» button of the result card. */
+body[data-screen=done] #homeBtn{display:none}
 #themeBtn .t-sun{display:none}
 :root[data-theme=light] #themeBtn .t-sun{display:block}
 :root[data-theme=light] #themeBtn .t-moon{display:none}
@@ -764,7 +767,9 @@ body[data-screen=play] .toast.out{transform:translateY(-10px) scale(.98)}
 #doneTime{font-weight:800!important}
 #repSwitch .btn{flex:1 1 auto}
 pre.report{white-space:pre-wrap;background:var(--surface-2);border:0;border-radius:var(--r-md);padding:12px 14px;font:12.5px/1.5 var(--mono);max-height:340px;overflow:auto}
+#done pre.report{max-width:520px;margin-left:auto;margin-right:auto}
 #done .row .btn{flex:1 1 auto}
+#doneHomeBtn{min-height:56px;font-size:17px}
 #historyBox .pk{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2)}
 #historyBox .pk div{flex:1;min-width:0}
 

@@ -339,7 +339,11 @@
       <p style="text-align:center;margin:-4px 0 8px;font-weight:600" id="doneTime"></p>
       <div class="ldbox ld-reserve" id="doneSave" style="justify-content:center"></div>
       <p class="muted hidden" id="doneGone" style="text-align:center;font-size:14px;margin:4px 0"></p>
-      <div class="task" style="margin-top:16px">Отчёт для ChatGPT</div>
+      <div class="row" style="margin-top:16px">
+        <div class="task" style="margin:0;flex:1">Отчёт для ChatGPT</div>
+        <button class="btn ghost small" id="repFoldBtn" type="button" aria-expanded="true" aria-controls="report" title="Свернуть / развернуть отчёт">Свернуть ▴</button>
+      </div>
+      <p class="muted" id="repNote" style="font-size:13px;margin:0 0 10px">Можно не отправлять сейчас: все уроки и отчёты сохраняются во вкладке 📅 История.</p>
       <div class="row" id="repSwitch" style="margin-bottom:10px">
         <button class="btn small" data-rep="day">📅 За день · <span id="dayCount"></span></button>
         <button class="btn small ghost" data-rep="lesson">Только этот урок</button>
@@ -355,9 +359,10 @@
       <div class="row" style="margin-top:12px">
         <button class="btn ghost" id="mistakesBtn">🎯 Только ошибки</button>
         <button class="btn ghost" id="againBtn">🔁 Ещё раз</button>
-        <button class="btn ghost" id="doneHomeBtn">🏠 Дальше</button>
       </div>
-      <p class="muted" style="font-size:13px;margin-bottom:0">Можно не отправлять сейчас: все уроки и отчёты сохраняются во вкладке 📅 История.</p>
+      <div class="row" style="margin-top:12px">
+        <button class="btn" id="doneHomeBtn">Дальше</button>
+      </div>
     </div>
   </section>
 </div>
