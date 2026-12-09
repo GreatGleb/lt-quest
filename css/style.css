@@ -757,7 +757,7 @@ body[data-screen=play] .toast.out{transform:translateY(-10px) scale(.98)}
 .dv-n{font-size:13px;flex:1 1 100%}
 .dv-ru{font-size:14px;margin:2px 0 8px}
 .dv-list .dw-ph{padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2);margin-top:6px}
-.dv-on .dict-tools,.dv-on #dictChips,.dv-on #dictTrain,.dv-on #dictTrainAll{display:none}
+.dv-on .dict-tools,.dv-on #dictChips,.dv-on #dictTrain{display:none}
 .dict-back{margin:0 0 10px}
 
 /* =================================================== READER / RESULTS =================================================== */

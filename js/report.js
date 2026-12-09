@@ -62,7 +62,7 @@ function reportFor(groups){
     const k = kinds[day] || {};
     act.reps += k.review || 0;
     act.problems += k.problems || 0;
-    act.words += (k.words || 0) + (k.all || 0);
+    act.words += k.words || 0;
     // R5: an attempt belongs to a lesson that was completed this day → not «непройденный».
     // Attempt key = lessonKey(pack) = pack.id || pack.pack; a finished session matches via lessonId || pack.
     const done = new Set(sess.map(s=>s.lessonId || s.pack));

@@ -9,9 +9,13 @@
 //                   word an exercise really asked — not every word of a phrase with a mistake);
 //     🔁 due      — the form is in a phrase due today and not secure in another phrase (≥ 7 days, not due) — the same
 //                   rule as the teal mark in the lesson text (js/duewords.js dueWords; meaningful words only).
-// - 🎯 Тренировать (step 4.7): on the ⚠️ / 🔁 chips — the words of the list; in an opened ⚠️ / 🔁 word — that word.
-//   Starts the review screen in mode "words" (js/review.js startWordsReview): phrases picked for these exact forms,
-//   the gap on the target word. Only words that are in an SRS card can be trained (a review needs a card).
+// - 🎯 Тренировать (step 4.7, B6 — the separate word training of the dictionary, apart from 🔁 / ⚠️ rounds):
+//   «🎯 Тренировать все слова (N)» — always, when some word is in an SRS card: every word (scope = null);
+//   «🎯 Тренировать эти слова (N)» — on any chip / search: the words of the list (not shown on «Все» with an empty
+//   search — that is the same as «все слова»); «🎯 Тренировать слово» — in any opened word.
+//   Starts the review screen in mode "words" (js/review.js startWordsReview): ⚠️ → 🔁 → 🌱 words first, 🎓 only when
+//   nothing else is left; phrases picked for these exact forms, the gap on the target word; endless («Ещё N»).
+//   Only words that are in an SRS card can be trained (a review needs a card).
 // - The phrases show the ⚠️ / 🔁 words of the text too (≤ 3 per phrase, js/duewords.js focusMarks), the word itself — <mark>.
 //   ⚠️ and 🔁 are tags on top of 🎓 / 🌱; the row badge: ⚠️ > 🔁 > 🎓 > 🌱.
 // - Word translation: s.words of lessons already in the browser (no extra requests); none → «—».
@@ -211,7 +215,6 @@ function dictDrawList(at){
   $("#tab-dict").classList.remove("dv-on");
   $("#dictChips").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.st === dict.stage));
   dictTrainUI();
-  dictTrainAllUI();
   const box = $("#dictList");
   box.innerHTML = dict.list.length ? "" : `<div class="muted dict-empty">${!dict.words.length
     ? "Пока пусто — слова появятся здесь после первого урока."
@@ -322,28 +325,21 @@ function dictMore(from){
     }
   }
 }
-// 🎯 the words a training would take: ⚠️ / 🔁 and in an SRS card
-const dictTrainable = e => (e.problem || e.due) && e.card;
+// 🎯 the words a training can take: any word that is in an SRS card
+const dictTrainable = e => e.card;
 function dictTrainUI(){
-  const box = $("#dictTrain"), on = dict.stage === "problem" || dict.stage === "due";
-  const keys = on ? dict.list.filter(dictTrainable).map(e => e.k) : [];
-  box.classList.toggle("hidden", !keys.length);
-  box.innerHTML = keys.length ? `<button class="btn small dict-train-btn" id="dictTrainBtn">🎯 Тренировать эти слова (${fmtNum(keys.length)})</button>
-    <span class="muted">фразы с этими словами, пропуск — на слове</span>` : "";
+  const box = $("#dictTrain");
+  const all = dict.words.filter(dictTrainable).length;
+  const keys = dict.stage !== "all" || dict.q.trim() ? dict.list.filter(dictTrainable).map(e => e.k) : [];
+  box.classList.toggle("hidden", !all);
+  box.innerHTML = all ? `<button class="btn small dict-train-btn" id="dictTrainAllBtn">🎯 Тренировать все слова (${fmtNum(all)})</button>${keys.length
+    ? ` <button class="btn small dict-train-btn" id="dictTrainBtn">🎯 Тренировать эти слова (${fmtNum(keys.length)})</button>` : ""}
+    <span class="muted">сначала ⚠️ и 🔁, потом 🌱 · пропуск — на слове · без конца</span>` : "";
+  if (!all) return;
+  $("#dictTrainAllBtn").onclick = () => dictTrain(null);
   if (keys.length) $("#dictTrainBtn").onclick = () => dictTrain(keys);
 }
 function dictTrain(keys){ dictLeave(); startWordsReview(keys); }
-// 🏋️ B6: отдельный режим — тренировка ВСЕХ слов словаря (любое слово, у которого есть SRS-карточка)
-const dictAllTrainable = e => e.card;
-function dictTrainAllUI(){
-  const box = $("#dictTrainAll");
-  const all = dict.words.filter(dictAllTrainable);
-  box.classList.toggle("hidden", !all.length);
-  box.innerHTML = all.length ? `<button class="btn small dict-train-btn" id="dictTrainAllBtn">🏋️ Тренировать все слова (${fmtNum(all.length)})</button>
-    <span class="muted">весь словарь — по одной фразе на каждое слово</span>` : "";
-  if (all.length) $("#dictTrainAllBtn").onclick = () => dictTrainAll();
-}
-function dictTrainAll(){ dictLeave(); startAllWordsReview(); }
 // the phrase with the word marked (<mark>) and its other ⚠️ / 🔁 words (no «освежено» here)
 function dictPhrase(p, k){
   const marks = focusMarks(p.lt, dict.dw);
