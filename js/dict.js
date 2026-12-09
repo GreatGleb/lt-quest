@@ -60,16 +60,16 @@ function dictLessonOf(ref){
 // ---------- index ----------
 // A word is shown by its "display" form, not by the normalized key; ordinary words stay lower case. A word keeps its
 // capital (proper noun) when:
-//  - in some lesson known to the browser its translation (s.words) is marked «(имя)» / «(название)» — the mark the
+//  - in some lesson known to the browser its translation (s.words) is marked «(имя…» / «(название…» (first word in brackets: «(имя, муж.)», «(название; …)») — the mark the
 //    prompts ask ChatGPT for (js/prompt.js, js/owntext.js, js/builtin.js); this works even when the name only ever
-//    stands first in a sentence («Ana gyvena Vilniuje.»). The capital form: the s.words key, or the form in the
+//    stands first in a sentence («Ana gyvena Vilniuje.»). The capital form: the s.words key (stripped like tokens()), or the form in the
 //    phrase, or the key with its first letter raised;
 //  - or it is written with a capital in a non-sentence-initial place («gyvena Vilniuje»).
 // "Sentence-initial": the first word of a phrase, a word after [:.!?…], after a speech dash «—», and the first word
 // after an opening quote „ " « — always, even a single quoted word: «Jis sakė „Labas“ ir išėjo.» does not make
 // «labas» a name; a quoted name («kavinėje „Saulė“») keeps its capital only through the «(название)» mark.
 const DICT_SENT_END = /[:.!?…]$/, DICT_END_QUOTES = /[“”"»]+$/;
-const DICT_OPEN = /^[„"«]/, DICT_NAME_MARK = /\((имя|название)\)/i;
+const DICT_OPEN = /^[„"«]/, DICT_NAME_MARK = /\((имя|название)[\s,;:)]/i;   // the mark = the first word in brackets: «(имя, муж.)», «(название; …)»
 function dictWordShows(lt){
   const out = [];
   let start = true;
@@ -125,7 +125,7 @@ function dictBuild(){
       const k = norm(w); if (!k || !tr) return;
       if (!anyGloss.has(k)) anyGloss.set(k, String(tr));
       if (named.has(k) || !DICT_NAME_MARK.test(String(tr))) return;
-      const raw = String(w).trim(), inText = /^\p{Lu}/u.test(raw) ? "" : tokens(s.lt).find(t => norm(t) === k && /^\p{Lu}/u.test(t));
+      const raw = String(w).trim().replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, ""), inText = /^\p{Lu}/u.test(raw) ? "" : tokens(s.lt).find(t => norm(t) === k && /^\p{Lu}/u.test(t));
       named.set(k, /^\p{Lu}/u.test(raw) ? raw : inText || k.charAt(0).toUpperCase() + k.slice(1));
     });
   }));
