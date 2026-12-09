@@ -780,7 +780,8 @@ pre.report{white-space:pre-wrap;background:var(--surface-2);border:0;border-radi
 #done pre.report{max-width:520px;margin-left:auto;margin-right:auto}
 #done .row .btn{flex:1 1 auto}
 #done .row #repFoldBtn{flex:0 0 auto}
-#doneHomeBtn{min-height:56px;font-size:17px}
+.done-next{text-align:center;margin:12px 0 4px}
+#doneHomeBtn{min-height:56px;font-size:17px;min-width:min(240px,100%);padding-left:32px;padding-right:32px}
 #historyBox .pk{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2)}
 #historyBox .pk div{flex:1;min-width:0}
 
@@ -1088,8 +1089,8 @@ body:not([data-screen=home]):not([data-screen=done]) .sc{display:none}
 .today .due-btn.problems{box-shadow:0 2px 0 var(--edge),inset 0 0 0 1.5px color-mix(in srgb,var(--prob) 45%,transparent)}
 .today .due-done{font-size:13px}
 #unsentCard{padding:8px 8px 8px 14px}
-#unsentCard .row{flex-wrap:nowrap;align-items:center;gap:8px}
-#unsentCard .row > .us-txt{flex:1 1 auto!important;min-width:0;font-size:14px;font-weight:600;color:var(--muted);line-height:1.3}
+#unsentCard .row{flex-wrap:wrap;align-items:center;gap:8px}
+#unsentCard .row > .us-txt{flex:1 1 220px!important;min-width:0;font-size:14px;font-weight:600;color:var(--muted);line-height:1.3}
 #unsentCard .row > .us-txt b{display:inline;margin:0;font-size:14px;color:var(--text)}
 #unsentCard .btn{flex:none}
 .today .listen-off{margin:0 0 10px}
