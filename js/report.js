@@ -58,12 +58,15 @@ function reportFor(groups){
   //      unfinished (started, not passed) lessons. Added to the report, the finished-lesson part is unchanged. ----
   const kinds = progress.reviewKinds || {};
   const act = {reps:0, problems:0, words:0, attempts:[]};
-  groups.forEach(([day])=>{
+  groups.forEach(([day, sess])=>{
     const k = kinds[day] || {};
     act.reps += k.review || 0;
     act.problems += k.problems || 0;
     act.words += (k.words || 0) + (k.all || 0);
-    (AT.attempts||[]).forEach(a=>{ if (dayOf(a.savedAt || a.startedAt) === day) act.attempts.push({a, day}); });
+    // R5: an attempt belongs to a lesson that was completed this day → not «непройденный».
+    // Attempt key = lessonKey(pack) = pack.id || pack.pack; a finished session matches via lessonId || pack.
+    const done = new Set(sess.map(s=>s.lessonId || s.pack));
+    (AT.attempts||[]).forEach(a=>{ if (dayOf(a.savedAt || a.startedAt) === day && !done.has(a.key)) act.attempts.push({a, day}); });
   });
   if (act.reps || act.problems || act.words || act.attempts.length){
     L.push("");
