@@ -56,16 +56,19 @@ function dictLessonOf(ref){
 // ---------- index ----------
 // A word is shown by its "display" form, not by the normalized key: a proper noun (a capitalized form in a
 // non-sentence-initial place) keeps its capital, ordinary words stay lower case. "Sentence-initial" includes the
-// first word of a quoted speech (after «…: „Sūris…»), so such capitals are not mistaken for names.
+// first word of a quoted speech (after «…: „Sūris…», «— „Eik…» or «sako „Eik…» without a colon), so such capitals
+// are not mistaken for names. A word quoted whole («kavinėje „Saulė“») is not a sentence start.
 const DICT_SENT_END = /[:.!?…]$/, DICT_END_QUOTES = /[“”"»]+$/;
+const DICT_OPEN = /^[„"«]/, DICT_QUOTED = /^[„"«][^.!?…“”"»]*[“”"»]/;
 function dictWordShows(lt){
   const out = [];
   let start = true;
   for (const w of String(lt || "").split(/\s+/)){
     const raw = w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, "");   // same stripping as tokens() (js/core.js)
     if (!raw) continue;
-    out.push({raw, initial: start});
-    start = DICT_SENT_END.test(w.replace(DICT_END_QUOTES, ""));
+    out.push({raw, initial: (DICT_OPEN.test(w) && !DICT_QUOTED.test(w)) || start});
+    // a dash introduces direct speech — the next word starts a sentence; it must not clear the flag
+    start = DICT_SENT_END.test(w.replace(DICT_END_QUOTES, "")) || /^[—–-]+$/.test(raw);
   }
   return out;
 }
