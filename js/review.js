@@ -332,7 +332,7 @@ function finishReview(){
   const good = res.filter(r => r !== "bad").length, bad = n - good;
   const M = REVIEW_MODES[G.reviewMode || "review"], [left1, leftN] = M.badLeft.split("|");
   const left = M.cards().length, gained = Math.max(0, xp - G.xpStart), today = reviewedToday();
-  // B12: total wall-clock time of the round (startedAt is set in startReviewGame), incl. pauses between answers.
+  // R2: wall-clock time of THIS заход (startedAt is reset for every round in startReviewGame), incl. pauses between answers.
   const secs = Math.max(0, Math.round((Date.now() - (G.startedAt || Date.now()))/1000));
   $("#stage").innerHTML = `<div class="review-done">
     <div style="font-size:56px">${left ? "✅" : "🎉"}</div>
@@ -340,7 +340,7 @@ function finishReview(){
     <div class="muted">${n ? `Верно ${good} из ${n} · +${gained} XP` : "Ни одной фразы не отвечено"}</div>
     ${bad ? `<div class="muted" style="margin-top:4px">❌ ${bad} ${phrasesWord(bad)} с ошибкой — ${bad%10===1&&bad%100!==11 ? left1 : leftN}</div>` : ""}
     <div class="review-count">🔁 Повторено сегодня: <b>${today}</b> ${phrasesWord(today)}</div>
-    <div class="muted" style="margin-top:4px">⏱ Общее время (со всеми заходами и паузами): ${fmtDur(secs)}</div>
+    <div class="muted" style="margin-top:4px">⏱ Время этого захода: ${fmtDur(secs)}</div>
     <div class="row" style="justify-content:center;margin-top:16px">
       ${left ? `<button class="btn" id="revMoreBtn">Ещё ${left} → продолжить</button>` : ""}
       <button class="btn${left ? " ghost" : ""}" id="revHomeBtn">На главную</button></div></div>`;
