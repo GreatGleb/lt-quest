@@ -22,7 +22,7 @@ const FB_VER = "13.4.0", FB_URL = `https://www.gstatic.com/firebasejs/${FB_VER}/
 const PUSH_FREQS = [["3d", "3 раза в день"], ["1d", "Каждый день"], ["2d", "Через день"], ["2w", "2 раза в неделю"],
                     ["1w", "Раз в неделю"], ["2m", "2 раза в месяц"], ["1m", "Раз в месяц"]];
 const PUSH_HOURS = [[9, "Утром, 9:00"], [14, "Днём, 14:00"], [19, "Вечером, 19:00"]];
-const PUSH = {server: null, info: null, mode: "", stage: "", busy: false};   // server: true / false (old) / null (unknown)
+const PUSH = {server: null, info: null, mode: "", stage: "", busy: false, saving: false, granted: false};   // server: true / false (old) / null (unknown)
 const pushFake = () => window.LTQ_FAKE_PUSH || null;
 const pushSub = () => store.get(PUSH_SUB, {}) || {};
 const pushSubSet = s => store.set(PUSH_SUB, s);
@@ -126,12 +126,24 @@ async function pushSendState(force){
 function pushLogout(){ pushLastSnap = ""; return pushSendState(true); }
 // turn on (from a tap): permission → token → server. Returns {ok, next} or {err: "denied" | "dismissed" | "fail", msg}
 // onGranted: called right after the browser allowed — the UI shows the loading state for the ~10 s registration.
+// B13: the token (service worker, Firebase from gstatic, getToken) has no time limit of its own → token + server get
+// PUSH_WAIT_MS together, then «⚠️ … нет ответа» (the loading and the lock end). If it still succeeds later, the
+// reminders ARE on (the server has the row) → a toast «✅ … всё-таки включились» corrects the ⚠️ (and «👤 Я» redraws).
+const PUSH_WAIT_MS = 30000;
 async function pushEnable(freq, hour, onGranted){
   const perm = await pushAskPerm().catch(() => "default");
   if (perm !== "granted") return {err: perm === "denied" ? "denied" : "dismissed"};
   if (onGranted) onGranted();
-  try { const r = await pushSubscribe(await pushToken(), freq, hour); pushProfileBtn(); return {ok: 1, next: r.next}; }
-  catch(e){ return {err: "fail", msg: e.message || String(e)}; }
+  const work = (async () => { const r = await pushSubscribe(await pushToken(), freq, hour); pushProfileBtn(); return {ok: 1, next: r.next}; })()
+    .catch(e => ({err: "fail", msg: e.message || String(e)}));
+  const r = await Promise.race([work, new Promise(res => setTimeout(res, window.LTQ_PUSH_WAIT_MS || PUSH_WAIT_MS, null))]);
+  if (r) return r;
+  work.then(x => {
+    if (!x.ok) return;
+    toast(`✅ Напоминания всё-таки включились. Следующее — ${pushWhen(x.next, "в")}.`, {ms: 6000});
+    if (PUSH.mode === "settings" && !PUSH.busy && !$("#pushSheet").classList.contains("hidden")) pushDraw();
+  });
+  return {err: "fail", msg: "нет ответа"};
 }
 async function pushDisable(){
   const s = pushSub();
@@ -198,14 +210,28 @@ function pushSaveWire(){
   t.onchange = () => $("#savePushWrap").classList.toggle("hidden", !t.checked);
 }
 const pushSaveTicked = () => { const t = document.getElementById("savePush"); return !!(t && t.checked); };
-// the save window's main / «Не сейчас» button with 🔔 ticked: permission from THIS tap; the result → the line in the
-// window (#savePushMsg, when the window still shows it) or a toast
+// the save window's main / «Не сейчас» button with 🔔 ticked: permission from THIS tap. B13: from the browser's «разрешить»
+// to the result the loading is on the screen — the line #savePushMsg when the window still shows it (the guide, the
+// install step), else a ⏳ toast (the window was closed: «Не сейчас», «Готово», «📲 Установить»); the result goes the same way
+const PUSH_SPIN = `<span class="ld"><i class="spin"></i>🔔 Включаю напоминания…</span>`;
+let pushSaveWait = null;
+const pushSaveLine = () => { const m = document.getElementById("savePushMsg"); return m && !$("#saveSheet").classList.contains("hidden") ? m : null; };
+// show the loading where the player looks now (called after «разрешить» and again when the save window changes / closes)
+function pushSaveShow(){
+  if (!PUSH.saving || !PUSH.granted) return;
+  const m = pushSaveLine();
+  if (m){ m.innerHTML = PUSH_SPIN; m.classList.remove("hidden"); if (pushSaveWait){ toastClose(pushSaveWait); pushSaveWait = null; } }
+  else if (!pushSaveWait || !pushSaveWait.isConnected) pushSaveWait = toast(PUSH_SPIN, {kind: "wait", keep: true});
+}
 function pushFromSave(){
   const {freq, hour} = pushPickRead($("#savePushPick"));
-  return pushEnable(freq, hour).then(r => {
-    const m = document.getElementById("savePushMsg");
-    if (m && !$("#saveSheet").classList.contains("hidden")) m.innerHTML = pushResultText(r);
-    else toast(pushResultText(r), {ms: 4000});
+  PUSH.saving = true; PUSH.granted = false;
+  return pushEnable(freq, hour, () => { PUSH.granted = true; pushSaveShow(); }).then(r => {
+    PUSH.saving = false; PUSH.granted = false;
+    if (pushSaveWait){ toastClose(pushSaveWait); pushSaveWait = null; }
+    const m = pushSaveLine();
+    if (m){ m.innerHTML = pushResultText(r); m.classList.remove("hidden"); }
+    else toast(pushResultText(r), {ms: 5000});
     return r;
   });
 }
@@ -304,29 +330,28 @@ async function pushBusy(btn, fn){
   PUSH.busy = true; btn.disabled = true;
   try { await fn(); } finally { PUSH.busy = false; if (btn.isConnected) btn.disabled = false; }
 }
-// B13: a small «включаю…» line right under the 🔔 button while the token + the server register (~10 s),
-// shown only after the browser allowed (not while its question is on the screen). Cleared on ok and on error.
-function pushBusyLine(show){
-  const acts = document.getElementById("pushActs");
-  if (!acts) return;
-  let line = document.getElementById("pushBusyLine");
-  if (show){
-    if (!line){ line = document.createElement("p"); line.id = "pushBusyLine"; line.className = "muted push-busy"; acts.appendChild(line); }
-    line.innerHTML = `<span class="ld"><i class="spin"></i>Включаю напоминания…</span>`;
-  } else if (line){ line.remove(); }
+// B13: from the browser's «разрешить» to the result the 🔔 button itself shows the loading (spinner + «Включаю…»), and
+// «Позже» / ✕ / the tick / the picker are locked (a «Позже» now would count a decline and then say «✅ включены»)
+function pushWinBusy(on){
+  const btn = document.getElementById("pushOn");
+  if (btn){
+    if (on){ if (btn._label == null) btn._label = btn.innerHTML; btn.innerHTML = `<span class="ld" id="pushBusyLine"><i class="spin"></i>Включаю напоминания…</span>`; }
+    else if (btn._label != null){ btn.innerHTML = btn._label; btn._label = null; }
+    btn.classList.toggle("busy", on);
+  }
+  document.querySelectorAll("#pushLater, #pushNever, #pushClose, #pushDone, #pushPick select").forEach(x => x.disabled = on);
 }
 // «🔔 Включить» (own window / «👤 Я»): the permission request starts right in this tap
 function pushTurnOn(btn){
   const pick = pushPickRead($("#pushPick")), wasAsk = PUSH.mode === "ask";
-  // first: the browser's question, from this tap; after «разрешаю» the line shows loading for the ~10 s registration
-  const run = pushEnable(pick.freq, pick.hour, () => pushBusyLine(true));
+  // first: the browser's question, from this tap; after «разрешаю» the button shows loading for the ~10 s registration
+  const run = pushEnable(pick.freq, pick.hour, () => pushWinBusy(true));
   pushBusy(btn, async () => {
-    try {
-      const r = await run;
-      if (r.ok){ toast(pushResultText(r), {ms: 4000}); if (wasAsk) closePush(); else pushDraw(); }
-      else if (r.err === "denied" && !wasAsk) pushDraw();          // → «how to unblock»
-      else { toast(pushResultText(r), {ms: 5000}); if (wasAsk) closePush(); }
-    } finally { pushBusyLine(false); }
+    let r;
+    try { r = await run; } finally { pushWinBusy(false); }
+    if (r.ok){ toast(pushResultText(r), {ms: 4000}); if (wasAsk) closePush(); else pushDraw(); }
+    else if (r.err === "denied" && !wasAsk) pushDraw();          // → «how to unblock»
+    else { toast(pushResultText(r), {ms: 5000}); if (wasAsk) closePush(); }
   });
 }
 // «👤 Я», reminders on: a new frequency / time is saved at once — «✓ Сохранено» right away (no waiting for the server,
@@ -351,6 +376,7 @@ async function pushSaveChange(){
 }
 // «Позже» / ✕ / Esc on the question (the first time: the 5th lesson or 30 days)
 function pushLater(){
+  if (PUSH.busy) return;                                             // turning on right now: wait for the result
   const p = pushAskState(), now = Date.now();
   p.declines = (p.declines || 0) + 1; p.noAt = now; p.nextAt = now + PUSH_AGAIN_DAYS * DAY;
   p.afterLesson = p.declines === 1 && lessonsDone() < PUSH_AGAIN_LESSON ? PUSH_AGAIN_LESSON : 0;
@@ -358,12 +384,14 @@ function pushLater(){
   if (p.declines === 1) toast("👌 Хорошо. Включить можно в «👤 Я» → «🔔 Напоминания».", {ms: 4000});
 }
 function pushNeverAsk(){
+  if (PUSH.busy) return;
   const p = pushAskState(); p.never = 1; p.noAt = Date.now(); pushAskSet(p); closePush();
   toast("👌 Хорошо, больше не спросим. Включить можно в «👤 Я» → «🔔 Напоминания».", {ms: 4000});
 }
 function closePush(){ $("#pushSheet").classList.add("hidden"); PUSH.stage = ""; PUSH.mode = ""; }
 // ✕ / Esc / a tap outside / the system «Назад» (js/nav.js): on the question = «Позже» (with the tick = never)
 function dismissPush(){
+  if (PUSH.busy) return;                                             // ✕ / Esc / «Назад» while turning on
   if (PUSH.stage === "ask"){ const nv = $("#pushNever"); if (nv && nv.checked) pushNeverAsk(); else pushLater(); }
   else closePush();
 }

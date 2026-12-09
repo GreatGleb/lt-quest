@@ -107,13 +107,15 @@ function openSave(why){
   setTimeout(() => $("#saveYes").focus(), 50);
 }
 const pushTicked = () => typeof pushSaveTicked === "function" && pushSaveTicked();
-// after «🔔 + Установить»: reminders are being turned on (the line below), the install is one more tap
+// after «🔔 + Установить»: reminders are being turned on (the line: empty while the browser asks, then the loading, then
+// ✅ / ⚠️ — js/push.js pushSaveShow / pushFromSave), the install is one more tap
 function saveInstallStep(){
   saveStage = "install";
-  $("#saveBody").innerHTML = `<p id="savePushMsg">🔔 Включаю напоминания…</p><p>Теперь установи игру — значок появится на экране, открывается как приложение.</p>`;
+  $("#saveBody").innerHTML = `<p id="savePushMsg" class="push-msg hidden"></p><p>Теперь установи игру — значок появится на экране, открывается как приложение.</p>`;
   $("#saveActs").innerHTML = `<button class="btn" id="saveInstall" type="button">📲 Установить</button><button class="btn ghost" id="saveNo" type="button">Не сейчас</button>`;
   $("#saveInstall").onclick = saveInstall;
   $("#saveNo").onclick = saveLater;
+  pushSaveShow();
   setTimeout(() => $("#saveInstall").focus(), 50);
 }
 const saveWhere = () => `«👤 Я» → «${canInstall() ? "📲 Установить приложение" : "📲 Сохранить сайт"}»`;
@@ -135,7 +137,8 @@ async function saveInstall(){
   if (outcome === "accepted"){ saveInstalled(); toast("✅ Готово — значок игры на экране."); }
   else if (outcome === "dismissed" && fromAsk) saveLater();
 }
-function closeSave(){ $("#saveSheet").classList.add("hidden"); saveStage = ""; }
+// 🔔 still turning on → its loading moves to a ⏳ toast (js/push.js)
+function closeSave(){ $("#saveSheet").classList.add("hidden"); saveStage = ""; if (typeof pushSaveShow === "function") pushSaveShow(); }
 // ✕ / Esc / a tap outside: on the question it counts as «Не сейчас»; on the guide / the survey just closes
 function dismissSave(){
   if (saveStage === "install") saveLater();
@@ -166,7 +169,9 @@ function saveGuide(){
   const guest = !AUTH ? `<div class="save-guest"><p>👤 Ты играешь как гость — прогресс хранится только в этом браузере. Создай аккаунт, чтобы не потерять его.</p>
       ${CLOUD_URL ? `<button class="btn ghost small" id="saveAcc" type="button">Создать аккаунт</button>` : ""}</div>` : "";
   $("#saveTitle").textContent = "📲 Как сохранить сайт";
-  $("#saveBody").innerHTML = how + guest + `<p class="muted" style="font-size:13px">Без интернета игра не откроется — нужна сеть.</p>`;
+  // «🔔 + Да, покажи как»: the reminders' loading / result line on top of the guide
+  const pushLine = typeof PUSH !== "undefined" && PUSH.saving ? `<p id="savePushMsg" class="push-msg hidden"></p>` : "";
+  $("#saveBody").innerHTML = pushLine + how + guest + `<p class="muted" style="font-size:13px">Без интернета игра не откроется — нужна сеть.</p>`;
   $("#saveActs").innerHTML = (canInstall() ? `<button class="btn" id="saveInstall" type="button">📲 Установить</button>` : "")
     + `<button class="btn ${canInstall() ? "ghost" : ""}" id="saveDone" type="button">Готово</button>`;
   $("#saveDone").onclick = closeSave;
@@ -174,6 +179,7 @@ function saveGuide(){
   if (i) i.onclick = saveInstall;
   const a = $("#saveAcc");
   if (a) a.onclick = () => { closeSave(); store.set("ltq_guest", false); showAuth(); };
+  if (pushLine) pushSaveShow();
 }
 // «Больше не спрашивать» → never again + «Почему?» (the sheet «Отказы»)
 function saveNever(){
