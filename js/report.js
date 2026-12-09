@@ -24,21 +24,24 @@ function sessionsByDay(){
 }
 
 // ---------- B9: the log of answers outside lessons ----------
-// progress.acts = [{t: ISO, d: day, k: kind, lt, r: ok|meh|hint|bad, ru, e: what was typed (not ok only), s: 1 = sent}]
+// progress.acts = [{t: ISO, d: day, k: kind, lt, r: ok|meh|hint|bad, e: what was typed (not ok only), s: 1 = sent,
+//   ru: only when neither the SRS card nor progress.sentences has the translation}]
 // One entry = the first answer of a phrase in a round / warm-up (as SRS counts it). Kept: the last ACT_DAYS days and at
-// most ACT_MAX entries (it is saved with the progress). `s` is set by a copy → what is done after it is «не отправлено».
-const ACT_DAYS = 30, ACT_MAX = 400;
+// most ACT_MAX entries (it is saved with the progress: worst case 300 × ~490 chars ≈ 150 000 of the server's 400 000).
+// `s` is set by a copy → what is done after it is «не отправлено».
+const ACT_DAYS = 30, ACT_MAX = 300;
+const actRu = lt => (SRS.deck[lt] || {}).ru || ((progress.sentences || {})[lt] || {}).ru || "";
 const ACT_KINDS = [["warm", "🔥 Разминка перед уроками"], ["review", "🔁 Повторение"],
                    ["problems", "⚠️ Ошибки (проблемные)"], ["words", "🎯 Тренировки слов"]];
 // called by srsReviewed (js/review.js) from grade(): G.queue[G.pos] is the answered step, G.answers[G.pos] its answer
 function logAct(lt, kind, r){
   if (!kind) return;
   const q = G && G.queue && G.queue[G.pos], a = G && G.answers && G.answers[G.pos];
-  const e = {t: new Date().toISOString(), d: todayKey(), k: kind, lt: String(lt).slice(0, 200), r};
+  const e = {t: new Date().toISOString(), d: todayKey(), k: kind, lt: String(lt).slice(0, 160), r};
   if (r !== "ok"){
     const ru = q && q.s && q.s.lt === lt ? q.s.ru : "";
-    if (ru) e.ru = String(ru).slice(0, 120);
-    if (a && a.err) e.e = String(a.err).slice(0, 160);
+    if (ru && !actRu(lt)) e.ru = String(ru).slice(0, 100);
+    if (a && a.err) e.e = String(a.err).slice(0, 120);
   }
   const L = progress.acts = Array.isArray(progress.acts) ? progress.acts : [];
   L.push(e);
@@ -48,12 +51,23 @@ function logAct(lt, kind, r){
 // started, not passed lessons of the day. R5: an attempt of a lesson completed this day is not «непройденный»
 // (attempt key = lessonKey(pack) = pack.id || pack.pack; a finished session matches via lessonId || pack).
 // M2: a «🎯 только ошибки» session (mistakesOnly) does not pass the lesson.
+// An attempt with only its warm-up answered is not a started lesson (the warm-up is in the log already).
 function dayAttempts(day, sess){
   const done = new Set(sess.filter(s=>!s.mistakesOnly).map(s=>s.lessonId || s.pack));
-  return (AT.attempts||[]).filter(a => dayOf(a.savedAt || a.startedAt) === day && !done.has(a.key));
+  return (AT.attempts||[]).filter(a => lessonAnswers(a) && dayOf(a.savedAt || a.startedAt) === day && !done.has(a.key));
 }
-// an attempt counts as sent up to the number of answers it had at the copy (progress.attSent[aid])
-const attUnsent = a => attemptAnswers(a) > ((progress.attSent || {})[a.aid] || 0);
+// answers of the lesson's own steps (warm-up steps w:1 left out)
+const lessonAnswers = a => Object.keys(a.answers || {}).filter(i => !((a.queue || [])[i] || {}).w).length;
+// an attempt counts as sent up to the number of lesson answers it had at the copy (progress.attSent[aid])
+const attUnsent = a => lessonAnswers(a) > ((progress.attSent || {})[a.aid] || 0);
+// once, for a player from before the log (no progress.attSent): the attempts he already has were handled the old way
+// (a day «✅ отправлено» stays sent) → they count as sent up to their current answers. Called by init() after loading.
+function reportMigrate(){
+  if (progress.attSent) return;
+  progress.attSent = {};
+  (AT.attempts || []).forEach(a => { const n = lessonAnswers(a); if (n) progress.attSent[a.aid] = n; });
+  if (Object.keys(progress.attSent).length) saveProgress();
+}
 // unsent: only what was not sent yet (the «📮» card / «Взять все неотправленные»)
 function dayGroup(day, unsent){
   const all = sessionsByDay().get(day) || [];
@@ -101,14 +115,15 @@ const errLine = e => `- ${e.lt}${e.ru?" ("+e.ru+")":""}${e.errors.length?" — "
 function actLines(label, acts){
   const by = new Map();
   acts.forEach(x=>{
-    const e = by.get(x.lt) || {lt:x.lt, ru:"", rs:[], errors:[]};
+    const e = by.get(x.lt) || {lt:x.lt, ru:actRu(x.lt), rs:[], errors:[]};
     e.rs.push(x.r); if (x.ru) e.ru = x.ru; if (x.e && !e.errors.includes(x.e)) e.errors.push(x.e);
     by.set(x.lt, e);
   });
-  const good = acts.filter(x=>x.r!=="bad").length, es = [...by.values()];
+  // counted by PHRASE (a phrase answered in two rounds is one): верно = without a wrong answer = ✅ + 🟡
+  const es = [...by.values()];
   const bad = es.filter(e=>e.rs.includes("bad")), meh = es.filter(e=>!e.rs.includes("bad") && e.rs.some(r=>r!=="ok")),
-        okd = es.filter(e=>e.rs.every(r=>r==="ok"));
-  const L = [`${label}: ${acts.length} ${phrWord(acts.length)} · верно ${good} из ${acts.length}`];
+        okd = es.filter(e=>e.rs.every(r=>r==="ok")), n = es.length;
+  const L = [`${label}: ${n} ${phrWord(n)} · верно ${n - bad.length} из ${n}`];
   if (okd.length) L.push(`✅ Верно (${okd.length}): ${okd.map(e=>e.lt).join(" · ")}`);
   if (meh.length){ L.push(`🟡 Почти (диакритика / подсказка) (${meh.length}):`); meh.forEach(e=>L.push(errLine(e))); }
   if (bad.length){ L.push(`❌ Ошибки (${bad.length}):`); bad.forEach(e=>L.push(errLine(e))); }
@@ -120,7 +135,7 @@ function attemptLines(a){
   const name = p ? `${p.pack}${p.level ? " (" + p.level + ")" : ""}` : a.key;
   const steps = (a.queue || []).map((q,i)=>({q,i})).filter(x=>!x.q.w && !x.q.r);
   const done = steps.filter(x=>(a.answers || {})[x.i]).length;
-  const L = [`- ${name} — ответил ${done} из ${steps.length} · верно ${a.correct||0}/${a.answered||0}`];
+  const L = [`- ${name} — ответил ${done} из ${steps.length}${a.answered ? ` · верно ${a.correct||0} из ${a.answered}` : ""}`];
   Object.keys(a.stats || {}).forEach(i=>{
     const st = a.stats[i], s = sents[i];
     if (!s || !(st.errors || []).length) return;
@@ -151,8 +166,9 @@ function reportFor(groups){
   const L = [];
   L.push(multi ? `📊 LT-QUEST: ОТЧЁТ ЗА ${groups.length} ДН. (${groups[0].day} — ${groups[groups.length-1].day})` : `📊 LT-QUEST: ОТЧЁТ ЗА ДЕНЬ ${groups[0].day}`);
   L.push(all.length ? `${all.length} ${lessonsWord(all.length)} · точность ${sm.correct}/${sm.answered} (${sm.pct}%) · ~${sm.mins} мин · +${sm.xp} XP` : "Пройденных уроков нет");
-  if (acts.length || atts.length)
-    L.push(`Вне уроков: ${acts.length} ${phrWord(acts.length)} (верно ${acts.filter(e=>e.r!=="bad").length})${atts.length ? ` · начатых уроков: ${atts.length}` : ""}`);
+  const extra = [acts.length ? `вне уроков ${acts.length} ${acts.length%10===1&&acts.length%100!==11 ? "ответ" : "ответов"} (верно ${acts.filter(e=>e.r!=="bad").length})` : "",
+                 atts.length ? `начатых уроков: ${atts.length}` : ""].filter(Boolean);
+  if (extra.length) L.push(extra.join(" · ").replace(/^./, c=>c.toUpperCase()));
   if (all.length){
     L.push("");
     groups.forEach(g=>{
@@ -200,7 +216,7 @@ function markSent(what){
   gs.forEach(g=>{
     g.sess.forEach(s=>{ progress.sessions[s._i].sent = now; });
     g.acts.forEach(e=>{ e.s = 1; });
-    g.atts.forEach(a=>{ AS[a.aid] = attemptAnswers(a); });
+    g.atts.forEach(a=>{ AS[a.aid] = lessonAnswers(a); });
   });
   Object.keys(AS).forEach(aid=>{ if (!(AT.attempts||[]).some(a=>a.aid===aid)) delete AS[aid]; });   // gone attempts
   saveProgress();
@@ -247,9 +263,12 @@ function renderUnsent(){
   if (!groups.length){ card.classList.add("hidden"); return; }
   const n = groups.reduce((a,g)=>a+g.sess.length,0), m = groups.reduce((a,g)=>a+g.acts.length,0),
         k = groups.reduce((a,g)=>a+g.atts.length,0);
-  const what = [n ? `${n} ${lessonsWord(n)}` : "", m ? `🔁 ${m} фр.` : "", k ? `⏸ ${k}` : ""].filter(Boolean);
+  const ans = m%10===1&&m%100!==11 ? "ответ" : [2,3,4].includes(m%10)&&![12,13,14].includes(m%100) ? "ответа" : "ответов";
+  const what = [n ? `${n} ${lessonsWord(n)}` : "", m ? `${m} ${ans} в повторах` : "",
+                k ? `${k} ${k%10===1&&k%100!==11 ? "начатый урок" : "начатых " + lessonsWord(k)}` : ""].filter(Boolean);
+  const days = groups.length, dw = days%10===1&&days%100!==11 ? "день" : [2,3,4].includes(days%10)&&![12,13,14].includes(days%100) ? "дня" : "дней";
   card.classList.remove("hidden");
-  card.innerHTML = `<div class="row"><div class="us-txt" title="${esc([n ? `уроков: ${n}` : "", m ? `🔁 фраз вне уроков (повтор, ошибки, слова, разминка): ${m}` : "", k ? `⏸ начатых уроков: ${k}` : ""].filter(Boolean).join(" · "))}">📮 <b>${what.join(" · ")}</b>${groups.length>1?` за ${groups.length} дн.`:""} не отправлено в ChatGPT</div>
+  card.innerHTML = `<div class="row"><div class="us-txt">📮 Не отправлено в ChatGPT${days>1?` (${days} ${dw})`:""}: <b>${what.join(", ")}</b></div>
     <button class="btn small" id="sendUnsentBtn" title="Скопировать выжимку всех неотправленных отчётов для ChatGPT">📋 Взять все неотправленные</button></div>`;
   $("#sendUnsentBtn").onclick = async e => { const gs = unsentGroups(); if (await copyAndMark(reportFor(gs), gs, e.target)) setTimeout(renderUnsent, 1500); };
 }
