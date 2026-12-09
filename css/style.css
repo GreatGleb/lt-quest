@@ -721,6 +721,8 @@ body[data-screen=play] .toast.out{transform:translateY(-10px) scale(.98)}
 .dw-row{display:flex;align-items:center;gap:8px;min-height:48px;padding:6px 8px;cursor:pointer;min-width:0;border-radius:var(--r-sm);transition:background .12s}
 .dw-row:hover{background:var(--surface-2)}
 .dw-lt{flex:0 1 auto;max-width:45%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:16px;font-weight:800}
+/* B4: «152 фразы» is longer than «📖152» — on a phone a long word gives up some room so its translation stays readable */
+@media (max-width:400px){ .dw-row{gap:6px} .dw-lt{max-width:36%} }
 .dw-say{flex:none;width:36px;height:36px;display:inline-grid;vertical-align:middle;place-items:center;background:none;border:0;border-radius:50%;padding:0;font-size:15px;cursor:pointer;line-height:1}
 .dw-say:hover{background:var(--surface-3)}
 .dw-ru{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:14px;font-weight:600}
@@ -737,7 +739,6 @@ body[data-screen=play] .toast.out{transform:translateY(-10px) scale(.98)}
 .dw-ph-more{font-size:13px;margin-top:6px}
 .dw-meet{font-size:13px;margin-bottom:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
 .dw-note{font-size:13px;margin:0 0 8px}
-.dw-plan+.dw-plan{margin-top:2px}
 .dw-why{font-size:12px;margin-top:4px}
 .dict-more{margin-top:10px;align-self:center}
 .dict-empty{padding:10px 0}

@@ -82,52 +82,53 @@ function dictWordShows(lt){
   }
   return out;
 }
-// B5: the honest forecast for a card — every path of CLEAN answers given on the due day (date = next_review, or today
-// when overdue) by the real rules (SRS.answer / SRS.isMastered), with the exercise the review really picks: a young card
-// (interval < MATCH_YOUNG, js/review.js reviewExercise) gets 🔗 match (3+ words) / 🎧 listen (sound on) / the active one
-// at random — a passive answer grows the interval less; an older card always gets an active one (build / type / ✍️).
-// Returns {lo, hi, loDate, hiDate, next}: fewest / most reps, earliest / latest day of learning over these paths, the
-// card's next review day; {lo: 0} = already learned; null = no date. A clean on-time answer only removes paths, so hi
-// and hiDate never grow after it, and loDate is a true «не раньше».
+// B5: the honest forecast for a card — the BEST case over every path of clean answers given on the review day (date =
+// next_review, or today when overdue) by the real rules (SRS.answer / SRS.isMastered), with the exercise the review
+// really picks: a young card (interval < MATCH_YOUNG, js/review.js reviewExercise) gets 🔗 match (3+ words) / 🎧 listen
+// (sound on) / the active one at random — a passive answer grows the interval less; an older card gets an active one.
+// Returns {lo, loDate, next}: at least lo more reviews, learned not before loDate (both are true lower bounds: no path
+// does better), the card's next review day; null = no date. The worst case is not shown: it depends on luck and sound.
+// The search is memoized by (interval, ease, active answer yet, day, exercises) — the rest of the card doesn't matter
+// on the review day (elapsed ≥ interval, never the same day as the last answer).
+const dictMemo = {key: "", m: new Map()};
 function dictPlan(c){
-  if (!c || !c.next_review) return null;
-  if (SRS.isMastered(c)) return {lo: 0, hi: 0, loDate: "", hiDate: "", next: ""};
+  if (!c || !c.next_review || SRS.isMastered(c)) return null;
   const today = SRS.dayKey(), n = tokens(c.lt).length, base = n < 2 ? "type" : "build";
   const young = [...(n >= 3 ? ["match"] : []), ...(typeof listenOn === "function" && listenOn() ? ["listen"] : []), base];
-  const r = {lo: Infinity, hi: 0, loDate: "", hiDate: "", next: c.next_review < today ? today : c.next_review};
-  const walk = (card, reps) => {
-    if (SRS.isMastered(card)){
-      const d = card.last_review;
-      r.lo = Math.min(r.lo, reps); r.hi = Math.max(r.hi, reps);
-      if (!r.loDate || d < r.loDate) r.loDate = d;
-      if (d > r.hiDate) r.hiDate = d;
-      return true;
-    }
-    if (reps >= 40) return false;
+  if (dictMemo.key !== today){ dictMemo.key = today; dictMemo.m.clear(); }
+  const best = (card, depth) => {                         // → {lo, loDate} from this card, or null (no path within reach)
+    if (SRS.isMastered(card)) return {lo: 0, loDate: card.last_review};
+    if (depth >= 40) return null;
     let day = card.next_review < today ? today : card.next_review;
-    if (day === card.last_review) day = SRS.addDays(day, 1);            // already answered that day → it moves only the next one
-    return (card.interval < MATCH_YOUNG ? young : [base]).every(ex => {
-      const sim = {[c.lt]: {...card}};
-      return walk(SRS.answer(sim, c.lt, true, ex, day), reps + 1);
-    });
+    if (day === card.last_review) day = SRS.addDays(day, 1);            // already answered that day → only the next one moves it
+    const opts = card.interval < MATCH_YOUNG ? young : [base];
+    const key = [card.interval, card.ease, card.active_ok > 0 ? 1 : 0, day, opts.join()].join("|");
+    if (dictMemo.m.has(key)) return dictMemo.m.get(key);
+    let r = null;
+    for (const ex of opts){
+      const sim = {x: {...card}}, x = best(SRS.answer(sim, "x", true, ex, day), depth + 1);
+      if (!x) continue;
+      if (!r) r = {lo: x.lo + 1, loDate: x.loDate};
+      else { r.lo = Math.min(r.lo, x.lo + 1); if (x.loDate < r.loDate) r.loDate = x.loDate; }
+    }
+    dictMemo.m.set(key, r);
+    return r;
   };
-  return walk({...c}, 0) ? r : null;
+  const r = best({...c, lt: "x"}, 0);
+  return r && {...r, next: c.next_review < today ? today : c.next_review};
 }
-// B5 note of a word (HTML): how many clean on-time reviews remain, the window of the learning day, the next review —
-// and why it is a window. The word is learned with its first learned phrase → the phrase with the earliest «не позже».
+// B5 note of a word (HTML). The word is learned with its FIRST learned phrase: «не раньше» = the earliest loDate over
+// its phrases, the reps are those of that phrase; the next review = the soonest of its phrases.
 const dictDay = d => d === SRS.dayKey() ? "сегодня" : d === SRS.addDays(SRS.dayKey(), 1) ? "завтра" : dayLabel(d);
-const dictReps = (lo, hi) => `${lo === hi ? lo : `${lo}–${hi}`} ${plural(hi, "верный повтор", "верных повтора", "верных повторов")}`;
 function dictNote(e){
   if (e.learned) return "🎓 Уже выучено";
-  const p = e.phrases.map(x => x.card && dictPlan(x.card)).filter(Boolean)
-    .sort((a, b) => a.hiDate.localeCompare(b.hiDate) || a.loDate.localeCompare(b.loDate))[0];
-  if (!p) return e.card ? "🌱 Повтор ещё не назначен"
+  const ps = e.phrases.map(x => x.card && dictPlan(x.card)).filter(Boolean);
+  if (!ps.length) return e.card ? "🌱 Повтор ещё не назначен"
     : "🌱 Повтор ещё не назначен — он назначится, когда ответишь на фразу с этим словом в упражнении урока";
-  const when = p.loDate === p.hiDate ? `🎓 ${dictDay(p.hiDate)}` : `🎓 не раньше ${dictDay(p.loDate)}, не позже ${dictDay(p.hiDate)}`;
-  return `<div class="dw-plan">🌱 До выученного: ещё ${dictReps(p.lo, p.hi)}${p.hi > 1 ? ", каждый" : ""} в свой день → ${when}</div>
-    <div class="dw-plan">🔁 Следующий повтор: ${dictDay(p.next)}</div>
-    <div class="dw-why">Считается ответ без ошибки и подсказки.${p.lo !== p.hi || p.loDate !== p.hiDate
-      ? " Срок зависит от упражнения: 🧩 собрать фразу двигает дальше, чем 🔗 пары и 🎧 на слух." : ""} Раньше срока — засчитывается слабее, второй раз за день — нет; ошибка — отсчёт заново.</div>`;
+  const p = ps.slice().sort((a, b) => a.loDate.localeCompare(b.loDate) || a.lo - b.lo)[0];
+  const next = ps.map(x => x.next).sort()[0];
+  return `<div class="dw-plan">🌱 Ещё ≥${p.lo} ${plural(p.lo, "верный повтор", "верных повтора", "верных повторов")} → 🎓 не раньше ${dictDay(p.loDate)} · 🔁 следующий повтор: ${dictDay(next)}</div>
+    <div class="dw-why">Засчитывается верный ответ без подсказки в день повтора</div>`;
 }
 function dictBuild(){
   const phrases = new Map();                                     // lt → {lt, ru, card}
