@@ -1018,7 +1018,7 @@ header .pill:not(#mePill){padding:0 10px}
 .btn.busy .spin{width:18px;height:18px;border-width:3px;border-color:color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor}
 /* the save window: the reminders' line (loading → ✅ / ⚠️) */
 .push-msg{margin:0 0 10px;padding:10px 14px;border-radius:var(--r-md);background:var(--surface-2);font-weight:700}
-.push-msg .spin{width:18px;height:18px;border-width:3px}
+.push-msg .spin,.toast .spin{width:20px;height:20px;border-width:3px;border-color:color-mix(in srgb,var(--text) 25%,transparent);border-top-color:var(--accent-text);border-right-color:var(--accent-text)}
 .push-status .muted{font-weight:500;font-size:15px}
 #saveBetter{width:100%;box-sizing:border-box;font:500 15px/1.45 var(--font)}
 

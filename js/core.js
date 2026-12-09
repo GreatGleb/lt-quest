@@ -53,7 +53,8 @@ function banner(html){ const b=$("#banner"); b.innerHTML=html; b.classList.toggl
 // at the bottom centre (thumb zone, where the eye is on a phone; like Material snackbars) above the ‹ › island / the
 // lesson navbar, and leaves by itself:
 // - time by length: 4 s + 60 ms a character, 5–12 s; ⚠️ errors ≥ 9 s, a message with a link ≥ 10 s; ⏳ waits for the
-//   next message (it replaces the ⏳ one); the mouse on it / focus in it keeps it, the hidden tab doesn't eat the time;
+//   next message (it replaces the ⏳ one; opt.keep — a ⏳ that only its owner / ✕ closes: other toasts don't, nor the
+//   «at most 3» rule — e.g. «🔔 Включаю напоминания…», js/push.js); the mouse on it / focus in it keeps it, the hidden tab doesn't eat the time;
 // - ✕ closes it at once; a click on a link in it closes it too;
 // - the same text again → no copy: the shown one starts its time again and pulses; at most 3 at once (the oldest goes);
 // - slides + fades in / out (only fades with «reduce motion»); screen readers: polite, ⚠️ assertive (role=alert).
@@ -68,13 +69,14 @@ function toast(html, opt = {}){
   const bar = inLesson() && document.querySelector("#play .playbar");
   if (bar) box.style.setProperty("--toast-top", Math.max(8, Math.round(bar.getBoundingClientRect().bottom) + 6) + "px");
   const kind = opt.kind || (/^(⚠️|❌)/u.test(html) ? "err" : /^✅/u.test(html) ? "ok" : /^⏳/u.test(html) ? "wait" : "info");
-  [...box.querySelectorAll(".toast.t-wait")].forEach(t => { if (t._html !== html) toastClose(t); });   // ⏳ → its result
+  [...box.querySelectorAll(".toast.t-wait")].forEach(t => { if (t._html !== html && !t._keep) toastClose(t); });   // ⏳ → its result
   const live = [...box.children].filter(t => !t.classList.contains("out"));
   let t = live.find(x => x._html === html);
   if (t){ toastTimer(t); t.classList.remove("pulse"); void t.offsetWidth; t.classList.add("pulse"); return t; }
-  live.slice(0, Math.max(0, live.length - TOAST_MAX + 1)).forEach(toastClose);
+  const old = live.filter(x => !x._keep);
+  old.slice(0, Math.max(0, live.length - TOAST_MAX + 1)).forEach(toastClose);
   t = document.createElement("div");
-  t.className = "toast t-" + kind; t._html = html;
+  t.className = "toast t-" + kind; t._html = html; t._keep = !!opt.keep;
   if (kind === "err") t.setAttribute("role", "alert");
   t.innerHTML = `<div class="toast-body">${html}</div><button type="button" class="toast-x" aria-label="Закрыть" title="Закрыть">✕</button>`;
   const text = t.querySelector(".toast-body").textContent;

@@ -126,12 +126,24 @@ async function pushSendState(force){
 function pushLogout(){ pushLastSnap = ""; return pushSendState(true); }
 // turn on (from a tap): permission → token → server. Returns {ok, next} or {err: "denied" | "dismissed" | "fail", msg}
 // onGranted: called right after the browser allowed — the UI shows the loading state for the ~10 s registration.
+// B13: the token (service worker, Firebase from gstatic, getToken) has no time limit of its own → token + server get
+// PUSH_WAIT_MS together, then «⚠️ … нет ответа» (the loading and the lock end). If it still succeeds later, the
+// reminders ARE on (the server has the row) → a toast «✅ … всё-таки включились» corrects the ⚠️ (and «👤 Я» redraws).
+const PUSH_WAIT_MS = 30000;
 async function pushEnable(freq, hour, onGranted){
   const perm = await pushAskPerm().catch(() => "default");
   if (perm !== "granted") return {err: perm === "denied" ? "denied" : "dismissed"};
   if (onGranted) onGranted();
-  try { const r = await pushSubscribe(await pushToken(), freq, hour); pushProfileBtn(); return {ok: 1, next: r.next}; }
-  catch(e){ return {err: "fail", msg: e.message || String(e)}; }
+  const work = (async () => { const r = await pushSubscribe(await pushToken(), freq, hour); pushProfileBtn(); return {ok: 1, next: r.next}; })()
+    .catch(e => ({err: "fail", msg: e.message || String(e)}));
+  const r = await Promise.race([work, new Promise(res => setTimeout(res, window.LTQ_PUSH_WAIT_MS || PUSH_WAIT_MS, null))]);
+  if (r) return r;
+  work.then(x => {
+    if (!x.ok) return;
+    toast(`✅ Напоминания всё-таки включились. Следующее — ${pushWhen(x.next, "в")}.`, {ms: 6000});
+    if (PUSH.mode === "settings" && !PUSH.busy && !$("#pushSheet").classList.contains("hidden")) pushDraw();
+  });
+  return {err: "fail", msg: "нет ответа"};
 }
 async function pushDisable(){
   const s = pushSub();
@@ -209,7 +221,7 @@ function pushSaveShow(){
   if (!PUSH.saving || !PUSH.granted) return;
   const m = pushSaveLine();
   if (m){ m.innerHTML = PUSH_SPIN; m.classList.remove("hidden"); if (pushSaveWait){ toastClose(pushSaveWait); pushSaveWait = null; } }
-  else if (!pushSaveWait || !pushSaveWait.isConnected) pushSaveWait = toast(PUSH_SPIN, {kind: "wait"});
+  else if (!pushSaveWait || !pushSaveWait.isConnected) pushSaveWait = toast(PUSH_SPIN, {kind: "wait", keep: true});
 }
 function pushFromSave(){
   const {freq, hour} = pushPickRead($("#savePushPick"));
