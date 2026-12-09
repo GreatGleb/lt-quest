@@ -215,20 +215,24 @@ function listenFallback(step){
 async function pickReview(mode = "review"){
   // the first round of the day of the day goal's kind has exactly its size (js/streak.js), others 12–20
   const target = goalRoundSize(mode) || REVIEW_MIN + Math.floor(Math.random() * (REVIEW_MAX - REVIEW_MIN + 1));
-  const due = REVIEW_MODES[mode].cards(), items = [];
+  const due = REVIEW_MODES[mode].cards(), items = [], netFailed = new Set();
+  let netMissed = 0;
   for (let k = 0; k < due.length && items.length < target; ){
     // R7: lessons are requested in chunks of ≤ REVIEW_MAX (never one giant Promise.all), and a single failed request
     // must not kill the round — a failed lesson falls back to the phrase's SRS card ru (or is skipped), exactly as an
-    // already-deleted lesson.
+    // already-deleted lesson. M1: a phrase whose lesson failed by NETWORK (e.net) and that has no ru of its own is NOT put
+    // into reviewSkip — it only misses this round (the lesson isn't cached, so the next round asks for it again).
     const chunk = due.slice(k, k + Math.min(target - items.length, REVIEW_MAX)); k += chunk.length;
-    await Promise.all([...new Set(chunk.map(c => c.lesson_id).filter(Boolean))].map(id => reviewLesson(id).catch(() => null)));
-    chunk.forEach(c => { const r = reviewSentence(c); if (r){ if (c.focus) r.s.focus = c.focus; items.push(r); } else reviewSkip.add(c.lt); });
+    await Promise.all([...new Set(chunk.map(c => c.lesson_id).filter(Boolean))].map(id => reviewLesson(id).catch(e => { if (e && e.net) netFailed.add(id); return null; })));
+    chunk.forEach(c => { const r = reviewSentence(c); if (r){ if (c.focus) r.s.focus = c.focus; items.push(r); }
+                         else if (netFailed.has(c.lesson_id)) netMissed++; else reviewSkip.add(c.lt); });
   }
   if (mode === "review" && items.length < target){             // free places → ⚠️ words of far phrases
     const pull = farProblemCards(new Set(items.map(it => it.s.lt))).slice(0, target - items.length);
     await Promise.all([...new Set(pull.map(c => c.lesson_id).filter(Boolean))].map(reviewLesson));
     pull.forEach(c => { const r = reviewSentence(c); if (r){ r.s.focus = c.focus; items.push(r); } });
   }
+  if (!items.length && netMissed) throw netError("нет связи с сервером — проверь интернет");   // empty only because of the network → retry
   // a card still without a translation takes it from its lesson (saved with the next save)
   const ruOf = {}; items.forEach(it => { ruOf[it.s.lt] = it.s.ru; });
   SRS.fillRu(lt => ruOf[lt]);
