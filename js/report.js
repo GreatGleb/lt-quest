@@ -161,12 +161,13 @@ function renderHistory(){
   box.innerHTML = days.slice(0, 90).map(day=>{
     const sess = m.get(day), sm = summarize(sess);
     const sent = sess.every(s=>s.sent || isLegacy(s));
+    const hasSent = sess.some(s=>s.sent);
     return `<div class="card">
       <div class="row"><div style="flex:1"><b style="font-size:18px">${esc(dayLabel(day))}</b> <span class="muted" style="font-size:13px">${day}</span><br>
         <span class="muted" style="font-size:14px">${sess.length} ${lessonsWord(sess.length)} · ${sm.pct}% · ~${sm.mins} мин${sm.xp?` · +${sm.xp} XP`:""}</span></div>
         <span style="font-size:13px;color:${sent?"var(--green)":"var(--accent)"}">${sent?"✅ отправлено":"📮 не отправлено"}</span></div>
       <div class="row" style="margin-top:10px"><button class="btn small" data-copyday="${day}">📋 Отчёт за день</button>
-        ${sent ? `<button class="btn ghost small" data-unsentday="${day}" title="Отметить, что отчёт не был отправлен в ChatGPT">📮 Отчёт не отправлен</button>` : ""}</div>
+        ${hasSent ? `<button class="btn ghost small" data-unsentday="${day}" title="Отметить, что отчёт не был отправлен в ChatGPT">📮 Отчёт не отправлен</button>` : ""}</div>
       <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Уроки (${sess.length})</summary>
         ${[...sess].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(s=>`<div class="pk" style="margin-top:8px"><div><b>${esc(s.pack)}</b>${s.mistakesOnly?" 🎯":""}<br>
             <span class="muted" style="font-size:13px">${lessonWhen(s)} · ${s.pct}%${s.secs!=null?` · ⏱ ${fmtDur(s.secs)}`:""}${s.sent?" · 📨 отправлен":""}</span></div>
