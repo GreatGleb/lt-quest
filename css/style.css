@@ -1008,7 +1008,13 @@ header .pill:not(#mePill){padding:0 10px}
 .push-3d{justify-content:flex-end;min-height:44px;padding-bottom:10px;font-size:14px}
 .push-status{font-weight:700}
 .push-saved{flex:1 1 100%;margin:2px 0 0;min-height:18px;font-size:13px}
-.push-busy{flex:1 1 100%;margin:2px 0 0;min-height:18px;font-size:13px;font-weight:600}
+/* B13: «🔔 Включить» while turning on — keeps its colour (not the grey :disabled), a spinner in the button's ink */
+.btn.busy:disabled{background:linear-gradient(180deg,var(--accent-hi),var(--accent));color:var(--accent-ink);box-shadow:0 var(--lift) 0 var(--accent-edge)}
+.btn.busy .ld{justify-content:center}
+.btn.busy .spin{width:18px;height:18px;border-width:3px;border-color:color-mix(in srgb,currentColor 30%,transparent);border-top-color:currentColor}
+/* the save window: the reminders' line (loading → ✅ / ⚠️) */
+.push-msg{margin:0 0 10px;padding:10px 14px;border-radius:var(--r-md);background:var(--surface-2);font-weight:700}
+.push-msg .spin{width:18px;height:18px;border-width:3px}
 .push-status .muted{font-weight:500;font-size:15px}
 #saveBetter{width:100%;box-sizing:border-box;font:500 15px/1.45 var(--font)}
 
