@@ -241,14 +241,16 @@ const NAV = (() => {
   }
   // a new screen starts at the top (show() scrolls there): the island is back
   new MutationObserver(() => { isl.classList.remove("away"); lastY = scrollY; cover(); }).observe(document.body, {attributes: true, attributeFilter: ["data-screen"]});
-  // a main action under it (a filled button like «📋 Скопировать отчёт», ▶ of a lesson, «🔁 Повторить сегодня»), the bottom
-  // buttons of the results screen («🔁 Ещё раз» / «🏠 Дальше» — ghost, but they are the way out) and the right edge of a
-  // dictionary row (its «📖N» / stage counters): out of the way until the page moves. Checked when scrolling stops, on
-  // resize and when the screen is re-drawn. Chips, fields and the rest of the rows may pass under it (scrolling down moves
-  // it away anyway; the end of the page is always free — the page has room below).
-  const ACTION = ".btn:not(.ghost), [data-play], .dl-btn, .due-btn, #resumeBtn, #againBtn, #doneHomeBtn, #mistakesBtn, .dw-n, .dw-badge";
+  // the results screen: a main button under it («📋 Скопировать отчёт», «🎯 Только ошибки», «🔁 Ещё раз», «🏠 Дальше» —
+  // ghost, but they are the way out) → out of the way until the page moves. Checked when scrolling stops, on resize and
+  // when the screen is re-drawn. Not on home (see cover()).
+  const ACTION = ".btn:not(.ghost), #againBtn, #doneHomeBtn, #mistakesBtn";
   function cover(){
     if (getComputedStyle(isl).display === "none") return;
+    // only on the results screen: on home («Уроки», «Словарь») a «▶ Играть» or a row's counters are under it nearly
+    // always — the island was gone there all the time (2026-12-09). There the end of the page is free and scrolling
+    // down moves it away, that is enough.
+    if (document.body.dataset.screen !== "done"){ isl.classList.remove("cover"); return; }
     const x0 = isl.offsetLeft - 4, y0 = isl.offsetTop - 4, w = isl.offsetWidth + 8, h = isl.offsetHeight + 8;   // offsets: no transform
     let hit = false;
     for (const fx of [0.05, 0.3, 0.5, 0.7, 0.95]) for (const fy of [0.1, 0.5, 0.9]){
