@@ -166,7 +166,7 @@ function reportFor(groups){
   const L = [];
   L.push(multi ? `📊 LT-QUEST: ОТЧЁТ ЗА ${groups.length} ДН. (${groups[0].day} — ${groups[groups.length-1].day})` : `📊 LT-QUEST: ОТЧЁТ ЗА ДЕНЬ ${groups[0].day}`);
   L.push(all.length ? `${all.length} ${lessonsWord(all.length)} · точность ${sm.correct}/${sm.answered} (${sm.pct}%) · ~${sm.mins} мин · +${sm.xp} XP` : "Пройденных уроков нет");
-  const extra = [acts.length ? `вне уроков ${acts.length} ${acts.length%10===1&&acts.length%100!==11 ? "ответ" : "ответов"} (верно ${acts.filter(e=>e.r!=="bad").length})` : "",
+  const extra = [acts.length ? `вне уроков ${acts.length} ${ansWord(acts.length)} (верно ${acts.filter(e=>e.r!=="bad").length})` : "",
                  atts.length ? `начатых уроков: ${atts.length}` : ""].filter(Boolean);
   if (extra.length) L.push(extra.join(" · ").replace(/^./, c=>c.toUpperCase()));
   if (all.length){
@@ -258,12 +258,14 @@ async function copyAndMark(text, what, btn){
 function unsentGroups(){
   return activeDays().map(d=>dayGroup(d, true)).filter(g=>!groupEmpty(g));
 }
+// «1 ответ / 2 ответа / 5 ответов»
+const ansWord = n => n%10===1&&n%100!==11 ? "ответ" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "ответа" : "ответов";
 function renderUnsent(){
   const card = $("#unsentCard"), groups = unsentGroups();
   if (!groups.length){ card.classList.add("hidden"); return; }
   const n = groups.reduce((a,g)=>a+g.sess.length,0), m = groups.reduce((a,g)=>a+g.acts.length,0),
         k = groups.reduce((a,g)=>a+g.atts.length,0);
-  const ans = m%10===1&&m%100!==11 ? "ответ" : [2,3,4].includes(m%10)&&![12,13,14].includes(m%100) ? "ответа" : "ответов";
+  const ans = ansWord(m);
   const what = [n ? `${n} ${lessonsWord(n)}` : "", m ? `${m} ${ans} в повторах` : "",
                 k ? `${k} ${k%10===1&&k%100!==11 ? "начатый урок" : "начатых " + lessonsWord(k)}` : ""].filter(Boolean);
   const days = groups.length, dw = days%10===1&&days%100!==11 ? "день" : [2,3,4].includes(days%10)&&![12,13,14].includes(days%100) ? "дня" : "дней";
