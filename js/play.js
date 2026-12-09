@@ -17,8 +17,8 @@
 //   1 (k/n ≤ 0.34): 🔗 match + 🧩 build; 1 word → ⌨️ type; no 🎧 / ✍️ (an easy start);
 //   2 (≤ 0.67): 🧩 build + ⌨️/🎧 alternating; 🔗 match only for 6+ words;
 //   3 (> 0.67): no 🔗; 1–4 words with ru → ⌨️/🎧 + ✍️ translate (easy first); longer → 🧩 build + ⌨️/🎧.
-// B2: a NEW phrase (no SRS card, never met) always starts with an easy step on any stage: 🔗 match, else 🧩 build without
-// decoys (easyFirst below) — it takes the place of the first step, so the lesson is not longer.
+// B2: a NEW phrase (no SRS card, never met) on any stage gets an extra easy step first: 🔗 match, else 🧩 build without
+// decoys (easyFirst below); the stage's own exercises all stay (+1 step per new phrase).
 const PLAN_MIN_STEPS = 4;
 function planStage(pack){
   const ch = chapterOf(pack);
@@ -54,7 +54,7 @@ function lessonPlan(pack, opts = {}){
   // 🎧 replaces ⌨️ for every second sentence of 2+ words (sound on, listening not paused)
   let multi = 0;
   const listenNext = s => tokens(s.lt).length > 1 && multi++ % 2 === 1 && listenOn();
-  // ⌨️ or 🎧 is decided after easyFirst() (below), so a step it drops does not take a 🎧 turn
+  // ⌨️ or 🎧 is decided when the phrase's exercises are final (after easyFirst below)
   const typeOrListen = s => ({type: "tol", s});
   const resolveTol = out => out.map(st => st.type === "tol" ? {type: listenNext(st.s) ? "listen" : "type", s: st.s} : st);
   const exOf = s => {
@@ -82,16 +82,15 @@ function lessonPlan(pack, opts = {}){
     }
     return out;
   };
-  // B2 «всегда лёгкое первым»: a NEW phrase (no SRS card, never met — not a replay / 🎯 mistakes run) starts with an
-  // easy exercise on every stage, the last one too: 🔗 match if matchable, else 🧩 build with no decoy tiles (one word:
-  // pick it among 2 decoys). The lesson stays as long: the easy step takes the place of the first one (🧩 / ⌨️ / 🎧,
-  // the hardest last step stays); only a phrase with a single exercise gets one more step.
+  // B2 «всегда лёгкое первым»: a NEW phrase (no SRS card, never met — not a replay / 🎯 mistakes run) gets one easy
+  // exercise ADDED before its usual exercises of the stage, on every stage, the last one too: 🔗 match if matchable,
+  // else 🧩 build with no decoy tiles and lower-case tiles (step.easy; one word: pick it among 2 decoys). Nothing of the
+  // stage is dropped (+1 step per new phrase); a phrase whose usual first step already is 🔗 gets nothing more.
+  // The easy 🧩 counts in SRS like 🔗 (passive, srs.js lessonResults).
   const isNew = s => !only && !deck[s.lt] && !seen[s.lt];
   const easyFirst = (out, s) => {
     if (!isNew(s) || !out.length || out[0].type === "match") return out;
-    const easy = matchable(s, all) ? {type:"match", s} : {type:"build", s, easy:true};
-    if (out[0].type === "build" || out.length >= 2) out[0] = easy; else out.unshift(easy);
-    return out;
+    return [matchable(s, all) ? {type:"match", s} : {type:"build", s, easy:true}, ...out];
   };
   const exFor = {};
   sents.forEach(s => { if (drill.has(s.i)) exFor[s.i] = resolveTol(easyFirst(exOf(s), s)); });
