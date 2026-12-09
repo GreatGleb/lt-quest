@@ -58,19 +58,25 @@ function dictLessonOf(ref){
 }
 
 // ---------- index ----------
-// A word is shown by its "display" form, not by the normalized key: a proper noun (a capitalized form in a
-// non-sentence-initial place) keeps its capital, ordinary words stay lower case. "Sentence-initial" includes the
-// first word of a quoted speech (after «…: „Sūris…», «— „Eik…» or «sako „Eik…» without a colon), so such capitals
-// are not mistaken for names. A word quoted whole («kavinėje „Saulė“») is not a sentence start.
+// A word is shown by its "display" form, not by the normalized key; ordinary words stay lower case. A word keeps its
+// capital (proper noun) when:
+//  - in some lesson known to the browser its translation (s.words) is marked «(имя…» / «(название…» (first word in brackets: «(имя, муж.)», «(название; …)») — the mark the
+//    prompts ask ChatGPT for (js/prompt.js, js/owntext.js, js/builtin.js); this works even when the name only ever
+//    stands first in a sentence («Ana gyvena Vilniuje.»). The capital form: the s.words key (stripped like tokens()), or the form in the
+//    phrase, or the key with its first letter raised;
+//  - or it is written with a capital in a non-sentence-initial place («gyvena Vilniuje»).
+// "Sentence-initial": the first word of a phrase, a word after [:.!?…], after a speech dash «—», and the first word
+// after an opening quote „ " « — always, even a single quoted word: «Jis sakė „Labas“ ir išėjo.» does not make
+// «labas» a name; a quoted name («kavinėje „Saulė“») keeps its capital only through the «(название)» mark.
 const DICT_SENT_END = /[:.!?…]$/, DICT_END_QUOTES = /[“”"»]+$/;
-const DICT_OPEN = /^[„"«]/, DICT_QUOTED = /^[„"«][^.!?…“”"»]*[“”"»]/;
+const DICT_OPEN = /^[„"«]/, DICT_NAME_MARK = /\((имя|название)[\s,;:)]/i;   // the mark = the first word in brackets: «(имя, муж.)», «(название; …)»
 function dictWordShows(lt){
   const out = [];
   let start = true;
   for (const w of String(lt || "").split(/\s+/)){
     const raw = w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, "");   // same stripping as tokens() (js/core.js)
     if (!raw) continue;
-    out.push({raw, initial: (DICT_OPEN.test(w) && !DICT_QUOTED.test(w)) || start});
+    out.push({raw, initial: DICT_OPEN.test(w) || start});
     // a dash introduces direct speech — the next word starts a sentence; it must not clear the flag
     start = DICT_SENT_END.test(w.replace(DICT_END_QUOTES, "")) || /^[—–-]+$/.test(raw);
   }
@@ -111,10 +117,17 @@ function dictBuild(){
   const pools = [...lessons, ...Object.values(lessonCache), ...Object.values(AT.packs),
                  ...(typeof reviewLessons === "object" ? Object.values(reviewLessons) : []), ...BUILTIN];
   const sentOf = new Map(), anyGloss = new Map();
+  const named = new Map();                                       // key → capital form of a word glossed «(имя)» / «(название)»
   pools.forEach(P => (P && P.sentences || []).forEach(s => {
     if (!s || !s.lt) return;
     if (!sentOf.has(s.lt)) sentOf.set(s.lt, s);
-    Object.entries(s.words || {}).forEach(([w, tr]) => { const k = norm(w); if (k && tr && !anyGloss.has(k)) anyGloss.set(k, String(tr)); });
+    Object.entries(s.words || {}).forEach(([w, tr]) => {
+      const k = norm(w); if (!k || !tr) return;
+      if (!anyGloss.has(k)) anyGloss.set(k, String(tr));
+      if (named.has(k) || !DICT_NAME_MARK.test(String(tr))) return;
+      const raw = String(w).trim().replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, ""), inText = /^\p{Lu}/u.test(raw) ? "" : tokens(s.lt).find(t => norm(t) === k && /^\p{Lu}/u.test(t));
+      named.set(k, /^\p{Lu}/u.test(raw) ? raw : inText || k.charAt(0).toUpperCase() + k.slice(1));
+    });
   }));
   const dw = dict.dw = dueWords();
   // lt → {lesson key → {id, pack, when}}: from the finished lesson sessions, then the lesson of the SRS card
@@ -168,7 +181,7 @@ function dictBuild(){
         .sort((a, b) => a.reps - b.reps || String(a.date).localeCompare(String(b.date)))[0] || null;
     }
     e.plain = plain(e.k); e.ruLow = e.ru.toLowerCase();
-    const sh = shows.get(e.k); e.disp = (sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
+    const sh = shows.get(e.k); e.disp = named.get(e.k) || (sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
   });
   return out;
 }
