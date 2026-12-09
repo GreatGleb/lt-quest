@@ -142,6 +142,8 @@ async function pushEnable(freq, hour, onGranted){
     if (!x.ok) return;
     toast(`✅ Напоминания всё-таки включились. Следующее — ${pushWhen(x.next, "в")}.`, {ms: 6000});
     if (PUSH.mode === "settings" && !PUSH.busy && !$("#pushSheet").classList.contains("hidden")) pushDraw();
+    const m = pushSaveLine();   // the save window still says «⚠️ … нет ответа» → the line turns ✅ too
+    if (m && /нет ответа/.test(m.textContent)) m.innerHTML = pushResultText(x);
   });
   return {err: "fail", msg: "нет ответа"};
 }
