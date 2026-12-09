@@ -17,6 +17,8 @@
 //   1 (k/n ≤ 0.34): 🔗 match + 🧩 build; 1 word → ⌨️ type; no 🎧 / ✍️ (an easy start);
 //   2 (≤ 0.67): 🧩 build + ⌨️/🎧 alternating; 🔗 match only for 6+ words;
 //   3 (> 0.67): no 🔗; 1–4 words with ru → ⌨️/🎧 + ✍️ translate (easy first); longer → 🧩 build + ⌨️/🎧.
+// B2: a NEW phrase (no SRS card, never met) on any stage gets an extra easy step first: 🔗 match, else 🧩 build without
+// decoys (easyFirst below); the stage's own exercises all stay (+1 step per new phrase).
 const PLAN_MIN_STEPS = 4;
 function planStage(pack){
   const ch = chapterOf(pack);
@@ -52,7 +54,9 @@ function lessonPlan(pack, opts = {}){
   // 🎧 replaces ⌨️ for every second sentence of 2+ words (sound on, listening not paused)
   let multi = 0;
   const listenNext = s => tokens(s.lt).length > 1 && multi++ % 2 === 1 && listenOn();
-  const typeOrListen = s => ({type: listenNext(s) ? "listen" : "type", s});
+  // ⌨️ or 🎧 is decided when the phrase's exercises are final (after easyFirst below)
+  const typeOrListen = s => ({type: "tol", s});
+  const resolveTol = out => out.map(st => st.type === "tol" ? {type: listenNext(st.s) ? "listen" : "type", s: st.s} : st);
   const exOf = s => {
     const n = tokens(s.lt).length, out = [];
     if (stage === 0){
@@ -67,26 +71,36 @@ function lessonPlan(pack, opts = {}){
       if (n > 1) out.push({type:"build", s});
       out.push(typeOrListen(s));
     } else {
-      // ✍️ translate is the hardest (no Lithuanian on screen): a new phrase gets the easier ⌨️/🎧 first, then it.
+      // ✍️ translate is the hardest (no Lithuanian on screen): the easier ⌨️/🎧 first, then it.
       if (n <= 4 && s.ru){
         out.push(typeOrListen(s));
         out.push({type:"translate", s});
       } else {
         out.push(n > 1 ? {type:"build", s} : {type:"type", s});
-        if (out[0].type !== "type") out.push(typeOrListen(s));
+        if (n > 1) out.push(typeOrListen(s));
       }
     }
     return out;
   };
+  // B2 «всегда лёгкое первым»: a NEW phrase (no SRS card, never met — not a replay / 🎯 mistakes run) gets one easy
+  // exercise ADDED before its usual exercises of the stage, on every stage, the last one too: 🔗 match if matchable,
+  // else 🧩 build with no decoy tiles and lower-case tiles (step.easy; one word: pick it among 2 decoys). Nothing of the
+  // stage is dropped (+1 step per new phrase); a phrase whose usual first step already is 🔗 gets nothing more.
+  // The easy 🧩 counts in SRS like 🔗 (passive, srs.js lessonResults).
+  const isNew = s => !only && !deck[s.lt] && !seen[s.lt];
+  const easyFirst = (out, s) => {
+    if (!isNew(s) || !out.length || out[0].type === "match") return out;
+    return [matchable(s, all) ? {type:"match", s} : {type:"build", s, easy:true}, ...out];
+  };
   const exFor = {};
-  sents.forEach(s => { if (drill.has(s.i)) exFor[s.i] = exOf(s); });
+  sents.forEach(s => { if (drill.has(s.i)) exFor[s.i] = resolveTol(easyFirst(exOf(s), s)); });
   // safety: too few exercises → the longest read-only phrases come back with one active step each
   const count = () => Object.values(exFor).reduce((a, e) => a + e.length, 0);
   const back = sents.filter(s => !drill.has(s.i)).sort((a, b) => b.lt.length - a.lt.length);
   while (count() < PLAN_MIN_STEPS && back.length){
     const s = back.shift();
     drill.add(s.i);
-    exFor[s.i] = [{type: tokens(s.lt).length > 1 ? "build" : "type", s}];
+    exFor[s.i] = easyFirst([{type: tokens(s.lt).length > 1 ? "build" : "type", s}], s);
   }
   const steps = [];
   // A new phrase is drilled easy → hard: 🔗 match, then 🧩 build, then ⌨️/🎧, then ✍️ translate — exFor[] is built in
@@ -212,7 +226,7 @@ function next(){
 // (fitStage draws every step the same way into its hidden copy, so the measured card = the real one)
 function drawStep(step, i){
   if (G.review) reviewBeforeStep(step);     // review mode: distractor tiles for this phrase
-  renderStep(step, () => ({read:renderRead, learn:renderLearn, match:renderMatch, build:renderBuild, type:renderType, listen:renderListen, translate:renderTranslate})[step.type](step.s));
+  renderStep(step, () => ({read:renderRead, learn:renderLearn, match:renderMatch, build:renderBuild, type:renderType, listen:renderListen, translate:renderTranslate})[step.type](step.s, step));
   pinStageBottom(step.type);
   if (EXERCISE[step.type] && listenOffHTML()){ $("#stage").insertAdjacentHTML("afterbegin", listenOffHTML()); wireListenOff($("#stage")); }
   warmChip(step, i);                         // warm-up: "🔁 Разминка · фраза k из n" / "📘 Урок"
@@ -243,7 +257,7 @@ function fitStage(){
     G.queue.forEach((st, i) => {
       if (st.type === "read") return;
       if (st.type === "listen" && !listenOn() && !(G.answers || {})[i]){ st = {...st}; listenFallback(st); }   // as next() will draw it
-      const id = [st.type, st.s.lt, st.warm ? "w" : "", i === 0 || i === n ? i : ""].join("|");
+      const id = [st.type, st.s.lt, st.easy ? "e" : "", st.warm ? "w" : "", i === 0 || i === n ? i : ""].join("|");
       if (done.has(id)) return;
       done.add(id);
       drawStep(st, i);
@@ -476,7 +490,7 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
     okd = false; combo = 0; err = `${kind}: «${got}»`;
     // retry this sentence later in the round (once per step)
     const cur = G.queue[G.pos];
-    if (!cur.retry && !cur.retryAdded && !cur.warm){ cur.retryAdded = true; queueRetry({type:cur.type, s:cur.s, retry:true}); }
+    if (!cur.retry && !cur.retryAdded && !cur.warm){ cur.retryAdded = true; queueRetry({type:cur.type, s:cur.s, retry:true, ...(cur.easy ? {easy:true} : {})}); }
   }
   if (G.review){ gain = G.queue[G.pos].retry ? 0 : REVIEW_XP[hints ? "hint" : res]; combo = 0; }   // review: own XP, no combo
   if (W){ gain = REVIEW_XP[hints ? "hint" : res]; combo = G.combo; }   // warm-up: review XP, combo untouched

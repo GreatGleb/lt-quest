@@ -196,8 +196,10 @@ const SRS = (() => {
     (queue || []).forEach((step, i) => {
       const a = answers && answers[i];
       if (!a || !step || !step.s || !LESSON_STEPS[step.type]) return;
-      const r = by[step.s.lt] || (by[step.s.lt] = { lt: step.s.lt, ru: step.s.ru || "", exercise: step.type, bad: false, hint: false, meh: false });
-      if (ACTIVE(weightOf(step.type)) && !ACTIVE(weightOf(r.exercise))) r.exercise = step.type;   // active beats passive
+      // B2: the easy 🧩 of a new phrase (no decoys / pick one word, step.easy) counts like 🔗 match — passive
+      const kind = step.type === "build" && step.easy ? "match" : step.type;
+      const r = by[step.s.lt] || (by[step.s.lt] = { lt: step.s.lt, ru: step.s.ru || "", exercise: kind, bad: false, hint: false, meh: false });
+      if (ACTIVE(weightOf(kind)) && !ACTIVE(weightOf(r.exercise))) r.exercise = kind;   // active beats passive
       if (!a.okd) r.bad = true;
       else if (a.res === "meh"){ if (HINT_RE.test(a.err || "")) r.hint = true; else r.meh = true; }
     });
