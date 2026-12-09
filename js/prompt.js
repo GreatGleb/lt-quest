@@ -220,6 +220,6 @@ $("#promptReport").onclick = async e => {
     const r = await fetch("PLAYER_PROMPT.md"); if (!r.ok) throw 0;
     const groups = unsentGroups(), base = (await r.text()).trim();
     if (!groups.length){ flash(btn, await copyText(base) ? "✅ Скопировано (новых отчётов нет)" : "⚠️ не скопировалось"); return; }
-    if (await copyAndMark(base + "\n\n" + reportFor(groups), groups.flatMap(g => g[1]), btn)) renderUnsent();
+    if (await copyAndMark(base + "\n\n" + reportFor(groups), groups, btn)) renderUnsent();
   } catch(_){ flash(btn, "⚠️ не получилось загрузить промпт"); }
 };

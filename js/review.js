@@ -309,7 +309,7 @@ function reviewAnswered(s, res, hints, prev){
   if (!CLOUD || G.reviewCount % REVIEW_SAVE_EVERY === 0) reviewSave();
 }
 // one reviewed phrase (review mode or warm-up): SRS card + "повторено сегодня" (progress.reviews, last 30 days).
-// kind = "review" | "problems" | "words" | "warm" → progress.reviewKinds[day][kind] for the day report (B9).
+// kind = "review" | "problems" | "words" | "warm" → progress.reviewKinds[day][kind] (counts) + progress.acts (B9 log).
 function srsReviewed(lt, exercise, r, kind){
   try { SRS.answerCard(lt, r !== "bad", exercise, undefined, r === "hint" || r === "meh" ? r : ""); }
   catch(e){ console.error("SRS", e); }
@@ -320,6 +320,7 @@ function srsReviewed(lt, exercise, r, kind){
   const kd = K[day] = K[day] || {review:0, problems:0, words:0, warm:0};
   if (kind && kd[kind] != null) kd[kind]++;
   Object.keys(K).forEach(d => { if (d < from) delete K[d]; });
+  logAct(lt, kind, r);                                         // B9: the phrase + result → the day report (js/report.js)
 }
 // SRS cards (body.srs) + progress.xp + progress.reviews with the usual "progress" request; sessions don't change,
 // so the server doesn't rebuild «Прогресс». Guest: localStorage.
