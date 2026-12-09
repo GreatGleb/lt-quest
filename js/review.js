@@ -5,9 +5,9 @@
 // count of reviewed phrases → progress.reviews {"YYYY-MM-DD": n} (last 30 days). An orphan phrase (lesson deleted)
 // is shown with the ru kept in its SRS card.
 // Exercise screens are the lesson ones (renderBuild / renderType + grade) — they see G.review and do the rest here.
-// Four modes of the same screen (G.reviewMode): "review" — phrases due today; "problems" — phrases with mistakes
-// whose last answer was not clean; "words" — 🎯 phrases picked for WORDS (⚠️ / 🔁 forms, started from «📖 Словарь»);
-// "all" — 🏋️ one phrase per every word of the dictionary that has an SRS card (started from «📖 Словарь», B6).
+// Three modes of the same screen (G.reviewMode): "review" — phrases due today; "problems" — phrases with mistakes
+// whose last answer was not clean; "words" — 🎯 the dictionary's own word training (started from «📖 Словарь»):
+// phrases picked for WORDS (⚠️ → 🔁 → 🌱, 🎓 only when nothing else is left), the gap on the word, endless.
 // Everything else (exercises, SRS, XP, saving) is shared.
 
 const REVIEW_MIN = 12, REVIEW_MAX = 20;               // phrases per round: random in this range, fixed at the start
@@ -48,23 +48,31 @@ const REVIEW_MODES = {
               cards: () => problemCards().filter(c => !problemsShown.has(c.lt)), allDone: "Готово, проблемные прогнаны!",
               badLeft: "осталась в проблемных|остались в проблемных" },
   words:    { title: "🎯 Слова", loading: "подбираю фразы под слова…", empty: "ℹ️ Нет фраз с этими словами.",
-              cards: () => wordCards(wordsScope, wordsShown), allDone: "Готово, слова прогнаны!", badLeft: "вернётся завтра|вернутся завтра" },
-  all:      { title: "🏋️ Тренировка всех слов", loading: "собираю все слова словаря…", empty: "ℹ️ Словарь пуст — нечего тренировать.",
-              cards: () => allWordCards(allShown, allCovered), allDone: "Готово, все слова пройдены!", badLeft: "вернётся завтра|вернутся завтра" }
+              cards: () => wordsRound(), allDone: "Готово, слова прогнаны!", badLeft: "вернётся завтра|вернутся завтра" }
 };
 
-// ---------- 🎯 words (step 4.7) ----------
-// Target forms (exact, js/duewords.js): ⚠️ wsProblem (more mistakes first) and 🔁 due-but-not-secure; scope = the forms
-// the player chose in «📖 Словарь» (null = all). Phrases = SRS cards with these forms, picked greedily: the phrase that
-// covers most still-uncovered targets (⚠️ counts double, a due phrase +, a short one +), each form in at most
-// WORDS_PER phrases (more for a single word — several contexts). Each picked card gets `focus` = its target form,
-// and the exercise asks exactly that word (⌨️ gap / 🎧 blank). Answers go to SRS.answerCard as in any review —
-// the interval rules are not touched (an early right answer counts only partly, see srs.js answer()).
+// ---------- 🎯 words (step 4.7; B6 — the dictionary's separate word training) ----------
+// Scope = the forms the player chose in «📖 Словарь» (a chip / the search / one word); null = every word that is in an
+// SRS card (only those can be reviewed). Target forms (exact), in tiers — a later tier never overtakes an earlier one:
+//   1. ⚠️ wsProblem (weight by its mistakes) and 🔁 due-but-not-secure (js/duewords.js) — learned or not;
+//   2. 🌱 learning: in an SRS card, not learned, not ⚠️ / 🔁;
+//   3. 🎓 learned (some phrase SRS.isMastered — the dictionary's rule) — ONLY when the scope has no unlearned target
+//      at all; the freshest first (the latest last_review / added of the cards with the word).
+// Tiers 1 and 2 are picked greedily, one after the other from the phrases left: the phrase that covers most
+// still-uncovered targets of the tier (a due phrase +, a short one +), then ⚠️-focus phrases go first; tier 3 word by
+// word in its order. Each form gets WORDS_PER phrases with the gap on it (WORDS_PER_ONE when it is the only target —
+// several contexts), as far as the phrases left allow.
+// Each picked card gets
+// `focus` = its target form, and the exercise asks exactly that word (⌨️ gap / 🎧 blank) — the word is trained, not
+// the whole phrase. Answers go to SRS.answerCard as in any review — the interval rules are not touched (an early right
+// answer counts only partly, see srs.js answer()), so a word is not learned faster here.
+// Endless: rounds of 12–20 phrases; «Ещё N → продолжить» picks again from the phrases not shown in this run
+// (wordsShown), and when every phrase of the scope has been shown, a new circle starts (wordsShown cleared).
+// «Готово» (allDone) only when the scope has no phrase at all.
 const WORDS_PER = 2, WORDS_PER_ONE = 4;
 let wordsScope = null;                 // Set of forms or null
-const wordsShown = new Set();          // phrases already shown in this run ("Ещё N" never brings them back)
-const allShown = new Set();            // 🏋️ all-words phrases already shown in this run
-const allCovered = new Set();          // 🏋️ all-words WORDS already trained in this run (B6: completion is by words, not phrases)
+const wordsShown = new Set();          // phrases already shown in this circle of the run
+// tier 1: ⚠️ / 🔁 form → weight
 function wordTargets(scope){
   const dw = dueWords(), tg = new Map();
   Object.keys(wstat()).forEach(k => { if (wsProblem(k) && /\p{L}/u.test(k)) tg.set(k, 2 + Math.min(5, wsGet(k)[1]) * 0.1); });
@@ -72,37 +80,70 @@ function wordTargets(scope){
   if (scope) [...tg.keys()].forEach(k => { if (!scope.has(k)) tg.delete(k); });
   return tg;
 }
-function wordCards(scope, skip, tg = wordTargets(scope)){
-  if (!tg.size) return [];
-  const today = SRS.dayKey(), per = new Map(), max = tg.size === 1 ? WORDS_PER_ONE : WORDS_PER;
+// [tier 1 Map, tier 2 Map] or [tier 1 Map, empty Map, tier 3 Array of forms, freshest first]
+function wordTiers(scope){
+  const learned = new Set(), fresh = new Map();                  // form → latest date of its cards
+  Object.values(SRS.deck).forEach(c => {
+    const m = SRS.isMastered(c), when = [c.last_review, c.added].filter(Boolean).map(String).sort().pop() || "";
+    wordKeys(c.lt).forEach(k => { if (m) learned.add(k); if (!fresh.has(k) || when > fresh.get(k)) fresh.set(k, when); });
+  });
+  const inScope = k => fresh.has(k) && (!scope || scope.has(k));
+  const t1 = wordTargets(scope); [...t1.keys()].forEach(k => { if (!fresh.has(k)) t1.delete(k); });   // no card → no phrase
+  const t2 = new Map(); fresh.forEach((_, k) => { if (inScope(k) && !learned.has(k) && !t1.has(k)) t2.set(k, 1); });
+  if (t2.size || [...t1.keys()].some(k => !learned.has(k))) return [t1, t2];
+  const t3 = [...fresh.keys()].filter(k => inScope(k) && !t1.has(k))
+    .sort((a, b) => fresh.get(b).localeCompare(fresh.get(a)) || a.localeCompare(b, "lt"));
+  return [t1, new Map(), t3];
+}
+// tg given = one tier of exactly these forms (farProblemCards)
+function wordCards(scope, skip, tg){
+  const tiers = tg ? [tg] : wordTiers(scope);
+  const n = tiers.reduce((a, t) => a + (Array.isArray(t) ? t.length : t.size), 0);
+  if (!n) return [];
+  const today = SRS.dayKey(), per = new Map(), max = n === 1 ? WORDS_PER_ONE : WORDS_PER, out = [];
   const pool = Object.values(SRS.deck).filter(c => !reviewSkip.has(c.lt) && !(skip && skip.has(c.lt)))
-    .map(c => ({c, keys: [...new Set(wordKeys(c.lt))].filter(k => tg.has(k)), len: tokens(c.lt).length})).filter(x => x.keys.length);
-  const out = [];
-  while (pool.length){
-    let best = -1, bs = 0;
-    pool.forEach((x, i) => {
-      const gain = x.keys.reduce((a, k) => { const n = per.get(k) || 0; return a + (n >= max ? 0 : tg.get(k) / (1 + n)); }, 0);
-      if (!gain) return;
-      const sc = gain + (x.c.next_review <= today ? 0.5 : 0) - x.len * 0.03;
-      if (sc > bs){ bs = sc; best = i; }
+    .map(c => ({c, all: [...new Set(wordKeys(c.lt))], len: tokens(c.lt).length}));
+  const bonus = x => (x.c.next_review <= today ? 0.5 : 0) - x.len * 0.03;
+  const take = (i, focus) => { const x = pool.splice(i, 1)[0]; out.push({...x.c, focus}); return x; };
+  tiers.forEach(t => {
+    if (Array.isArray(t)) return t.forEach(k => {               // 🎓 word by word, freshest first
+      while ((per.get(k) || 0) < max){
+        let best = -1, bs = -Infinity;
+        pool.forEach((x, i) => { if (x.all.includes(k) && bonus(x) > bs){ bs = bonus(x); best = i; } });
+        if (best < 0) break;
+        take(best, k); per.set(k, (per.get(k) || 0) + 1);
+      }
     });
-    if (best < 0) break;
-    const x = pool.splice(best, 1)[0];
-    const focus = x.keys.filter(k => (per.get(k) || 0) < max).sort((a, b) => tg.get(b) - tg.get(a) || (per.get(a) || 0) - (per.get(b) || 0))[0];
-    x.keys.forEach(k => per.set(k, (per.get(k) || 0) + 1));
-    out.push({...x.c, focus});
-  }
+    const from = out.length;
+    for (;;){                                                   // ⚠️ + 🔁 / 🌱: greedy cover of the tier
+      let best = -1, bs = -Infinity;
+      pool.forEach((x, i) => {
+        const gain = x.all.reduce((a, k) => { const m = per.get(k) || 0; return a + (t.has(k) && m < max ? t.get(k) / (1 + m) : 0); }, 0);
+        if (gain > 0 && gain + bonus(x) > bs){ bs = gain + bonus(x); best = i; }
+      });
+      if (best < 0) break;
+      const keys = pool[best].all.filter(k => t.has(k));
+      const focus = keys.filter(k => (per.get(k) || 0) < max).sort((a, b) => t.get(b) - t.get(a) || (per.get(a) || 0) - (per.get(b) || 0))[0];
+      take(best, focus);
+      per.set(focus, (per.get(focus) || 0) + 1);               // only the focus word is trained by the phrase
+    }
+    // ⚠️ before 🔁 in the round: the tier's phrases by the weight of their focus (more mistakes first), else as picked
+    const mine = out.splice(from).map((c, i) => ({c, i}));
+    out.push(...mine.sort((x, y) => t.get(y.c.focus) - t.get(x.c.focus) || x.i - y.i).map(x => x.c));
+  });
   return out;
 }
-// «📖 Словарь» → 🎯 training of these forms
+// the phrases of the next 🎯 round; every phrase of the scope already shown → a new circle (endless training)
+function wordsRound(){
+  const c = wordCards(wordsScope, wordsShown);
+  if (c.length || !wordsShown.size) return c;
+  wordsShown.clear();
+  return wordCards(wordsScope, wordsShown);
+}
+// «📖 Словарь» → 🎯 training of these forms (null / [] = all words)
 function startWordsReview(keys){
   wordsScope = keys && keys.length ? new Set(keys) : null;
   startReview(false, "words");
-}
-// «📖 Словарь» → 🏋️ тренировка ВСЕХ слов словаря (B6)
-function startAllWordsReview(){
-  wordsScope = null;
-  startReview(false, "all");
 }
 // ⚠️ forms whose every phrase is far away (next review > WORDS_FAR days): the regular 🔁 round takes up to WORDS_PULL
 // of their phrases into its free places (only when the due phrases don't fill the round), with the gap on the word —
@@ -114,40 +155,6 @@ function farProblemCards(skip){
   const tg = new Map(); wordTargets(null).forEach((w, k) => { if (w >= 2 && !near.has(k)) tg.set(k, w); });
   return wordCards(null, skip, tg).slice(0, WORDS_PULL);
 }
-// 🏋️ B6: phrases covering EVERY word of the dictionary that has an SRS card (the only words a review can train,
-// same as 🎯). No focus word — the whole phrase is asked as in 🔁 / ⚠️ rounds. Same greedy cover as wordCards,
-// each word covered at least once (shorter phrases preferred on ties).
-// `covered` = word keys already trained in this run. «Ещё N» and the end screen pass it so a word shared by several
-// phrases never counts as "left" once it has been covered — unlike the phrases-only skip, which kept the greedy blind.
-function allWordCards(skip, covered){
-  const tg = new Map();
-  Object.values(SRS.deck).forEach(c => wordKeys(c.lt).forEach(k => { if (!tg.has(k)) tg.set(k, 1); }));
-  if (covered) covered.forEach(k => tg.delete(k));   // words already covered this run are no longer targets
-  if (!tg.size) return [];
-  const per = new Map(), max = 1;
-  const pool = Object.values(SRS.deck).filter(c => !reviewSkip.has(c.lt) && !(skip && skip.has(c.lt)))
-    .map(c => ({c, keys: [...new Set(wordKeys(c.lt))].filter(k => tg.has(k)), len: tokens(c.lt).length}))
-    .filter(x => x.keys.length);
-  const out = [];
-  // Greedy set cover: each pass rescans the pool and splices the best phrase → O(P²) for P = the deck's SRS phrases.
-  // P is bounded by the player's deck (the very same size the review itself handles) and this runs synchronously only
-  // at round start and on the end screen, so it is acceptable; the same bound applies to the 🎯 cover above.
-  while (pool.length){
-    let best = -1, bs = 0;
-    pool.forEach((x, i) => {
-      const gain = x.keys.reduce((a, k) => a + ((per.get(k) || 0) >= max ? 0 : tg.get(k) / (1 + (per.get(k) || 0))), 0);
-      if (!gain) return;
-      const sc = gain - x.len * 0.03;
-      if (sc > bs){ bs = sc; best = i; }
-    });
-    if (best < 0) break;
-    const x = pool.splice(best, 1)[0];
-    x.keys.forEach(k => per.set(k, (per.get(k) || 0) + 1));
-    out.push({...x.c});
-  }
-  return out;
-}
-
 // ---------- where a phrase comes from ----------
 async function reviewLesson(id){
   if (!id) return null;
@@ -206,14 +213,13 @@ function listenFallback(step){
   if (step.warm && !s.distract) s.distract = reviewDistractors(s, [], (G.warm || []).filter(x => x !== s));
 }
 async function pickReview(mode = "review"){
-  // the first round of the day of the day goal's kind has exactly its size (js/streak.js), others 12–20;
-  // 🏋️ «all» — the whole dictionary in one round (no 12–20 cap)
-  const target = mode === "all" ? Infinity : (goalRoundSize(mode) || REVIEW_MIN + Math.floor(Math.random() * (REVIEW_MAX - REVIEW_MIN + 1)));
+  // the first round of the day of the day goal's kind has exactly its size (js/streak.js), others 12–20
+  const target = goalRoundSize(mode) || REVIEW_MIN + Math.floor(Math.random() * (REVIEW_MAX - REVIEW_MIN + 1));
   const due = REVIEW_MODES[mode].cards(), items = [];
   for (let k = 0; k < due.length && items.length < target; ){
-    // R7: «all» targets the whole deck (target = Infinity), so without a cap its lessons would be requested in one
-    // giant Promise.all; and a single failed request must not kill the round — a failed lesson falls back to the
-    // phrase's SRS card ru (or is skipped), exactly as an already-deleted lesson.
+    // R7: lessons are requested in chunks of ≤ REVIEW_MAX (never one giant Promise.all), and a single failed request
+    // must not kill the round — a failed lesson falls back to the phrase's SRS card ru (or is skipped), exactly as an
+    // already-deleted lesson.
     const chunk = due.slice(k, k + Math.min(target - items.length, REVIEW_MAX)); k += chunk.length;
     await Promise.all([...new Set(chunk.map(c => c.lesson_id).filter(Boolean))].map(id => reviewLesson(id).catch(() => null)));
     chunk.forEach(c => { const r = reviewSentence(c); if (r){ if (c.focus) r.s.focus = c.focus; items.push(r); } else reviewSkip.add(c.lt); });
@@ -228,7 +234,6 @@ async function pickReview(mode = "review"){
   SRS.fillRu(lt => ruOf[lt]);
   if (mode === "problems") items.forEach(it => { problemsShown.add(it.s.lt); const g = problemGap(it.s.lt); if (g) it.s.gap = g; });
   if (mode === "words") items.forEach(it => wordsShown.add(it.s.lt));
-  if (mode === "all") items.forEach(it => allShown.add(it.s.lt));
   return items;
 }
 
@@ -256,12 +261,12 @@ function reviewDistractors(s, src, others){
 }
 
 // ---------- start ----------
-// more: "Ещё N → продолжить" from the end screen; mode: "review" | "problems"
+// more: "Ещё N → продолжить" from the end screen; mode: "review" | "problems" | "words"
 async function startReview(more, mode = "review"){
   if (reviewBusy) return;
   reviewBusy = true;
   const M = REVIEW_MODES[mode];
-  if (!more){ problemsShown.clear(); wordsShown.clear(); allShown.clear(); allCovered.clear(); }   // a new run from home / the dictionary starts over
+  if (!more){ problemsShown.clear(); wordsShown.clear(); }   // a new run from home / the dictionary starts over
   try {
     const items = await withLoader(more ? $("#playSave") : $("#homeSave"), M.loading, () => pickReview(mode));
     if (!more && !$("#play").classList.contains("hidden")) return;   // something else was opened meanwhile
@@ -295,13 +300,12 @@ function reviewAnswered(s, res, hints, prev){
   if (prev || step.retry || G.reviewResults[s.lt]) return;
   const r = hints ? "hint" : res;
   G.reviewResults[s.lt] = r;
-  if (G.reviewMode === "all") wordKeys(s.lt).forEach(k => allCovered.add(k));   // B6: a word is covered when its phrase is answered
   srsReviewed(s.lt, step.type, r, G.reviewMode);
   G.reviewCount++;
   if (!CLOUD || G.reviewCount % REVIEW_SAVE_EVERY === 0) reviewSave();
 }
 // one reviewed phrase (review mode or warm-up): SRS card + "повторено сегодня" (progress.reviews, last 30 days).
-// kind = "review" | "problems" | "words" | "all" | "warm" → progress.reviewKinds[day][kind] for the day report (B9).
+// kind = "review" | "problems" | "words" | "warm" → progress.reviewKinds[day][kind] for the day report (B9).
 function srsReviewed(lt, exercise, r, kind){
   try { SRS.answerCard(lt, r !== "bad", exercise, undefined, r === "hint" || r === "meh" ? r : ""); }
   catch(e){ console.error("SRS", e); }
@@ -309,7 +313,7 @@ function srsReviewed(lt, exercise, r, kind){
   R[day] = (R[day] || 0) + 1;
   Object.keys(R).forEach(d => { if (d < from) delete R[d]; });
   const K = progress.reviewKinds = progress.reviewKinds || {};
-  const kd = K[day] = K[day] || {review:0, problems:0, words:0, all:0, warm:0};
+  const kd = K[day] = K[day] || {review:0, problems:0, words:0, warm:0};
   if (kind && kd[kind] != null) kd[kind]++;
   Object.keys(K).forEach(d => { if (d < from) delete K[d]; });
 }
