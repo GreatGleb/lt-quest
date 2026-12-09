@@ -213,9 +213,7 @@ function finish(){
   // is kept across resumes, so pauses between заходы are NOT counted. This is what gets persisted.
   const secs = Math.round(G.elapsedMs/1000);   // exact lesson time, open → finish (pauses while exited not counted)
   const mins = Math.max(1, Math.round(G.elapsedMs/60000));
-  // B12: the TOTAL wall-clock time for the on-screen display only — startedAt is kept across resumes, so this is
-  // the whole span from the first start, including all заходы and pauses. Not persisted.
-  const totalSecs = Math.max(0, Math.round((Date.now() - (G.startedAt || Date.now()))/1000));
+  const visits = G.visits || 1;                // B12: заходы (resumeAttempt counts them)
   clearSession();
   const mastered = stats.filter(x=>x.bad===0 && x.errors.length===0);
   const shaky = stats.filter(x=>x.bad===0 && x.errors.length>0);
@@ -267,7 +265,8 @@ function finish(){
   $("#doneEmoji").textContent = pct>=90?"🏆":pct>=70?"🎉":"💪";
   $("#doneTitle").textContent = pct>=90?"Puiku!":pct>=70?"Gerai!":"Dar kartą!";
   $("#doneSub").textContent = `${pct}% правильных · ${mastered.length}/${stats.length} предложений без ошибок${readOnly.length ? ` · 📖 ${readOnly.length} только чтение` : ""} · ${firstTime ? `+${xpGained} XP` : "повторное прохождение — без XP"}`;
-  $("#doneTime").textContent = `⏱ Общее время (со всеми заходами и паузами): ${fmtDur(totalSecs)}`;
+  // B12: the same active time as История / отчёт (sum of all заходы, idle time between them not counted)
+  $("#doneTime").innerHTML = `⏱ Урок пройден за ${fmtDur(secs)}${visits > 1 ? `<span class="muted" style="display:block;font-size:13px;font-weight:600">— общее время всех ${visits} заходов</span>` : ""}`;
   $("#doneSave").innerHTML = "";
   $("#mistakesBtn").classList.toggle("hidden", !G.weakIdx.length);
   // the author hid / deleted this lesson while the attempt was open: it was played to the end, but not again
