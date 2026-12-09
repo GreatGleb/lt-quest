@@ -332,10 +332,10 @@ $("#repFoldBtn").onclick = () => {
   $("#repFoldBtn").textContent = folded ? "Развернуть ▾" : "Свернуть ▴";
   $("#repFoldBtn").setAttribute("aria-expanded", String(!folded));
 };
-// R6: every new end-of-lesson screen starts with the report expanded (and the «Свернуть ▴» label),
-// even if the player folded it on the previous end screen.
+// R6 + B11 (2026-12-09): every new end-of-lesson screen starts with the report FOLDED («Развернуть ▾»), even if the
+// player unfolded it on the previous end screen — so «Дальше» above it is on the screen; «📋 Скопировать» works folded too.
 function resetRepFold(){
-  $("#report").classList.remove("hidden");
-  $("#repFoldBtn").textContent = "Свернуть ▴";
-  $("#repFoldBtn").setAttribute("aria-expanded", "true");
+  $("#report").classList.add("hidden");
+  $("#repFoldBtn").textContent = "Развернуть ▾";
+  $("#repFoldBtn").setAttribute("aria-expanded", "false");
 }
