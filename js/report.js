@@ -73,7 +73,7 @@ function reportFor(groups){
     L.push("──────── Активность за день ────────");
     if (act.reps) L.push(`🔁 Повторение: ${act.reps} ${phrWord(act.reps)}`);
     if (act.problems) L.push(`⚠️ Ошибки (проблемные): ${act.problems} ${phrWord(act.problems)}`);
-    if (act.words) L.push(`🏋️ Тренировки слов: ${act.words} ${phrWord(act.words)}`);
+    if (act.words) L.push(`🎯 Тренировки слов: ${act.words} ${phrWord(act.words)}`);
     if (act.attempts.length){
       L.push(`⏸ Начатые, но не пройденные уроки (${act.attempts.length}):`);
       act.attempts.forEach(({a, day})=>{
