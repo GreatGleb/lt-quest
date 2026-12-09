@@ -387,6 +387,9 @@ function solWhy(el){
   const close = () => tip.remove();
   tip.addEventListener("click", close);
   setTimeout(() => document.addEventListener("click", close, { once: true }), 0);
+  // M8: a mouse click on the word took the focus off «Дальше» (to body) → Enter would no longer go on; give it back
+  // (a button, not a field: no phone keyboard; preventScroll: the page doesn't jump)
+  const cont = $("#contBtn"); if (cont) cont.focus({preventScroll: true});
 }
 // ws: {word: "ok" | "meh" | "bad"} — the words this exercise really asked (js/vocab.js wordsAnswered → ⚠️ in «📖 Словарь»)
 function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
