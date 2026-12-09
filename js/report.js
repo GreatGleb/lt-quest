@@ -275,6 +275,7 @@ function finish(){
   $("#doneGone").classList.toggle("hidden", !gone);
   $("#doneGone").textContent = gone ? `${archText(G.pack.id)} — заново его не начать, но результат сохранён` : "";
   repMode = "day";
+  resetRepFold();
   renderDoneReport();
   show("done"); if (pct>=70) confetti();
 
@@ -331,3 +332,10 @@ $("#repFoldBtn").onclick = () => {
   $("#repFoldBtn").textContent = folded ? "Развернуть ▾" : "Свернуть ▴";
   $("#repFoldBtn").setAttribute("aria-expanded", String(!folded));
 };
+// R6: every new end-of-lesson screen starts with the report expanded (and the «Свернуть ▴» label),
+// even if the player folded it on the previous end screen.
+function resetRepFold(){
+  $("#report").classList.remove("hidden");
+  $("#repFoldBtn").textContent = "Свернуть ▴";
+  $("#repFoldBtn").setAttribute("aria-expanded", "true");
+}
