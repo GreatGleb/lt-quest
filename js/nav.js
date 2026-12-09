@@ -25,6 +25,7 @@ const NAV_SHEETS = {attemptsSheet: "Попытки", stepsSheet: "Шаги", pro
 const NAV = (() => {
   const KEY = "ltq_nav", $v = id => { const e = document.getElementById(id); return !!e && !e.classList.contains("hidden"); };
   let stack = [], i = -1, restoring = false, silent = 0, needSync = false, fresh = false;
+  let origin = "", skipping = false;   // the place a back / forward walk started from (the system «Назад» steps one by one)
   try { const s = JSON.parse(sessionStorage.getItem(KEY) || "null"); if (s && Array.isArray(s.stack)) stack = s.stack; } catch(e){}
   const persist = () => { try { sessionStorage.setItem(KEY, JSON.stringify({stack})); } catch(e){} };
   const hash = p => "#" + (p.tab || "lessons");
@@ -45,7 +46,12 @@ const NAV = (() => {
   // can this place be opened again? (a lesson: while its attempt is kept)
   const restorable = p => !!p && !p.sheet && (p.s === "home" ||
     (p.s === "play" && !p.review && AT.attempts.some(a => a.aid === p.aid && AT.packs[a.key])));
-  const canGo = dir => { for (let j = i + dir; j >= 0 && j < stack.length; j += dir) if (restorable(stack[j])) return j; return -1; };
+  // the nearest entry that can be opened AND is another place: after a lesson + its results + «🏠 Дальше» the list is
+  // «Уроки · урок · итоги · Уроки» — the lesson and the results are skipped, and the first «Уроки» is where we already are:
+  // going there would change nothing on the screen → it is skipped too (and with nothing else the arrow is hidden).
+  const canGo = dir => { const here = key(stack[i]);
+    for (let j = i + dir; j >= 0 && j < stack.length; j += dir) if (restorable(stack[j]) && key(stack[j]) !== here) return j;
+    return -1; };
   function label(p){
     if (!p) return "";
     if (p.s === "play") return p.review ? "повтор" : "урок «" + p.title + "»";
@@ -133,7 +139,7 @@ const NAV = (() => {
       restoring = false;
       if (!ok){
         const j = i + dir;
-        if (j >= 0 && j < stack.length){ history.go(dir); return; }
+        if (j >= 0 && j < stack.length){ skipping = true; history.go(dir); return; }
       }
       const c = current();
       if (c){ stack[i] = c; history.replaceState({ltq: 1, i}, "", url(c)); persist(); }
@@ -156,7 +162,14 @@ const NAV = (() => {
     }
     const from = i; i = st.i;
     if (silent){ silent--; ui(); if (!silent && needSync){ needSync = false; sync(); } return; }
-    restore(stack[i], i > from ? 1 : -1);
+    if (!skipping) origin = key(stack[from]);
+    skipping = false;
+    const p = stack[i];
+    // the same place as where the walk started (e.g. «Уроки» before a finished lesson): nothing would change → go on
+    if (p && key(p) === origin && i + (i > from ? 1 : -1) >= 0 && i + (i > from ? 1 : -1) < stack.length){
+      skipping = true; history.go(i > from ? 1 : -1); return;
+    }
+    restore(p, i > from ? 1 : -1);
   });
 
   // what is watched: the screens, the tabs, the word view of the dictionary, the sheets
