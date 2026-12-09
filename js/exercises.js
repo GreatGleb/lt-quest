@@ -235,14 +235,17 @@ function renderMatch(s){
   };
 }
 
-function renderBuild(s){
-  const words = tokens(s.lt);
+// step.easy (B2, the first exercise of a new phrase, play.js lessonPlan): no decoy tiles — only the phrase's own words;
+// a one-word phrase: pick the word among 2 decoys
+function renderBuild(s, step){
+  const words = tokens(s.lt), easy = !!(step && step.easy && !G.review && !s.warm);
   const pool = [...new Set(G.pack.sentences.flatMap(x=>tokens(x.lt)))].filter(w=>!words.some(v=>v.toLowerCase()===w.toLowerCase()));
-  const extra = shuffle(pool).slice(0, G.review || s.warm ? 3 : Math.min(3, Math.max(1, words.length-1)));   // review / warm-up: pool = its 2–3 chosen distractors
+  const nExtra = easy ? (words.length > 1 ? 0 : 2) : G.review || s.warm ? 3 : Math.min(3, Math.max(1, words.length-1));   // review / warm-up: pool = its 2–3 chosen distractors
+  const extra = shuffle(pool).slice(0, nExtra);
   const tiles = shuffle([...words, ...extra]);
   let picked = [];
   $("#stage").innerHTML = `
-    <div class="task">🧩 Собери по-литовски</div>
+    <div class="task">${!easy ? "🧩 Собери по-литовски" : words.length > 1 ? "🧩 Собери · без лишних слов" : "🧩 Выбери слово по-литовски"}</div>
     ${sceneHTML(s)}
     <div class="ru" style="margin-bottom:12px;color:var(--text)">${esc(s.ru)}</div>
     <div class="answer" id="ans"></div>
