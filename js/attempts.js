@@ -13,7 +13,7 @@ function compactAttempt(g){
   return {aid:g.aid, key:lessonKey(g.pack), queue:g.queue.map(q=>({t:q.type, i:q.s?q.s.i:-1, r:q.retry?1:0, ra:q.retryAdded?1:0, ...(q.warm?{w:1}:{})})),
     warm:g.warm||[], warmStats, warmResults:g.warmResults||{},
     stats, answers:g.answers||{}, seen:g.seen||{}, pos:g.pos, combo:g.combo, correct:g.correct, answered:g.answered,
-    elapsedMs:g.elapsedMs||0, startedAt:g.startedAt, savedAt:g.savedAt, xpStart:g.xpStart, xpPending:g.xpPending||0, warmXp:g.warmXp||0, warmPaid:!!g.warmPaid, onlyMistakes:!!g.onlyMistakes, pendingAdvance:!!g.pendingAdvance};
+    elapsedMs:g.elapsedMs||0, startedAt:g.startedAt, savedAt:g.savedAt, xpStart:g.xpStart, xpPending:g.xpPending||0, warmXp:g.warmXp||0, warmPaid:!!g.warmPaid, onlyMistakes:!!g.onlyMistakes, pendingAdvance:!!g.pendingAdvance, visits:g.visits||1};
 }
 // "pick" (choose the translation) is gone: a step of an attempt saved before → 🔗 match if the sentence has it, else build / type
 const pickToNew = (s, sents) => !s ? "type" : matchable(s, sents) ? "match" : tokens(s.lt).length > 1 ? "build" : "type";
@@ -89,6 +89,7 @@ function resumeAttempt(aid){
   if (!a || !AT.packs[a.key]) return toast("⚠️ Попытка не найдена");
   closeAttempts();
   G = expandAttempt(a); G.segStart = Date.now();
+  G.visits = (a.visits||1) + 1;                                // B12: заходы for the end screen (old attempts: 1)
   if (G.pendingAdvance){ G.pendingAdvance = false; G.pos++; }  // answer already counted
   trimStaleWarm();                                             // review.js: an old / already-reviewed-today warm-up goes
   show("play"); next();

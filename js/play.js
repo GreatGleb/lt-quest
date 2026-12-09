@@ -94,7 +94,7 @@ function lessonPlan(pack, opts = {}){
   // before an easier one of the same phrase), so only the phrase groups are interleaved and each group is popped from
   // the front, easy first. The greedy pass picks the largest remaining group, ties broken randomly, and never repeats
   // the previous s.i (badPrev = the phrase of the chunk's last learn card), so no two neighbours drill the same phrase;
-  // when every remaining exercise belongs to the last phrase, that adjacency invariant gives way (no alternative).
+  // when every remaining exercise belongs to the last phrase, they stay together here and spreadSteps() splits them.
   const interleave = (list, badPrev) => {
     const groups = new Map();
     list.forEach(st => { const k = st.s.i, g = groups.get(k) || []; g.push(st); groups.set(k, g); });
@@ -115,17 +115,56 @@ function lessonPlan(pack, opts = {}){
     steps.push({type:"read"});
     steps.push(...exOfChunk(sents));
   } else
-  // learn cards in chunks of 4 (every phrase), each chunk followed by the exercises of its drilled phrases
+  // learn cards in chunks of 4 (every phrase), each chunk followed by the exercises of its drilled phrases;
+  // a one-phrase tail (5, 9, 13 phrases) joins the chunk before it — alone it would be 🆕A → 🔗A → 🧩A → ⌨️A
   for (let c=0; c<sents.length; c+=4){
-    const chunk = sents.slice(c,c+4);
+    const chunk = sents.slice(c, sents.length - c === 5 ? c + 5 : c + 4);
+    if (chunk.length === 5) c++;
     // Read-only phrases (no exercises) go LAST among the chunk's learn cards, so the first exercise after them is
-    // another phrase's — the learn boundary holds even when the chunk drills a single phrase or all its exercises
-    // belong to one phrase. A one-phrase chunk (learn → its own exercises) is a deliberate normal flow.
+    // another phrase's.
     const order = [...chunk.filter(s => drill.has(s.i)), ...chunk.filter(s => !drill.has(s.i))];
     order.forEach(s=>steps.push({type:"learn", s}));
     steps.push(...exOfChunk(chunk, order[order.length - 1].i));
   }
+  spreadSteps(steps);   // B1: what the chunks could not separate (a poor chunk, one drilled phrase) is moved apart
   return {drill, readOnly: sents.filter(s => !drill.has(s.i)).map(s => s.i), stage, steps};
+}
+
+// B1: two steps in a row are never about the same phrase (🆕 card → its exercise, exercise → exercise) while the list
+// has another phrase to put between them — the same phrase twice is a free hint and checks less.
+const stepKey = st => st && st.s ? st.s.lt : null;
+const sameNext = (a, b) => !!a && !!b && stepKey(a) != null && stepKey(a) === stepKey(b);
+/** In place: every pair of neighbours about one phrase is split by moving another step between them. Only moves that
+ *  keep the rules: an exercise stays after its phrase's 🆕 card and keeps its place among the phrase's own exercises
+ *  (easy → hard: it never jumps over a step of its phrase); a 🆕 card moves only if its phrase has no exercises here
+ *  (read-only) and never over another 🆕 card (reading order); a warm-up step stays in the warm-up. A move never makes
+ *  a new pair, so the number of pairs only falls. A pair stays only when no other phrase can go there. */
+function spreadSteps(steps){
+  const drilled = new Set(steps.filter(st => EXERCISE[st.type]).map(stepKey));
+  const movable = st => !!st.s && (EXERCISE[st.type] || (st.type === "learn" && !drilled.has(stepKey(st))));
+  const pairs = () => steps.filter((st, i) => i > 0 && sameNext(steps[i - 1], st)).length;
+  const stuck = new Set();                                    // pairs nothing fits into (by their second step)
+  for (let guard = steps.length * 4; guard > 0; guard--){
+    const i = steps.findIndex((st, j) => j > 0 && sameNext(steps[j - 1], st) && !stuck.has(st));
+    if (i < 0) return steps;
+    // the pair (i-1, i) needs a step m of another phrase put at i; try the nearest first
+    const order = steps.map((_, m) => m).filter(m => m !== i - 1 && m !== i).sort((a, b) => Math.abs(a - i) - Math.abs(b - i));
+    let done = false;
+    for (const m of order){
+      const st = steps[m], k = stepKey(st);
+      if (!movable(st) || k === stepKey(steps[i]) || !!st.warm !== !!steps[i].warm) continue;
+      const over = m < i ? steps.slice(m + 1, i) : steps.slice(i, m);   // the steps it jumps over
+      if (over.some(q => stepKey(q) === k)) continue;
+      if (st.type === "learn" && (m > i || over.some(q => q.type === "learn"))) continue;
+      if (sameNext(steps[m - 1], steps[m + 1])) continue;      // taking it out must not make a new pair
+      const before = pairs(), at = m < i ? i - 1 : i;
+      steps.splice(m, 1); steps.splice(at, 0, st);
+      if (pairs() < before){ done = true; break; }
+      steps.splice(at, 1); steps.splice(m, 0, st);             // no gain (should not happen) → undo
+    }
+    if (!done) stuck.add(steps[i]);
+  }
+  return steps;
 }
 
 // warm: warm-up phrases from pickWarmup() (review.js) — put before the lesson as steps with warm:true
@@ -391,6 +430,32 @@ function solWhy(el){
   // (a button, not a field: no phone keyboard; preventScroll: the page doesn't jump)
   const cont = $("#contBtn"); if (cont) cont.focus({preventScroll: true});
 }
+// B1: the retry of a wrong step goes as late as it can, but with another phrase right before it and right after it
+// (not glued to the step just answered, not to another retry of the same phrase). The wrong step is the last one of
+// the round → there is nothing to put between: one more exercise of another phrase of this round (one with mistakes
+// first, else the one practised longest ago) goes before the retry, marked retry too (review: no XP, no SRS).
+// The phrase is the only one of the round → the retry simply goes last. Answers / seen are keyed by the queue index:
+// the ones after the new step move up by one.
+function queueRetry(step){
+  const Q = G.queue, k = stepKey(step), from = G.pos + 1;
+  const insert = (at, st) => {
+    Q.splice(at, 0, st);
+    const shift = o => { const r = {}; Object.keys(o || {}).forEach(i => { r[+i >= at ? +i + 1 : i] = o[i]; }); return r; };
+    G.answers = shift(G.answers); G.seen = shift(G.seen);
+    G.total = Q.length;
+  };
+  for (let at = Q.length; at > from; at--)
+    if (stepKey(Q[at - 1]) !== k && (at === Q.length || stepKey(Q[at]) !== k)) return insert(at, step);
+  // no place: a bridge of another phrase (lesson steps only, never a warm-up phrase)
+  const others = Q.map((q, i) => ({q, i})).filter(({q}) => EXERCISE[q.type] && !q.warm && q.s && stepKey(q) !== k);
+  if (!others.length) return insert(Q.length, step);
+  const lastAt = {};
+  others.forEach(({q, i}) => { lastAt[stepKey(q)] = {q, i}; });
+  const bad = q => { const st = G.stats[q.s.i]; return st ? st.bad + st.errors.length : 0; };
+  const pick = Object.values(lastAt).sort((a, b) => bad(b.q) - bad(a.q) || a.i - b.i)[0].q;
+  insert(Q.length, {type: pick.type, s: pick.s, retry: true});
+  insert(Q.length, step);
+}
 // ws: {word: "ok" | "meh" | "bad"} — the words this exercise really asked (js/vocab.js wordsAnswered → ⚠️ in «📖 Словарь»)
 function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
   const W = !!G.queue[G.pos].warm;            // warm-up step: own stats, not in the lesson's accuracy / report
@@ -411,7 +476,7 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
     okd = false; combo = 0; err = `${kind}: «${got}»`;
     // retry this sentence later in the round (once per step)
     const cur = G.queue[G.pos];
-    if (!cur.retry && !cur.retryAdded && !cur.warm){ cur.retryAdded = true; G.queue.push({type:cur.type, s:cur.s, retry:true}); }
+    if (!cur.retry && !cur.retryAdded && !cur.warm){ cur.retryAdded = true; queueRetry({type:cur.type, s:cur.s, retry:true}); }
   }
   if (G.review){ gain = G.queue[G.pos].retry ? 0 : REVIEW_XP[hints ? "hint" : res]; combo = 0; }   // review: own XP, no combo
   if (W){ gain = REVIEW_XP[hints ? "hint" : res]; combo = G.combo; }   // warm-up: review XP, combo untouched
