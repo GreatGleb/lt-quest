@@ -82,28 +82,52 @@ function dictWordShows(lt){
   }
   return out;
 }
-// B5: project the card's own schedule — a clean ACTIVE answer at every due date grows the interval by the real
-// rules (SRS.answer) until it crosses the learned threshold (SRS.isMastered). Returns {reps, date}: how many such
-// reviews remain and the date of the last of them (the day the card counts as learned); null = no scheduled date.
+// B5: the honest forecast for a card — every path of CLEAN answers given on the due day (date = next_review, or today
+// when overdue) by the real rules (SRS.answer / SRS.isMastered), with the exercise the review really picks: a young card
+// (interval < MATCH_YOUNG, js/review.js reviewExercise) gets 🔗 match (3+ words) / 🎧 listen (sound on) / the active one
+// at random — a passive answer grows the interval less; an older card always gets an active one (build / type / ✍️).
+// Returns {lo, hi, loDate, hiDate, next}: fewest / most reps, earliest / latest day of learning over these paths, the
+// card's next review day; {lo: 0} = already learned; null = no date. A clean on-time answer only removes paths, so hi
+// and hiDate never grow after it, and loDate is a true «не раньше».
 function dictPlan(c){
   if (!c || !c.next_review) return null;
-  if (SRS.isMastered(c)) return {reps: 0, date: ""};
-  const lt = c.lt, sim = {[lt]: {...c}};
-  const today = SRS.dayKey();
-  let reps = 0, date = "";
-  for (let i = 0; i < 64 && !SRS.isMastered(sim[lt]); i++){
-    date = sim[lt].next_review <= today ? today : sim[lt].next_review;
-    SRS.answer(sim, lt, true, "build", date);
-    reps++;
-  }
-  return SRS.isMastered(sim[lt]) ? {reps, date} : null;
+  if (SRS.isMastered(c)) return {lo: 0, hi: 0, loDate: "", hiDate: "", next: ""};
+  const today = SRS.dayKey(), n = tokens(c.lt).length, base = n < 2 ? "type" : "build";
+  const young = [...(n >= 3 ? ["match"] : []), ...(typeof listenOn === "function" && listenOn() ? ["listen"] : []), base];
+  const r = {lo: Infinity, hi: 0, loDate: "", hiDate: "", next: c.next_review < today ? today : c.next_review};
+  const walk = (card, reps) => {
+    if (SRS.isMastered(card)){
+      const d = card.last_review;
+      r.lo = Math.min(r.lo, reps); r.hi = Math.max(r.hi, reps);
+      if (!r.loDate || d < r.loDate) r.loDate = d;
+      if (d > r.hiDate) r.hiDate = d;
+      return true;
+    }
+    if (reps >= 40) return false;
+    let day = card.next_review < today ? today : card.next_review;
+    if (day === card.last_review) day = SRS.addDays(day, 1);            // already answered that day → it moves only the next one
+    return (card.interval < MATCH_YOUNG ? young : [base]).every(ex => {
+      const sim = {[c.lt]: {...card}};
+      return walk(SRS.answer(sim, c.lt, true, ex, day), reps + 1);
+    });
+  };
+  return walk({...c}, 0) ? r : null;
 }
-// B5 note of a word: when it will be learned, how many reps remain, the exact date (dayLabel, js/report.js).
+// B5 note of a word (HTML): how many clean on-time reviews remain, the window of the learning day, the next review —
+// and why it is a window. The word is learned with its first learned phrase → the phrase with the earliest «не позже».
+const dictDay = d => d === SRS.dayKey() ? "сегодня" : d === SRS.addDays(SRS.dayKey(), 1) ? "завтра" : dayLabel(d);
+const dictReps = (lo, hi) => `${lo === hi ? lo : `${lo}–${hi}`} ${plural(hi, "верный повтор", "верных повтора", "верных повторов")}`;
 function dictNote(e){
   if (e.learned) return "🎓 Уже выучено";
-  if (!e.plan) return "🌱 Повтор ещё не назначен";
-  const d = e.plan.date ? dayLabel(e.plan.date) : "";
-  return `🌱 Осталось ${e.plan.reps} ${plural(e.plan.reps, "повтор", "повтора", "повторов")} до выученного${d ? ` · ${d}` : ""}`;
+  const p = e.phrases.map(x => x.card && dictPlan(x.card)).filter(Boolean)
+    .sort((a, b) => a.hiDate.localeCompare(b.hiDate) || a.loDate.localeCompare(b.loDate))[0];
+  if (!p) return e.card ? "🌱 Повтор ещё не назначен"
+    : "🌱 Повтор ещё не назначен — он назначится, когда ответишь на фразу с этим словом в упражнении урока";
+  const when = p.loDate === p.hiDate ? `🎓 ${dictDay(p.hiDate)}` : `🎓 не раньше ${dictDay(p.loDate)}, не позже ${dictDay(p.hiDate)}`;
+  return `<div class="dw-plan">🌱 До выученного: ещё ${dictReps(p.lo, p.hi)}${p.hi > 1 ? ", каждый" : ""} в свой день → ${when}</div>
+    <div class="dw-plan">🔁 Следующий повтор: ${dictDay(p.next)}</div>
+    <div class="dw-why">Считается ответ без ошибки и подсказки.${p.lo !== p.hi || p.loDate !== p.hiDate
+      ? " Срок зависит от упражнения: 🧩 собрать фразу двигает дальше, чем 🔗 пары и 🎧 на слух." : ""} Раньше срока — засчитывается слабее, второй раз за день — нет; ошибка — отсчёт заново.</div>`;
 }
 function dictBuild(){
   const phrases = new Map();                                     // lt → {lt, ru, card}
@@ -175,11 +199,6 @@ function dictBuild(){
     e.phrases.sort((a, b) => String(b.when).localeCompare(String(a.when)));
     e.when = e.phrases[0].when; e.n = e.phrases.length; e.problem = wsProblem(e.k);
     e.stage = e.problem ? "problem" : e.due ? "due" : e.learned ? "learned" : "learning";
-    // B5: the soonest this word can be learned — the best of its SRS phrases, each on its own schedule
-    if (!e.learned){
-      e.plan = e.phrases.map(p => p.card && dictPlan(p.card)).filter(Boolean)
-        .sort((a, b) => a.reps - b.reps || String(a.date).localeCompare(String(b.date)))[0] || null;
-    }
     e.plain = plain(e.k); e.ruLow = e.ru.toLowerCase();
     const sh = shows.get(e.k); e.disp = named.get(e.k) || (sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
   });
@@ -319,7 +338,7 @@ const dictRow = e => `<div class="dw" data-k="${esc(e.k)}">
     <div class="dw-row" role="button" tabindex="0"><b class="dw-lt">${esc(e.disp || e.k)}</b>
       <button class="dw-say" data-say="${esc(e.k)}" title="Озвучить слово" aria-label="Озвучить">🔊</button>
       <span class="dw-ru${e.ru ? "" : " none"}">${esc(e.ru || "—")}</span>
-      <span class="dw-n" title="Встретилось в ${dictInPhrases(e.n)}">📖${fmtNum(e.n)}</span>
+      <span class="dw-n" title="Встретилось в ${dictInPhrases(e.n)}">${fmtNum(e.n)} ${phrWord(e.n)}</span>
       <span class="dw-badge b-${e.stage}" title="${DICT_BADGE_TITLE[e.stage]}">${DICT_BADGE[e.stage]}</span></div></div>`;
 // draws the rows from `from` to dict.shown, then the «Показать ещё» sentinel if there is more
 function dictMore(from){
