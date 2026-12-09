@@ -367,7 +367,7 @@ function dictTrainUI(){
   box.classList.toggle("hidden", !all);
   box.innerHTML = all ? `<button class="btn small dict-train-btn" id="dictTrainAllBtn">🎯 Тренировать все слова (${fmtNum(all)})</button>${keys.length
     ? ` <button class="btn small dict-train-btn" id="dictTrainBtn">🎯 Тренировать эти слова (${fmtNum(keys.length)})</button>` : ""}
-    <span class="muted">сначала ⚠️ и 🔁, потом 🌱 · пропуск — на слове · без конца</span>` : "";
+    <div class="dict-train-note">Сначала слова с ошибками и на сегодня, потом остальные</div>` : "";
   if (!all) return;
   $("#dictTrainAllBtn").onclick = () => dictTrain(null);
   if (keys.length) $("#dictTrainBtn").onclick = () => dictTrain(keys);
