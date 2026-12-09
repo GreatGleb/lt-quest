@@ -211,8 +211,11 @@ async function pickReview(mode = "review"){
   const target = mode === "all" ? Infinity : (goalRoundSize(mode) || REVIEW_MIN + Math.floor(Math.random() * (REVIEW_MAX - REVIEW_MIN + 1)));
   const due = REVIEW_MODES[mode].cards(), items = [];
   for (let k = 0; k < due.length && items.length < target; ){
-    const chunk = due.slice(k, k + target - items.length); k += chunk.length;
-    await Promise.all([...new Set(chunk.map(c => c.lesson_id).filter(Boolean))].map(reviewLesson));
+    // R7: «all» targets the whole deck (target = Infinity), so without a cap its lessons would be requested in one
+    // giant Promise.all; and a single failed request must not kill the round — a failed lesson falls back to the
+    // phrase's SRS card ru (or is skipped), exactly as an already-deleted lesson.
+    const chunk = due.slice(k, k + Math.min(target - items.length, REVIEW_MAX)); k += chunk.length;
+    await Promise.all([...new Set(chunk.map(c => c.lesson_id).filter(Boolean))].map(id => reviewLesson(id).catch(() => null)));
     chunk.forEach(c => { const r = reviewSentence(c); if (r){ if (c.focus) r.s.focus = c.focus; items.push(r); } else reviewSkip.add(c.lt); });
   }
   if (mode === "review" && items.length < target){             // free places → ⚠️ words of far phrases
