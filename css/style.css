@@ -772,6 +772,7 @@ body[data-screen=play] .toast.out{transform:translateY(-10px) scale(.98)}
 pre.report{white-space:pre-wrap;background:var(--surface-2);border:0;border-radius:var(--r-md);padding:12px 14px;font:12.5px/1.5 var(--mono);max-height:340px;overflow:auto}
 #done pre.report{max-width:520px;margin-left:auto;margin-right:auto}
 #done .row .btn{flex:1 1 auto}
+#done .row #repFoldBtn{flex:0 0 auto}
 #doneHomeBtn{min-height:56px;font-size:17px}
 #historyBox .pk{display:flex;align-items:center;gap:10px;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2)}
 #historyBox .pk div{flex:1;min-width:0}
