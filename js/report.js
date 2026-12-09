@@ -65,7 +65,8 @@ function reportFor(groups){
     act.words += k.words || 0;
     // R5: an attempt belongs to a lesson that was completed this day → not «непройденный».
     // Attempt key = lessonKey(pack) = pack.id || pack.pack; a finished session matches via lessonId || pack.
-    const done = new Set(sess.map(s=>s.lessonId || s.pack));
+    // M2: a «🎯 только ошибки» session (mistakesOnly) does not pass the lesson — its full attempt stays «не пройденный».
+    const done = new Set(sess.filter(s=>!s.mistakesOnly).map(s=>s.lessonId || s.pack));
     (AT.attempts||[]).forEach(a=>{ if (dayOf(a.savedAt || a.startedAt) === day && !done.has(a.key)) act.attempts.push({a, day}); });
   });
   if (act.reps || act.problems || act.words || act.attempts.length){
