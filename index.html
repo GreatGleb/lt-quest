@@ -338,16 +338,18 @@
       <p style="text-align:center;margin:-4px 0 8px;font-weight:600" id="doneTime"></p>
       <div class="ldbox ld-reserve" id="doneSave" style="justify-content:center"></div>
       <p class="muted hidden" id="doneGone" style="text-align:center;font-size:14px;margin:4px 0"></p>
+      <!-- B11: «Дальше» — крупно, по центру, сразу под «сохранён» / временем, выше отчёта (отчёт по умолчанию свёрнут) -->
+      <div class="done-next"><button class="btn" id="doneHomeBtn">Дальше</button></div>
       <div class="row" style="margin-top:16px">
         <div class="task" style="margin:0;flex:1">Отчёт для ChatGPT</div>
-        <button class="btn ghost small" id="repFoldBtn" type="button" aria-expanded="true" aria-controls="report" title="Свернуть / развернуть отчёт">Свернуть ▴</button>
+        <button class="btn ghost small" id="repFoldBtn" type="button" aria-expanded="false" aria-controls="report" title="Свернуть / развернуть отчёт">Развернуть ▾</button>
       </div>
       <p class="muted" id="repNote" style="font-size:13px;margin:0 0 10px">Можно не отправлять сейчас: все уроки и отчёты сохраняются во вкладке 📅 История.</p>
       <div class="row" id="repSwitch" style="margin-bottom:10px">
         <button class="btn small" data-rep="day">📅 За день · <span id="dayCount"></span></button>
         <button class="btn small ghost" data-rep="lesson">Только этот урок</button>
       </div>
-      <pre class="report" id="report"></pre>
+      <pre class="report hidden" id="report"></pre>
       <div class="row">
         <button class="btn" id="copyBtn">📋 Скопировать для ChatGPT</button>
         <span class="muted" id="sentMark" style="font-size:14px"></span>
@@ -358,9 +360,6 @@
       <div class="row" style="margin-top:12px">
         <button class="btn ghost" id="mistakesBtn">🎯 Только ошибки</button>
         <button class="btn ghost" id="againBtn">🔁 Ещё раз</button>
-      </div>
-      <div class="row" style="margin-top:12px">
-        <button class="btn" id="doneHomeBtn">Дальше</button>
       </div>
     </div>
   </section>
