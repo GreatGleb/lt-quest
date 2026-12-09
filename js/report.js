@@ -3,6 +3,9 @@
 // ---------- reports & history ----------
 // Every finished lesson is stored in progress.sessions with its full report (`report`) and
 // per-sentence results (`results`). Day reports are built from them; `sent` marks what went to ChatGPT.
+// B9: a day is also what the player did OUTSIDE finished lessons — the answers of 🔥 warm-up / 🔁 review /
+// ⚠️ problems / 🎯 words (progress.acts, written by logAct) and the started, not passed lessons (AT.attempts).
+// A day = dayGroup(day) {day, sess, acts, atts}; the report, History and «📮 не отправлено» are built from it.
 const pad2 = n => String(n).padStart(2,"0");
 const dayOf = d => { d = new Date(d); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; };
 const todayKey = () => dayOf(Date.now());
@@ -19,6 +22,72 @@ function sessionsByDay(){
   (progress.sessions||[]).forEach((s,i)=>{ const d = s.day || dayOf(s.date); if (!m.has(d)) m.set(d, []); m.get(d).push({...s, _i:i}); });
   return m;
 }
+
+// ---------- B9: the log of answers outside lessons ----------
+// progress.acts = [{t: ISO, d: day, k: kind, lt, r: ok|meh|hint|bad, e: what was typed (not ok only), s: 1 = sent,
+//   ru: only when neither the SRS card nor progress.sentences has the translation}]
+// One entry = the first answer of a phrase in a round / warm-up (as SRS counts it). Kept: the last ACT_DAYS days and at
+// most ACT_MAX entries (it is saved with the progress: worst case 300 × ~490 chars ≈ 150 000 of the server's 400 000).
+// `s` is set by a copy → what is done after it is «не отправлено».
+const ACT_DAYS = 30, ACT_MAX = 300;
+const actRu = lt => (SRS.deck[lt] || {}).ru || ((progress.sentences || {})[lt] || {}).ru || "";
+const ACT_KINDS = [["warm", "🔥 Разминка перед уроками"], ["review", "🔁 Повторение"],
+                   ["problems", "⚠️ Ошибки (проблемные)"], ["words", "🎯 Тренировки слов"]];
+// called by srsReviewed (js/review.js) from grade(): G.queue[G.pos] is the answered step, G.answers[G.pos] its answer
+function logAct(lt, kind, r){
+  if (!kind) return;
+  const q = G && G.queue && G.queue[G.pos], a = G && G.answers && G.answers[G.pos];
+  const e = {t: new Date().toISOString(), d: todayKey(), k: kind, lt: String(lt).slice(0, 160), r};
+  if (r !== "ok"){
+    const ru = q && q.s && q.s.lt === lt ? q.s.ru : "";
+    if (ru && !actRu(lt)) e.ru = String(ru).slice(0, 100);
+    if (a && a.err) e.e = String(a.err).slice(0, 120);
+  }
+  const L = progress.acts = Array.isArray(progress.acts) ? progress.acts : [];
+  L.push(e);
+  const from = dayOf(Date.now() - (ACT_DAYS - 1) * 86400000);
+  progress.acts = L.filter(x => x && x.d >= from).slice(-ACT_MAX);
+}
+// started, not passed lessons of the day. R5: an attempt of a lesson completed this day is not «непройденный»
+// (attempt key = lessonKey(pack) = pack.id || pack.pack; a finished session matches via lessonId || pack).
+// M2: a «🎯 только ошибки» session (mistakesOnly) does not pass the lesson.
+// An attempt with only its warm-up answered is not a started lesson (the warm-up is in the log already).
+function dayAttempts(day, sess){
+  const done = new Set(sess.filter(s=>!s.mistakesOnly).map(s=>s.lessonId || s.pack));
+  return (AT.attempts||[]).filter(a => lessonAnswers(a) && dayOf(a.savedAt || a.startedAt) === day && !done.has(a.key));
+}
+// answers of the lesson's own steps (warm-up steps w:1 left out)
+const lessonAnswers = a => Object.keys(a.answers || {}).filter(i => !((a.queue || [])[i] || {}).w).length;
+// an attempt counts as sent up to the number of lesson answers it had at the copy (progress.attSent[aid])
+const attUnsent = a => lessonAnswers(a) > ((progress.attSent || {})[a.aid] || 0);
+// once, for a player from before the log (no progress.attSent): the attempts he already has were handled the old way
+// (a day «✅ отправлено» stays sent) → they count as sent up to their current answers. Called by init() after loading.
+function reportMigrate(){
+  if (progress.attSent) return;
+  progress.attSent = {};
+  (AT.attempts || []).forEach(a => { const n = lessonAnswers(a); if (n) progress.attSent[a.aid] = n; });
+  if (Object.keys(progress.attSent).length) saveProgress();
+}
+// unsent: only what was not sent yet (the «📮» card / «Взять все неотправленные»)
+function dayGroup(day, unsent){
+  const all = sessionsByDay().get(day) || [];
+  let sess = all, acts = (progress.acts || []).filter(e => e.d === day), atts = dayAttempts(day, all);
+  if (unsent){ sess = sess.filter(s=>!s.sent && !isLegacy(s)); acts = acts.filter(e=>!e.s); atts = atts.filter(attUnsent); }
+  return {day, sess, acts, atts, part: !!unsent};
+}
+const groupEmpty = g => !g.sess.length && !g.acts.length && !g.atts.length;
+const groupSent = g => g.sess.every(s=>s.sent || isLegacy(s)) && g.acts.every(e=>e.s) && !g.atts.some(attUnsent);
+const groupHasSent = g => g.sess.some(s=>s.sent) || g.acts.some(e=>e.s) || g.atts.some(a=>(progress.attSent || {})[a.aid]);
+// every day with a lesson, a logged answer or a started lesson (oldest first)
+function activeDays(){
+  const d = new Set(sessionsByDay().keys());
+  (progress.acts || []).forEach(e => d.add(e.d));
+  (AT.attempts || []).forEach(a => { if (a.savedAt || a.startedAt) d.add(dayOf(a.savedAt || a.startedAt)); });
+  return [...d].filter(Boolean).sort();
+}
+// [day, sessions] (older callers) → a day group with this day's activity
+const asGroup = g => Array.isArray(g) ? {...dayGroup(g[0]), sess: g[1] || []} : g;
+
 function lessonReport(s){
   return s.report || `📊 Урок: ${s.pack} · ${s.pct}% (${s.correct}/${s.answered})\n(подробностей нет — урок пройден до появления отчётов)`;
 }
@@ -41,83 +110,131 @@ function summarize(sess){
   });
   return {correct, answered, pct: answered ? Math.round(100*correct/answered) : 0, mins: sum("mins"), xp: sum("xpGained"), ...cat};
 }
-// groups: [[day, sessions[]], …] (oldest first)
+const errLine = e => `- ${e.lt}${e.ru?" ("+e.ru+")":""}${e.errors.length?" — "+e.errors.slice(0,4).join("; "):""}`;
+// one kind of answers outside lessons: «верно k из n», the right phrases in short, the mistakes in full
+function actLines(label, acts){
+  const by = new Map();
+  acts.forEach(x=>{
+    const e = by.get(x.lt) || {lt:x.lt, ru:actRu(x.lt), rs:[], errors:[]};
+    e.rs.push(x.r); if (x.ru) e.ru = x.ru; if (x.e && !e.errors.includes(x.e)) e.errors.push(x.e);
+    by.set(x.lt, e);
+  });
+  // counted by PHRASE (a phrase answered in two rounds is one): верно = without a wrong answer = ✅ + 🟡
+  const es = [...by.values()];
+  const bad = es.filter(e=>e.rs.includes("bad")), meh = es.filter(e=>!e.rs.includes("bad") && e.rs.some(r=>r!=="ok")),
+        okd = es.filter(e=>e.rs.every(r=>r==="ok")), n = es.length;
+  const L = [`${label}: ${n} ${phrWord(n)} · верно ${n - bad.length} из ${n}`];
+  if (okd.length) L.push(`✅ Верно (${okd.length}): ${okd.map(e=>e.lt).join(" · ")}`);
+  if (meh.length){ L.push(`🟡 Почти (диакритика / подсказка) (${meh.length}):`); meh.forEach(e=>L.push(errLine(e))); }
+  if (bad.length){ L.push(`❌ Ошибки (${bad.length}):`); bad.forEach(e=>L.push(errLine(e))); }
+  return L;
+}
+// a started, not passed lesson: «ответил k из n» + its mistakes (AT.attempts: answers, stats.errors)
+function attemptLines(a){
+  const p = AT.packs[a.key], sents = p && p.sentences || [];
+  const name = p ? `${p.pack}${p.level ? " (" + p.level + ")" : ""}` : a.key;
+  const steps = (a.queue || []).map((q,i)=>({q,i})).filter(x=>!x.q.w && !x.q.r);
+  const done = steps.filter(x=>(a.answers || {})[x.i]).length;
+  const L = [`- ${name} — ответил ${done} из ${steps.length}${a.answered ? ` · верно ${a.correct||0} из ${a.answered}` : ""}`];
+  Object.keys(a.stats || {}).forEach(i=>{
+    const st = a.stats[i], s = sents[i];
+    if (!s || !(st.errors || []).length) return;
+    L.push(`  ${st.bad ? "❌" : "🟡"} ${s.lt}${s.ru?" ("+s.ru+")":""} — ${st.errors.slice(0,4).join("; ")}`);
+  });
+  return L;
+}
+// the activity of one day beyond finished lessons ([] = none)
+function activityLines(g){
+  const L = [], legacy = !g.part && (progress.reviewKinds || {})[g.day] || {};
+  ACT_KINDS.forEach(([k, label])=>{
+    const acts = g.acts.filter(e=>e.k===k);
+    if (acts.length) L.push("", ...actLines(label, acts));
+    else if (legacy[k]) L.push("", `${label}: ${legacy[k]} ${phrWord(legacy[k])}`);   // a day from before the log: only the count
+  });
+  if (g.atts.length){
+    L.push("", `⏸ Начатые, но не пройденные уроки (${g.atts.length}):`);
+    g.atts.forEach(a=>L.push(...attemptLines(a)));
+  }
+  return L;
+}
+// groups: day groups (or [day, sessions[]]), oldest first
 function reportFor(groups){
-  const all = groups.flatMap(g=>g[1]);
+  groups = groups.map(asGroup);
+  const all = groups.flatMap(g=>g.sess), acts = groups.flatMap(g=>g.acts), atts = groups.flatMap(g=>g.atts);
   const sm = summarize(all);
   const multi = groups.length > 1;
   const L = [];
-  L.push(multi ? `📊 LT-QUEST: ОТЧЁТ ЗА ${groups.length} ДН. (${groups[0][0]} — ${groups[groups.length-1][0]})` : `📊 LT-QUEST: ОТЧЁТ ЗА ДЕНЬ ${groups[0][0]}`);
-  L.push(`${all.length} ${lessonsWord(all.length)} · точность ${sm.correct}/${sm.answered} (${sm.pct}%) · ~${sm.mins} мин · +${sm.xp} XP`);
-  L.push("");
-  groups.forEach(([day, sess])=>{
-    if (multi) L.push(`📅 ${day}:`);
-    sess.forEach(s=>L.push(`- ${s.pack}${s.level?" ("+s.level+")":""} — ${s.pct}%${s.mistakesOnly?" · 🎯 повтор ошибок":""}${s.sent?" · 📨 уже отправлялся":""}`));
-  });
-  // ---- B9: the day's activity beyond finished lessons — repetitions, errors (problems), word trainings,
-  //      unfinished (started, not passed) lessons. Added to the report, the finished-lesson part is unchanged. ----
-  const kinds = progress.reviewKinds || {};
-  const act = {reps:0, problems:0, words:0, attempts:[]};
-  groups.forEach(([day, sess])=>{
-    const k = kinds[day] || {};
-    act.reps += k.review || 0;
-    act.problems += k.problems || 0;
-    act.words += k.words || 0;
-    // R5: an attempt belongs to a lesson that was completed this day → not «непройденный».
-    // Attempt key = lessonKey(pack) = pack.id || pack.pack; a finished session matches via lessonId || pack.
-    // M2: a «🎯 только ошибки» session (mistakesOnly) does not pass the lesson — its full attempt stays «не пройденный».
-    const done = new Set(sess.filter(s=>!s.mistakesOnly).map(s=>s.lessonId || s.pack));
-    (AT.attempts||[]).forEach(a=>{ if (dayOf(a.savedAt || a.startedAt) === day && !done.has(a.key)) act.attempts.push({a, day}); });
-  });
-  if (act.reps || act.problems || act.words || act.attempts.length){
+  L.push(multi ? `📊 LT-QUEST: ОТЧЁТ ЗА ${groups.length} ДН. (${groups[0].day} — ${groups[groups.length-1].day})` : `📊 LT-QUEST: ОТЧЁТ ЗА ДЕНЬ ${groups[0].day}`);
+  L.push(all.length ? `${all.length} ${lessonsWord(all.length)} · точность ${sm.correct}/${sm.answered} (${sm.pct}%) · ~${sm.mins} мин · +${sm.xp} XP` : "Пройденных уроков нет");
+  const extra = [acts.length ? `вне уроков ${acts.length} ${acts.length%10===1&&acts.length%100!==11 ? "ответ" : "ответов"} (верно ${acts.filter(e=>e.r!=="bad").length})` : "",
+                 atts.length ? `начатых уроков: ${atts.length}` : ""].filter(Boolean);
+  if (extra.length) L.push(extra.join(" · ").replace(/^./, c=>c.toUpperCase()));
+  if (all.length){
     L.push("");
-    L.push("──────── Активность за день ────────");
-    if (act.reps) L.push(`🔁 Повторение: ${act.reps} ${phrWord(act.reps)}`);
-    if (act.problems) L.push(`⚠️ Ошибки (проблемные): ${act.problems} ${phrWord(act.problems)}`);
-    if (act.words) L.push(`🎯 Тренировки слов: ${act.words} ${phrWord(act.words)}`);
-    if (act.attempts.length){
-      L.push(`⏸ Начатые, но не пройденные уроки (${act.attempts.length}):`);
-      act.attempts.forEach(({a, day})=>{
-        const p = AT.packs[a.key];
-        const name = p ? `${p.pack}${p.level ? " (" + p.level + ")" : ""}` : a.key;
-        L.push(`- ${name}${multi ? ` [${day}]` : ""}`);
-      });
-    }
+    groups.forEach(g=>{
+      if (!g.sess.length) return;
+      if (multi) L.push(`📅 ${g.day}:`);
+      g.sess.forEach(s=>L.push(`- ${s.pack}${s.level?" ("+s.level+")":""} — ${s.pct}%${s.mistakesOnly?" · 🎯 повтор ошибок":""}${s.sent?" · 📨 уже отправлялся":""}`));
+    });
   }
-  const line = e => `- ${e.lt}${e.ru?" ("+e.ru+")":""}${e.errors.length?" — "+e.errors.slice(0,4).join("; "):""}`;
-  L.push("");
-  L.push(`✅ Освоено (${sm.mastered.length}):`); sm.mastered.forEach(e=>L.push(`- ${e.lt}`));
-  if (sm.fixed.length){ L.push(""); L.push(`🔁 Были ошибки, но исправил (${sm.fixed.length}):`); sm.fixed.forEach(e=>L.push(line(e))); }
-  if (sm.shaky.length){ L.push(""); L.push(`🟡 Почти (диакритика / подсказка) (${sm.shaky.length}):`); sm.shaky.forEach(e=>L.push(line(e))); }
-  if (sm.weak.length){ L.push(""); L.push(`❌ Ошибки (${sm.weak.length}):`); sm.weak.forEach(e=>L.push(line(e))); }
-  L.push(""); L.push("──────── Подробно по урокам ────────");
-  groups.forEach(([day, sess])=>{
-    if (multi){ L.push(""); L.push(`📅 ${day}`); }
-    sess.forEach((s,k)=>{ L.push(""); L.push(`#${k+1}${s.sent?" (📨 уже отправлялся)":""}`); L.push(lessonReport(s)); });
-  });
+  // ---- B9: everything else the player did — warm-up, review, problems, word training, unfinished lessons; by day ----
+  const act = groups.map(g=>[g.day, activityLines(g)]).filter(x=>x[1].length);
+  if (act.length){
+    L.push("");
+    L.push(multi ? "──────── Активность по дням ────────" : "──────── Активность за день ────────");
+    act.forEach(([day, lines])=>{ if (multi){ L.push(""); L.push(`📅 ${day}`); } L.push(...(multi ? lines : lines.slice(1))); });
+  }
+  if (all.length){
+    L.push("");
+    L.push(`✅ Освоено (${sm.mastered.length}):`); sm.mastered.forEach(e=>L.push(`- ${e.lt}`));
+    if (sm.fixed.length){ L.push(""); L.push(`🔁 Были ошибки, но исправил (${sm.fixed.length}):`); sm.fixed.forEach(e=>L.push(errLine(e))); }
+    if (sm.shaky.length){ L.push(""); L.push(`🟡 Почти (диакритика / подсказка) (${sm.shaky.length}):`); sm.shaky.forEach(e=>L.push(errLine(e))); }
+    if (sm.weak.length){ L.push(""); L.push(`❌ Ошибки (${sm.weak.length}):`); sm.weak.forEach(e=>L.push(errLine(e))); }
+    L.push(""); L.push("──────── Подробно по урокам ────────");
+    groups.forEach(g=>{
+      if (!g.sess.length) return;
+      if (multi){ L.push(""); L.push(`📅 ${g.day}`); }
+      g.sess.forEach((s,k)=>{ L.push(""); L.push(`#${k+1}${s.sent?" (📨 уже отправлялся)":""}`); L.push(lessonReport(s)); });
+    });
+  }
   L.push(""); L.push(multi ? "Это отчёт за несколько дней. Обнови мой прогресс и дай следующий урок." : "Обнови мой прогресс и дай следующий урок.");
   return L.join("\n");
 }
 function pushDayReport(day){
   if (!CLOUD) return;
-  const sess = sessionsByDay().get(day) || [];
-  if (!sess.length) return;
-  const sm = summarize(sess);
-  call("day-report", {day, text: reportFor([[day, sess]]), lessons: sess.length, pct: sm.pct, mins: sm.mins, xp: sm.xp,
-    sent: sess.every(s=>s.sent)}).catch(()=>{});   // older backend without this endpoint → ignore
+  const g = dayGroup(day);
+  if (groupEmpty(g)) return;
+  const sm = summarize(g.sess);
+  call("day-report", {day, text: reportFor([g]), lessons: g.sess.length, pct: sm.pct, mins: sm.mins, xp: sm.xp,
+    sent: groupSent(g)}).catch(()=>{});   // older backend without this endpoint → ignore
 }
-function markSent(sess){
-  const now = new Date().toISOString();
-  sess.forEach(s=>{ progress.sessions[s._i].sent = now; });
+// what: day groups; a sessions array (one lesson's report) is taken as just those sessions
+const asGroups = what => what.length && what[0].sess ? what : [{sess: what, acts: [], atts: []}];
+function markSent(what){
+  const now = new Date().toISOString(), AS = progress.attSent = progress.attSent || {};
+  const gs = asGroups(what);
+  gs.forEach(g=>{
+    g.sess.forEach(s=>{ progress.sessions[s._i].sent = now; });
+    g.acts.forEach(e=>{ e.s = 1; });
+    g.atts.forEach(a=>{ AS[a.aid] = lessonAnswers(a); });
+  });
+  Object.keys(AS).forEach(aid=>{ if (!(AT.attempts||[]).some(a=>a.aid===aid)) delete AS[aid]; });   // gone attempts
   saveProgress();
-  [...new Set(sess.map(s=>s.day || dayOf(s.date)))].forEach(pushDayReport);
+  sentDays(gs).forEach(pushDayReport);
 }
+const sentDays = gs => [...new Set(gs.flatMap(g=>[g.day, ...g.sess.map(s=>s.day || dayOf(s.date))]).filter(Boolean))];
 // B10: «📮 Отчёт не отправлен» — a copied report can be marked back as NOT sent
 // (it was copied to the clipboard, but the player did not actually paste it into ChatGPT).
-function markUnsent(sess){
-  sess.forEach(s=>{ delete progress.sessions[s._i].sent; });
+function markUnsent(what){
+  const gs = asGroups(what), AS = progress.attSent || {};
+  gs.forEach(g=>{
+    g.sess.forEach(s=>{ delete progress.sessions[s._i].sent; });
+    g.acts.forEach(e=>{ delete e.s; });
+    g.atts.forEach(a=>{ delete AS[a.aid]; });
+  });
   saveProgress();
-  [...new Set(sess.map(s=>s.day || dayOf(s.date)))].forEach(pushDayReport);
+  renderUnsent();                                              // the home «📮» card counts it again
+  sentDays(gs).forEach(pushDayReport);
 }
 async function copyText(t){
   try { await navigator.clipboard.writeText(t); return true; }
@@ -128,26 +245,32 @@ async function copyText(t){
     ta.remove(); return ok;
   }
 }
-async function copyAndMark(text, sess, btn){
+// what: day groups (all their lessons / answers / attempts are marked sent) or a sessions array
+async function copyAndMark(text, what, btn){
   const old = btn.textContent;
   const ok = await copyText(text);
   btn.textContent = ok ? "✅ Скопировано — вставь в ChatGPT" : "⚠️ не скопировалось";
-  if (ok) markSent(sess);
+  if (ok) markSent(what);
   setTimeout(()=>{ btn.textContent = old; }, 2200);
   return ok;
 }
+// every day with something not sent yet: only those lessons / answers / attempts (oldest first)
 function unsentGroups(){
-  const m = sessionsByDay();
-  return [...m.keys()].sort().map(d=>[d, m.get(d).filter(s=>!s.sent && !isLegacy(s))]).filter(g=>g[1].length);
+  return activeDays().map(d=>dayGroup(d, true)).filter(g=>!groupEmpty(g));
 }
 function renderUnsent(){
   const card = $("#unsentCard"), groups = unsentGroups();
-  const n = groups.reduce((a,g)=>a+g[1].length,0);
-  if (!n){ card.classList.add("hidden"); return; }
+  if (!groups.length){ card.classList.add("hidden"); return; }
+  const n = groups.reduce((a,g)=>a+g.sess.length,0), m = groups.reduce((a,g)=>a+g.acts.length,0),
+        k = groups.reduce((a,g)=>a+g.atts.length,0);
+  const ans = m%10===1&&m%100!==11 ? "ответ" : [2,3,4].includes(m%10)&&![12,13,14].includes(m%100) ? "ответа" : "ответов";
+  const what = [n ? `${n} ${lessonsWord(n)}` : "", m ? `${m} ${ans} в повторах` : "",
+                k ? `${k} ${k%10===1&&k%100!==11 ? "начатый урок" : "начатых " + lessonsWord(k)}` : ""].filter(Boolean);
+  const days = groups.length, dw = days%10===1&&days%100!==11 ? "день" : [2,3,4].includes(days%10)&&![12,13,14].includes(days%100) ? "дня" : "дней";
   card.classList.remove("hidden");
-  card.innerHTML = `<div class="row"><div class="us-txt">📮 <b>${n} ${lessonsWord(n)}</b>${groups.length>1?` за ${groups.length} дн.`:""} не отправлено в ChatGPT</div>
+  card.innerHTML = `<div class="row"><div class="us-txt">📮 Не отправлено в ChatGPT${days>1?` (${days} ${dw})`:""}: <b>${what.join(", ")}</b></div>
     <button class="btn small" id="sendUnsentBtn" title="Скопировать выжимку всех неотправленных отчётов для ChatGPT">📋 Взять все неотправленные</button></div>`;
-  $("#sendUnsentBtn").onclick = async e => { if (await copyAndMark(reportFor(groups), groups.flatMap(g=>g[1]), e.target)) setTimeout(renderUnsent, 1500); };
+  $("#sendUnsentBtn").onclick = async e => { const gs = unsentGroups(); if (await copyAndMark(reportFor(gs), gs, e.target)) setTimeout(renderUnsent, 1500); };
 }
 // "🕐 10:05 → 10:17" (start → finish). Start = saved `started`; for older lessons it is worked out from the duration.
 const hhmm = d => new Date(d).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"});
@@ -159,30 +282,33 @@ function lessonWhen(s){
   return `🕐 ${startDay}${hhmm(start)} → ${hhmm(end)}`;
 }
 function renderHistory(){
-  const box = $("#historyBox"), m = sessionsByDay();
-  const days = [...m.keys()].sort().reverse();
+  const box = $("#historyBox");
+  const days = activeDays().reverse();
   if (!days.length){ box.innerHTML = `<div class="card muted">Пока пусто — пройди первый урок 🙂</div>`; return; }
   box.innerHTML = days.slice(0, 90).map(day=>{
-    const sess = m.get(day), sm = summarize(sess);
-    const sent = sess.every(s=>s.sent || isLegacy(s));
-    const hasSent = sess.some(s=>s.sent);
+    const g = dayGroup(day), sess = g.sess, sm = summarize(sess);
+    const sent = groupSent(g), hasSent = groupHasSent(g);
+    const bad = g.acts.filter(e=>e.r==="bad").length;
+    const what = [sess.length ? `${sess.length} ${lessonsWord(sess.length)} · ${sm.pct}% · ~${sm.mins} мин${sm.xp?` · +${sm.xp} XP`:""}` : "",
+      g.acts.length ? `🔁 ${g.acts.length} ${phrWord(g.acts.length)} вне уроков${bad?` · ❌ ${bad} с ошибкой`:""}` : "",
+      g.atts.length ? `⏸ начато уроков: ${g.atts.length}` : ""].filter(Boolean).join("<br>");
     return `<div class="card">
       <div class="row"><div style="flex:1"><b style="font-size:18px">${esc(dayLabel(day))}</b> <span class="muted" style="font-size:13px">${day}</span><br>
-        <span class="muted" style="font-size:14px">${sess.length} ${lessonsWord(sess.length)} · ${sm.pct}% · ~${sm.mins} мин${sm.xp?` · +${sm.xp} XP`:""}</span></div>
+        <span class="muted" style="font-size:14px">${what}</span></div>
         <span style="font-size:13px;color:${sent?"var(--green)":"var(--accent)"}">${sent?"✅ отправлено":"📮 не отправлено"}</span></div>
       <div class="row" style="margin-top:10px"><button class="btn small" data-copyday="${day}">📋 Отчёт за день</button>
         ${hasSent ? `<button class="btn ghost small" data-unsentday="${day}" title="Отметить, что отчёт не был отправлен в ChatGPT">📮 Отчёт не отправлен</button>` : ""}</div>
-      <details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Уроки (${sess.length})</summary>
+      ${sess.length ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Уроки (${sess.length})</summary>
         ${[...sess].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(s=>`<div class="pk" style="margin-top:8px"><div><b>${esc(s.pack)}</b>${s.mistakesOnly?" 🎯":""}<br>
             <span class="muted" style="font-size:13px">${lessonWhen(s)} · ${s.pct}%${s.secs!=null?` · ⏱ ${fmtDur(s.secs)}`:""}${s.sent?" · 📨 отправлен":""}</span></div>
             <button class="btn ghost small" data-copyles="${s._i}" title="Скопировать отчёт урока">📋</button>
             ${s.sent ? `<button class="btn ghost small" data-unsentles="${s._i}" title="Отметить, что отчёт не был отправлен в ChatGPT">📮</button>` : ""}</div>
           <details><summary class="muted" style="cursor:pointer;font-size:13px">показать отчёт</summary><pre class="report">${esc(lessonReport(s))}</pre></details>`).join("")}
-      </details></div>`;
+      </details>` : ""}</div>`;
   }).join("");
   box.querySelectorAll("[data-copyday]").forEach(b=>b.onclick=async()=>{
-    const day = b.dataset.copyday, sess = sessionsByDay().get(day);
-    if (await copyAndMark(reportFor([[day, sess]]), sess, b)) setTimeout(renderHistory, 1500);
+    const g = dayGroup(b.dataset.copyday);
+    if (await copyAndMark(reportFor([g]), [g], b)) setTimeout(renderHistory, 1500);
   });
   box.querySelectorAll("[data-copyles]").forEach(b=>b.onclick=async()=>{
     const i = +b.dataset.copyles, s = {...progress.sessions[i], _i:i};
@@ -190,12 +316,13 @@ function renderHistory(){
   });
   // B10: mark an already-copied report back as «не отправлено»
   box.querySelectorAll("[data-unsentday]").forEach(b=>b.onclick=()=>{
-    markUnsent(sessionsByDay().get(b.dataset.unsentday) || []); renderHistory();
+    markUnsent([dayGroup(b.dataset.unsentday)]); renderHistory();
   });
   box.querySelectorAll("[data-unsentles]").forEach(b=>b.onclick=()=>{
     const i = +b.dataset.unsentles; markUnsent([{...progress.sessions[i], _i:i}]); renderHistory();
   });
 }
+
 
 // ---------- finish ----------
 let repMode = "day";
@@ -300,27 +427,29 @@ function fmtDur(secs){
 function doneSessions(){
   const cur = {...progress.sessions[G.sessIndex], _i:G.sessIndex};
   const day = cur.day;
-  return {cur, day, sess: sessionsByDay().get(day) || [cur]};
+  const g = dayGroup(day);
+  if (!g.sess.length) g.sess = [cur];
+  return {cur, day, g, sess: g.sess};
 }
 function renderDoneReport(){
-  const {cur, day, sess} = doneSessions();
+  const {cur, g, sess} = doneSessions();
   $("#dayCount").textContent = `${sess.length} ${lessonsWord(sess.length)}`;
   document.querySelectorAll("#repSwitch button").forEach(b=>b.className = "btn small" + (b.dataset.rep===repMode ? "" : " ghost"));
-  $("#report").textContent = repMode==="day" ? reportFor([[day, sess]]) : lessonReport(cur) + "\n\nОбнови мой прогресс и дай следующий урок.";
-  const sent = repMode==="day" ? sess.every(s=>s.sent) : !!cur.sent;
+  $("#report").textContent = repMode==="day" ? reportFor([g]) : lessonReport(cur) + "\n\nОбнови мой прогресс и дай следующий урок.";
+  const sent = repMode==="day" ? groupSent(g) : !!cur.sent;
   $("#sentMark").textContent = sent ? (repMode==="day" ? "✅ день уже отправлен" : "✅ урок уже отправлен") : "";
   // B10: after a copy the report is marked sent — «📮 Отчёт не отправлен» lets the player undo that
   $("#unsentBtn").classList.toggle("hidden", !sent);
 }
 document.querySelectorAll("#repSwitch button").forEach(b=>b.onclick=()=>{ repMode = b.dataset.rep; renderDoneReport(); });
 $("#copyBtn").onclick = async () => {
-  const {cur, sess} = doneSessions();
-  if (await copyAndMark($("#report").textContent, repMode==="day" ? sess : [cur], $("#copyBtn"))) setTimeout(renderDoneReport, 2300);
+  const {cur, g} = doneSessions();
+  if (await copyAndMark($("#report").textContent, repMode==="day" ? [g] : [cur], $("#copyBtn"))) setTimeout(renderDoneReport, 2300);
 };
 // B10: «📮 Отчёт не отправлен» on the finish screen — mark the shown (day / lesson) report as not sent
 $("#unsentBtn").onclick = () => {
-  const {cur, sess} = doneSessions();
-  markUnsent(repMode==="day" ? sess : [cur]);
+  const {cur, g} = doneSessions();
+  markUnsent(repMode==="day" ? [g] : [cur]);
   renderDoneReport();
 };
 $("#againBtn").onclick = () => startLesson(G.pack, $("#doneSave"));
