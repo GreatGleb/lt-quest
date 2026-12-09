@@ -120,15 +120,17 @@ function dictPlan(c){
 // B5 note of a word (HTML). The word is learned with its FIRST learned phrase: «не раньше» = the earliest loDate over
 // its phrases, the reps are those of that phrase; the next review = the soonest of its phrases.
 const dictDay = d => d === SRS.dayKey() ? "сегодня" : d === SRS.addDays(SRS.dayKey(), 1) ? "завтра" : dayLabel(d);
+// Plain words, no icon codes / «→ ≥ ·» (Глеб); what counts (a clean answer on a review day) is said in the same sentence;
+// when «не раньше» is the next review day itself, the date is said once.
 function dictNote(e){
-  if (e.learned) return "🎓 Уже выучено";
+  if (e.learned) return "Слово уже выучено.";
   const ps = e.phrases.map(x => x.card && dictPlan(x.card)).filter(Boolean);
-  if (!ps.length) return e.card ? "🌱 Повтор ещё не назначен"
-    : "🌱 Повтор ещё не назначен — он назначится, когда ответишь на фразу с этим словом в упражнении урока";
+  if (!ps.length) return e.card ? "Повтор ещё не назначен."
+    : "Повтор ещё не назначен: он назначится, когда ответишь на фразу с этим словом в упражнении урока.";
   const p = ps.slice().sort((a, b) => a.loDate.localeCompare(b.loDate) || a.lo - b.lo)[0];
-  const next = ps.map(x => x.next).sort()[0];
-  return `<div class="dw-plan">🌱 Ещё ≥${p.lo} ${plural(p.lo, "верный повтор", "верных повтора", "верных повторов")} → 🎓 не раньше ${dictDay(p.loDate)} · 🔁 следующий повтор: ${dictDay(next)}</div>
-    <div class="dw-why">Засчитывается верный ответ без подсказки в день повтора</div>`;
+  const next = ps.map(x => x.next).sort()[0], day = d => dictDay(d).replace(/ /g, "\u00a0");   // a date never breaks inside
+  return `До выученного — ещё минимум ${p.lo} ${plural(p.lo, "верный ответ", "верных ответа", "верных ответов")} без подсказки ${p.lo === 1
+    ? "в день повтора" : "в дни повторов"}${p.loDate === next ? "" : `, не\u00a0раньше\u00a0${day(p.loDate)}`}. Следующий повтор\u00a0— ${day(next)}.`;
 }
 function dictBuild(){
   const phrases = new Map();                                     // lt → {lt, ru, card}

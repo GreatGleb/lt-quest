@@ -740,9 +740,8 @@ body[data-screen=play] .toast.out{transform:translateY(-10px) scale(.98)}
 .dw-ph-lt mark{background:var(--accent-soft);color:var(--accent-text);border-radius:4px;padding:0 2px}
 .dw-ph-ru{font-size:14px;margin-top:2px;overflow-wrap:anywhere}
 .dw-ph-more{font-size:13px;margin-top:6px}
-.dw-meet{font-size:13px;margin-bottom:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
-.dw-note{font-size:13px;margin:0 0 8px}
-.dw-why{font-size:12px;margin-top:4px}
+.dw-meet{font-size:14px;font-weight:600;margin-bottom:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.dw-note{font-size:14px;font-weight:600;color:var(--muted);margin:0 0 8px}   /* как подпись .due-done на главной (и .dw-meet) */
 .dict-more{margin-top:10px;align-self:center}
 .dict-empty{padding:10px 0}
 .dict-train{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin:2px 0 12px}
