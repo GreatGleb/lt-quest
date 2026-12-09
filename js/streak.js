@@ -105,16 +105,31 @@ function renderGoal(){
   const what = g.kind === "review" ? `🔁 повтори ${k} ${plural(k, "фразу", "фразы", "фраз")}${plus}`
     : g.kind === "problems" ? `⚠️ прогони ${k} ${plural(k, "проблемную фразу", "проблемные фразы", "проблемных фраз")}${plus}`
     : `📘 ${g.target} ${plural(g.target, "задание", "задания", "заданий")}${g.lesson ? ` · «${esc(g.lesson)}»` : ""}`;
-  el.innerHTML = `<div class="streak-line ${lit ? "lit" : n ? "dim" : "off"}" id="streakLine">` +
+  // B7: 🔥 and 🎯 open DIFFERENT pop-overs (one card, two parts; statPop shows the part of its chip — css .stat-pop[data-kind])
+  el.innerHTML = `<div class="sp-streak"><div class="streak-line ${lit ? "lit" : n ? "dim" : "off"}" id="streakLine">` +
       (n ? `🔥 <b>${n}</b> ${plural(n, "день", "дня", "дней")} подряд` : "🔥 Начни серию сегодня") +
       (s.best ? `<span class="streak-best"> · рекорд ${s.best}</span>` : "") + `</div>` +
     (!lit && n ? `<div class="streak-hint">сделай занятие сегодня, чтобы не потерять серию</div>` : "") +
-    `<div class="goal-line" id="goalLine">🎯 Цель дня · ${full ? "✓ Цель дня выполнена!" : what}</div>
+    weekHTML(n, lit) +
+    `<div class="streak-rule">${lit ? "✓ Сегодня засчитан." : `День засчитывается, когда выполнена 🎯 Цель дня (${Math.min(g.done, g.target)} / ${g.target}).`}</div></div>` +
+    `<div class="sp-goal"><div class="goal-line" id="goalLine">🎯 Цель дня · ${full ? "✓ Цель дня выполнена!" : what}</div>
     <div class="goal-bar${full ? " full" : ""}"><i style="width:${pct}%"></i><span id="goalNum">${Math.min(g.done, g.target)} / ${g.target}</span></div>` +
-    vocabHTML();                               // 🎓 Выучено / Слов из пройденных уроков / Прочитано (js/vocab.js)
+    vocabHTML() + `</div>`;                    // 🎓 Выучено / Слов из пройденных уроков / Прочитано (js/vocab.js)
   wireVocab();
   el.classList.remove("hidden");
   renderChips(n, lit, g, full, pct);
+}
+
+// the last 7 days, today on the right: 🔥 = a day of the streak (the streak's days run back from its last day)
+function weekHTML(n, lit){
+  const t = todayKey(), last = lit ? t : yesterdayKey(), WD = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+  const days = new Set(Array.from({length: Math.min(n, 7)}, (_, j) => SRS.addDays(last, -j)));
+  let h = "";
+  for (let k = 6; k >= 0; k--){
+    const d = SRS.addDays(t, -k), [y, m, dd] = d.split("-").map(Number), on = days.has(d);
+    h += `<span class="wk${on ? " on" : ""}${d === t ? " today" : ""}"><i>${on ? "🔥" : d === t ? "○" : "·"}</i>${WD[new Date(y, m - 1, dd).getDay()]}</span>`;
+  }
+  return `<div class="streak-week" id="streakWeek">${h}</div>`;
 }
 
 // ---------- header chips «🔥 7» «◔ 3/15»: the card above lives in a pop-over, opened by a tap on a chip ----------
@@ -134,6 +149,8 @@ function statPop(open, from){
   const p = $("#statPop"), scr = $("#statScrim");
   if (open === undefined) open = p.classList.contains("hidden");
   p.classList.toggle("hidden", !open); scr.classList.toggle("hidden", !open);
+  if (open){ const goal = from === $("#goalChip");    // B7: each chip — its own pop-over
+    p.dataset.kind = goal ? "goal" : "streak"; p.setAttribute("aria-label", goal ? "Цель дня" : "Серия"); }
   ["#streakChip", "#goalChip"].forEach(id => { const b = $(id), on = open && b === from;
     b.classList.toggle("on", on); b.setAttribute("aria-expanded", String(on)); });
   if (open){
