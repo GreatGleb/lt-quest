@@ -1399,3 +1399,14 @@ body:has(.wpop.open) .navbar{z-index:26}
 @media (max-height:700px){ .tz-go-ic{width:72px;height:72px} .tz-go-ic svg{width:30px;height:30px} .tz-act{padding-top:16px} .tz-go{gap:8px} }
 @media (max-height:600px){ .tz-go-ic{width:60px;height:60px} .tz-go-ic svg{width:26px;height:26px;transform:translateX(2px)} .tz-go-tx{font-size:14px} .tz-act{padding-top:10px} .tz-go{gap:6px} }
 @media (prefers-reduced-motion:reduce){ .tz-go-ic{transition:none} .tz-go:active .tz-go-ic{transform:none} }
+
+/* 5.1g: a big, clear ▶ (≈ half of the disc, soft corners), optically centred — its centre of mass is right of the box centre;
+   the disc: one clean amber volume, no rim / ring */
+.tz-go-ic{width:84px;height:84px;
+  background:radial-gradient(circle at 50% 18%,var(--accent-hi),var(--accent) 72%);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.5),0 14px 30px -16px color-mix(in srgb,var(--accent-edge) 85%,transparent)}
+.tz-go-ic svg{width:44px;height:44px;transform:translateX(3px)}
+.tz-go{gap:9px}
+.tz-go-tx{font-size:15px;font-weight:700;letter-spacing:.03em;color:var(--muted)}
+@media (max-height:700px){ .tz-go-ic{width:74px;height:74px} .tz-go-ic svg{width:38px;height:38px;transform:translateX(2.5px)} }
+@media (max-height:600px){ .tz-go-ic{width:62px;height:62px} .tz-go-ic svg{width:32px;height:32px;transform:translateX(2px)} }
