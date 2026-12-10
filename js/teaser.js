@@ -1,5 +1,6 @@
 // LT Quest — the start screen before sign-in (UI only; sign-in / guest logic stays in js/auth.js).
-// #teaser = one frame: logo + ☀️/🌙 · offer + one phrase to touch («grybų» → translation, 🔊 → the phrase) · «Пуск».
+// #teaser = one frame: logo + ☀️/🌙 · offer + a phrase of «Svetimas lagaminas» to touch («lagamine» → translation + «в уроке»,
+// 🔊 → the phrase; display only, nothing is saved) · «Пуск».
 // «Пуск» → the old sign-in form (#authNick … #guestBtn, unchanged) slides up as a sheet #authSheet;
 // ‹ / Esc / a tap on the dimmed teaser → back. showAuth() (js/auth.js) calls teaserShow(open).
 // Test site (window.LTQ_QUIET_POPUPS, tests/mksite.sh): the sheet is open at once — the tests fill the form right away.
@@ -36,8 +37,8 @@ function teaserSay(text){
   const t0 = Date.now(), stop = () => { teaserSayT = setTimeout(() => card.classList.remove("saying"), Math.max(0, 900 - (Date.now() - t0))); };
   Promise.race([Promise.resolve(p), new Promise(r => setTimeout(r, 4000))]).then(stop, stop);
 }
-$("#teaserWord").onclick = () => { teaserReveal(); teaserSay("grybų"); };
-$("#teaserSay").onclick = () => { teaserReveal(); teaserSay("Miške daug grybų."); };
+$("#teaserWord").onclick = () => { teaserReveal(); teaserSay("lagamine"); };
+$("#teaserSay").onclick = () => { teaserReveal(); teaserSay("Bet lagamine ne jos daiktai!"); };
 $("#teaserStart").onclick = () => teaserSheet(true);
 $("#authBack").onclick = () => teaserSheet(false);
 $("#authSheet").addEventListener("click", e => { if (e.target === e.currentTarget) teaserSheet(false); });

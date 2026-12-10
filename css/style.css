@@ -1325,3 +1325,52 @@ body:has(.wpop.open) .navbar{z-index:26}
 .packlist > .fold:first-child,#packList > .fold:first-child{margin-top:0;padding-top:0;box-shadow:none}
 .fold-head{color:var(--text);font-size:15px}
 .fold-head .ch-arrow{background:var(--surface-3);color:var(--text)}
+
+/* =====================================================================================================================
+   Stage 5.1c — start screen: «Литовский по твоим историям», a glass card over the amber glow, «Svetimas lagaminas»
+   stickers (ticket · suitcase · whose?), 1–2 faint shapes behind the glass for depth
+   ===================================================================================================================== */
+.teaser{--ill-line:#2b1a00;--ill-a:#ffb420;--ill-b:#5fdcc6;--ill-c:#fff3d1}
+:root[data-theme=light] .teaser{--ill-b:#8fe3d2}
+.tz-offer{font-size:clamp(28px,8.6vw,36px);line-height:1.08}
+.tz-offer em{font-style:normal;color:var(--accent-text)}
+.tz-sub{margin:10px 0 22px;font-size:17px;font-weight:700;color:var(--muted)}
+/* faint shapes behind the glass: a ring and a tilted ticket, drifting slowly */
+.tz-deco{position:absolute;z-index:-1;pointer-events:none}
+.tz-deco1{width:220px;height:220px;right:-70px;top:24%;border-radius:50%;box-shadow:inset 0 0 0 22px color-mix(in srgb,var(--accent) 12%,transparent);
+  animation:tzFloat 11s ease-in-out infinite alternate}
+.tz-deco2{width:170px;height:96px;left:-46px;top:63%;border-radius:18px;background:color-mix(in srgb,var(--teal) 13%,transparent);transform:rotate(-14deg);
+  animation:tzFloat2 13s ease-in-out infinite alternate}
+@keyframes tzFloat{from{transform:translate3d(0,-8px,0)}to{transform:translate3d(-10px,12px,0)}}
+@keyframes tzFloat2{from{transform:rotate(-14deg) translate3d(0,6px,0)}to{transform:rotate(-10deg) translate3d(10px,-8px,0)}}
+/* the glass card */
+.tz-card{background:color-mix(in srgb,var(--surface) 56%,transparent);-webkit-backdrop-filter:blur(22px) saturate(1.4);backdrop-filter:blur(22px) saturate(1.4);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.13),0 30px 60px -30px rgba(0,0,0,.75),0 24px 48px -30px color-mix(in srgb,var(--accent) 50%,transparent);padding:16px 16px 18px}
+:root[data-theme=light] .tz-card{background:color-mix(in srgb,#fff 62%,transparent);
+  box-shadow:inset 0 1px 0 #fff,0 30px 60px -32px rgba(90,60,10,.4),0 24px 48px -30px color-mix(in srgb,var(--accent) 55%,transparent)}
+.tz-card::before{content:"";position:absolute;top:0;left:18%;right:18%;height:1px;background:linear-gradient(90deg,transparent,rgba(255,255,255,.35),transparent)}
+:root[data-theme=light] .tz-card::before{background:linear-gradient(90deg,transparent,#fff,transparent)}
+/* the stickers */
+.tz-scene,:root:not([data-theme=light]) .tz-scene{display:flex;align-items:flex-end;justify-content:center;gap:14px;height:92px;padding:0 0 4px;background:none;border-radius:0}
+.tz-ill{width:56px;height:56px;flex:none;filter:drop-shadow(0 6px 8px rgba(0,0,0,.22));animation:bob 2.8s ease-in-out infinite}
+.tz-ill-main{width:78px;height:78px;animation-delay:-.9s}
+.tz-ill:last-child{animation-delay:-1.8s}
+.tz-row{margin-top:10px}
+.tz-lt{font-size:26px}
+.tz-w{padding:0 5px}
+/* after the tap: word — meaning · the whole phrase · the «в уроке» mark */
+.tz-reveal{gap:3px}
+.tz-gloss{font-size:17px}
+.tz-ru{font-size:15px}
+.tz-st{display:inline-flex;align-items:center;gap:7px;align-self:flex-start;margin-top:8px;min-height:30px;padding:4px 12px 4px 6px;border-radius:999px;
+  font-size:13px;font-weight:800;line-height:1.3;color:var(--ok-text);background:var(--ok-soft)}
+.tz-st i{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:11px;color:#fff;background:var(--ok);
+  transform:scale(.4);opacity:0;transition:transform .42s .2s cubic-bezier(.3,1.8,.5,1),opacity .2s .2s}
+.tz-card.shown .tz-st i{transform:none;opacity:1}
+.tz-hint{font-size:15px}
+@media (min-height:780px){ .tz-scene{height:104px} .tz-ill{width:62px;height:62px} .tz-ill-main{width:86px;height:86px} .tz-scene span{font-size:inherit} }
+@media (max-height:700px){ .tz-scene{height:70px} .tz-ill{width:44px;height:44px} .tz-ill-main{width:60px;height:60px} .tz-sub{margin:6px 0 14px} }
+@media (max-height:600px){ .tz-scene{display:none} }
+@media (prefers-reduced-motion:reduce){ .tz-deco,.tz-ill{animation:none!important} .tz-st i{transform:none;opacity:1;transition:none} }
+@media (max-height:600px){ .tz-offer{font-size:24px} .tz-sub{margin:4px 0 10px;font-size:15px} .tz-card{padding:12px 14px 14px} .tz-lt{font-size:23px}
+  .tz-row{margin-top:0} .tz-st{margin-top:4px} .tz-act{padding-top:8px} }
