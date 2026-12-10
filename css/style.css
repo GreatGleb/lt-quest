@@ -1376,19 +1376,26 @@ body:has(.wpop.open) .navbar{z-index:26}
   .tz-row{margin-top:0} .tz-st{margin-top:4px} .tz-act{padding-top:8px} }
 
 /* =====================================================================================================================
-   Stage 5.1e — «Пуск» = one plain solid key under the card (the card + key are centred together in the frame):
-   52px, amber D2, the word in the middle; no lip, no ring; pressed = scale + a touch of opacity
+   Stage 5.1f — «Пуск» = a clean round play key under the card (the card + key are centred together in the frame):
+   an exact circle (fixed size, aspect 1:1), ▶ optically centred, soft amber volume — no lip, no halo ring;
+   the caption under it; pressed = scale + opacity
    ===================================================================================================================== */
 .tz-mid{flex:0 1 auto;margin-top:auto}
-.tz-act{margin-bottom:auto;padding:22px 20px calc(18px + env(safe-area-inset-bottom))}
-.tz-go,.tz-go:active:not(:disabled){display:block;width:100%;height:52px;min-height:52px;padding:0 20px;border:0;border-radius:16px;overflow:hidden;
-  font:800 18px/52px var(--font);letter-spacing:.01em;color:var(--accent-ink);cursor:pointer;text-align:center;
-  background:linear-gradient(180deg,var(--accent-hi),var(--accent));
-  box-shadow:0 10px 24px -12px color-mix(in srgb,var(--accent) 75%,transparent),inset 0 1px 0 rgba(255,255,255,.45);
-  transition:transform .22s cubic-bezier(.3,1.5,.5,1),opacity .15s ease}
+.tz-act{margin-bottom:auto;align-items:center;padding:22px 20px calc(18px + env(safe-area-inset-bottom))}
+.tz-go,.tz-go:active:not(:disabled){display:flex;flex-direction:column;align-items:center;gap:10px;width:auto;min-height:0;padding:4px 18px;border:0;border-radius:20px;
+  background:none;box-shadow:none;overflow:visible;font:inherit;color:var(--text);cursor:pointer;transform:none;transition:none}
 .tz-go::after,.tz-go::before{display:none}
-.tz-go:hover{opacity:.96}
-.tz-go:active:not(:disabled){transform:scale(.97);opacity:.9;transition-duration:.07s}
-.tz-go:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
-@media (max-height:600px){ .tz-act{padding-top:12px} }
-@media (prefers-reduced-motion:reduce){ .tz-go,.tz-go:active:not(:disabled){transition:none} .tz-go:active:not(:disabled){transform:none} }
+.tz-go-ic{flex:none;box-sizing:border-box;width:80px;height:80px;aspect-ratio:1/1;border-radius:50%;display:grid;place-items:center;color:var(--accent-ink);
+  background:radial-gradient(circle at 50% 22%,var(--accent-hi),var(--accent) 70%);
+  box-shadow:inset 0 1.5px 0 rgba(255,255,255,.55),inset 0 -6px 12px -6px color-mix(in srgb,var(--accent-edge) 55%,transparent),
+    0 14px 28px -14px color-mix(in srgb,var(--accent-edge) 80%,transparent);
+  transition:transform .24s cubic-bezier(.3,1.5,.5,1),opacity .15s ease}
+.tz-go-ic svg{display:block;width:34px;height:34px;transform:translateX(2.5px)}      /* ▶: its centre of mass sits left of the box */
+.tz-go-tx{font-size:16px;font-weight:800;letter-spacing:.02em;line-height:20px;color:var(--text)}
+.tz-go:hover .tz-go-ic{opacity:.95}
+.tz-go:active .tz-go-ic{transform:scale(.93);opacity:.9;transition-duration:.07s}
+.tz-go:focus-visible{outline:none}
+.tz-go:focus-visible .tz-go-ic{outline:3px solid var(--focus);outline-offset:4px}
+@media (max-height:700px){ .tz-go-ic{width:72px;height:72px} .tz-go-ic svg{width:30px;height:30px} .tz-act{padding-top:16px} .tz-go{gap:8px} }
+@media (max-height:600px){ .tz-go-ic{width:60px;height:60px} .tz-go-ic svg{width:26px;height:26px;transform:translateX(2px)} .tz-go-tx{font-size:14px} .tz-act{padding-top:10px} .tz-go{gap:6px} }
+@media (prefers-reduced-motion:reduce){ .tz-go-ic{transition:none} .tz-go:active .tz-go-ic{transform:none} }
