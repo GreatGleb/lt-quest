@@ -1422,3 +1422,13 @@ body:has(.wpop.open) .navbar{z-index:26}
 .tz-go-tx{color:var(--text);font-weight:800;font-size:15px}
 @media (max-height:700px){ .tz-go-ic{width:74px;height:74px;box-shadow:inset 0 0 0 6.5px var(--ring)} .tz-go-ic svg{width:38px;height:38px;transform:translateX(2.5px)} }
 @media (max-height:600px){ .tz-go-ic{width:62px;height:62px;box-shadow:inset 0 0 0 5.5px var(--ring)} .tz-go-ic svg{width:32px;height:32px;transform:translateX(2px)} }
+/* 5.1i: the ring and ▶ in the site's own amber (the same --accent-hi → --accent as every amber key), both themes;
+   no caption (the key's name «Пуск» is its aria-label / title) */
+.tz-go{padding:6px}
+.tz-go-tx{display:none}
+.tz-go-ic{position:relative;box-shadow:none;background:transparent}
+.tz-go-ic::before{content:"";position:absolute;inset:0;border-radius:50%;background:linear-gradient(180deg,var(--accent-hi),var(--accent));
+  -webkit-mask:radial-gradient(closest-side,transparent calc(100% - 8px),#000 calc(100% - 7.5px));mask:radial-gradient(closest-side,transparent calc(100% - 8px),#000 calc(100% - 7.5px))}
+@media (max-height:700px){ .tz-go-ic{box-shadow:none} .tz-go-ic::before{-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6.5px));mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6.5px))} }
+@media (max-height:600px){ .tz-go-ic{box-shadow:none} .tz-go-ic::before{-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5.5px));mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5.5px))} }
+.tz-go:hover .tz-go-ic,.tz-go:active .tz-go-ic{background:var(--accent-soft)}
