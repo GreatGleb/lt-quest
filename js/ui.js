@@ -14,9 +14,8 @@ function applyTheme(){
   document.documentElement.dataset.theme = t;
   const meta = document.querySelector("meta[name=theme-color]");
   if (meta) meta.content = t === "light" ? "#f5f1e8" : "#0b1310";
-  const b = $("#themeBtn");
-  if (b){ const now = t === "light" ? "день" : "ночь", next = t === "light" ? "ночь" : "день";
-    b.title = `Тема: ${now} — включить ${next}`; b.setAttribute("aria-label", b.title); }
+  const now = t === "light" ? "день" : "ночь", next = t === "light" ? "ночь" : "день";
+  document.querySelectorAll("#themeBtn, #tzTheme").forEach(b => { b.title = `Тема: ${now} — включить ${next}`; b.setAttribute("aria-label", b.title); });
   document.querySelectorAll("#themeSeg [data-theme-set]").forEach(x => {
     const on = x.dataset.themeSet === p; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
 }

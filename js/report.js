@@ -270,7 +270,7 @@ function renderUnsent(){
                 k ? `${k} ${k%10===1&&k%100!==11 ? "начатый урок" : "начатых " + lessonsWord(k)}` : ""].filter(Boolean);
   const days = groups.length, dw = days%10===1&&days%100!==11 ? "день" : [2,3,4].includes(days%10)&&![12,13,14].includes(days%100) ? "дня" : "дней";
   card.classList.remove("hidden");
-  card.innerHTML = `<div class="row"><div class="us-txt">📮 Не отправлено в ChatGPT${days>1?` (${days} ${dw})`:""}: <b>${what.join(", ")}</b></div>
+  card.innerHTML = `<div class="row"><div class="us-txt">📮 Не отправлено в ChatGPT${days>1?` (${days} ${dw})`:""}: <b>${what.map(w => `<span class="nw">${w}</span>`).join(", ")}</b></div>
     <button class="btn small" id="sendUnsentBtn" title="Скопировать выжимку всех неотправленных отчётов для ChatGPT">📋 Взять все неотправленные</button></div>`;
   $("#sendUnsentBtn").onclick = async e => { const gs = unsentGroups(); if (await copyAndMark(reportFor(gs), gs, e.target)) setTimeout(renderUnsent, 1500); };
 }

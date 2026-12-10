@@ -36,7 +36,7 @@ async function init(){
     if (CLOUD_URL) await guestArchived();
     banner(CLOUD_URL ? `👤 Ты играешь как гость — прогресс хранится только в этом браузере. <a href="#" id="toLogin" style="color:var(--blue)">Войти или создать аккаунт</a>`
                      : "💾 Прогресс хранится только в этом браузере.");
-    const tl = $("#toLogin"); if (tl) tl.onclick = e => { e.preventDefault(); store.set("ltq_guest", false); showAuth(); };
+    const tl = $("#toLogin"); if (tl) tl.onclick = e => { e.preventDefault(); store.set("ltq_guest", false); showAuth(true); };
   }
   if (CLOUD) goalMergeLocal();          // goal / streak answers not on the server yet (js/streak.js)
   xp = progress.xp||0; $("#xp").textContent = xp;
@@ -57,7 +57,9 @@ async function init(){
 // ---------- auth ----------
 // the nick field gets the focus — unless the player (or a test) is already typing somewhere: a late focus moved the
 // typing into the nick field (the long-time «введи ник и пароль» flake of the e2e tests: «1234» landed in the nick)
-function showAuth(){ show("auth"); $("#authMsg").textContent = "";
+// open = straight to the sign-in sheet (the guest's «Войти или создать аккаунт»); else the start screen first (js/teaser.js)
+function showAuth(open){ show("auth"); $("#authMsg").textContent = "";
+  if (typeof teaserShow === "function") teaserShow(open);
   setTimeout(()=>{ const a = document.activeElement; if (!a || a === document.body) $("#authNick").focus(); }, 50); }
 async function doAuth(kind){
   const nick = $("#authNick").value.trim(), password = $("#authPass").value;

@@ -89,8 +89,8 @@ function wireStory(root, sents){
 function renderRead(){
   const sents = G.pack.sentences;
   $("#stage").innerHTML = `
-    <div class="task">📖 История · читай, нажимай на слова и&nbsp;🔊</div>
-    <h2 style="margin:2px 0 12px">${esc(G.pack.pack).replace(/ · /g, "&nbsp;· ")}</h2>
+    <div class="task"><span class="nw">📖 История ·</span> <span class="nw">читай, нажимай на слова и 🔊</span></div>
+    <h2 style="margin:2px 0 12px">${titleHTML(G.pack.pack)}</h2>
     <div class="row" style="margin-bottom:12px">
       <button class="btn sndbtn" id="playAllBtn" data-story-play>▶ Слушать всю историю</button>
       <button class="btn ghost small" id="allRuBtn" data-story-ru>Показать весь перевод</button>

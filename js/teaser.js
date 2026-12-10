@@ -1,0 +1,48 @@
+// LT Quest — the start screen before sign-in (UI only; sign-in / guest logic stays in js/auth.js).
+// #teaser = one frame: logo + ☀️/🌙 · offer + one phrase to touch («grybų» → translation, 🔊 → the phrase) · «Пуск».
+// «Пуск» / «Уже есть аккаунт» → the old sign-in form (#authNick … #guestBtn, unchanged) slides up as a sheet #authSheet;
+// ‹ / Esc / a tap on the dimmed teaser → back. showAuth() (js/auth.js) calls teaserShow(open).
+// Test site (window.LTQ_QUIET_POPUPS, tests/mksite.sh): the sheet is open at once — the tests fill the form right away.
+
+function teaserSheet(open, instant){
+  const auth = $("#auth"), sh = $("#authSheet");
+  auth.classList.toggle("tz-instant", !!instant);
+  auth.classList.toggle("sheet-open", open);
+  sh.setAttribute("aria-hidden", open ? "false" : "true");
+  $("#teaser").inert = open;
+  if (open){
+    // the nick field gets the focus on a PC only (on a phone the keyboard would cover the sheet at once)
+    if (!instant && matchMedia("(pointer:fine)").matches)
+      setTimeout(() => { if (auth.classList.contains("sheet-open")) $("#authNick").focus({preventScroll: true}); }, 320);
+  } else if (sh.contains(document.activeElement)) $("#teaserStart").focus({preventScroll: true});
+  if (instant) requestAnimationFrame(() => requestAnimationFrame(() => auth.classList.remove("tz-instant")));
+}
+function teaserShow(open){
+  const card = $("#teaserCard");
+  card.classList.remove("shown", "saying");
+  $("#auth").classList.remove("tz-in"); void $("#auth").offsetWidth; $("#auth").classList.add("tz-in");   // the cascade, once per visit
+  teaserSheet(!!(open || window.LTQ_QUIET_POPUPS), true);
+}
+function teaserReveal(){
+  $("#teaserCard").classList.add("shown");
+  $("#teaserWord").setAttribute("aria-pressed", "true");
+}
+let teaserSayT = 0;
+function teaserSay(text){
+  const card = $("#teaserCard");
+  card.classList.add("saying"); clearTimeout(teaserSayT);
+  let p; try { p = typeof say === "function" ? say(text) : null; } catch(e){ p = null; }
+  // the «playing» waves stay at least ~1 s, until the voice ends (or 4 s without an answer)
+  const t0 = Date.now(), stop = () => { teaserSayT = setTimeout(() => card.classList.remove("saying"), Math.max(0, 900 - (Date.now() - t0))); };
+  Promise.race([Promise.resolve(p), new Promise(r => setTimeout(r, 4000))]).then(stop, stop);
+}
+$("#teaserWord").onclick = () => { teaserReveal(); teaserSay("grybų"); };
+$("#teaserSay").onclick = () => { teaserReveal(); teaserSay("Miške daug grybų."); };
+$("#teaserStart").onclick = () => teaserSheet(true);
+$("#teaserLogin").onclick = () => teaserSheet(true);
+$("#authBack").onclick = () => teaserSheet(false);
+$("#authSheet").addEventListener("click", e => { if (e.target === e.currentTarget) teaserSheet(false); });
+$("#tzTheme").onclick = () => $("#themeBtn").click();          // the same switch as in the header (js/ui.js)
+document.addEventListener("keydown", e => {
+  if (e.key === "Escape" && document.body.dataset.screen === "auth" && $("#auth").classList.contains("sheet-open")) teaserSheet(false);
+});

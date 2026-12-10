@@ -61,19 +61,52 @@
 
   <!-- AUTH -->
   <section id="auth" class="hidden">
-    <div class="card" style="max-width:420px;margin:30px auto">
-      <div class="big">🇱🇹</div>
-      <h2 style="text-align:center;margin:6px 0 4px">Sveiki!</h2>
-      <p class="muted" style="text-align:center;margin-top:0">Войди или создай аккаунт — прогресс будет сохраняться на любом устройстве.</p>
-      <input type="text" id="authNick" class="field" placeholder="ник" autocomplete="username" autocapitalize="off" spellcheck="false">
-      <input type="password" id="authPass" class="field" placeholder="пароль" autocomplete="current-password">
-      <div class="row">
-        <button class="btn" id="loginBtn">Войти</button>
-        <button class="btn ghost" id="registerBtn">Создать аккаунт</button>
+    <!-- start screen before sign-in (js/teaser.js, UI only): one frame — logo + theme · offer + one phrase to touch · «Пуск».
+         «Пуск» / «Уже есть аккаунт» slide up the same sign-in form as a sheet (deferred sign-in) -->
+    <div class="teaser" id="teaser">
+      <div class="tz-top">
+        <span class="tz-logo">🇱🇹 LT <span>Quest</span></span>
+        <button class="hbtn" id="tzTheme" type="button" aria-label="Тема: день или ночь" title="Тема: день / ночь"><svg class="t-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="t-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button>
       </div>
-      <div class="muted" id="authMsg" style="margin-top:10px;min-height:22px"></div>
-      <p class="muted" style="font-size:13px">Не используй пароль от почты или банка — придумай отдельный.</p>
-      <button class="btn ghost small" id="guestBtn">Играть как гость (прогресс только в этом браузере)</button>
+      <div class="tz-mid">
+        <h2 class="tz-offer">Литовский по&nbsp;коротким историям</h2>
+        <p class="tz-sub">Нажми на&nbsp;слово — увидишь перевод и&nbsp;услышишь, как оно звучит.</p>
+        <div class="tz-card" id="teaserCard">
+          <div class="tz-scene" aria-hidden="true"><span>🌲</span><span>🍄</span><span>🧺</span></div>
+          <div class="tz-row">
+            <p class="tz-lt" lang="lt">Miške daug <button class="tz-w" id="teaserWord" type="button" aria-describedby="teaserGloss">grybų</button>.</p>
+            <button class="tz-say" id="teaserSay" type="button" aria-label="Послушать фразу" title="Послушать фразу"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="tz-wave1" d="M15.5 9a4 4 0 0 1 0 6"/><path class="tz-wave2" d="M18.3 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
+          </div>
+          <div class="tz-foot">
+            <div class="tz-reveal" id="teaserGloss" aria-live="polite">
+              <span class="tz-gloss"><b>grybų</b> — грибов</span>
+              <span class="tz-ru">В лесу много грибов.</span>
+            </div>
+            <div class="tz-hint" id="teaserHint">👆 нажми на выделенное слово</div>
+          </div>
+        </div>
+      </div>
+      <div class="tz-act">
+        <button class="btn tz-go" id="teaserStart" type="button"><span>Пуск</span></button>
+        <button class="tz-login" id="teaserLogin" type="button">Уже есть аккаунт</button>
+      </div>
+    </div>
+    <div class="auth-sheet" id="authSheet" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-hidden="true">
+      <div class="card auth-card">
+        <button class="x-btn auth-back" id="authBack" type="button" aria-label="Назад" title="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <div class="big">🇱🇹</div>
+        <h2 id="authTitle" style="text-align:center;margin:6px 0 4px">Sveiki!</h2>
+        <p class="muted" style="text-align:center;margin-top:0">Войди или создай аккаунт — прогресс будет сохраняться на любом устройстве.</p>
+        <input type="text" id="authNick" class="field" placeholder="ник" autocomplete="username" autocapitalize="off" spellcheck="false">
+        <input type="password" id="authPass" class="field" placeholder="пароль" autocomplete="current-password">
+        <div class="row">
+          <button class="btn" id="loginBtn">Войти</button>
+          <button class="btn ghost" id="registerBtn">Создать аккаунт</button>
+        </div>
+        <div class="muted" id="authMsg" style="margin-top:10px;min-height:22px"></div>
+        <p class="muted" style="font-size:13px">Не используй пароль от почты или банка — придумай отдельный.</p>
+        <button class="btn ghost small" id="guestBtn">Играть как гость (прогресс только в этом браузере)</button>
+      </div>
     </div>
   </section>
 
@@ -407,6 +440,7 @@
 <script src="js/append.js?v=202612061635"></script>
 <script src="js/reader.js?v=202612061635"></script>
 <script src="js/ui.js?v=202612061635"></script>
+<script src="js/teaser.js?v=202612061635"></script>
 <script src="js/intro.js?v=202612061635"></script>
 <script src="js/savesite.js?v=202612061635"></script>
 <script src="js/push.js?v=202612061635"></script>

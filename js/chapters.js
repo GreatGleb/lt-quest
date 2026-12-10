@@ -30,6 +30,16 @@ function chapterOf(l){
   return k >= 1 && n >= 2 && k <= n ? {title: m[1], k, n} : null;
 }
 
+// display only (the stored name stays): the « · Урок k/n» tail stays with the last word of the title (never a «·» at the
+// start of a line), and a title cut in the middle of a short word ends on a whole word («… kurio n…» → «… kurio…»)
+function titleHTML(t){
+  t = String(t == null ? "" : t).replace(/\s+[^\s…]{1,4}…/, "…");
+  const m = / · (Урок \d+\/\d+)$/.exec(t);
+  if (!m) return esc(t);
+  const head = t.slice(0, m.index), sp = head.lastIndexOf(" ");
+  return esc(head.slice(0, sp + 1)) + `<span class="nw">${esc(head.slice(sp + 1))} · ${m[1]}</span>`;
+}
+
 // ---------- split ----------
 // exercises of a sentence, as startGame builds them: ⌨️/🎧 always, 🧩 for 2+ words, 🔗 when matchable
 const sentEx = (s, all) => 1 + (tokens(s.lt).length > 1 ? 1 : 0) + (matchable(s, all) ? 1 : 0);

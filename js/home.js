@@ -45,7 +45,7 @@ function renderHome(){
     rc.innerHTML = `<div class="task">⏸ Начатые уроки</div><div class="packlist">` + shown.map((a,k)=>{
       const p = AT.packs[a.key];
       return `<div class="pk"><span style="font-size:24px">${esc(lessonEmoji(p))}</span>
-        <div><b>${esc(p.pack).replace(/ · /g, "&nbsp;· ")}</b><br><span class="muted" style="font-size:13px">${esc(attemptLine(a))} · ${esc(attemptDate(a))}${archivedWhy(a.key) ? ` · ${archText(a.key)} — можно доиграть` : ""}<span class="ld-inline" data-save="${a.aid}"></span></span></div>
+        <div><b>${titleHTML(p.pack)}</b><br><span class="muted" style="font-size:13px">${esc(attemptLine(a))} · ${esc(attemptDate(a))}${archivedWhy(a.key) ? ` · ${archText(a.key)} — можно доиграть` : ""}<span class="ld-inline" data-save="${a.aid}"></span></span></div>
         <button class="btn small"${k===0?' id="resumeBtn"':""} data-res="${a.aid}">▶</button>
         <button class="btn ghost small" data-delat="${a.aid}" title="Удалить попытку">✕</button></div>`;
     }).join("") + `</div>` + (started.length > 3 ? `<div class="muted rc-more">и ещё ${started.length-3} — ▶ в списке уроков</div>` : "");
@@ -138,7 +138,7 @@ function renderLessons(){
     const c = chs.push(g) - 1, own = g.lessons.filter(l => !isContinuation(l)).some(canManage);
     return `<div class="ch${open?" open":""}${g.finished?" fin":""}" data-ch="${esc(g.key)}">
       <div class="ch-head" role="button" tabindex="0"><span style="font-size:26px">${esc(lessonEmoji(l0))}</span>
-        <div><b>${g.finished?"✓ ":""}${esc(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge(g.lessons.filter(l => !isContinuation(l)))} ${authorChip(g.lessons[0])}&nbsp;· <span class="nw">${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span></span>
+        <div><b>${g.finished?"✓ ":""}${titleHTML(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge(g.lessons.filter(l => !isContinuation(l)))} ${authorChip(g.lessons[0])}&nbsp;· <span class="nw">${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span></span>
           <span class="ch-bar"><i style="width:${Math.round(100*g.done/n)}%"></i></span></div>
         ${own ? `<span class="ch-tools">${more(accBtn(`data-chacc="${c}"`, g.lessons) + `<button class="btn ghost small pk-tool" data-chdel="${c}" title="Удалить главу">🗑${lbl("Удалить главу")}</button>`)}</span>` : ""}
         <span class="ch-arrow">▸</span></div>
