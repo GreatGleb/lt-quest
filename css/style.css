@@ -1376,32 +1376,19 @@ body:has(.wpop.open) .navbar{z-index:26}
   .tz-row{margin-top:0} .tz-st{margin-top:4px} .tz-act{padding-top:8px} }
 
 /* =====================================================================================================================
-   Stage 5.1d — «Пуск» = a round play key like a game / music player, right under the card (the card + key are centred
-   together in the frame: the free space splits above and below them)
+   Stage 5.1e — «Пуск» = one plain solid key under the card (the card + key are centred together in the frame):
+   52px, amber D2, the word in the middle; no lip, no ring; pressed = scale + a touch of opacity
    ===================================================================================================================== */
 .tz-mid{flex:0 1 auto;margin-top:auto}
-.tz-act{margin-bottom:auto;align-items:center;padding:22px 20px calc(18px + env(safe-area-inset-bottom))}
-.tz-go,.tz-go:active:not(:disabled){border:0;font:inherit;cursor:pointer;width:auto;min-height:0;padding:0;overflow:visible;border-radius:0;background:none;box-shadow:none;transform:none;
-  display:flex;flex-direction:column;align-items:center;gap:8px;color:var(--text);transition:none}
-.tz-go::after{display:none}
-.tz-go-ic{position:relative;display:grid;place-items:center;width:88px;height:88px;border-radius:50%;overflow:hidden;color:var(--accent-ink);
-  background:radial-gradient(circle at 34% 28%,var(--accent-hi),var(--accent) 62%);
-  box-shadow:0 5px 0 var(--accent-edge),inset 0 2px 0 rgba(255,255,255,.5),0 18px 36px -14px color-mix(in srgb,var(--accent) 70%,transparent);
-  transition:transform .28s cubic-bezier(.3,1.7,.5,1),box-shadow .28s cubic-bezier(.3,1.7,.5,1)}
-.tz-go-ic svg{position:relative;z-index:1;width:40px;height:40px;margin-left:5px}     /* ▶ optically centred */
-/* the slow glint over the disc */
-.tz-go-ic::after{content:"";position:absolute;top:0;bottom:0;left:0;width:55%;background:linear-gradient(100deg,transparent,rgba(255,255,255,.55) 50%,transparent);
-  transform:translateX(-130%) skewX(-18deg);animation:tzGlint 4.2s 1.4s cubic-bezier(.4,0,.2,1) infinite}
-/* soft «player» rings breathing out of the key */
-.tz-go-ic::before{content:"";position:absolute;inset:0;border-radius:50%;box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 45%,transparent);pointer-events:none}
-.tz-go::before{content:"";position:absolute;top:0;left:50%;width:88px;height:88px;margin-left:-44px;border-radius:50%;pointer-events:none;
-  border:2px solid color-mix(in srgb,var(--accent) 55%,transparent);opacity:0;animation:tzPulse 2.6s 1s ease-out infinite}
-@keyframes tzPulse{0%{opacity:.75;transform:scale(1)}80%,100%{opacity:0;transform:scale(1.55)}}
-.tz-go-tx{font-size:16px;font-weight:800;letter-spacing:.06em;text-transform:uppercase}
-.tz-go:hover .tz-go-ic{filter:brightness(1.05)}
-.tz-go:active .tz-go-ic{transform:translateY(5px) scale(.96);box-shadow:0 0 0 var(--accent-edge),inset 0 2px 0 rgba(255,255,255,.4),0 10px 24px -14px color-mix(in srgb,var(--accent) 70%,transparent);transition-duration:.07s}
-.tz-go:focus-visible{outline:none}
-.tz-go:focus-visible .tz-go-ic{outline:3px solid var(--focus);outline-offset:4px}
-@media (max-height:700px){ .tz-go-ic,.tz-go::before{width:76px;height:76px} .tz-go::before{margin-left:-38px} .tz-go-ic svg{width:34px;height:34px} .tz-act{padding-top:16px} }
-@media (max-height:600px){ .tz-go-ic,.tz-go::before{width:64px;height:64px} .tz-go::before{margin-left:-32px} .tz-go-ic svg{width:28px;height:28px;margin-left:4px} .tz-go-tx{font-size:14px} .tz-act{padding-top:10px} }
-@media (prefers-reduced-motion:reduce){ .tz-go::before,.tz-go-ic::after{animation:none!important;display:none} .tz-go:active .tz-go-ic{transform:none} }
+.tz-act{margin-bottom:auto;padding:22px 20px calc(18px + env(safe-area-inset-bottom))}
+.tz-go,.tz-go:active:not(:disabled){display:block;width:100%;height:52px;min-height:52px;padding:0 20px;border:0;border-radius:16px;overflow:hidden;
+  font:800 18px/52px var(--font);letter-spacing:.01em;color:var(--accent-ink);cursor:pointer;text-align:center;
+  background:linear-gradient(180deg,var(--accent-hi),var(--accent));
+  box-shadow:0 10px 24px -12px color-mix(in srgb,var(--accent) 75%,transparent),inset 0 1px 0 rgba(255,255,255,.45);
+  transition:transform .22s cubic-bezier(.3,1.5,.5,1),opacity .15s ease}
+.tz-go::after,.tz-go::before{display:none}
+.tz-go:hover{opacity:.96}
+.tz-go:active:not(:disabled){transform:scale(.97);opacity:.9;transition-duration:.07s}
+.tz-go:focus-visible{outline:3px solid var(--focus);outline-offset:3px}
+@media (max-height:600px){ .tz-act{padding-top:12px} }
+@media (prefers-reduced-motion:reduce){ .tz-go,.tz-go:active:not(:disabled){transition:none} .tz-go:active:not(:disabled){transform:none} }
