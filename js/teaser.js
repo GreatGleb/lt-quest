@@ -1,6 +1,6 @@
 // LT Quest — the start screen before sign-in (UI only; sign-in / guest logic stays in js/auth.js).
 // #teaser = one frame: logo + ☀️/🌙 · offer + one phrase to touch («grybų» → translation, 🔊 → the phrase) · «Пуск».
-// «Пуск» / «Уже есть аккаунт» → the old sign-in form (#authNick … #guestBtn, unchanged) slides up as a sheet #authSheet;
+// «Пуск» → the old sign-in form (#authNick … #guestBtn, unchanged) slides up as a sheet #authSheet;
 // ‹ / Esc / a tap on the dimmed teaser → back. showAuth() (js/auth.js) calls teaserShow(open).
 // Test site (window.LTQ_QUIET_POPUPS, tests/mksite.sh): the sheet is open at once — the tests fill the form right away.
 
@@ -39,7 +39,6 @@ function teaserSay(text){
 $("#teaserWord").onclick = () => { teaserReveal(); teaserSay("grybų"); };
 $("#teaserSay").onclick = () => { teaserReveal(); teaserSay("Miške daug grybų."); };
 $("#teaserStart").onclick = () => teaserSheet(true);
-$("#teaserLogin").onclick = () => teaserSheet(true);
 $("#authBack").onclick = () => teaserSheet(false);
 $("#authSheet").addEventListener("click", e => { if (e.target === e.currentTarget) teaserSheet(false); });
 $("#tzTheme").onclick = () => $("#themeBtn").click();          // the same switch as in the header (js/ui.js)

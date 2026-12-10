@@ -115,7 +115,7 @@ function renderLessons(){
     const mine = st ? `&nbsp;· <span style="color:var(--green)"><span class="nw">твой лучший ${st.best}%</span></span>` : "";
     const contBy = inCh && isContinuation(l) ? `&nbsp;· <span class="nw">продолжение: ${authorChip(l)}</span>${accBadge([l])}` : "";
     const info = inCh ? `<span class="nw">${lessonCount(l)} предл.</span>${contBy}${mine}${locked ? `&nbsp;· сначала пройди Урок ${l._k-1}` : ""}`
-      : `${levelBadge(l.level)}${l.story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge([l])} ${authorChip(l)}&nbsp;· <span class="nw">${lessonCount(l)} предл.</span>${l.plays?`&nbsp;· <span class="nw">сыграно ${l.plays}×</span>`:""}${mine}`;
+      : `${levelBadge(l.level)}${l.story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge([l])} <span class="nw">${authorChip(l)} · ${lessonCount(l)} предл.</span>${l.plays?`&nbsp;· <span class="nw">сыграно ${l.plays}×</span>`:""}${mine}`;
     const head = inCh ? `<span class="pk-k">${st ? "✓" : locked ? "🔒" : l._k}</span>` : `<span style="font-size:26px">${esc(lessonEmoji(l))}</span>`;
     const btns = locked ? ""                       // 🔒 is on the left, the reason in the grey line
       : att.length ? `<button class="btn small" data-i="${i}" title="Продолжить">▶ ${att[0].pos+1}/${att[0].queue.length}${att.length>1?` <span style="opacity:.7">+${att.length-1}</span>`:""}</button>`
@@ -138,7 +138,7 @@ function renderLessons(){
     const c = chs.push(g) - 1, own = g.lessons.filter(l => !isContinuation(l)).some(canManage);
     return `<div class="ch${open?" open":""}${g.finished?" fin":""}" data-ch="${esc(g.key)}">
       <div class="ch-head" role="button" tabindex="0"><span style="font-size:26px">${esc(lessonEmoji(l0))}</span>
-        <div><b>${g.finished?"✓ ":""}${titleHTML(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge(g.lessons.filter(l => !isContinuation(l)))} ${authorChip(g.lessons[0])}&nbsp;· <span class="nw">${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span></span>
+        <div><b>${g.finished?"✓ ":""}${titleHTML(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge(g.lessons.filter(l => !isContinuation(l)))} <span class="nw">${authorChip(g.lessons[0])} · ${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span></span>
           <span class="ch-bar"><i style="width:${Math.round(100*g.done/n)}%"></i></span></div>
         ${own ? `<span class="ch-tools">${more(accBtn(`data-chacc="${c}"`, g.lessons) + `<button class="btn ghost small pk-tool" data-chdel="${c}" title="Удалить главу">🗑${lbl("Удалить главу")}</button>`)}</span>` : ""}
         <span class="ch-arrow">▸</span></div>

@@ -1301,3 +1301,27 @@ html:has(body[data-screen=auth]),body[data-screen=auth]{overflow:hidden;height:1
   .scene .it,.dl-dot{animation:none!important}
   .today .due-btn:active{transform:none}
 }
+
+/* =====================================================================================================================
+   Stage 5.1b — one key on the start screen; calm ⚠️ mark; the word card docked on the ‹ › bar; list badges, section line
+   ===================================================================================================================== */
+.tz-act{padding:16px 20px calc(22px + env(safe-area-inset-bottom))}
+/* ⚠️ word at rest: one calm line under the word only (no bright wave, the dot after it is not underlined —
+   the line is drawn by the word's own box); tapped: the plate only */
+.lt .w.prob,.dw-ph-lt .w.prob{text-decoration:none;background-image:linear-gradient(color-mix(in srgb,var(--prob) 75%,transparent),color-mix(in srgb,var(--prob) 75%,transparent));
+  background-repeat:no-repeat;background-size:calc(100% - 2px) 2px;background-position:1px calc(100% - 1px);border-radius:0}
+.lt .w.prob.on{background-image:none;border-radius:5px}
+/* the word card sits ON the steps bar (no gap, nothing of the text peeks between them): its bottom goes under the bar */
+body:has(.wpop.open) .navbar{z-index:26}
+#play .wpop{bottom:calc(16px + env(safe-area-inset-bottom));padding-bottom:96px;
+  border-radius:var(--r-lg) var(--r-lg) calc(var(--r-lg) + 4px) calc(var(--r-lg) + 4px)}
+/* lesson rows: air around the small badges (level, 📖 история, author) */
+.packlist .pk > div > .muted,.ch-head > div > .muted{line-height:1.5}
+.packlist .pk > div > .muted,.ch-head > div > .muted{line-height:1.75}
+.packlist .pk .muted .lv,.ch-head .muted .lv{display:inline-block;margin:2px 5px 2px 0;padding:1px 8px;line-height:19px}
+.packlist .pk .muted .au,.ch-head .muted .au{margin-right:2px}
+/* section folds («✅ Пройдено ранее», «⬆ Продвинутые уровни B1»): a real section line — text colour, a divider above */
+.fold{margin-top:12px;padding-top:6px;box-shadow:inset 0 1.5px 0 var(--surface-3)}
+.packlist > .fold:first-child,#packList > .fold:first-child{margin-top:0;padding-top:0;box-shadow:none}
+.fold-head{color:var(--text);font-size:15px}
+.fold-head .ch-arrow{background:var(--surface-3);color:var(--text)}
