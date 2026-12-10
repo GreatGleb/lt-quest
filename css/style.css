@@ -1410,3 +1410,15 @@ body:has(.wpop.open) .navbar{z-index:26}
 .tz-go-tx{font-size:15px;font-weight:700;letter-spacing:.03em;color:var(--muted)}
 @media (max-height:700px){ .tz-go-ic{width:74px;height:74px} .tz-go-ic svg{width:38px;height:38px;transform:translateX(2.5px)} }
 @media (max-height:600px){ .tz-go-ic{width:62px;height:62px} .tz-go-ic svg{width:32px;height:32px;transform:translateX(2px)} }
+/* 5.1h: like the reference — an amber RING (stroke ≈ 9% of the disc) with a clear middle and a big soft ▶ inside;
+   no fill, no rim, no halo. Day: the deeper amber (graphics contrast ≥ 3:1 on linen); night: the bright amber */
+.tz-go{--ring:var(--accent)}
+:root[data-theme=light] .tz-go{--ring:#c27a00}
+.tz-go-ic{width:84px;height:84px;color:var(--ring);background:transparent;box-shadow:inset 0 0 0 7.5px var(--ring);
+  transition:transform .24s cubic-bezier(.3,1.5,.5,1),opacity .15s ease,background-color .2s ease}
+.tz-go-ic svg{width:44px;height:44px;transform:translateX(3px)}
+.tz-go:hover .tz-go-ic{opacity:1;background:color-mix(in srgb,var(--ring) 10%,transparent)}
+.tz-go:active .tz-go-ic{transform:scale(.93);opacity:.85;background:color-mix(in srgb,var(--ring) 14%,transparent)}
+.tz-go-tx{color:var(--text);font-weight:800;font-size:15px}
+@media (max-height:700px){ .tz-go-ic{width:74px;height:74px;box-shadow:inset 0 0 0 6.5px var(--ring)} .tz-go-ic svg{width:38px;height:38px;transform:translateX(2.5px)} }
+@media (max-height:600px){ .tz-go-ic{width:62px;height:62px;box-shadow:inset 0 0 0 5.5px var(--ring)} .tz-go-ic svg{width:32px;height:32px;transform:translateX(2px)} }
