@@ -194,10 +194,13 @@ function renderLessons(){
 // closes on a tap outside, Esc, an action (↺ keeps it open: its own spinner shows there while the lesson loads)
 function closeMore(){
   document.querySelectorAll(".pk-more.open").forEach(m => { m.classList.remove("open", "up"); m.querySelector(".pk-dots").setAttribute("aria-expanded", "false"); });
+  document.querySelectorAll(".more-open").forEach(r => r.classList.remove("more-open"));
 }
 function toggleMore(m){
   const was = m.classList.contains("open"); closeMore(); if (was) return;
   m.classList.add("open"); m.querySelector(".pk-dots").setAttribute("aria-expanded", "true");
+  // its row / chapter rises above the tab pill and the island: by :has(.pk-more.open) in CSS, and by this class where :has is missing
+  for (let a = m.parentElement; a; a = a.parentElement) if (a.matches(".ch, .pk, .fold")) a.classList.add("more-open");
   // the floor: the tab pill (phone) and the ‹ › island, when they are on screen
   const r = m.querySelector(".pk-menu").getBoundingClientRect(), t = $("#tabs").getBoundingClientRect(), isl = $("#navIsland");
   let floor = getComputedStyle($("#tabs")).position === "fixed" && t.height ? t.top : innerHeight;
