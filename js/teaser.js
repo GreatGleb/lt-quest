@@ -5,9 +5,19 @@
 // ‹ / Esc / a tap on the dimmed teaser → back. showAuth() (js/auth.js) calls teaserShow(open).
 // Test site (window.LTQ_QUIET_POPUPS, tests/mksite.sh): the sheet is open at once — the tests fill the form right away.
 
+// Fail-open: the CSS hides the sign-in sheet behind the start screen ONLY once #auth has .tz-ready (set at the end of this
+// file, after every handler is bound). If this file never runs or breaks half-way (a failed / mixed download), the form
+// stays on screen and works — the start screen can never lock a player out.
+// Double tap: the card slides up right under the finger — for TZ_GUARD ms after opening the sheet takes no taps
+// (.tz-opening), so the 2nd tap of a double tap can't press «Войти» / «гость» / close it.
+const TZ_GUARD = 450;
+let tzGuardT = 0;
 function teaserSheet(open, instant){
   const auth = $("#auth"), sh = $("#authSheet");
   auth.classList.toggle("tz-instant", !!instant);
+  clearTimeout(tzGuardT);
+  auth.classList.toggle("tz-opening", !!open && !instant);
+  if (open && !instant) tzGuardT = setTimeout(() => auth.classList.remove("tz-opening"), TZ_GUARD);
   auth.classList.toggle("sheet-open", open);
   sh.setAttribute("aria-hidden", open ? "false" : "true");
   $("#teaser").inert = open;
@@ -46,3 +56,4 @@ $("#tzTheme").onclick = () => $("#themeBtn").click();          // the same switc
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && document.body.dataset.screen === "auth" && $("#auth").classList.contains("sheet-open")) teaserSheet(false);
 });
+$("#auth").classList.add("tz-ready");          // every handler is bound → the start screen may hide the form (fail-open, above)

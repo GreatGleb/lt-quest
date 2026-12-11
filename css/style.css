@@ -1432,3 +1432,16 @@ body:has(.wpop.open) .navbar{z-index:26}
 @media (max-height:700px){ .tz-go-ic{box-shadow:none} .tz-go-ic::before{-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6.5px));mask:radial-gradient(closest-side,transparent calc(100% - 7px),#000 calc(100% - 6.5px))} }
 @media (max-height:600px){ .tz-go-ic{box-shadow:none} .tz-go-ic::before{-webkit-mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5.5px));mask:radial-gradient(closest-side,transparent calc(100% - 6px),#000 calc(100% - 5.5px))} }
 .tz-go:hover .tz-go-ic,.tz-go:active .tz-go-ic{background:var(--accent-soft)}
+
+/* =====================================================================================================================
+   Stage 5.1j — taps that never get lost (5 cross-browser checks, 2026-12-11)
+   ===================================================================================================================== */
+/* fail-open: until js/teaser.js has bound its handlers (#auth.tz-ready) the sign-in form is simply shown */
+#auth:not(.tz-ready) .auth-sheet{opacity:1;visibility:visible;pointer-events:auto}
+#auth:not(.tz-ready) .auth-card{transform:none}
+#auth:not(.tz-ready) .teaser{opacity:.45}
+#auth:not(.tz-ready) .auth-back{display:none}
+/* a closed / closing sheet never catches a tap (iOS: «Пуск» was dead ~0.4 s after ‹); a just-opened one neither (double tap) */
+#auth.tz-ready:not(.sheet-open) .auth-sheet,#auth.tz-opening .auth-sheet{pointer-events:none}
+/* no double-tap zoom delay on the start-screen keys and the sheet's keys */
+.tz-go,.tz-w,.tz-say,#tzTheme,.auth-card button,.auth-card input{touch-action:manipulation}

@@ -18,7 +18,7 @@ const Ver = (() => {
   function busy(){
     const scr = document.body.dataset.screen;
     if (scr === "play" || scr === "done") return "screen";
-    if (document.querySelector(".sheet:not(.hidden), .wpop.open")) return "window";
+    if (document.querySelector(".sheet:not(.hidden), .wpop.open, #auth.sheet-open:not(.hidden)")) return "window";   // + the sign-in sheet of the start screen
     if (typing(document.activeElement)) return "typing";
     // typed text: the import box, the prompt topic…; the login fields only on the login screen (they keep the nick after it)
     if ([...document.querySelectorAll("textarea:not([readonly]), #auth:not(.hidden) input")].some(f => f.value.trim())) return "text";

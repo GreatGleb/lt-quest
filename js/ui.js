@@ -65,6 +65,10 @@ document.addEventListener("click", e => {
   const pop = document.querySelector(".wpop.open");
   if (pop && !e.target.closest(".wpop") && !e.target.closest(".w")) closeWordPop();
 });
+// iOS Safari sends no click for a tap on plain text (a heading, a card) unless some element on the way up below <body>
+// listens for clicks — and the «tap outside closes it» listeners (word pop-up, «Aa», ⋯ menus, author tips) live on
+// document. One empty listener on .wrap (every screen, sheet and pop-up is inside it) turns every tap into a click.
+document.querySelector(".wrap").addEventListener("click", () => {});
 window.addEventListener("scroll", () => closeReadSet(), {passive: true});
 applyRead();
 
