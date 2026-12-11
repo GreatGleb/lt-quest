@@ -414,7 +414,7 @@ function markedLt(lt, marks, bad){
   let k = -1;
   return lt.split(/(\s+)/).map(part => {
     if (/^\s+$/.test(part)) return part;
-    if (!part.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, "")) return esc(part);   // a lone dash / quote is not a word (tokens() skips it)
+    if (!isWordPart(part)) return esc(part);   // a lone dash / quote is not a word (tokens() skips it)
     k++;
     const isBad = bad && bad.includes(k);
     const isMark = !isBad && marks && marks.includes(k);

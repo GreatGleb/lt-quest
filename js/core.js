@@ -36,8 +36,10 @@ function focusBack(from){
 
 // ---------- helpers ----------
 let shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]} return a };
-const tokens = s => s.split(/\s+/).map(w=>w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"")).filter(Boolean);
-const norm = s => s.toLowerCase().replace(/[.,!?;:…„"«»“()\-]/g,"").replace(/\s+/g," ").trim();
+// a word = a part with a letter or a digit: a lone dash of a dialogue («– Labas! – sako jis.») is not a word
+const isWordPart = w => /[\p{L}\p{N}]/u.test(w);
+const tokens = s => s.split(/\s+/).map(w=>w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"")).filter(isWordPart);
+const norm = s => s.toLowerCase().replace(/[.,!?;:…„"«»“()\-–—]/g,"").replace(/\s+/g," ").trim();
 const plain = s => norm(s).normalize("NFD").replace(/[̀-ͯ]/g,"");
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function glossFor(s, w){

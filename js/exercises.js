@@ -15,6 +15,7 @@ function ltWords(s, dw){
   let first = true;
   return s.lt.split(/(\s+)/).map(part=>{
     if (/^\s+$/.test(part)) return part;
+    if (!isWordPart(part)) return esc(part);       // a dialogue dash: plain text, not a word to tap
     const w = part.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"");
     const m = wordMark(s, w, marks);
     const data = !m ? "" : m.cls === "prob" ? ` data-err="${m.err}"` : ` data-due="${esc(m.lt)}"`;
@@ -334,6 +335,7 @@ function renderType(s){
   let k = -1;
   const shown = s.lt.split(/(\s+)/).map(part=>{
     if (/^\s+$/.test(part)) return part;
+    if (!isWordPart(part)) return esc(part);       // a dialogue dash: not a word of tokens()
     k++;
     if (k===target.i){
       const punct = (part.match(/[.,!?;:…"»“)]+$/)||[""])[0];
@@ -402,7 +404,7 @@ const TRANSLATE_MAX = 4;
 function translateSkeleton(lt, full){   // full: how many first words are shown in full
   let k = -1;
   return lt.split(/(\s+)/).map(part => {
-    if (/^\s+$/.test(part)) return part;
+    if (/^\s+$/.test(part) || !isWordPart(part)) return part;
     k++;
     if (k < full) return part;
     return part.replace(/[^\s.,!?;:…"»“„«()\-]/g, (c, i) => i === part.search(/[^.,!?;:…"»“„«()\-]/) ? c : "_");
@@ -484,6 +486,7 @@ function renderListen(s){
   let k = -1;
   const line = blanks ? s.lt.split(/(\s+)/).map(part => {
     if (/^\s+$/.test(part)) return part;
+    if (!isWordPart(part)) return esc(part);
     k++;
     if (!blanks.includes(k)) return esc(part);
     const punct = (part.match(/[.,!?;:…"»“)]+$/) || [""])[0];
