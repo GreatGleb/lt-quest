@@ -20,7 +20,9 @@
 //   ⚠️ and 🔁 are tags on top of 🎓 / 🌱; the row badge: ⚠️ > 🔁 > 🎓 > 🌱.
 // - Word translation: s.words of lessons already in the browser (no extra requests); none → «—».
 // - 📖 «Встретилось в N фразах»: how many distinct phrases contain this exact form (one per phrase, repeats not counted).
-// - Order: «Свежие» (default — the newest phrase with the word: last answer or added) or «А–Я»; kept in ltq_dictsort.
+// - Order: «Новые» (default — by the date the word came into the dictionary: the first finished lesson with it, ISO
+//   time, then its phrase's place in that lesson and its place in the phrase; no session → the SRS card day) or «А–Я»;
+//   kept in ltq_dictsort.
 // - Phrases of a word: newest first — date of a phrase = the latest of its SRS card (last answer / added),
 //   progress.sentences[lt].last and the lesson sessions that had it (progress.sessions[].results), all ISO.
 //   The row opens with the 3 newest; «Все фразы (N) →» = the word view inside this tab (30 at a time).
@@ -164,7 +166,14 @@ function dictBuild(){
     const key = id || "p:" + pack, o = m.get(key);
     if (!o) m.set(key, {id, pack, when: when || ""}); else { if (String(when) > String(o.when)) o.when = when; if (!o.pack) o.pack = pack; }
   };
-  (progress.sessions || []).forEach(x => (x.results || []).forEach(r => r && meet(r.lt, x.lessonId || "", x.pack || "", x.date || "")));
+  // lt → when it first came into the dictionary: the first finished lesson that had it (ISO time + place in the lesson)
+  const first = new Map(), p4 = n => String(n).padStart(4, "0");
+  (progress.sessions || []).forEach(x => (x.results || []).forEach((r, i) => {
+    if (!r) return;
+    meet(r.lt, x.lessonId || "", x.pack || "", x.date || "");
+    const key = x.date ? String(x.date) + "#" + p4(i) : "";
+    if (key && phrases.has(r.lt) && (!first.has(r.lt) || key < first.get(r.lt))) first.set(r.lt, key);
+  }));
   Object.values(SRS.deck).forEach(c => meet(c.lt, c.lesson_id || "", "", c.added || ""));
   dict.idx = dictLessonIndex();
   // ids of lessons that are not in my list and the server didn't say why (e.g. the lesson of an SRS card) → ask it once
@@ -181,6 +190,7 @@ function dictBuild(){
     const c = p.card, s = sentOf.get(p.lt), r = (progress.sentences || {})[p.lt];
     if (!p.ru && s && s.ru) p.ru = s.ru;
     p.refs = [...(met.get(p.lt) || new Map()).values()].sort((a, b) => String(b.when).localeCompare(String(a.when)));
+    p.added = first.get(p.lt) || (c && c.added ? String(c.added) : "");   // no lesson session → the SRS card day
     p.when = [c && c.last_review, c && c.added, r && r.last, p.refs[0] && p.refs[0].when].filter(Boolean).map(String).sort().pop() || "";
     const mastered = !!c && SRS.isMastered(c);
     dictWordShows(p.lt).forEach(({raw, initial}) => {
@@ -188,9 +198,11 @@ function dictBuild(){
       let sh = shows.get(k); if (!sh) shows.set(k, sh = {cap: ""});
       if (!initial && /^\p{Lu}/u.test(raw) && !sh.cap) sh.cap = raw;
     });
-    wordKeys(p.lt).forEach(k => {
+    wordKeys(p.lt).forEach((k, i) => {
       let e = words.get(k);
-      if (!e) words.set(k, e = {k, phrases: [], learned: false, due: dw.due.has(k), card: false, ru: ""});
+      if (!e) words.set(k, e = {k, phrases: [], learned: false, due: dw.due.has(k), card: false, ru: "", added: ""});
+      const ak = !p.added ? "" : first.has(p.lt) ? p.added + "#" + p4(i) : p.added;   // in a lesson: the word's own place breaks the tie
+      if (ak && (!e.added || ak < e.added)) e.added = ak;
       if (!e.phrases.includes(p)) e.phrases.push(p);
       e.learned = e.learned || mastered; e.card = e.card || !!c;
       if (!e.ru && s) { const g = glossFor(s, tokens(p.lt).find(w => norm(w) === k) || k); if (g) e.ru = String(g); }
@@ -208,7 +220,8 @@ function dictBuild(){
   return out;
 }
 const dictAbc = (a, b) => a.k.localeCompare(b.k, "lt");
-const dictSort = list => list.sort(dict.sort === "abc" ? dictAbc : (a, b) => String(b.when).localeCompare(String(a.when)) || dictAbc(a, b));
+// «Новые»: by the moment the word came into the dictionary, the newest on top (later in the same lesson = newer)
+const dictSort = list => list.sort(dict.sort === "abc" ? dictAbc : (a, b) => String(b.added).localeCompare(String(a.added)) || dictAbc(a, b));
 const dictIn = (e, stage) => stage === "all" || (stage === "learned" ? e.learned : stage === "learning" ? !e.learned : e[stage]);
 function dictCounts(words){
   const n = {all: 0, learned: 0, learning: 0, problem: 0, due: 0};
