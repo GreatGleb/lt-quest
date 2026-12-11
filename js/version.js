@@ -1,12 +1,15 @@
 // LT Quest — new-version check (decision 2а): a newer site → a quiet reload, but only when nothing is lost by it.
-// Release: `sh bump-version.sh` writes ONE new version into 3 places — APP_VERSION here, version.json, ?v= on every
-// <script>/<link> of index.html (so a browser never mixes new and old files).
-// How: version.json is fetched past every cache (start, the tab comes back, every 15 min). It differs from APP_VERSION →
+// Release: `sh bump-version.sh` writes ONE new version into 4 places — APP_VERSION here, version.json, ?v= on every
+// <script>/<link> of index.html (so a browser never mixes new and old files) and <meta name="ltq-version"> in index.html.
+// The page's version is the META one: GitHub Pages ignores ?v=, so an OLD cached index.html may get a NEW js/version.js —
+// its APP_VERSION would say «up to date» while the page is a mix. APP_VERSION = fallback only (an index.html without meta).
+// How: version.json is fetched past every cache (start, the tab comes back, every 15 min). It differs from the page's →
 // reload once the player is on the home page and idle. Before the reload the page itself is fetched with cache:"reload"
 // (GitHub Pages lets browsers keep index.html for 10 min) → the reload gets the fresh index.html → fresh files.
 // location.reload() keeps the address and the ‹ › history (js/nav.js).
 // Never a loop: one attempt per version per tab (sessionStorage). Offline / no version.json / odd answer → nothing.
 const APP_VERSION = "202612061635";
+const PAGE_VERSION = (document.querySelector('meta[name="ltq-version"]') || {}).content || APP_VERSION;
 
 const Ver = (() => {
   const TRIED = "ltq_ver_tried", EVERY = 15 * 60 * 1000;
@@ -55,12 +58,12 @@ const Ver = (() => {
       if (!r.ok) return;
       v = String((await r.json()).v || "");
     } catch(e){ return; }
-    if (!/^[\w.-]{1,40}$/.test(v) || v === APP_VERSION) return;
+    if (!/^[\w.-]{1,40}$/.test(v) || v === PAGE_VERSION) return;
     want = v;
     if (!tryReload()) wait();
   }
   document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && Date.now() - last > 60000) check(); });
   setInterval(() => { if (document.visibilityState === "visible") check(); }, EVERY);
   check();
-  return {check, busy, get want(){ return want; }};
+  return {check, busy, page: PAGE_VERSION, get want(){ return want; }};
 })();
