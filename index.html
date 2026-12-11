@@ -23,6 +23,23 @@
 <meta name="theme-color" content="#0b1310">
 <meta name="color-scheme" content="dark light">
 <script>
+/* a browser too old for the game's scripts (ES2020: ?. and ?? — below Chrome 80 / Firefox 78 / Safari 13.1) would show an
+   empty page: say so instead and stop here — <plaintext> swallows the rest of the page, no script / style of ours runs.
+   ES5 only in this block. A modern browser: nothing happens. */
+(function(){
+  try { new Function("var a = {}, c = 1; return a?.b ?? c"); return; } catch(e){}
+  document.write('<style>html,body{margin:0;background:#f6f3ec;color:#1d2420;font:17px/1.5 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}' +
+    '.old-br{box-sizing:border-box;max-width:440px;margin:0 auto;padding:56px 24px;text-align:center}' +
+    '.old-br h1{font-size:24px;line-height:1.25;margin:16px 0 12px}.old-br p{margin:0 0 12px;color:#4a524d}.old-br b{color:#1d2420}' +
+    '@media (prefers-color-scheme:dark){html,body{background:#0b1310;color:#eef2ee}.old-br p{color:#b7c2bb}.old-br b{color:#eef2ee}}</style>' +
+    '<div class="old-br" id="oldBrowser" role="alert"><div style="font-size:48px">🇱🇹</div>' +
+    '<h1>Браузер устарел</h1>' +
+    '<p>LT Quest не может работать в этой версии браузера.</p>' +
+    '<p>Обнови браузер или открой игру в свежем <b>Chrome</b>, <b>Firefox</b> или <b>Safari</b>.</p></div>' +
+    '<plaintext style="display:none">');
+})();
+</script>
+<script>
 /* theme before the first paint (js/ui.js owns the switch): saved «light» / «dark», else the system theme; reading settings too */
 (function(){ try {
   var t = JSON.parse(localStorage.getItem("ltq_theme") || "null"), d = document.documentElement;

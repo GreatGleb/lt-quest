@@ -471,7 +471,8 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 .goal-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:999px;transition:width .5s cubic-bezier(.2,.9,.3,1)}
 .goal-bar.full i{--c1:var(--bar-green-1);--c2:var(--bar-green-2)}
 .goal-bar span{position:relative;display:block;text-align:center;font-size:14px;font-weight:800;letter-spacing:.02em;font-variant-numeric:tabular-nums;line-height:24px;color:var(--text);text-shadow:var(--bar-num-halo)}
-.goal-bar.full span,.goal-bar:has(i[style*="width:100%"]) span{color:#fff;text-shadow:0 1px 0 rgba(0,40,15,.55),0 1px 3px rgba(0,40,15,.6),0 0 1px rgba(0,40,15,.7)}
+.goal-bar.full span{color:#fff;text-shadow:0 1px 0 rgba(0,40,15,.55),0 1px 3px rgba(0,40,15,.6),0 0 1px rgba(0,40,15,.7)}
+.goal-bar:has(i[style*="width:100%"]) span{color:#fff;text-shadow:0 1px 0 rgba(0,40,15,.55),0 1px 3px rgba(0,40,15,.6),0 0 1px rgba(0,40,15,.7)}   /* apart: without :has the .full one stays */
 /* the day's goal reached: one warm pulse (js/ui.js adds .cele once a day) */
 .goal-card.cele .goal-bar{animation:goalPop .9s cubic-bezier(.2,.9,.3,1.2)}
 .goal-card.cele .goal-bar i::before{content:"";position:absolute;inset:0;border-radius:inherit;
@@ -575,6 +576,7 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 /* a phone keyboard is open (search, the import box): the bar would ride on top of it */
 @media (max-width:759px) and (pointer:coarse){
   body:has(:is(input:not([type=checkbox],[type=radio],[type=range]),textarea):focus) .tabs{display:none}
+  body.kbd-open .tabs{display:none}   /* the same without :has (Firefox < 121, Safari < 15.4): js/nav.js sets the class */
 }
 /* ---------- lesson list: rows by tone, no lines; only the next action is loud ---------- */
 .packlist .pk{display:flex;align-items:center;gap:12px;flex-wrap:wrap;padding:12px;border:0;border-radius:var(--r-md);margin-bottom:8px;background:var(--surface-2)}
@@ -959,6 +961,8 @@ header .pill:not(#mePill){padding:0 10px}
 /* the row / chapter with an open «⋯»: fully opaque and above its neighbours, the ‹ › island and the tab pill
    (a finished chapter is .85 opaque — its own layer — the menu inside could not rise above anything otherwise) */
 @media (max-width:759px){ :is(.ch,.pk,.fold):has(.pk-more.open){position:relative;z-index:17;opacity:1} }
+/* the same without :has (a browser that lacks it drops the rule above whole): toggleMore() in js/home.js sets .more-open */
+@media (max-width:759px){ .ch.more-open,.pk.more-open,.fold.more-open{position:relative;z-index:17;opacity:1} }   /* no :is — Chrome < 88 */
 /* ≤400px: the lesson's emoji tile goes (its title starts with the same emoji) — the room goes to the title */
 @media (max-width:400px){ .packlist .pk:not(.arch) > span[style*="font-size:26px"],.ch-head > span[style*="font-size:26px"]{display:none} }
 
@@ -1127,7 +1131,8 @@ body:not([data-screen=home]):not([data-screen=done]) .sc{display:none}
    Motion = transform + opacity only; prefers-reduced-motion: no cascade, no shine, no glow drift (instant states).
    ===================================================================================================================== */
 body[data-screen=auth] header{display:none}
-html:has(body[data-screen=auth]),body[data-screen=auth]{overflow:hidden;height:100%}
+html:has(body[data-screen=auth]){overflow:hidden;height:100%}
+body[data-screen=auth]{overflow:hidden;height:100%}   /* apart: a browser without :has keeps this one */
 #auth{position:fixed;inset:0;z-index:2;overflow:hidden}
 .teaser{position:absolute;inset:0;display:flex;flex-direction:column;height:100vh;height:100dvh;overflow:hidden;
   max-width:560px;margin:0 auto;

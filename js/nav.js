@@ -215,6 +215,9 @@ const NAV = (() => {
   const typing = el => el && /INPUT|TEXTAREA/.test(el.tagName) && !/^(checkbox|radio|button|submit|range)$/.test(el.type || "");
   addEventListener("focusin", e => { if (coarse.matches && typing(e.target)) isl.classList.add("kbd"); });
   addEventListener("focusout", () => setTimeout(() => { if (!typing(document.activeElement)) isl.classList.remove("kbd"); }));
+  // the tabs bar hides by body:has(input:focus) in CSS; body.kbd-open is the same for a browser without :has
+  addEventListener("focusin", e => { if (typing(e.target)) document.body.classList.add("kbd-open"); });
+  addEventListener("focusout", () => setTimeout(() => { if (!typing(document.activeElement)) document.body.classList.remove("kbd-open"); }));
   // the system Back closes the keyboard but the field keeps its focus: no focusout comes, the island and the tabs bar
   // would stay hidden. The visual viewport tells: it shrank (keyboard up) and grew back (keyboard down) → drop the focus.
   // «Grew back» is measured from the smallest keyboard-open height, not from the full height: after Back the address bar
