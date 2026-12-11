@@ -23,11 +23,14 @@
 <meta name="theme-color" content="#0b1310">
 <meta name="color-scheme" content="dark light">
 <script>
-/* a browser too old for the game's scripts (ES2020: ?. and ?? — below Chrome 80 / Firefox 78 / Safari 13.1) would show an
-   empty page: say so instead and stop here — <plaintext> swallows the rest of the page, no script / style of ours runs.
-   ES5 only in this block. A modern browser: nothing happens. */
+/* a browser too old for the game's scripts would show an empty page: say so instead and stop here — <plaintext> swallows
+   the rest of the page, no script / style of ours runs. What the scripts need and the check parses: ES2020 ?. and ??
+   (Chrome 80, Safari 13.1, Firefox 74) and Unicode classes /\p{L}/u (js/core.js and others; Firefox 78) → the floor is
+   Chrome 80 / Firefox 78 / Safari 13.1. ES5 only in this block. A modern browser: nothing happens.
+   NB: the check is new Function (= eval). A Content-Security-Policy without 'unsafe-eval' would make it throw everywhere
+   (everyone sees «Браузер устарел») — if a CSP ever comes, rewrite this check (e.g. a <script> probe that sets a flag). */
 (function(){
-  try { new Function("var a = {}, c = 1; return a?.b ?? c"); return; } catch(e){}
+  try { new Function("var a = {}, c = 1; return /\\p{L}/u.test(\"a\") && (a?.b ?? c)"); return; } catch(e){}
   document.write('<style>html,body{margin:0;background:#f6f3ec;color:#1d2420;font:17px/1.5 -apple-system,"Segoe UI",Roboto,Arial,sans-serif}' +
     '.old-br{box-sizing:border-box;max-width:440px;margin:0 auto;padding:56px 24px;text-align:center}' +
     '.old-br h1{font-size:24px;line-height:1.25;margin:16px 0 12px}.old-br p{margin:0 0 12px;color:#4a524d}.old-br b{color:#1d2420}' +
