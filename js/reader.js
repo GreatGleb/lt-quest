@@ -4,7 +4,9 @@
 // Only reading: no exercises, no attempt, no XP, no SRS, the lesson locks don't apply (later lessons can be read too).
 // Opening it counts the words as read (📖 «Прочитано всего», js/vocab.js wordsRead) — like a story read step.
 // Lessons come from loadLesson (cloud: one request per lesson not cached yet, in parallel).
+let readerFrom = null;                     // «📖 Читать всю главу» it was opened with — the focus goes back there
 async function openChapterReader(g, box){
+  readerFrom = document.activeElement;
   try {
     const packs = await withLoader(box, "открываю главу…", () => Promise.all(g.lessons.map(loadLesson)));
     const parts = packs.map(p => p.sentences || []), sents = parts.flat();
@@ -42,6 +44,10 @@ function closeReader(){
   stopStory(); stopSound(); storyCtx = null;
   $("#readerSheet").classList.add("hidden");
   $("#readerBody").innerHTML = "";        // no second copy of [data-say] / .sent on the page
+  // ✕ / Esc / the backdrop: back to its «📖 Читать всю главу» (the list may have been redrawn — the same chapter's button)
+  const ch = readerFrom && readerFrom.dataset && readerFrom.dataset.chread;
+  focusBack(readerFrom && !readerFrom.isConnected && ch != null ? document.querySelector(`[data-chread="${ch}"]`) : readerFrom);
+  readerFrom = null;
 }
 $("#readerClose").onclick = closeReader;
 $("#readerSheet").onclick = e => { if (e.target.id === "readerSheet") closeReader(); };

@@ -50,7 +50,7 @@ function openIntro(at = 0){
 function closeIntro(){
   if ($("#introSheet").classList.contains("hidden")) return;
   $("#introSheet").classList.add("hidden");
-  if (introFrom && introFrom.isConnected && introFrom !== document.body) introFrom.focus();
+  focusBack(introFrom);                     // the first visit: nothing was focused → the active tab (js/core.js)
 }
 // by itself: first visit in this browser and nothing finished yet
 function introMaybe(){

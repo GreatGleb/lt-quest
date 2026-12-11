@@ -14,6 +14,26 @@ const store = {
 };
 const $ = s => document.querySelector(s);
 
+// ---------- focus after a window / screen closes ----------
+// The focused element vanished (hidden / removed) → the focus fell on <body>: Safari's Tab then does nothing until a click.
+// focusBack(from): back to where the window was opened from, if it's still on screen; else a clear place of the screen:
+// home — the active tab, a lesson — the first button of the card (no text field: a phone would pop its keyboard up).
+// The fallback place is only for the keyboard: after a mouse / a tap the focus stays as before (Space pages home etc).
+let keyLast = false;
+addEventListener("keydown", () => { keyLast = true; }, true);
+addEventListener("pointerdown", () => { keyLast = false; }, true);
+const canFocus = el => !!(el && el !== document.body && el.isConnected && !el.disabled && el.getClientRects().length
+  && !el.classList.contains("used") && getComputedStyle(el).visibility !== "hidden");
+function focusBack(from){
+  let el = canFocus(from) ? from : null;
+  if (!el && keyLast){
+    const scr = document.body.dataset.screen;
+    const list = scr === "play" ? "#stage button, #play .playbar button" : scr === "home" ? "#home [data-tab].on, #home button" : `#${scr || "home"} button`;
+    el = [...document.querySelectorAll(list)].find(canFocus);
+  }
+  if (el) el.focus({preventScroll: true});
+}
+
 // ---------- helpers ----------
 let shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]} return a };
 const tokens = s => s.split(/\s+/).map(w=>w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"")).filter(Boolean);
