@@ -69,6 +69,8 @@ document.addEventListener("click", e => {
 // listens for clicks — and the «tap outside closes it» listeners (word pop-up, «Aa», ⋯ menus, author tips) live on
 // document. One empty listener on .wrap (every screen, sheet and pop-up is inside it) turns every tap into a click.
 document.querySelector(".wrap").addEventListener("click", () => {});
+// Д8: iOS Safari shows no :active (the pressed look of keys) unless the page has a touchstart listener — one empty, passive one.
+document.addEventListener("touchstart", () => {}, {passive: true});
 window.addEventListener("scroll", () => closeReadSet(), {passive: true});
 applyRead();
 

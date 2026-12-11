@@ -38,13 +38,15 @@ function teaserReveal(){
   $("#teaserCard").classList.add("shown");
   $("#teaserWord").setAttribute("aria-pressed", "true");
 }
-let teaserSayT = 0;
+let teaserSayT = 0, teaserSayN = 0;
 function teaserSay(text){
   const card = $("#teaserCard");
   card.classList.add("saying"); clearTimeout(teaserSayT);
   let p; try { p = typeof say === "function" ? say(text) : null; } catch(e){ p = null; }
-  // the «playing» waves stay at least ~1 s, until the voice ends (or 4 s without an answer)
-  const t0 = Date.now(), stop = () => { teaserSayT = setTimeout(() => card.classList.remove("saying"), Math.max(0, 900 - (Date.now() - t0))); };
+  // the «playing» waves stay at least ~1 s, until the voice ends (or 4 s without an answer).
+  // Д5: only the LAST run may take them off — 🔊 tapped right after the word must not lose its waves when the word's voice ends.
+  const n = ++teaserSayN, t0 = Date.now(), stop = () => { if (n !== teaserSayN) return;
+    teaserSayT = setTimeout(() => card.classList.remove("saying"), Math.max(0, 900 - (Date.now() - t0))); };
   Promise.race([Promise.resolve(p), new Promise(r => setTimeout(r, 4000))]).then(stop, stop);
 }
 $("#teaserWord").onclick = () => { teaserReveal(); teaserSay("lagamine"); };

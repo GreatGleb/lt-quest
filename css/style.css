@@ -234,7 +234,8 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 .sheet{position:fixed;inset:0;z-index:20;background:var(--scrim);display:flex;align-items:flex-end;justify-content:center;
   padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));
   animation:scrimIn .2s ease both}
-.sheet-card{width:100%;max-width:720px;max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;
+/* Д7: the 100vh line first = a fallback for browsers without dvh (old iOS/Android), the dvh line wins where it is known */
+.sheet-card{width:100%;max-width:720px;max-height:calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow:auto;overscroll-behavior:contain;
   background:var(--surface);border:0;border-radius:var(--r-xl);padding:18px;box-shadow:var(--shadow-pop);animation:sheetIn .26s cubic-bezier(.2,.9,.3,1) backwards}
 /* backwards, not both: a kept transform would make the card the box of its position:fixed children (the word card
    .wpop) — on a PC it shrank to 136px */
@@ -771,7 +772,8 @@ body[data-screen=play] .toast.out{transform:translateY(-10px) scale(.98)}
 .dict-back{margin:0 0 10px}
 
 /* =================================================== READER / RESULTS =================================================== */
-.reader-card{max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+/* Д7: the 100vh line first = a fallback for browsers without dvh (old iOS/Android), the dvh line wins where it is known */
+.reader-card{max-height:calc(100vh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));max-height:calc(100dvh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
 .reader-card .rd-sub{font-size:13px;font-weight:600}
 .rd-part{font-size:12px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin:10px 0 2px;padding:10px 10px 0;
   border-top:1.5px dashed var(--surface-3)}
@@ -1263,6 +1265,9 @@ html:has(body[data-screen=auth]),body[data-screen=auth]{overflow:hidden;height:1
   background-repeat:no-repeat;background-position:right 13px center}
 #lessonSort:hover{background-color:var(--surface-3)}
 #lessonSort:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+/* Д1: on a phone (320–390) the old max-width 40–44% cut «по порядку» / «популярные» / «не пройденные» to «по порядк…».
+   The sort keeps the width of its longest option (a <select> sizes to it) and never shrinks; the search takes the rest. */
+#lessonSort{flex:0 0 auto;max-width:none}
 /* helper cards (📮 «Не отправлено», ▶ started): one quiet tone, the text never leaves one word alone, a small key */
 #unsentCard .row > .us-txt{text-wrap:pretty}
 #unsentCard .btn{min-height:44px;padding:10px 14px;font-size:14px;line-height:22px;border-radius:var(--r-sm)}
