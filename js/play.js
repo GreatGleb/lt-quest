@@ -358,7 +358,7 @@ function exitGame(){
   if (G.warmUnsaved || Object.keys(G.answers || {}).length){ G.warmUnsaved = false; reviewSave(); }
   stopStory(); stopSound(); closeSteps(); saveSession();
   const unsaved = !AT.attempts.some(a=>a.aid === G.aid);
-  renderHome();
+  renderHome(); focusBack();                   // ✕ / Enter on ✕ was focused and is gone → the active tab (js/core.js)
   if (unsaved) toast("ℹ️ Ты не ответил ни на одно задание — эта попытка не сохранена.");   // on home: bottom, full time
 }
 function openSteps(){

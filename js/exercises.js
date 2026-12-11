@@ -266,11 +266,16 @@ function renderBuild(s, step){
   wireScene();
   const redraw = () => {
     $("#ans").innerHTML = picked.map((i,k)=>`<button class="${cls(tiles[i])}" data-k="${k}">${esc(tiles[i])}</button>`).join("");
-    document.querySelectorAll("#tiles .tile").forEach(b=>b.classList.toggle("used", picked.includes(+b.dataset.i)));
-    $("#ans").querySelectorAll(".tile").forEach(b=>b.onclick=()=>{ picked.splice(+b.dataset.k,1); redraw(); });
+    document.querySelectorAll("#tiles .tile").forEach(b=>{ const u = picked.includes(+b.dataset.i); b.classList.toggle("used", u); b.tabIndex = u ? -1 : 0; });
+    $("#ans").querySelectorAll(".tile").forEach(b=>b.onclick=e=>{
+      const k = +b.dataset.k, i = picked.splice(k,1)[0]; redraw();
+      // from the keyboard the pressed tile is gone: the one now in its place in the answer, else the tile back in #tiles
+      if (!e.detail) (([...$("#ans").querySelectorAll(".tile")][Math.min(k, picked.length - 1)]) || $(`#tiles .tile[data-i="${i}"]`)).focus();
+    });
     $("#checkBtn").disabled = !picked.length;
   };
-  document.querySelectorAll("#tiles .tile").forEach(b=>b.onclick=()=>{ if(!picked.includes(+b.dataset.i)){ picked.push(+b.dataset.i); say(tiles[+b.dataset.i]); redraw(); }});
+  document.querySelectorAll("#tiles .tile").forEach(b=>b.onclick=e=>{ if(!picked.includes(+b.dataset.i)){ picked.push(+b.dataset.i); say(tiles[+b.dataset.i]); redraw();
+    if (!e.detail) tileNext($("#tiles"), b, $("#checkBtn")); }});
   $("#checkBtn").onclick = () => {
     const got = picked.map(i=>tiles[i]).join(" ");
     const ok = norm(got)===norm(s.lt);
@@ -278,6 +283,14 @@ function renderBuild(s, step){
     $("#checkBtn").remove(); say(s.lt);
     grade(s, ok?"ok":"bad", "сборка", got, 0, null, phraseWordRes(s.lt, ok ? "ok" : "bad"), ok ? null : wrongWordIdx(got, s.lt));
   };
+}
+
+// a tile was picked from the keyboard (click with detail 0) and turned .used (transparent, no presses): the focus goes on
+// to the next free tile (after it, then from the start), none left → «Проверить» if it can be pressed, else `field`
+function tileNext(box, b, ...rest){
+  const free = [...box.querySelectorAll(".tile:not(.used)")];
+  const el = free.find(t => b.compareDocumentPosition(t) & Node.DOCUMENT_POSITION_FOLLOWING) || free[0] || rest.find(x => x && !x.disabled && x.isConnected);
+  if (el) el.focus();
 }
 
 // ---------- typing helpers (shared by "type" and "listen") ----------
@@ -350,7 +363,8 @@ function renderType(s){
       // 2nd hint: scrambled letters to tap
       const L = $("#letters"); L.classList.remove("hidden");
       L.innerHTML = shuffle(target.w.toLowerCase().split("")).map(c=>`<button class="tile">${esc(c)}</button>`).join("");
-      L.querySelectorAll(".tile").forEach(b=>b.onclick=()=>{ inp.value += b.textContent; b.classList.add("used"); inp.focus(); });
+      L.querySelectorAll(".tile").forEach(b=>b.onclick=e=>{ inp.value += b.textContent; b.classList.add("used"); b.tabIndex = -1;
+        if (e.detail) inp.focus(); else tileNext(L, b, $("#checkBtn"), inp); });   // Enter / Space: on to the next letter
       $("#hintBtn").remove();
     }
     inp.focus();

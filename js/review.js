@@ -364,7 +364,7 @@ function exitReview(){
   stopStory(); stopSound(); closeSteps();
   if (!G.reviewDone && G.reviewCount) reviewSave();
   G.reviewDone = true;
-  renderHome();
+  renderHome(); focusBack();                   // the focused ✕ is gone → the active tab (js/core.js)
 }
 
 // ======================================================================================================
