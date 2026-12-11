@@ -20,7 +20,7 @@ async function openChapterReader(g, box){
       </div>
       ${storyHTML(sents, dueWords())}
       ${packs.some(p => p.source === "text") ? `<div class="note">🤖 Перевод машинный (Google Translate) — может быть неточным.</div>` : ""}
-      <div class="gloss sticky">Нажми на слово — увидишь перевод</div>`;
+      <div class="gloss sticky" aria-live="polite">Нажми на слово — увидишь перевод</div>`;
     // where each lesson starts: a thin «Урок k» line (only between lessons, not before the first)
     let at = 0;
     parts.forEach((p, k) => {

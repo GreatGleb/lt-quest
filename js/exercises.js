@@ -71,6 +71,7 @@ function wireStory(root, sents){
   storyCtx = {root, sents, btn, label: btn.textContent};
   root.querySelectorAll(".sent").forEach(el=>{
     const s = sents[+el.dataset.k];
+    el.querySelectorAll(".w").forEach(w=>{ w.setAttribute("aria-haspopup", "dialog"); w.setAttribute("aria-expanded", "false"); });
     el.querySelectorAll(".w").forEach(w=>w.onclick=()=>{
       stopStory();
       root.querySelectorAll(".w.on").forEach(x=>x.classList.remove("on")); w.classList.add("on");
@@ -103,7 +104,7 @@ function renderRead(){
     <div class="due-legend hidden" id="dueLegend"></div>
     ${storyHTML(sents, dueWords())}
     ${G.pack.source==="text"?`<div class="note">🤖 Перевод машинный (Google Translate) — может быть неточным.</div>`:""}
-    <div class="gloss sticky" id="gloss">Нажми на слово — увидишь перевод</div>
+    <div class="gloss sticky" id="gloss" aria-live="polite">Нажми на слово — увидишь перевод</div>
     <div class="row" style="margin-top:12px"><button class="btn" id="nextBtn">Понял историю → упражнения</button></div>`;
   wireStory($("#stage"), sents);
   $("#nextBtn").onclick = advance;
@@ -118,7 +119,7 @@ function renderLearn(s){
     <div class="due-legend hidden" id="dueLegend"></div>
     <div class="lt">${ltWords(s, dueWords())}</div>
     <div class="ru">${esc(s.ru)}</div>
-    <div class="gloss" id="gloss"></div>
+    <div class="gloss" id="gloss" aria-live="polite"></div>
     ${s.note?`<div class="note">💡 ${esc(s.note)}</div>`:""}
     <div class="row" style="margin-top:16px">
       <button class="btn ghost sndbtn" id="sayBtn">🔊 Ещё раз</button>
