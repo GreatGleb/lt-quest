@@ -8,14 +8,18 @@ function sceneHTML(s){
 }
 function wireScene(){ document.querySelectorAll(".scene .it").forEach(el=>el.onclick=()=>{el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}) }
 // dw: dueWords() (duewords.js) — ⚠️ / 🔁 / «освежено» words, ≤ 3 per sentence (focusMarks); reading screens only
+// Keyboard (js/ui.js «words by keyboard»): every word is role=button; roving tabindex — one Tab stop per phrase (its
+// first word tabindex=0, the rest -1), ←/→ go word by word inside the phrase, Enter / Space = the tap.
 function ltWords(s, dw){
   const marks = dw ? focusMarks(s.lt, dw) : null;
+  let first = true;
   return s.lt.split(/(\s+)/).map(part=>{
     if (/^\s+$/.test(part)) return part;
     const w = part.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"");
     const m = wordMark(s, w, marks);
     const data = !m ? "" : m.cls === "prob" ? ` data-err="${m.err}"` : ` data-due="${esc(m.lt)}"`;
-    return `<span class="w${m?" "+m.cls:""}" data-w="${esc(w)}"${data}>${esc(part)}</span>`;
+    const tab = first ? 0 : -1; first = false;
+    return `<span class="w${m?" "+m.cls:""}" data-w="${esc(w)}"${data} role="button" tabindex="${tab}">${esc(part)}</span>`;
   }).join("");
 }
 function wireWords(s){
@@ -67,6 +71,7 @@ function wireStory(root, sents){
   storyCtx = {root, sents, btn, label: btn.textContent};
   root.querySelectorAll(".sent").forEach(el=>{
     const s = sents[+el.dataset.k];
+    el.querySelectorAll(".w").forEach(w=>{ w.setAttribute("aria-haspopup", "dialog"); w.setAttribute("aria-expanded", "false"); });
     el.querySelectorAll(".w").forEach(w=>w.onclick=()=>{
       stopStory();
       root.querySelectorAll(".w.on").forEach(x=>x.classList.remove("on")); w.classList.add("on");
@@ -99,7 +104,7 @@ function renderRead(){
     <div class="due-legend hidden" id="dueLegend"></div>
     ${storyHTML(sents, dueWords())}
     ${G.pack.source==="text"?`<div class="note">🤖 Перевод машинный (Google Translate) — может быть неточным.</div>`:""}
-    <div class="gloss sticky" id="gloss">Нажми на слово — увидишь перевод</div>
+    <div class="gloss sticky" id="gloss" aria-live="polite">Нажми на слово — увидишь перевод</div>
     <div class="row" style="margin-top:12px"><button class="btn" id="nextBtn">Понял историю → упражнения</button></div>`;
   wireStory($("#stage"), sents);
   $("#nextBtn").onclick = advance;
@@ -114,7 +119,7 @@ function renderLearn(s){
     <div class="due-legend hidden" id="dueLegend"></div>
     <div class="lt">${ltWords(s, dueWords())}</div>
     <div class="ru">${esc(s.ru)}</div>
-    <div class="gloss" id="gloss"></div>
+    <div class="gloss" id="gloss" aria-live="polite"></div>
     ${s.note?`<div class="note">💡 ${esc(s.note)}</div>`:""}
     <div class="row" style="margin-top:16px">
       <button class="btn ghost sndbtn" id="sayBtn">🔊 Ещё раз</button>

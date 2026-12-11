@@ -112,25 +112,87 @@ function wordPop(gloss, s, el){
   pop.querySelectorAll("[data-wp]").forEach(b => b.onclick = () => {
     if (b.dataset.wp === "phrase") say(s.lt); else say(w, b.dataset.wp === "slow"); });
   pop.classList.add("open");
+  document.querySelectorAll(".lt .w[aria-expanded=true]").forEach(x => x.setAttribute("aria-expanded", "false"));
+  if (el.hasAttribute("aria-haspopup")) el.setAttribute("aria-expanded", "true");
   popAt = popScrollY();
 }
 // scrolling on through the text closes the card (it must never sit over «Понял историю → упражнения» or the next lines)
-let popAt = 0;
+let popAt = 0, popByKey = null;          // popByKey: the word whose card was opened from the keyboard
 const popScrollY = () => { const c = document.querySelector(".sheet:not(.hidden) .sheet-card"); return c ? c.scrollTop : scrollY; };
 function popScrolled(){ if (document.querySelector(".wpop.open") && Math.abs(popScrollY() - popAt) > 48) closeWordPop(); }
 window.addEventListener("scroll", popScrolled, {passive: true});
 document.addEventListener("scroll", e => { if (e.target.classList && e.target.classList.contains("sheet-card")) popScrolled(); }, {passive: true, capture: true});
 function closeWordPop(){
   const pop = document.querySelector(".wpop.open"); if (!pop) return false;
+  const on = document.querySelector(".lt .w.on");
+  if (on && pop.contains(document.activeElement)) on.focus({preventScroll: true});   // ✕ / Esc from inside the card → back to its word
+  document.querySelectorAll(".lt .w[aria-expanded=true]").forEach(x => x.setAttribute("aria-expanded", "false"));
+  popByKey = null;
   pop.classList.remove("open");
   document.querySelectorAll(".w.on").forEach(x => x.classList.remove("on"));
   return true;
 }
+// ---------- words by keyboard (the reading words .lt .w: lesson 📖 step, «🆕 Новое предложение», «Читать всю главу») ----------
+// Enter / Space on a word = its tap (the same card / gloss). ←/→ (Home / End) move the focus word by word inside the
+// phrase (roving tabindex, set in ltWords). All of it only while the last input was the keyboard (wordKbd: Tab or a key
+// on a word sets it, any pointerdown clears it) — :focus-visible is not enough, Chromium / WebKit turn it on at any key.
+// A mouse click / tap leaves no focus on the word (blur after the tap) → ←/→, Enter, Esc work as before (steps, nothing,
+// close the card). A card opened from the keyboard is a small dialog: Tab from its word goes into the card (🔊 Слово →
+// 🐢 → 🔊 Фраза → ✕, round), Shift+Tab from the first key — back to the word, Esc closes only the card (also inside
+// «Читать всю главу», the sheet stays) and gives the focus back to the word.
+let wordKbd = false;
+addEventListener("pointerdown", () => { popByKey = null; wordKbd = false; }, true);
+const kbWord = t => t && t.matches && t.matches(".lt .w[role=button]") ? t : null;
+document.addEventListener("click", e => {             // a tap / click on a word: the word does not keep the focus
+  const w = e.target.closest && e.target.closest(".lt .w[role=button]");
+  if (w && !wordKbd && document.activeElement === w) w.blur();
+}, true);
+const popKeys = pop => [...pop.querySelectorAll("[data-wp]"), pop.querySelector(".wp-x")].filter(Boolean);
+const popFocus = el => { el.focus({preventScroll: true}); popAt = popScrollY(); };
+window.addEventListener("keydown", e => {
+  if (e.key === "Tab") wordKbd = true;
+  if (e.ctrlKey || e.metaKey || e.altKey) return;
+  const pop = document.querySelector(".wpop.open");
+  // Tab inside a card opened from the keyboard (or from its word): round the card's keys
+  if (e.key === "Tab" && pop && popByKey && popByKey.isConnected){
+    const ks = popKeys(pop), i = ks.indexOf(document.activeElement);
+    if (kbWord(e.target) && !e.shiftKey){ e.preventDefault(); popFocus(ks[0]); return; }
+    if (i >= 0){
+      e.preventDefault();
+      if (e.shiftKey && i === 0) popByKey.focus({preventScroll: true});
+      else popFocus(ks[(i + (e.shiftKey ? ks.length - 1 : 1)) % ks.length]);
+      return;
+    }
+  }
+  const w = kbWord(e.target);
+  if (!w) return;
+  if (e.key === "Enter" || e.key === " "){
+    if (!wordKbd) return;                            // focus left there by a click (old browsers): Enter does nothing, as before
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.repeat) return;
+    w.click();
+    popByKey = document.querySelector(".wpop.open") ? w : null;
+    return;
+  }
+  const d = {ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity}[e.key];
+  if (!d || !wordKbd) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const ws = [...w.closest(".lt").querySelectorAll(".w[role=button]")], i = ws.indexOf(w);
+  const to = ws[Math.max(0, Math.min(ws.length - 1, isFinite(d) ? i + d : (d < 0 ? 0 : ws.length - 1)))];
+  if (to === w) return;
+  ws.forEach(x => x.tabIndex = x === to ? 0 : -1);
+  to.focus();
+}, true);
 // Esc closes the small layers first (before the lesson's / sheet's own Esc handlers)
-// (in a lesson the word card closes and the lesson stays; in «Читать всю главу» Esc goes on and closes the sheet as before)
+// (in a lesson the word card closes and the lesson stays; in «Читать всю главу» Esc goes on and closes the sheet as
+// before — unless the card was opened from the keyboard: then only the card, the focus back on its word)
 window.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if (closeReadSet()){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+  const kw = popByKey;
+  if (kw && document.querySelector(".wpop.open") && kw.isConnected){
+    closeWordPop(); kw.focus({preventScroll: true}); e.preventDefault(); e.stopImmediatePropagation(); return;
+  }
   const pop = document.querySelector(".wpop.open");
   if (pop && closeWordPop() && !pop.closest(".sheet")){ e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
