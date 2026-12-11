@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
+<meta name="ltq-version" content="202612061635">
 <title>LT Quest</title>
 <meta name="description" content="Учи литовский, играя: фразы с картинками, озвучка, уроки от ChatGPT и рейтинг игроков.">
 <meta property="og:type" content="website">
@@ -51,6 +52,42 @@
   if (r && r.fs) d.style.setProperty("--read-fs", r.fs + "px");
   if (r && r.lh) d.style.setProperty("--read-lh", r.lh);
 } catch(e){} })();
+</script>
+<script>
+/* a file of ours (js/…, css/…) did not load (network hiccup) → the page is half-dead: ONE reload, the page fetched past
+   the cache first. Never a loop: one try per page version per tab (sessionStorage «ltq_load_tried» = <meta ltq-version>).
+   Offline / the page itself not fetched OK → nothing. The player busy (Ver.busy() of js/version.js: lesson/results, a window, typing…) → wait, try every 3 s. */
+(function(){
+  var KEY = "ltq_load_tried", m = document.querySelector('meta[name="ltq-version"]'), v = (m && m.content) || "-", t = 0, going = 0;
+  function ours(el){
+    var u = !el ? "" : el.tagName === "SCRIPT" ? el.getAttribute("src") : el.tagName === "LINK" && /stylesheet/i.test(el.rel) ? el.getAttribute("href") : "";
+    return !!u && /^(\.\/)?(js|css)\//.test(u);
+  }
+  function busy(){ try { return typeof Ver !== "undefined" && Ver.busy ? Ver.busy() : ""; } catch(e){ return ""; } }   // const Ver ≠ window.Ver
+  function tried(){ try { return sessionStorage.getItem(KEY) === v; } catch(e){ return true; } }
+  function later(){ if (!t) t = setInterval(go, 3000); }
+  function go(){
+    if (going) return;
+    if (tried() || navigator.onLine === false){ clearInterval(t); t = 0; window.LTQ_LOADFAIL = 0; return; }
+    if (busy()){ later(); return; }
+    clearInterval(t); t = 0; going = 1;
+    // the page must come back OK first: «online» yet no internet (Wi-Fi without it, a captive portal) → a reload would
+    // swap a half-alive page for the browser's «no internet» one → stay, no mark (going stays set: no more tries here)
+    fetch(location.pathname + location.search, {cache: "reload"}).then(function(r){
+      if (!r.ok){ window.LTQ_LOADFAIL = 0; return; }
+      going = 0;
+      if (busy()){ later(); return; }
+      try { sessionStorage.setItem(KEY, v); sessionStorage.setItem("ltq_load_just", "1"); } catch(e){ return; }
+      location.reload();   // «ltq_load_just»: js/version.js counts this reload as its own try (no 2nd reload)
+    }, function(){ window.LTQ_LOADFAIL = 0; });
+  }
+  window.addEventListener("error", function(e){
+    if (!ours(e.target)) return;
+    window.LTQ_LOADFAIL = 1;   // js/version.js leaves the reload to this guard while it is set (never two reloads at once)
+    if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ setTimeout(go, 0); });
+    else go();
+  }, true);
+})();
 </script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 3 3'><rect width='3' height='1' fill='%23FDB913'/><rect y='1' width='3' height='1' fill='%23006A44'/><rect y='2' width='3' height='1' fill='%23C1272D'/></svg>">
 <link rel="preload" href="fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
