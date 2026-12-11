@@ -8,14 +8,18 @@ function sceneHTML(s){
 }
 function wireScene(){ document.querySelectorAll(".scene .it").forEach(el=>el.onclick=()=>{el.classList.remove("pop");void el.offsetWidth;el.classList.add("pop")}) }
 // dw: dueWords() (duewords.js) — ⚠️ / 🔁 / «освежено» words, ≤ 3 per sentence (focusMarks); reading screens only
+// Keyboard (js/ui.js «words by keyboard»): every word is role=button; roving tabindex — one Tab stop per phrase (its
+// first word tabindex=0, the rest -1), ←/→ go word by word inside the phrase, Enter / Space = the tap.
 function ltWords(s, dw){
   const marks = dw ? focusMarks(s.lt, dw) : null;
+  let first = true;
   return s.lt.split(/(\s+)/).map(part=>{
     if (/^\s+$/.test(part)) return part;
     const w = part.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"");
     const m = wordMark(s, w, marks);
     const data = !m ? "" : m.cls === "prob" ? ` data-err="${m.err}"` : ` data-due="${esc(m.lt)}"`;
-    return `<span class="w${m?" "+m.cls:""}" data-w="${esc(w)}"${data}>${esc(part)}</span>`;
+    const tab = first ? 0 : -1; first = false;
+    return `<span class="w${m?" "+m.cls:""}" data-w="${esc(w)}"${data} role="button" tabindex="${tab}">${esc(part)}</span>`;
   }).join("");
 }
 function wireWords(s){

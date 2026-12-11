@@ -1445,3 +1445,6 @@ body:has(.wpop.open) .navbar{z-index:26}
 #auth.tz-ready:not(.sheet-open) .auth-sheet,#auth.tz-opening .auth-sheet{pointer-events:none}
 /* no double-tap zoom delay on the start-screen keys and the sheet's keys */
 .tz-go,.tz-w,.tz-say,#tzTheme,.auth-card button,.auth-card input{touch-action:manipulation}
+/* words by keyboard (js/ui.js): the focus ring on a reading word — outline only (no size / line change), a mouse tap shows none */
+.lt .w:focus{outline:none}
+.lt .w:focus-visible{outline:2px solid var(--focus);outline-offset:1px;border-radius:4px}

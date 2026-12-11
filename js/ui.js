@@ -113,22 +113,56 @@ function wordPop(gloss, s, el){
   popAt = popScrollY();
 }
 // scrolling on through the text closes the card (it must never sit over «Понял историю → упражнения» or the next lines)
-let popAt = 0;
+let popAt = 0, popByKey = null;          // popByKey: the word whose card was opened from the keyboard
 const popScrollY = () => { const c = document.querySelector(".sheet:not(.hidden) .sheet-card"); return c ? c.scrollTop : scrollY; };
 function popScrolled(){ if (document.querySelector(".wpop.open") && Math.abs(popScrollY() - popAt) > 48) closeWordPop(); }
 window.addEventListener("scroll", popScrolled, {passive: true});
 document.addEventListener("scroll", e => { if (e.target.classList && e.target.classList.contains("sheet-card")) popScrolled(); }, {passive: true, capture: true});
 function closeWordPop(){
   const pop = document.querySelector(".wpop.open"); if (!pop) return false;
+  const on = document.querySelector(".lt .w.on");
+  if (on && pop.contains(document.activeElement)) on.focus();     // ✕ / Esc from inside the card → back to its word
+  popByKey = null;
   pop.classList.remove("open");
   document.querySelectorAll(".w.on").forEach(x => x.classList.remove("on"));
   return true;
 }
 // Esc closes the small layers first (before the lesson's / sheet's own Esc handlers)
 // (in a lesson the word card closes and the lesson stays; in «Читать всю главу» Esc goes on and closes the sheet as before)
+// ---------- words by keyboard (the reading words .lt .w: lesson 📖 step, «🆕 Новое предложение», «Читать всю главу») ----------
+// Enter / Space on a word = its tap (the same card / gloss). ←/→ move the focus word by word inside the phrase (roving
+// tabindex, set in ltWords) — only when the word has the keyboard focus ring (:focus-visible), so after a mouse tap
+// ←/→ still turn the lesson's steps as before. A card opened from the keyboard: Esc closes only the card (also inside
+// «Читать всю главу», the sheet stays) and gives the focus back to the word; a card opened by a tap — Esc as before.
+addEventListener("pointerdown", () => { popByKey = null; }, true);   // a tap / click after it → Esc as for a tap
+const kbWord = t => t && t.matches && t.matches(".lt .w[role=button]") ? t : null;
+const focusRing = el => { try { return el.matches(":focus-visible"); } catch(e){ return true; } };
+window.addEventListener("keydown", e => {
+  const w = kbWord(e.target);
+  if (!w || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (e.key === "Enter" || e.key === " "){
+    e.preventDefault(); e.stopImmediatePropagation();
+    if (e.repeat) return;
+    w.click();
+    popByKey = document.querySelector(".wpop.open") ? w : null;
+    return;
+  }
+  const d = {ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity}[e.key];
+  if (!d || !focusRing(w)) return;
+  e.preventDefault(); e.stopImmediatePropagation();
+  const ws = [...w.closest(".lt").querySelectorAll(".w[role=button]")], i = ws.indexOf(w);
+  const to = ws[Math.max(0, Math.min(ws.length - 1, isFinite(d) ? i + d : (d < 0 ? 0 : ws.length - 1)))];
+  if (to === w) return;
+  ws.forEach(x => x.tabIndex = x === to ? 0 : -1);
+  to.focus();
+}, true);
 window.addEventListener("keydown", e => {
   if (e.key !== "Escape") return;
   if (closeReadSet()){ e.preventDefault(); e.stopImmediatePropagation(); return; }
+  const kw = popByKey;
+  if (kw && document.querySelector(".wpop.open") && kw.isConnected){
+    closeWordPop(); kw.focus(); e.preventDefault(); e.stopImmediatePropagation(); return;
+  }
   const pop = document.querySelector(".wpop.open");
   if (pop && closeWordPop() && !pop.closest(".sheet")){ e.preventDefault(); e.stopImmediatePropagation(); }
 }, true);
