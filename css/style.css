@@ -609,6 +609,13 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 .ch.open > .ch-body{display:block;animation:fbIn .2s ease-out}
 .ch-body .pk{background:var(--surface);margin-bottom:6px}
 .ch.fin{opacity:.85}
+/* 📚 a book: its chapters inside, a step lighter */
+.lv-book{background:var(--lv-story)}
+.bk > .ch-body > .ch{background:var(--surface);margin-bottom:6px}
+.bk > .ch-body > .ch .ch-body .pk{background:var(--surface-2)}
+.bk > .ch-body > .ch > .ch-head > span[style*="font-size"]{background:var(--surface-2)}
+.bk-no{color:var(--muted);font-weight:800}
+.ch.locked > .ch-head{opacity:.7}
 .ch-tools{display:flex;gap:2px;flex:0 0 auto}
 .ch-read{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:2px 0 8px}
 .ch-read .ldbox{flex:1 1 100%}

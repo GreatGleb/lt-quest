@@ -153,8 +153,50 @@ function lessonGroups(list){
     g.lastPlayed = ls.reduce((m, l) => { const t = lastPlayedOf(l); return t > m ? t : m; }, "");
     g.author = ls[0].author || "";
   });
+  // a book (lesson.book = {title, i}: chapter i of the book): its chapters in order, chapter i opens when the one
+  // before it is finished; g.bookKey / bookNo / bookPrev (bookGroups wraps them for the list)
+  const books = {};
+  groups.forEach(g => {
+    const b = bookOf(g.lessons[0]);
+    if (!b) return;
+    g.bookKey = "b|" + String(g.author).toLowerCase() + "|" + b.title; g.bookI = +b.i || 1;
+    (books[g.bookKey] = books[g.bookKey] || []).push(g);
+  });
+  Object.values(books).forEach(cs => {
+    cs.sort((a, b) => a.bookI - b.bookI || a.order - b.order);
+    cs.forEach((g, i) => { g.bookNo = i + 1; g.bookPrev = cs[i - 1] || null; });
+  });
   return groups;
 }
+const bookOf = l => l && l.book && l.book.title ? l.book : null;
+// the list's units: the chapters of a book → one book group {isBook, key, title, chapters, cur (the chapter to do now),
+// lessons (all), level (of cur), levels, done / finished (chapters), active, created, lastPlayed, author}; others as they are
+function bookGroups(groups){
+  const out = [], byKey = {};
+  groups.forEach(g => {
+    if (!g.bookKey){ out.push(g); return; }
+    let B = byKey[g.bookKey];
+    if (!B){ B = byKey[g.bookKey] = {key: g.bookKey, isBook: true, title: bookOf(g.lessons[0]).title, chapters: [], order: g.order}; out.push(B); }
+    B.chapters.push(g);
+  });
+  Object.values(byKey).forEach(B => {
+    const cs = B.chapters.sort((a, b) => a.bookNo - b.bookNo);
+    B.lessons = cs.flatMap(g => g.lessons);
+    B.done = cs.filter(g => g.finished).length;
+    B.finished = B.done === cs.length;
+    B.cur = cs.find(g => !g.finished) || cs[cs.length - 1];
+    B.level = B.cur.level;
+    B.levels = [...new Set(cs.map(g => g.level))].sort((a, b) => levelRank(a) - levelRank(b));
+    B.attempt = cs.some(g => g.attempt);
+    B.active = !B.finished && (B.attempt || B.lessons.some(lessonFinished));
+    B.created = cs.reduce((m, g) => g.created > m ? g.created : m, "");
+    B.lastPlayed = cs.reduce((m, g) => g.lastPlayed > m ? g.lastPlayed : m, "");
+    B.author = cs[0].author;
+  });
+  return out;
+}
+// the lesson rows of a list unit (a book → the lessons of its chapters, each with its chapter group)
+const unitParts = g => g.isBook ? g.chapters : [g];
 // when a lesson was last finished (progress.sessions), "" = never
 function lastPlayedOf(l){
   let m = "";
@@ -163,8 +205,10 @@ function lastPlayedOf(l){
   });
   return m;
 }
-// lesson k of a chapter is open when every lesson before it is finished (finished = reached the results screen)
+// lesson k of a chapter is open when every lesson before it is finished (finished = reached the results screen);
+// a chapter of a book — also when the chapter before it is finished
 function lessonLocked(g, l){
+  if (g.bookPrev && !g.bookPrev.finished) return true;
   const i = g.lessons.indexOf(l);
   return i > 0 && g.lessons.slice(0, i).some(x => !lessonFinished(x));
 }
@@ -208,9 +252,9 @@ function allLessons(all){
 }
 // the first lesson that is open and not finished, in the home order (streak.js goalLesson)
 function firstOpenLesson(){
-  const groups = lessonGroups(allLessons()), L = compactLayout(groups);
-  for (const g of [L.current, ...L.main, ...L.advanced, ...L.nolevel].filter(Boolean))
-    for (const l of g.lessons) if (!lessonFinished(l) && !lessonLocked(g, l)) return l;
+  const groups = bookGroups(lessonGroups(allLessons())), L = compactLayout(groups);
+  for (const u of [L.current, ...L.main, ...L.advanced, ...L.nolevel].filter(Boolean))
+    for (const g of unitParts(u)) for (const l of g.lessons) if (!lessonFinished(l) && !lessonLocked(g, l)) return l;
   return null;
 }
 
