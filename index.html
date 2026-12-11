@@ -36,7 +36,7 @@
 <script>
 /* a file of ours (js/…, css/…) did not load (network hiccup) → the page is half-dead: ONE reload, the page fetched past
    the cache first. Never a loop: one try per page version per tab (sessionStorage «ltq_load_tried» = <meta ltq-version>).
-   Offline → nothing. The player busy (Ver.busy() of js/version.js: lesson/results, a window, typing…) → wait, try every 3 s. */
+   Offline / the page itself not fetched OK → nothing. The player busy (Ver.busy() of js/version.js: lesson/results, a window, typing…) → wait, try every 3 s. */
 (function(){
   var KEY = "ltq_load_tried", m = document.querySelector('meta[name="ltq-version"]'), v = (m && m.content) || "-", t = 0, going = 0;
   function ours(el){
@@ -48,18 +48,22 @@
   function later(){ if (!t) t = setInterval(go, 3000); }
   function go(){
     if (going) return;
-    if (tried() || navigator.onLine === false){ clearInterval(t); t = 0; return; }
+    if (tried() || navigator.onLine === false){ clearInterval(t); t = 0; window.LTQ_LOADFAIL = 0; return; }
     if (busy()){ later(); return; }
     clearInterval(t); t = 0; going = 1;
-    fetch(location.pathname + location.search, {cache: "reload"}).catch(function(){}).then(function(){
+    // the page must come back OK first: «online» yet no internet (Wi-Fi without it, a captive portal) → a reload would
+    // swap a half-alive page for the browser's «no internet» one → stay, no mark (going stays set: no more tries here)
+    fetch(location.pathname + location.search, {cache: "reload"}).then(function(r){
+      if (!r.ok){ window.LTQ_LOADFAIL = 0; return; }
       going = 0;
       if (busy()){ later(); return; }
-      try { sessionStorage.setItem(KEY, v); } catch(e){ return; }
-      location.reload();
-    });
+      try { sessionStorage.setItem(KEY, v); sessionStorage.setItem("ltq_load_just", "1"); } catch(e){ return; }
+      location.reload();   // «ltq_load_just»: js/version.js counts this reload as its own try (no 2nd reload)
+    }, function(){ window.LTQ_LOADFAIL = 0; });
   }
   window.addEventListener("error", function(e){
     if (!ours(e.target)) return;
+    window.LTQ_LOADFAIL = 1;   // js/version.js leaves the reload to this guard while it is set (never two reloads at once)
     if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", function(){ setTimeout(go, 0); });
     else go();
   }, true);
