@@ -18,7 +18,7 @@ async function init(){
       ADMIN = !!(s.me && s.me.admin);
       setArchived(s.archived);               // started / finished lessons their author hid or deleted (js/lessons.js)
       if (s.progress) progress = {...progress, ...s.progress};
-      SRS.load(s.srs || []); srsServer = Array.isArray(s.srs);
+      SRS.load(s.srs || []); srsServer = Array.isArray(s.srs); srsLoadedAt = Date.now(); srsDay = SRS.dayKey();
     } catch(e){
       if (!AUTH) return init();
       toast("⚠️ Не удалось загрузить: "+esc(e.message));
@@ -53,6 +53,27 @@ async function init(){
   if (typeof saveSiteStart === "function") saveSiteStart(); // 📲 back after leaving in the middle of a lesson (js/savesite.js)
   if (typeof pushStart === "function") pushStart();         // 🔔 server knows reminders? token + snapshot (js/push.js)
 }
+
+// ---------- 🔁 the SRS deck, fresh on coming back (2026-12-14) ----------
+// The deck came only with "state" at start-up: a tab left open showed «Повторить сегодня» of that moment — the phone
+// 63, the computer none (or the other way round). Back to the tab after > 1 min (or on a new day) → the cards again,
+// quietly; applied only on the home screen (not in the middle of a round). An older server without "srs" → "state".
+let srsLoadedAt = 0, srsDay = "", srsBusy = false;
+async function srsRefresh(){
+  if (!CLOUD || srsBusy || document.body.dataset.screen !== "home") return;
+  const day = SRS.dayKey();
+  if (Date.now() - srsLoadedAt < 60000 && day === srsDay) return;
+  srsBusy = true;
+  try {
+    let r;
+    try { r = await call("srs"); } catch(e){ if (e.net || !/unknown path/.test(e.message)) throw e; r = await call("state"); }
+    if (!CLOUD || !Array.isArray(r && r.srs) || document.body.dataset.screen !== "home") return;
+    SRS.refresh(r.srs); srsLoadedAt = Date.now(); srsDay = day;
+    renderDue();
+  } catch(e){ /* offline / server busy: the next return tries again */ }
+  finally { srsBusy = false; }
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") srsRefresh(); });
 
 // ---------- auth ----------
 // the nick field gets the focus — unless the player (or a test) is already typing somewhere: a late focus moved the

@@ -234,10 +234,23 @@ const SRS = (() => {
     return n;
   }
 
+  /**
+   * Fresh cards from the server (another device / an older tab saved meanwhile, 2026-12-14): the server's card wins,
+   * unless this tab changed it and hasn't saved it yet (then the one with more reviews); cards the server doesn't have yet stay.
+   */
+  function refresh(cards){
+    const old = deck, mine = [...dirty].filter(lt => old[lt]);
+    load(cards);
+    Object.keys(old).forEach(lt => { if (!deck[lt]) deck[lt] = old[lt]; });
+    mine.forEach(lt => { const c = old[lt], s = deck[lt];
+      if (s === c || c.review_count >= s.review_count){ deck[lt] = c; dirty.add(lt); } });
+    return deck;
+  }
+
   /** Cards to send with the next "progress" request; savedCards() after the server confirmed. */
   const pending = (max = 500) => [...dirty].filter(lt => deck[lt]).slice(0, max).map(lt => ({ ...deck[lt] }));
   function savedCards(sent){ sent.forEach(c => { if (deck[c.lt] && JSON.stringify(deck[c.lt]) === JSON.stringify(c)) dirty.delete(c.lt); }); }
 
   return { P, WEIGHTS, weightOf, dayKey, addDays, add, answer, due, isMastered,
-           load, seed, fillRu, addCard, answerCard, lessonResults, recordLesson, pending, savedCards, get deck(){ return deck; } };
+           load, refresh, seed, fillRu, addCard, answerCard, lessonResults, recordLesson, pending, savedCards, get deck(){ return deck; } };
 })();

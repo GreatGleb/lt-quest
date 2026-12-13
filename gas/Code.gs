@@ -110,6 +110,7 @@ function route_(path, b, token) {
   const me = auth_(token);
   switch (path) {
     case 'state': return state_(me);
+    case 'srs': return { srs: loadSrs_(me) };          // 🔁 колода заново при возврате во вкладку (js/auth.js srsRefresh)
     case 'logout': return locked_(() => { deleteRowByKey_(sheet_('_tokens'), token); return { ok: true }; });
     case 'add-lesson': return locked_(() => addLesson_(me, b.pack));
     case 'append-lessons': return locked_(() => appendLessons_(me, b.ids, b.packs));
