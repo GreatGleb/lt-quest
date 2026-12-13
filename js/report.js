@@ -297,7 +297,7 @@ function renderHistory(){
     const bad = g.acts.filter(e=>e.r==="bad").length;
     const tm = dayTime(g), mins = minsOf(tm.all), parts = timeParts(tm);
     const kinds = ACT_KINDS.map(([k, label])=>({k, label, acts: g.acts.filter(e=>e.k===k), secs: tm[k] || 0})).filter(x=>x.acts.length);
-    const what = [mins ? `⏱ ~${mins} мин занятий${parts && !tm.old ? `<br><span style="font-size:13px">${parts}</span>` : ""}` : "",
+    const what = [mins ? `⏱ ~${mins} мин занятий${parts ? `<br><span style="font-size:13px">${parts}</span>` : ""}` : "",
       sess.length ? `${sess.length} ${lessonsWord(sess.length)} · ${sm.pct}%${sm.xp?` · +${sm.xp} XP`:""}` : "",
       g.acts.length ? `🔁 ${g.acts.length} ${phrWord(g.acts.length)} вне уроков${bad?` · ❌ ${bad} с ошибкой`:""}` : "",
       g.atts.length ? `⏸ начато уроков: ${g.atts.length}` : ""].filter(Boolean).join("<br>");

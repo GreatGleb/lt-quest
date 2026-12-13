@@ -94,11 +94,30 @@ function dayTime(g){
   });
   const A = (progress.timeArch || {})[g.day];          // an archived day (or one a stale copy still holds in timeDev)
   if (A){ any = true; Object.keys(A).forEach(k => { out[k] = Math.max(out[k] || 0, Number(A[k]) || 0); }); }
+  // before the counter (TIME_SINCE): a finished lesson — its own time; 🔁 / ⚠️ / 🎯 — estimated from the times of the
+  // answers in the day log (the gaps between them, each ≤ 1 min, as the counter does). Warm-up is inside its lesson's time.
+  g.sess.forEach(s => { if (!(Date.parse(s.date) >= TIME_SINCE)) out.lesson = (out.lesson || 0) + sessSecs(s); });
+  const est = preActs(g.day);
+  Object.keys(est).forEach(k => { out[k] = (out[k] || 0) + est[k]; });
   TIME_KINDS.forEach(([k]) => { out.all += out[k] || 0; });
-  if (!any){
-    out.lesson = out.all = g.sess.reduce((a, s) => a + (s.secs != null ? Number(s.secs) || 0 : (Number(s.mins) || 0) * 60), 0);
-    out.old = true;
-  }
+  out.old = !any;
+  return out;
+}
+// the counter went live on 13.12.2026 19:02 (Vilnius): what was done before is not in timeDev
+const TIME_SINCE = Date.parse("2026-12-13T19:02:00+02:00");
+const sessSecs = s => s.secs != null ? Number(s.secs) || 0 : (Number(s.mins) || 0) * 60;
+function preActs(day){
+  const out = {}, by = {};
+  (progress.acts || []).forEach(e => {
+    const t = Date.parse(e.t);
+    if (e.d !== day || !(t < TIME_SINCE) || !["review", "problems", "words"].includes(e.k)) return;
+    (by[e.k] = by[e.k] || []).push(t);
+  });
+  Object.keys(by).forEach(k => {
+    const L = by[k].sort((a, b) => a - b);
+    let ms = 0; for (let i = 1; i < L.length; i++) ms += Math.min(L[i] - L[i-1], IDLE_MS);
+    if (ms >= 1000) out[k] = Math.round(ms / 1000);
+  });
   return out;
 }
 const daySecs = g => dayTime(g).all;
@@ -107,6 +126,7 @@ function timeTotal(){
   const by = sessionsByDay(), days = new Set(by.keys());
   Object.values(progress.timeDev || {}).forEach(T => Object.keys(T || {}).forEach(d => days.add(d)));
   Object.keys(progress.timeArch || {}).forEach(d => days.add(d));
+  (progress.acts || []).forEach(e => { if (e && e.d) days.add(e.d); });
   let all = 0, n = 0, first = "";
   days.forEach(day => { const s = dayTime({day, sess: by.get(day) || []}).all; if (s > 0){ all += s; n++; if (!first || day < first) first = day; } });
   return {all, days: n, first};
