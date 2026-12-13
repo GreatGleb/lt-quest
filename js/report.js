@@ -357,7 +357,7 @@ function timeCard(){
       <span class="muted" style="font-size:14px">${t.days} ${dw(t.days)} занятий · с ${esc(new Date(t.first+"T12:00").toLocaleDateString("ru",{day:"numeric",month:"long",year:"numeric"}))}</span></div></div>
     <div class="muted" style="font-size:13px;margin-top:8px">Считается только время в уроках и упражнениях — разминка, 🔁 повторение,
       ⚠️ проблемные, 🎯 слова. Главная, словарь и история не считаются. Если больше минуты нет никаких действий
-      (ни нажатий, ни ввода, ни движения мыши или пальца), дальше время не идёт. До 13 декабря 2026 — только время уроков.</div></div>`;
+      (ни нажатий, ни ввода, ни движения мыши или пальца), дальше время не идёт.</div></div>`;
 }
 // the report of one kind of a day: «📊 LT-QUEST: 🔁 Повторение · 2026-12-13», its time, its phrases (right / almost / wrong)
 function kindReport(day, k){
