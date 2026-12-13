@@ -239,6 +239,7 @@ function dictMatch(e, q){
 function renderDict(){
   dict.words = dictBuild();
   const n = dictCounts(dict.words);
+  $("#dictRead").innerHTML = `<span>Прочитано всего: ${fmtNum(wordsState().read)} <span class="vocab-i">ⓘ</span></span>`;   // the counter, as in the 🎯 pop-over
   $("#dictChips").innerHTML = DICT_STAGES.map(([s, t]) => `<button data-st="${s}" class="${dict.stage === s ? "on" : ""}">${t} (${fmtNum(n[s])})</button>`).join("");
   $("#dictChips").querySelectorAll("button").forEach(b => b.onclick = () => { dict.stage = b.dataset.st; dictFilter(); });
   $("#dictSearch").value = dict.q;
@@ -443,6 +444,6 @@ $("#dictList").onkeydown = e => {
   if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("dw-row")){ e.preventDefault(); dictToggle(e.target); }
 };
 $("#dictSearch").oninput = e => { dict.q = e.target.value; dictFilter(); };
-$("#dictScaleBtn").onclick = () => openVocab();          // the A1–C2 sheet (js/vocab.js)
+$("#dictScaleBtn").onclick = $("#dictRead").onclick = () => openVocab();          // the A1–C2 sheet (js/vocab.js)
 // home card (#vocabBox) → this tab. The page does not scroll: the header with the logo stays on top.
 function openDict(){ setTab("dict"); }

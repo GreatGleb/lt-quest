@@ -727,6 +727,9 @@ body[data-screen=play] .toast.out{transform:translateY(-10px) scale(.98)}
 /* =================================================== DICTIONARY =================================================== */
 .dict-head{margin-bottom:12px;gap:8px}
 .dict-head b{font-size:19px!important;letter-spacing:-.015em}
+.dict-title{flex:1;min-width:0}
+.dict-title b{display:block}
+.dict-read{width:auto;padding:2px 0 0}  /* «Прочитано всего» (js/vocab.js) — the same line as in the 🎯 pop-over */
 #dictChips button{font-size:13px;padding:5px 11px}
 .dict-tools{flex-wrap:nowrap;gap:8px;margin-bottom:12px}
 .dict-tools #dictSearch{flex:1 1 0;min-width:0;width:auto;font-size:15px!important;min-height:44px}
