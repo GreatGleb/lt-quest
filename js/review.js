@@ -344,8 +344,9 @@ function finishReview(){
   const good = res.filter(r => r !== "bad").length, bad = n - good;
   const M = REVIEW_MODES[G.reviewMode || "review"], [left1, leftN] = M.badLeft.split("|");
   const left = M.cards().length, gained = Math.max(0, xp - G.xpStart), today = reviewedToday();
-  // R2: wall-clock time of THIS заход (startedAt is reset for every round in startReviewGame), incl. pauses between answers.
-  const secs = Math.max(0, Math.round((Date.now() - (G.startedAt || Date.now()))/1000));
+  // R2: active time of THIS заход (G is new for every round): presses + ≤ 1 min after each (js/activetime.js)
+  actPing();
+  const secs = Math.max(0, Math.round((G.elapsedMs || 0)/1000));
   $("#stage").innerHTML = `<div class="review-done">
     <div style="font-size:56px">${left ? "✅" : "🎉"}</div>
     <h2 style="margin:6px 0">${left ? "Заход пройден" : M.allDone}</h2>

@@ -63,7 +63,9 @@ function pruneAttempts(keepAid){
   [...new Set(AT.attempts.map(a=>a.key))].forEach(k=>drop(AT.attempts.filter(a=>a.key===k), MAX_ATTEMPTS_PER_LESSON));
   drop(AT.attempts, MAX_ATTEMPTS_TOTAL);
 }
-function tick(){ const now = Date.now(); G.elapsedMs = (G.elapsedMs||0) + (now - (G.segStart||now)); G.segStart = now; }
+// active time of the lesson: G.elapsedMs grows with the pings of js/activetime.js (≤ 1 min after each press, only on the
+// exercise screen); tick() takes the time since the last press into it before a save / the finish
+function tick(){ actPing(); G.segStart = Date.now(); }
 function saveSession(){
   if (!G || G.review) return;                   // review mode is not a lesson attempt
   tick();

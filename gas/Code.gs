@@ -117,7 +117,7 @@ function route_(path, b, token) {
     case 'lessons-access': return locked_(() => lessonsAccess_(me, b.ids, b.action));
     case 'lessons-usage': return lessonsUsage_(me, b.ids);
     case 'progress': return locked_(() => {
-      const out = saveProgress_(me, b.progress);
+      const out = saveProgress_(me, b.progress, b.replace === true);
       if (Array.isArray(b.srs)) out.srs = saveSrs_(me, b.srs);
       return out;
     });
@@ -1091,8 +1091,14 @@ function saveSession_(me, session, xp) {
   }
   return { ok: true };
 }
-function saveProgress_(me, p) {
+// Прогресс хранится целиком; телефон + компьютер (или старая вкладка) раньше затирали друг друга — теперь храним
+// объединение того, что есть, и того, что пришло (mergeProgress_ = js/merge.js). Если в пришедшем чего-то не было —
+// отвечаем объединением, клиент его принимает. replace = перенос из файла (admin.js importData): как есть.
+function saveProgress_(me, p, replace) {
   if (!p || typeof p !== 'object') throw new Error('нет прогресса');
+  const gotJson = JSON.stringify(mergeProgress_({}, p));
+  if (!replace) p = mergeProgress_(getData_('p:' + me.id), p);
+  const gained = !replace && JSON.stringify(p) !== gotJson;
   setData_('p:' + me.id, p);
   setUse_(me.id, 3, useIds_(p, null));
   const sessions = Array.isArray(p.sessions) ? p.sessions : [];
@@ -1107,8 +1113,85 @@ function saveProgress_(me, p) {
   sh.getRange(row, 2, 1, 5).setValues([[Math.floor(Number(p.xp) || 0), sessions.length, acc, mastered, last]]);
   sh.getRange(row, 4).setNumberFormat('0%');
   if (sessions.length !== prevGames) rebuildPlayerProgress_(me.nick, sents);
-  return { ok: true };
+  return gained ? { ok: true, progress: p } : { ok: true };
 }
+// ---------- объединение двух копий прогресса: КОПИЯ js/merge.js (менять обе вместе) ----------
+function mergeProgress_(a, b){
+  const obj = x => x && typeof x === "object" && !Array.isArray(x) ? x : {};
+  const arr = x => Array.isArray(x) ? x : [];
+  const num = x => Number(x) || 0;
+  const str = x => x == null ? "" : String(x);
+  if (!a || typeof a !== "object") a = {};
+  if (!b || typeof b !== "object") b = {};
+  // a map key by key: b's keys first; f(x of a, y of b) for keys both have
+  const map = (A, B, f) => {
+    A = obj(A); B = obj(B);
+    const o = {};
+    Object.keys(B).forEach(k => { o[k] = k in A ? f(A[k], B[k], k) : B[k]; });
+    Object.keys(A).forEach(k => { if (!(k in o)) o[k] = A[k]; });
+    return o;
+  };
+  const o = {};
+  Object.keys(b).forEach(k => { o[k] = b[k]; });
+  Object.keys(a).forEach(k => { if (!(k in o)) o[k] = a[k]; });
+  o.xp = Math.max(num(a.xp), num(b.xp));
+
+  // finished lessons: one entry per finish (date + name); the later «отправлено» / «не отправлено» mark wins
+  const sMark = s => str(s.sent) > str(s.unsent) ? str(s.sent) : str(s.unsent);
+  const S = new Map(), sKey = s => str(s.date) + "|" + str(s.pack);
+  arr(b.sessions).forEach(s => { if (s) S.set(sKey(s), s); });
+  arr(a.sessions).forEach(s => { if (!s) return; const k = sKey(s), y = S.get(k); if (!y || sMark(s) > sMark(y)) S.set(k, s); });
+  if (a.sessions || b.sessions) o.sessions = [...S.values()].sort((x, y) => str(x.date).localeCompare(str(y.date)));
+
+  // the day log (js/report.js logAct): one entry per answer (time + kind + phrase); s / u = time of «sent» / «unsent»
+  const aMark = e => Math.max(num(e.s), num(e.u));
+  const E = new Map(), eKey = e => str(e.t) + "|" + str(e.k) + "|" + str(e.lt);
+  arr(b.acts).forEach(e => { if (e) E.set(eKey(e), e); });
+  arr(a.acts).forEach(e => { if (!e) return; const k = eKey(e), y = E.get(k); if (!y || aMark(e) > aMark(y)) E.set(k, e); });
+  if (a.acts || b.acts) o.acts = [...E.values()].sort((x, y) => str(x.t).localeCompare(str(y.t))).slice(-600);
+
+  // «повторено сегодня»: the bigger count, and never less than the log has for that day / kind
+  const perDay = {}, perKind = {};
+  arr(o.acts).forEach(e => { perDay[e.d] = (perDay[e.d] || 0) + 1; const K = perKind[e.d] = perKind[e.d] || {}; K[e.k] = (K[e.k] || 0) + 1; });
+  if (a.reviews || b.reviews){
+    o.reviews = map(a.reviews, b.reviews, (x, y) => Math.max(num(x), num(y)));
+    Object.keys(o.reviews).forEach(d => { o.reviews[d] = Math.max(num(o.reviews[d]), perDay[d] || 0); });
+  }
+  if (a.reviewKinds || b.reviewKinds){
+    o.reviewKinds = map(a.reviewKinds, b.reviewKinds, (x, y) => map(x, y, (p, q) => Math.max(num(p), num(q))));
+    Object.keys(o.reviewKinds).forEach(d => { const K = o.reviewKinds[d], L = perKind[d] || {};
+      if (K && typeof K === "object") Object.keys(K).forEach(k => { K[k] = Math.max(num(K[k]), L[k] || 0); }); });
+  }
+  // ⏱ active time (js/activetime.js): per tab → per day → per kind; a tab only grows its own numbers → the bigger one
+  if (a.timeDev || b.timeDev)
+    o.timeDev = map(a.timeDev, b.timeDev, (x, y) => map(x, y, (p, q) => map(p, q, (s, t) => Math.max(num(s), num(t)))));
+  if (a.timeArch || b.timeArch)            // days older than 30, all tabs together: day → kind → the bigger number
+    o.timeArch = map(a.timeArch, b.timeArch, (x, y) => map(x, y, (s, t) => Math.max(num(s), num(t))));
+
+  // phrases: the copy with more answers
+  if (a.sentences || b.sentences)
+    o.sentences = map(a.sentences, b.sentences, (x, y) => num(obj(x).ok) + num(obj(x).bad) + num(obj(x).seen) >
+                                                          num(obj(y).ok) + num(obj(y).bad) + num(obj(y).seen) ? x : y);
+  if (a.packs || b.packs)
+    o.packs = map(a.packs, b.packs, (x, y) => { x = obj(x); y = obj(y);
+      return Object.assign({}, x, y, {plays: Math.max(num(x.plays), num(y.plays)), best: Math.max(num(x.best), num(y.best)),
+                                      last: str(x.last) > str(y.last) ? x.last : y.last}); });
+  // words (js/vocab.js): meetings n or [n, e, l] — the copy with more meetings
+  const wn = v => typeof v === "number" ? v : num(arr(v)[0]);
+  if (a.wstat || b.wstat) o.wstat = map(a.wstat, b.wstat, (x, y) => wn(x) > wn(y) ? x : y);
+  if (a.words || b.words) o.words = Object.assign({}, obj(a.words), obj(b.words), {read: Math.max(num(obj(a.words).read), num(obj(b.words).read))});
+  if (a.attSent || b.attSent) o.attSent = map(a.attSent, b.attSent, (x, y) => y);
+  // 🔥 streak / 🎯 goal of the day (as goalMergeLocal, js/streak.js)
+  const sa = obj(a.streak), sb = obj(b.streak);
+  if (a.streak || b.streak) o.streak = str(sa.last) > str(sb.last) || (str(sa.last) === str(sb.last) && num(sa.count) > num(sb.count)) ? a.streak : b.streak;
+  const ga = obj(a.dayGoal), gb = obj(b.dayGoal);
+  if (a.dayGoal || b.dayGoal) o.dayGoal = str(ga.day) > str(gb.day) || (str(ga.day) === str(gb.day) && num(ga.done) > num(gb.done)) ? a.dayGoal : b.dayGoal;
+  if (a.warmDay || b.warmDay) o.warmDay = str(a.warmDay) > str(b.warmDay) ? a.warmDay : b.warmDay;
+  if (a.asks || b.asks) o.asks = Object.assign({}, obj(a.asks), obj(b.asks),
+    {imports: Math.max(num(obj(a.asks).imports), num(obj(b.asks).imports)), sent: Math.max(num(obj(a.asks).sent), num(obj(b.asks).sent))});
+  return o;
+}
+
 function rebuildPlayerProgress_(nick, sents) {
   const sh = sheet_('Прогресс');
   const last = sh.getLastRow();

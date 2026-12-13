@@ -75,6 +75,7 @@ function say(text, slow){
   return (async () => { for (const p of parts){ if (run !== sayRun) return; await sayChunk(p, slow); } })();
 }
 function sayChunk(text, slow){
+  if (typeof actPing === "function") actPing();   // ⏱ listening counts as activity (js/activetime.js)
   return new Promise(resolve => {
     endChunk();
     let fin = false, retry = null;

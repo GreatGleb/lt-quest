@@ -234,16 +234,30 @@ function saveBox(aid){
 // ---------- saving ----------
 // body.srs = SRS cards changed since the last save (sheet «SRS»); the server answers {srs: n} when it stored them.
 // An older server ignores body.srs and doesn't answer srs → the cards stay pending and go with the next save.
-const pushProgress = async () => {
+// The server keeps the union of its copy and this one (js/merge.js); r.progress = the union, when this copy lacked something
+// (another device / an older tab saved meanwhile) → taken in, merged with what changed here during the request.
+// replace = the progress from a backup file (admin.js importData): stored as is.
+const pushProgress = async (replace) => {
   progress.xp = xp;
   const srs = typeof SRS !== "undefined" ? SRS.pending() : [];
-  const r = await call("progress", srs.length ? {progress, srs} : {progress});
+  const body = srs.length ? {progress, srs} : {progress};
+  if (replace === true) body.replace = true;
+  const r = await call("progress", body);
   if (srs.length && r && r.srs != null) SRS.savedCards(srs);
+  if (r && r.progress && typeof r.progress === "object") progressTakeIn(r.progress);
   return r;
 };
-function saveProgress(){
+function progressTakeIn(server){
+  const m = mergeProgress(server, progress);
+  Object.keys(m).forEach(k => { progress[k] = m[k]; });
+  if ((progress.xp || 0) > xp){ xp = progress.xp; const e = $("#xp"); if (e) e.textContent = xp; }
+  if (document.body.dataset.screen === "home" && activeTab === "history" && typeof renderHistory === "function") renderHistory();
+}
+function saveProgress(opt){
   progress.xp = xp;
-  if (CLOUD) return withLoader(saveBox(), "сохраняю прогресс…", pushProgress, {fail:"Не удалось сохранить, попробуй ещё раз", wait:false})
+  if (typeof actSaved === "function") actSaved();   // ⏱ the day's active time goes with this save (js/activetime.js)
+  const replace = !!(opt && opt.replace);
+  if (CLOUD) return withLoader(saveBox(), "сохраняю прогресс…", () => pushProgress(replace), {fail:"Не удалось сохранить, попробуй ещё раз", wait:false})
     .catch(e=>{ if (!e.net) toast("⚠️ Прогресс не сохранился: "+esc(e.message)); });
   store.set("ltq_progress", progress);
   return Promise.resolve();

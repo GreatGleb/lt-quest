@@ -2,7 +2,8 @@
 
 // ---------- home ----------
 let filt = {level:"all", q:"", sort:"new"}, activeTab = "lessons";
-function show(id){ if (id !== "home" && activeTab === "dict") dictLeave(); if (typeof closeMore === "function") closeMore();
+function show(id){ actScreen(id);   // ⏱ active time (js/activetime.js)
+  if (id !== "home" && activeTab === "dict") dictLeave(); if (typeof closeMore === "function") closeMore();
   if (typeof statPop === "function") statPop(false);   // 🔥 / 🎯 pop-over (js/streak.js)   // 📖 the place in the dictionary is kept (js/dict.js)
   ["auth","home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); document.body.dataset.screen = id; window.scrollTo(0,0) }
 function setTab(t){

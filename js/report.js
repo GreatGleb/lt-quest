@@ -24,12 +24,12 @@ function sessionsByDay(){
 }
 
 // ---------- B9: the log of answers outside lessons ----------
-// progress.acts = [{t: ISO, d: day, k: kind, lt, r: ok|meh|hint|bad, e: what was typed (not ok only), s: 1 = sent,
+// progress.acts = [{t: ISO, d: day, k: kind, lt, r: ok|meh|hint|bad, e: what was typed (not ok only), s: time of «sent» (1 = old), u: time of «unsent»,
 //   ru: only when neither the SRS card nor progress.sentences has the translation}]
 // One entry = the first answer of a phrase in a round / warm-up (as SRS counts it). Kept: the last ACT_DAYS days and at
-// most ACT_MAX entries (it is saved with the progress: worst case 300 × ~490 chars ≈ 150 000 of the server's 400 000).
+// most ACT_MAX entries (it is saved with the progress: usually ~130 chars an entry ≈ 80 000 of the server's 400 000; 100+ answers a day → ~5 days kept).
 // `s` is set by a copy → what is done after it is «не отправлено».
-const ACT_DAYS = 30, ACT_MAX = 300;
+const ACT_DAYS = 30, ACT_MAX = 600;
 const actRu = lt => (SRS.deck[lt] || {}).ru || ((progress.sentences || {})[lt] || {}).ru || "";
 const ACT_KINDS = [["warm", "🔥 Разминка перед уроками"], ["review", "🔁 Повторение"],
                    ["problems", "⚠️ Ошибки (проблемные)"], ["words", "🎯 Тренировки слов"]];
@@ -112,7 +112,7 @@ function summarize(sess){
 }
 const errLine = e => `- ${e.lt}${e.ru?" ("+e.ru+")":""}${e.errors.length?" — "+e.errors.slice(0,4).join("; "):""}`;
 // one kind of answers outside lessons: «верно k из n», the right phrases in short, the mistakes in full
-function actLines(label, acts){
+function actLines(label, acts, secs){
   const by = new Map();
   acts.forEach(x=>{
     const e = by.get(x.lt) || {lt:x.lt, ru:actRu(x.lt), rs:[], errors:[]};
@@ -123,7 +123,7 @@ function actLines(label, acts){
   const es = [...by.values()];
   const bad = es.filter(e=>e.rs.includes("bad")), meh = es.filter(e=>!e.rs.includes("bad") && e.rs.some(r=>r!=="ok")),
         okd = es.filter(e=>e.rs.every(r=>r==="ok")), n = es.length;
-  const L = [`${label}: ${n} ${phrWord(n)} · верно ${n - bad.length} из ${n}`];
+  const L = [`${label}: ${n} ${phrWord(n)} · верно ${n - bad.length} из ${n}${secs > 0 ? ` · ⏱ ${durShort(secs)}` : ""}`];
   if (okd.length) L.push(`✅ Верно (${okd.length}): ${okd.map(e=>e.lt).join(" · ")}`);
   if (meh.length){ L.push(`🟡 Почти (диакритика / подсказка) (${meh.length}):`); meh.forEach(e=>L.push(errLine(e))); }
   if (bad.length){ L.push(`❌ Ошибки (${bad.length}):`); bad.forEach(e=>L.push(errLine(e))); }
@@ -145,10 +145,10 @@ function attemptLines(a){
 }
 // the activity of one day beyond finished lessons ([] = none)
 function activityLines(g){
-  const L = [], legacy = !g.part && (progress.reviewKinds || {})[g.day] || {};
+  const L = [], legacy = !g.part && (progress.reviewKinds || {})[g.day] || {}, tm = dayTime(g);
   ACT_KINDS.forEach(([k, label])=>{
     const acts = g.acts.filter(e=>e.k===k);
-    if (acts.length) L.push("", ...actLines(label, acts));
+    if (acts.length) L.push("", ...actLines(label, acts, tm[k]));
     else if (legacy[k]) L.push("", `${label}: ${legacy[k]} ${phrWord(legacy[k])}`);   // a day from before the log: only the count
   });
   if (g.atts.length){
@@ -165,7 +165,11 @@ function reportFor(groups){
   const multi = groups.length > 1;
   const L = [];
   L.push(multi ? `📊 LT-QUEST: ОТЧЁТ ЗА ${groups.length} ДН. (${groups[0].day} — ${groups[groups.length-1].day})` : `📊 LT-QUEST: ОТЧЁТ ЗА ДЕНЬ ${groups[0].day}`);
-  L.push(all.length ? `${all.length} ${lessonsWord(all.length)} · точность ${sm.correct}/${sm.answered} (${sm.pct}%) · ~${sm.mins} мин · +${sm.xp} XP` : "Пройденных уроков нет");
+  // ⏱ all practice of the day(s), by kind (js/activetime.js): presses + ≤ 1 min after each sign of life
+  const tm = {}; groups.forEach(g=>{ const t = dayTime(g); Object.keys(t).forEach(k=>{ if (typeof t[k] === "number") tm[k] = (tm[k] || 0) + t[k]; }); });
+  const mins = minsOf(tm.all || 0);
+  L.push(all.length ? `${all.length} ${lessonsWord(all.length)} · точность ${sm.correct}/${sm.answered} (${sm.pct}%) · +${sm.xp} XP` : "Пройденных уроков нет");
+  if (mins) L.push(`⏱ Время занятий: ~${mins} мин${timeParts(tm) ? ` — ${timeParts(tm)}` : ""} (простой дольше минуты не считается)`);
   const extra = [acts.length ? `вне уроков ${acts.length} ${ansWord(acts.length)} (верно ${acts.filter(e=>e.r!=="bad").length})` : "",
                  atts.length ? `начатых уроков: ${atts.length}` : ""].filter(Boolean);
   if (extra.length) L.push(extra.join(" · ").replace(/^./, c=>c.toUpperCase()));
@@ -174,7 +178,7 @@ function reportFor(groups){
     groups.forEach(g=>{
       if (!g.sess.length) return;
       if (multi) L.push(`📅 ${g.day}:`);
-      g.sess.forEach(s=>L.push(`- ${s.pack}${s.level?" ("+s.level+")":""} — ${s.pct}%${s.mistakesOnly?" · 🎯 повтор ошибок":""}${s.sent?" · 📨 уже отправлялся":""}`));
+      g.sess.forEach(s=>L.push(`- ${s.pack}${s.level?" ("+s.level+")":""} — ${s.pct}%${s.mistakesOnly?" · 🎯 повтор ошибок":""}${s.sent?" · 📨 уже отправлялся":""}${s.secs!=null?` · ⏱ ${fmtDur(s.secs)}`:""}`));
     });
   }
   // ---- B9: everything else the player did — warm-up, review, problems, word training, unfinished lessons; by day ----
@@ -205,7 +209,7 @@ function pushDayReport(day){
   const g = dayGroup(day);
   if (groupEmpty(g)) return;
   const sm = summarize(g.sess);
-  call("day-report", {day, text: reportFor([g]), lessons: g.sess.length, pct: sm.pct, mins: sm.mins, xp: sm.xp,
+  call("day-report", {day, text: reportFor([g]), lessons: g.sess.length, pct: sm.pct, mins: minsOf(daySecs(g)), xp: sm.xp,
     sent: groupSent(g)}).catch(()=>{});   // older backend without this endpoint → ignore
 }
 // what: day groups; a sessions array (one lesson's report) is taken as just those sessions
@@ -215,7 +219,7 @@ function markSent(what){
   const gs = asGroups(what);
   gs.forEach(g=>{
     g.sess.forEach(s=>{ progress.sessions[s._i].sent = now; });
-    g.acts.forEach(e=>{ e.s = 1; });
+    g.acts.forEach(e=>{ e.s = Date.now(); });                  // a time: the later of «sent» / «unsent» wins (js/merge.js)
     g.atts.forEach(a=>{ AS[a.aid] = lessonAnswers(a); });
   });
   Object.keys(AS).forEach(aid=>{ if (!(AT.attempts||[]).some(a=>a.aid===aid)) delete AS[aid]; });   // gone attempts
@@ -228,9 +232,9 @@ const sentDays = gs => [...new Set(gs.flatMap(g=>[g.day, ...g.sess.map(s=>s.day 
 function markUnsent(what){
   const gs = asGroups(what), AS = progress.attSent || {};
   gs.forEach(g=>{
-    g.sess.forEach(s=>{ delete progress.sessions[s._i].sent; });
-    g.acts.forEach(e=>{ delete e.s; });
-    g.atts.forEach(a=>{ delete AS[a.aid]; });
+    g.sess.forEach(s=>{ const x = progress.sessions[s._i]; delete x.sent; x.unsent = new Date().toISOString(); });
+    g.acts.forEach(e=>{ delete e.s; e.u = Date.now(); });     // «unsent» with its time: a merge doesn't bring «sent» back
+    g.atts.forEach(a=>{ AS[a.aid] = 0; });
   });
   saveProgress();
   renderUnsent();                                              // the home «📮» card counts it again
@@ -287,11 +291,14 @@ function renderHistory(){
   const box = $("#historyBox");
   const days = activeDays().reverse();
   if (!days.length){ box.innerHTML = `<div class="card muted">Пока пусто — пройди первый урок 🙂</div>`; return; }
-  box.innerHTML = days.slice(0, 90).map(day=>{
+  box.innerHTML = timeCard() + days.slice(0, 90).map(day=>{
     const g = dayGroup(day), sess = g.sess, sm = summarize(sess);
     const sent = groupSent(g), hasSent = groupHasSent(g);
     const bad = g.acts.filter(e=>e.r==="bad").length;
-    const what = [sess.length ? `${sess.length} ${lessonsWord(sess.length)} · ${sm.pct}% · ~${sm.mins} мин${sm.xp?` · +${sm.xp} XP`:""}` : "",
+    const tm = dayTime(g), mins = minsOf(tm.all), parts = timeParts(tm);
+    const kinds = ACT_KINDS.map(([k, label])=>({k, label, acts: g.acts.filter(e=>e.k===k), secs: tm[k] || 0})).filter(x=>x.acts.length);
+    const what = [mins ? `⏱ ~${mins} мин занятий${parts && !tm.old ? `<br><span style="font-size:13px">${parts}</span>` : ""}` : "",
+      sess.length ? `${sess.length} ${lessonsWord(sess.length)} · ${sm.pct}%${sm.xp?` · +${sm.xp} XP`:""}` : "",
       g.acts.length ? `🔁 ${g.acts.length} ${phrWord(g.acts.length)} вне уроков${bad?` · ❌ ${bad} с ошибкой`:""}` : "",
       g.atts.length ? `⏸ начато уроков: ${g.atts.length}` : ""].filter(Boolean).join("<br>");
     return `<div class="card">
@@ -306,6 +313,15 @@ function renderHistory(){
             <button class="btn ghost small" data-copyles="${s._i}" title="Скопировать отчёт урока">📋</button>
             ${s.sent ? `<button class="btn ghost small" data-unsentles="${s._i}" title="Отметить, что отчёт не был отправлен в ChatGPT">📮</button>` : ""}</div>
           <details><summary class="muted" style="cursor:pointer;font-size:13px">показать отчёт</summary><pre class="report">${esc(lessonReport(s))}</pre></details>`).join("")}
+      </details>` : ""}
+      ${kinds.length ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Повторы (${kinds.length})</summary>
+        ${kinds.map(x=>{ const n = new Set(x.acts.map(e=>e.lt)).size, bad = new Set(x.acts.filter(e=>e.r==="bad").map(e=>e.lt)).size,
+                             sent = x.acts.every(e=>e.s), some = x.acts.some(e=>e.s);
+          return `<div class="pk" style="margin-top:8px"><div><b>${esc(x.label)}</b><br>
+            <span class="muted" style="font-size:13px">${n} ${phrWord(n)}${bad ? ` · ❌ ${bad} с ошибкой` : ""}${x.secs ? ` · ⏱ ${fmtDur(x.secs)}` : ""}${sent ? " · 📨 отправлен" : ""}</span></div>
+            <button class="btn ghost small" data-copykind="${day}|${x.k}" title="Скопировать отчёт: ${esc(x.label)}">📋</button>
+            ${some ? `<button class="btn ghost small" data-unsentkind="${day}|${x.k}" title="Отметить, что отчёт не был отправлен в ChatGPT">📮</button>` : ""}</div>
+          <details><summary class="muted" style="cursor:pointer;font-size:13px">показать отчёт</summary><pre class="report">${esc(kindReport(day, x.k))}</pre></details>`; }).join("")}
       </details>` : ""}</div>`;
   }).join("");
   box.querySelectorAll("[data-copyday]").forEach(b=>b.onclick=async()=>{
@@ -323,6 +339,32 @@ function renderHistory(){
   box.querySelectorAll("[data-unsentles]").forEach(b=>b.onclick=()=>{
     const i = +b.dataset.unsentles; markUnsent([{...progress.sessions[i], _i:i}]); renderHistory();
   });
+  // one kind of a day (🔁 / ⚠️ / 🎯 / 🔥): its own report, marks only its answers
+  const kindGroup = v => { const [day, k] = v.split("|"); return {day, sess: [], acts: dayGroup(day).acts.filter(e=>e.k===k), atts: []}; };
+  box.querySelectorAll("[data-copykind]").forEach(b=>b.onclick=async()=>{
+    const [day, k] = b.dataset.copykind.split("|");
+    if (await copyAndMark(kindReport(day, k) + "\n\nОбнови мой прогресс и дай следующий урок.", [kindGroup(b.dataset.copykind)], b)) setTimeout(renderHistory, 1500);
+  });
+  box.querySelectorAll("[data-unsentkind]").forEach(b=>b.onclick=()=>{ markUnsent([kindGroup(b.dataset.unsentkind)]); renderHistory(); });
+}
+// ⏱ the top of History: all the time in the game + how it is counted (js/activetime.js)
+function timeCard(){
+  const t = timeTotal();
+  if (!t.all) return "";
+  const dw = n => n%10===1&&n%100!==11 ? "день" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "дня" : "дней";
+  return `<div class="card" id="timeTotal">
+    <div class="row"><div style="flex:1"><b style="font-size:18px">⏱ Всего в игре: ${durShort(t.all)}</b><br>
+      <span class="muted" style="font-size:14px">${t.days} ${dw(t.days)} занятий · с ${esc(new Date(t.first+"T12:00").toLocaleDateString("ru",{day:"numeric",month:"long",year:"numeric"}))}</span></div></div>
+    <div class="muted" style="font-size:13px;margin-top:8px">Считается только время в уроках и упражнениях — разминка, 🔁 повторение,
+      ⚠️ проблемные, 🎯 слова. Главная, словарь и история не считаются. Если больше минуты нет никаких действий
+      (ни нажатий, ни ввода, ни движения мыши или пальца), дальше время не идёт. До 13 декабря 2026 — только время уроков.</div></div>`;
+}
+// the report of one kind of a day: «📊 LT-QUEST: 🔁 Повторение · 2026-12-13», its time, its phrases (right / almost / wrong)
+function kindReport(day, k){
+  const g = dayGroup(day), label = (ACT_KINDS.find(x=>x[0]===k) || [k, k])[1], secs = dayTime(g)[k] || 0;
+  const L = actLines(label, g.acts.filter(e=>e.k===k), secs);
+  L[0] = `📊 LT-QUEST: ${label} · ${day}\n${L[0]}`;
+  return L.join("\n");
 }
 
 

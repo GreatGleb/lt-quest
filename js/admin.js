@@ -67,7 +67,7 @@ async function importData(d){
   for (const p of (d.packs||[])) { try { await addLesson(p); added++; } catch(e){} }
   if (d.progress){
     progress = {...emptyProgress(), ...d.progress}; xp = progress.xp||0; $("#xp").textContent = xp;
-    await saveProgress();
+    await saveProgress({replace: true});          // as in the file, not merged with what the server has (js/merge.js)
   }
   toast(`✅ Перенесено: ${added} уроков, ${progress.sessions.length} игр, ${xp} XP`);
   renderHome();
