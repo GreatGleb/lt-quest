@@ -40,6 +40,7 @@ async function init(){
   }
   if (CLOUD) goalMergeLocal();          // goal / streak answers not on the server yet (js/streak.js)
   xp = progress.xp||0; $("#xp").textContent = xp;
+  if (typeof actRestore === "function" && actRestore() && CLOUD) saveProgress();   // ⏱ time counted here, not saved yet
   reportMigrate();                      // B10: old attempts of a player from before the day log count as sent (js/report.js)
   renderHome();
   // SRS: one-time cards for phrases already learned (only when the server keeps the «SRS» sheet);

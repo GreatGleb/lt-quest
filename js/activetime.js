@@ -43,6 +43,32 @@ function actCredit(ms, now){
   K[k] = (Number(K[k]) || 0) + secs;
   actDirty = true;
   actPrune(now);
+  actKeep();
+}
+// the time is saved with the progress, and in a lesson that happens only after the warm-up and at the finish — a reload /
+// a phone that unloads the page in the middle lost it (the lesson's own time lives in the attempt, so «⏱ урок» was more
+// than the day). So this browser also keeps its tabs' time (localStorage, per account); init takes it back (actRestore).
+const actStoreKey = () => "ltq_timedev_" + (AUTH && AUTH.nick ? AUTH.nick : "guest");
+function actKeep(){
+  try {
+    const all = store.get(actStoreKey(), {}) || {};
+    all[TAB_ID] = (progress.timeDev || {})[TAB_ID] || {};
+    const from = dayOf(Date.now() - (TIME_DAYS - 1) * 86400000);
+    Object.keys(all).forEach(t => { const T = all[t] || {}; Object.keys(T).forEach(d => { if (d < from) delete T[d]; });
+      if (!Object.keys(T).length) delete all[t]; });
+    store.set(actStoreKey(), all);
+  } catch(e){}
+}
+// called by init() once the progress is loaded: what this browser counted and the server doesn't have yet → into it, saved
+function actRestore(){
+  const mine = store.get(actStoreKey(), null);
+  if (!mine || typeof mine !== "object") return false;
+  const before = JSON.stringify(progress.timeDev || {});
+  progress.timeDev = mergeProgress({timeDev: progress.timeDev || {}}, {timeDev: mine}).timeDev;
+  actPrune(Date.now());
+  if (JSON.stringify(progress.timeDev) === before) return false;
+  actDirty = true;
+  return true;
 }
 // days older than TIME_DAYS leave timeDev, folded into progress.timeArch = {day: {kind: secs}} (all tabs together) —
 // one small entry a day, kept for good: the «⏱ Всего в игре» total of History. Merge: the bigger number (js/merge.js).
@@ -80,7 +106,11 @@ let actMoveAt = 0;
 const actMove = () => { const n = Date.now(); if (n - actMoveAt >= 2000){ actMoveAt = n; actPing(); } };
 ["pointermove", "touchmove", "scroll"].forEach(t => document.addEventListener(t, actMove, {capture: true, passive: true}));
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden){ if (actLast) actPing(); actLast = 0; }    // the ping before hiding still counts (≤ 1 min)
+  if (document.hidden){                                            // the ping before hiding still counts (≤ 1 min)
+    if (actLast) actPing();
+    actLast = 0;
+    if (actDirty && CLOUD) saveProgress();                         // a phone may unload the page while it is hidden
+  }
   else if (actOn()) actLast = Date.now();
 });
 // seconds of a day by kind {lesson, warm, review, problems, words, all}: the counted time (all tabs);
