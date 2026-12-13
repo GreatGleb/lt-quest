@@ -122,11 +122,12 @@ function vocabHTML(){
   return `<div class="vocab" id="vocabBox">
     <div class="vocab-line" id="vocabLine">${top}</div>
     <div class="vocab-bar"><i style="width:${pct}%"></i></div>
-    <button class="vocab-sub" id="vocabSub" title="${esc(VOCAB_SUB_TIP)}"><span>Слов из пройденных уроков: ${fmtNum(v.uniq)}</span><span>Прочитано всего: ${fmtNum(v.read)} <span class="vocab-i">ⓘ</span></span></button></div>`;
+    <button class="vocab-sub" id="vocabSub" title="${esc(VOCAB_SUB_TIP)}"><span>Слов из пройденных уроков: ${fmtNum(v.uniq)}</span><span id="vocabRead">Прочитано всего: ${fmtNum(v.read)} <span class="vocab-i">ⓘ</span></span></button></div>`;
 }
 // the whole block (easier to hit on a phone) → the A1–C2 sheet with what each number means (2026-12-13: it went to the
 // «📖 Словарь» tab, which looked like «nothing happens» when that tab was already open); the tab has the same sheet's button
-function wireVocab(){ $("#vocabBox").onclick = openVocab; }
+// «Прочитано всего» → its own sheet (what it counts and why it matters, 2026-12-14)
+function wireVocab(){ $("#vocabBox").onclick = e => e.target.closest("#vocabRead") ? openRead() : openVocab(); }
 function openVocab(){
   const v = vocabCounts(), g = vocabGoal(v.learned);
   $("#vocabScale").innerHTML = VOCAB_LEVELS.map(([lv, t]) => {
@@ -138,6 +139,18 @@ function openVocab(){
                                   : `Уровень C2 по словарю достигнут · выучено ${fmtNum(v.learned)}`;
   $("#vocabSheet").classList.remove("hidden");
 }
+// 📖 «Прочитано всего» sheet: the number, ≈ book pages (a page ≈ 250 words), what counts, why it matters
+function openRead(){
+  const r = wordsState().read, pages = Math.round(r / 250);
+  $("#readNum").textContent = `${fmtNum(r)} ${plural(r, "слово", "слова", "слов")}`;
+  $("#readPages").textContent = pages >= 1 ? `≈ ${fmtNum(pages)} ${plural(pages, "страница", "страницы", "страниц")} книги (страница ≈ 250 слов)` : "меньше страницы книги (страница ≈ 250 слов)";
+  $("#readSheet").classList.remove("hidden");
+}
+function closeRead(){ $("#readSheet").classList.add("hidden"); }
+$("#readClose").onclick = closeRead;
+$("#readSheet").onclick = e => { if (e.target.id === "readSheet") closeRead(); };
+$("#readScale").onclick = () => { closeRead(); openVocab(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#readSheet").classList.contains("hidden")) closeRead(); });
 function closeVocab(){ $("#vocabSheet").classList.add("hidden"); }
 $("#vocabClose").onclick = closeVocab;
 $("#vocabSheet").onclick = e => { if (e.target.id === "vocabSheet") closeVocab(); };

@@ -444,6 +444,7 @@ $("#dictList").onkeydown = e => {
   if ((e.key === "Enter" || e.key === " ") && e.target.classList.contains("dw-row")){ e.preventDefault(); dictToggle(e.target); }
 };
 $("#dictSearch").oninput = e => { dict.q = e.target.value; dictFilter(); };
-$("#dictScaleBtn").onclick = $("#dictRead").onclick = () => openVocab();          // the A1–C2 sheet (js/vocab.js)
+$("#dictScaleBtn").onclick = () => openVocab();          // the A1–C2 sheet (js/vocab.js)
+$("#dictRead").onclick = () => openRead();               // «Прочитано всего» sheet (js/vocab.js)          // the A1–C2 sheet (js/vocab.js)
 // home card (#vocabBox) → this tab. The page does not scroll: the header with the logo stays on top.
 function openDict(){ setTab("dict"); }

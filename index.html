@@ -380,6 +380,28 @@
       <div class="row intro-nav"><button class="btn ghost" id="introPrev" type="button">‹ Назад</button><button class="btn" id="introNext" type="button">Дальше ›</button></div>
     </div>
   </div>
+  <!-- 📖 «Прочитано всего» (js/vocab.js openRead) -->
+  <div class="sheet hidden" id="readSheet">
+    <div class="sheet-card">
+      <div class="row" style="margin-bottom:10px"><b style="flex:1;font-size:18px">📖 Прочитано всего</b><button class="icon-btn" id="readClose">✕</button></div>
+      <div class="read-num" id="readNum"></div>
+      <div class="muted read-pages" id="readPages"></div>
+      <div class="vocab-help">
+        <p><b>Что это.</b> Сколько слов на литовском ты прочитал в игре, с повторами. Если одно слово встретилось 10 раз, это 10.</p>
+        <p><b>Что считается:</b></p>
+        <ul>
+          <li>новая фраза и история — когда открыл её в первый раз;</li>
+          <li>каждое упражнение — все слова фразы, на которую ответил;</li>
+          <li>разминка, повторения и ⚠️ Проблемные — так же.</li>
+        </ul>
+        <p class="muted">Не считается: второй ответ на тот же шаг и повторный показ той же карточки (‹ назад, выход и возврат в урок).</p>
+        <p><b>Почему это важно.</b> Слово запоминается не с первого раза: его нужно встретить много раз, в разных фразах. Чем больше ты читаешь, тем больше таких встреч, и тем быстрее слова переходят в «🎓 Выучено».</p>
+        <p>«Выучено» растёт медленно — фразе нужны недели повторений. «Прочитано» растёт каждый день, даже когда новых слов нет: повторение — тоже работа, и здесь она видна.</p>
+        <p class="muted">Это счётчик объёма, а не уровня. Сравнивай с собой: на сколько выросло за неделю.</p>
+      </div>
+      <button class="btn ghost small" id="readScale" type="button">🎓 Шкала A1–C2</button>
+    </div>
+  </div>
   <div class="sheet hidden" id="vocabSheet">
     <div class="sheet-card">
       <div class="row" style="margin-bottom:10px"><b style="flex:1;font-size:18px">🎓 Словарь</b><button class="icon-btn" id="vocabClose">✕</button></div>

@@ -18,7 +18,7 @@
 //   (see play.js / navbar rule). It slides away while scrolling down and while a phone keyboard is open (navIslandUI).
 // Dates: none stored. Login screen: never an entry.
 const NAV_TABS = ["lessons", "dict", "add", "history", "rating", "profile"];
-const NAV_SHEETS = {attemptsSheet: "Попытки", stepsSheet: "Шаги", promptSheet: "Промпт", vocabSheet: "Шкала A1–C2",
+const NAV_SHEETS = {attemptsSheet: "Попытки", stepsSheet: "Шаги", promptSheet: "Промпт", vocabSheet: "Шкала A1–C2", readSheet: "Прочитано всего",
                     askSheet: "Запрос", askListSheet: "Запросы", readerSheet: "Глава", introSheet: "Как играть", saveSheet: "Сохранить сайт", pushSheet: "Напоминания", goneSheet: "Урок"};
 { const h = location.hash.slice(1); if (NAV_TABS.includes(h)) activeTab = h; }   // a reload: the same tab
 
@@ -97,7 +97,7 @@ const NAV = (() => {
   }
 
   function closeSheets(keep){
-    const fn = {attemptsSheet: "closeAttempts", stepsSheet: "closeSteps", promptSheet: "closePrompt", vocabSheet: "closeVocab",
+    const fn = {attemptsSheet: "closeAttempts", stepsSheet: "closeSteps", promptSheet: "closePrompt", vocabSheet: "closeVocab", readSheet: "closeRead",
                 askSheet: "closeAsk", askListSheet: "closeAskList", readerSheet: "closeReader", introSheet: "closeIntro", saveSheet: "dismissSave", pushSheet: "dismissPush", goneSheet: "closeGone"};
     Object.keys(NAV_SHEETS).forEach(id => {
       if (id === keep || !$v(id)) return;
