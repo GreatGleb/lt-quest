@@ -124,8 +124,9 @@ function vocabHTML(){
     <div class="vocab-bar"><i style="width:${pct}%"></i></div>
     <button class="vocab-sub" id="vocabSub" title="${esc(VOCAB_SUB_TIP)}"><span>Слов из пройденных уроков: ${fmtNum(v.uniq)}</span><span>Прочитано всего: ${fmtNum(v.read)} <span class="vocab-i">ⓘ</span></span></button></div>`;
 }
-// the whole block (easier to hit on a phone) → the «📖 Словарь» tab (js/dict.js); the A1–C2 sheet opens from its button
-function wireVocab(){ $("#vocabBox").onclick = openDict; }
+// the whole block (easier to hit on a phone) → the A1–C2 sheet with what each number means (2026-12-13: it went to the
+// «📖 Словарь» tab, which looked like «nothing happens» when that tab was already open); the tab has the same sheet's button
+function wireVocab(){ $("#vocabBox").onclick = openVocab; }
 function openVocab(){
   const v = vocabCounts(), g = vocabGoal(v.learned);
   $("#vocabScale").innerHTML = VOCAB_LEVELS.map(([lv, t]) => {
