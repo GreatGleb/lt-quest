@@ -451,14 +451,20 @@ function adminImport_(me, list, publishNew) {
  * Дописать уроки в конец СВОЕЙ главы (ответ 8а): ids — все уроки главы (k = 1…n), packs — новые уроки по порядку.
  * Новые получают k = n+1…n+m, у старых n меняется на n+m: название «… · Урок k/N», колонка «Урок k/n», блоб урока.
  * Ключ главы (автор + название) тот же; если с новым хвостом название не влезает в 80 знаков — оно укорачивается у всех.
+ * Один id урока БЕЗ главы = продолжить отдельный урок: он становится «Урок 1/N», его название — название главы.
  */
 function appendLessons_(me, ids, packs) {
-  if (!Array.isArray(ids) || ids.length < 2 || ids.length > 200) throw new Error('нужны уроки главы');
+  if (!Array.isArray(ids) || !ids.length || ids.length > 200) throw new Error('нужны уроки главы');
   if (!Array.isArray(packs) || !packs.length || packs.length > 30) throw new Error('нужны новые уроки');
   const t = lessonRows_(), rows = ids.map(id => t.rows.findIndex(r => String(r[0]) === String(id)));
   if (rows.some(i => i < 0)) throw new Error('урок главы не найден');
   if (rows.some(i => rowAuthor_(t.rows[i]) !== me.id)) throw new Error('дописать можно только в свою главу');
-  const chs = rows.map(i => { const kn = /^(\d+)\/(\d+)$/.exec(String(t.rows[i][14]).replace(/^'/, '')); return { title: String(t.rows[i][13]).replace(/^'/, ''), k: kn ? +kn[1] : 0, n: kn ? +kn[2] : 0 }; });
+  let chs = rows.map(i => { const kn = /^(\d+)\/(\d+)$/.exec(String(t.rows[i][14]).replace(/^'/, '')); return { title: String(t.rows[i][13]).replace(/^'/, ''), k: kn ? +kn[1] : 0, n: kn ? +kn[2] : 0 }; });
+  if (ids.length === 1) {   // отдельный урок (не глава и не продолжение чужой главы)
+    const r = t.rows[rows[0]];
+    if (chs[0].title || String(r[16] || '').replace(/^'/, '')) throw new Error('это не отдельный урок');
+    chs = [{ title: String(r[2]).replace(/^'/, '').trim() || 'Глава', k: 1, n: 1 }];
+  }
   const n = chs[0].n, ks = chs.map(c => c.k).sort((a, b) => a - b);
   if (!chs[0].title || chs.some(c => c.title !== chs[0].title || c.n !== n) || ks.join() !== Array.from({ length: n }, (_, i) => i + 1).join())
     throw new Error('это не целая глава');

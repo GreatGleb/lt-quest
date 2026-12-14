@@ -142,8 +142,8 @@ function renderPromptSheet(){
   $("#promptLevelRow").classList.toggle("hidden", promptMode === "cont");    // the chapter's level
   if (promptMode === "cont"){
     const ts = appendTargets(), sel = $("#promptCh"), cur = promptCtx ? promptCtx.key : sel.value;
-    sel.innerHTML = ts.length ? ts.map(g => `<option value="${esc(g.key)}">${esc(g.title)} · ${g.lessons.length} ${plural(g.lessons.length, "урок", "урока", "уроков")} · ${esc(g.level || "")}</option>`).join("")
-      : `<option value="">Пока нет глав</option>`;
+    sel.innerHTML = ts.length ? ts.map(g => `<option value="${esc(g.key)}">${esc(g.title)} · ${g.single ? "отдельный урок" : g.lessons.length + " " + plural(g.lessons.length, "урок", "урока", "уроков")} · ${esc(g.level || "")}</option>`).join("")
+      : `<option value="">Пока нет своих уроков и глав</option>`;
     if (ts.some(g => g.key === cur)) sel.value = cur;
     if (!promptCtx || promptCtx.key !== sel.value) loadPromptCtx(sel.value);
   }
