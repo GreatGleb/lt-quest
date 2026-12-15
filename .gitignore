@@ -3,3 +3,4 @@ __pycache__/
 *.tmp
 lt-quest-backup-*.json
 tests/
+server/node_modules/

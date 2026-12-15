@@ -1,0 +1,11 @@
+{
+  "name": "ltq-server",
+  "private": true,
+  "description": "LT Quest server on Firebase (Cloud Functions + Firestore). Same protocol as gas/Code.gs — see CONTRACT.md",
+  "main": "index.js",
+  "engines": { "node": "22" },
+  "dependencies": {
+    "firebase-admin": "^13.0.0",
+    "firebase-functions": "^6.0.0"
+  }
+}
