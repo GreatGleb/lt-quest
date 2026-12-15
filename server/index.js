@@ -12,5 +12,6 @@ exports.api = onRequest({ region: 'europe-central2', cors: true, maxInstances: 1
   res.set('Access-Control-Allow-Origin', '*');
   if (req.method === 'GET') { res.json({ ok: true, app: 'lt-quest' }); return; }
   const raw = typeof req.body === 'string' ? req.body : req.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(req.body || {});
-  res.json(await app.handle(raw));
+  try { res.json(await app.handle(raw)); }
+  catch (e) { console.error(e); res.status(503).send('unavailable'); }
 });

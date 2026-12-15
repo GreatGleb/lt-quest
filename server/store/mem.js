@@ -1,29 +1,27 @@
-// In-memory store for tests (tests/fakefb.js). Same interface as store/firestore.js:
+// In-memory store for tests (tests/fakefb.js). Same interface and the same limits as store/firestore.js (store/common.js):
 //   await get(coll, id) → object | null      await set(coll, id, obj)      await del(coll, id)
-//   await all(coll) → [[id, obj], …] (insertion order)                    await tx(async s => …) — s has the same methods
-// coll is a path like 'users' or 'users/<id>/courses'. Values are deep-copied in and out (as Firestore would).
-// reads: a counter of documents read (for the «state ≤ 10 reads» checks).
-const copy = v => v == null ? null : JSON.parse(JSON.stringify(v));
+//   await all(coll) → [[id, obj], …] (by id)                              await tx(async s => …) — s has the same methods
+// coll: 'users' or sub('users', id, 'courses'). Inside tx use only s; a nested tx would wait for itself.
+// reads: a counter of documents read (for the «state ≤ 10 reads» checks). Not imitated: retries of a transaction.
+const { encId, decId, checkColl, cleanDoc, txStore, byId } = require('./common');
 function memStore() {
   const colls = new Map();
-  const c = name => { if (!colls.has(name)) colls.set(name, new Map()); return colls.get(name); };
+  const c = name => { checkColl(name); if (!colls.has(name)) colls.set(name, new Map()); return colls.get(name); };
   let chain = Promise.resolve();
   const s = {
     reads: 0,
-    async get(coll, id) { s.reads++; return copy(c(coll).get(String(id))); },
-    async set(coll, id, obj) { c(coll).set(String(id), copy(obj)); },
-    async del(coll, id) { c(coll).delete(String(id)); },
-    async all(coll) { const m = c(coll); s.reads += m.size || 1; return [...m].map(([k, v]) => [k, copy(v)]); },
-    // one transaction at a time (Node is single-threaded, but handlers await between reads and writes)
-    // fn throws → everything it wrote is rolled back, as in Firestore (no nested tx: it would wait for itself)
-    tx(fn) {
+    async get(coll, id) { s.reads++; const v = c(coll).get(encId(id)); return v ? cleanDoc(v) : null; },
+    async set(coll, id, obj) { c(coll).set(encId(id), cleanDoc(obj)); },
+    async del(coll, id) { c(coll).delete(encId(id)); },
+    async all(coll) { const m = c(coll); s.reads += m.size || 1; return [...m].sort(byId).map(([e, v]) => [decId(e), cleanDoc(v)]); },
+    tx(fn) {   // one at a time: handlers await between reads and writes
       const run = chain.then(async () => {
-        const before = new Map([...colls].map(([k, m]) => [k, new Map(m)]));
-        try { return await fn(s); } catch (e) { colls.clear(); before.forEach((m, k) => colls.set(k, m)); throw e; }
+        const t = txStore(s.get, s.all), res = await fn(t.s);
+        t.writes().forEach(([coll, e, v]) => { if (v === null) c(coll).delete(e); else c(coll).set(e, v); });
+        return res;
       });
       chain = run.catch(() => {}); return run;
-    },
-    dump() { return Object.fromEntries([...colls].map(([k, m]) => [k, Object.fromEntries(m)])); }
+    }
   };
   return s;
 }

@@ -32,7 +32,7 @@ async function register(s, nick, pass) {
 }
 async function login(s, nick, pass) {
   const id = str(nick, 40).toLowerCase();
-  const u = id ? await s.get('users', id) : null;
+  const u = id ? await s.get('users', id) : null;   // any text: the store escapes «/» etc. (NICK_RE would refuse «İ» in lower case)
   const bad = 'неверный ник или пароль';
   if (!u) fail(bad);
   const now = Date.now();

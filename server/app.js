@@ -17,7 +17,7 @@ function makeApp(store) {
       'push-subscribe': () => todo(path), 'push-state': () => todo(path), 'push-off': () => todo(path),
       'leaderboard': () => todo(path)
     };
-    if (open[path]) return open[path]();
+    if (Object.hasOwn(open, path)) return open[path]();
     // logged in only
     const me = await A.auth(s, token);
     const authed = {
@@ -27,7 +27,7 @@ function makeApp(store) {
       'progress': () => todo(path), 'session': () => todo(path), 'last-input': () => todo(path), 'report': () => todo(path),
       'day-report': () => todo(path), 'admin-import': () => todo(path)
     };
-    if (authed[path]) return authed[path](me);
+    if (Object.hasOwn(authed, path)) return authed[path](me);
     throw new Error('unknown path ' + path);
   }
   async function handle(raw) {
@@ -37,6 +37,9 @@ function makeApp(store) {
       const req = JSON.parse(raw);
       return await route(String(req.path || ''), req.body || {}, req.token);
     } catch (err) {
+      // a numeric code = Firestore itself failed (gRPC: conflict, unavailable…), not an answer for the player → the
+      // caller answers non-JSON, the client takes it for a network error and keeps the unsaved progress
+      if (typeof (err && err.code) === 'number') throw err;
       return { error: String(err && err.message || err) };
     }
   }
