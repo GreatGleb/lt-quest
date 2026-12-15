@@ -15,7 +15,14 @@ function memStore() {
     async del(coll, id) { c(coll).delete(String(id)); },
     async all(coll) { const m = c(coll); s.reads += m.size || 1; return [...m].map(([k, v]) => [k, copy(v)]); },
     // one transaction at a time (Node is single-threaded, but handlers await between reads and writes)
-    tx(fn) { const run = chain.then(() => fn(s)); chain = run.catch(() => {}); return run; },
+    // fn throws → everything it wrote is rolled back, as in Firestore (no nested tx: it would wait for itself)
+    tx(fn) {
+      const run = chain.then(async () => {
+        const before = new Map([...colls].map(([k, m]) => [k, new Map(m)]));
+        try { return await fn(s); } catch (e) { colls.clear(); before.forEach((m, k) => colls.set(k, m)); throw e; }
+      });
+      chain = run.catch(() => {}); return run;
+    },
     dump() { return Object.fromEntries([...colls].map(([k, m]) => [k, Object.fromEntries(m)])); }
   };
   return s;

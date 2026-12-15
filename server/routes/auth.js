@@ -41,7 +41,7 @@ async function login(s, nick, pass) {
     const fails = Number(u.fails) + 1;
     Object.assign(u, fails >= MAX_FAILS ? { fails: 0, lockUntil: now + LOCK_MIN * 60000 } : { fails, lockUntil: 0 });
     await s.set('users', id, u);
-    fail(bad);
+    return { error: bad };   // NOT fail(): a throw would roll the transaction back and the counter of wrong tries with it
   }
   if (u.fails || u.lockUntil) { u.fails = 0; u.lockUntil = 0; await s.set('users', id, u); }
   return { token: await newToken(s, id, u.nick), nick: u.nick };
