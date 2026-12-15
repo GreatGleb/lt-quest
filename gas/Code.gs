@@ -1310,3 +1310,30 @@ function leaderboard_() {
     last: r[5] ? new Date(r[5]).toISOString().slice(0, 10) : ''
   })).sort((a, b) => b.xp - a.xp).slice(0, 100);
 }
+
+// ---------- Ф0: выгрузка всего для переезда на Firebase (ПЛАН-РЕФАКТОР.md) ----------
+/**
+ * Запусти в редакторе (▶ Выполнить → exportAll). ТОЛЬКО ЧИТАЕТ таблицу: все листы как есть → один JSON-файл
+ * «lt-quest-export-<время>.json» в корне Google Диска. Первый запуск попросит доступ к Диску — разреши.
+ * В журнал выполнения пишет сводку: сколько строк в каждом листе и самые большие блобы (КБ).
+ * Файл содержит хеши паролей и токены входа — никому не пересылай, только скачать к себе.
+ */
+function exportAll() {
+  const t0 = Date.now(), out = { exportedAt: new Date().toISOString(), sheets: {} };
+  ss_().getSheets().forEach(sh => {
+    const last = sh.getLastRow(), cols = sh.getLastColumn();
+    out.sheets[sh.getName()] = last && cols ? sh.getRange(1, 1, last, cols).getValues() : [];
+  });
+  const big = [];
+  ['_data', '_lessons'].forEach(n => (out.sheets[n] || []).slice(1).forEach(r => {
+    const len = r.slice(1).reduce((a, x) => a + String(x).length, 0);
+    big.push([n + ' ' + r[0], Math.round(len * 3 / 4 / 1024)]);   // base64 → байты JSON, КБ
+  }));
+  big.sort((a, b) => b[1] - a[1]);
+  const json = JSON.stringify(out);
+  const name = 'lt-quest-export-' + out.exportedAt.replace(/[:.]/g, '-') + '.json';
+  DriveApp.createFile(name, json, 'application/json');
+  Logger.log('✅ ' + name + ' — ' + Math.round(json.length / 1024) + ' КБ, ' + (Date.now() - t0) + ' мс');
+  Object.keys(out.sheets).forEach(n => Logger.log(n + ': ' + Math.max(0, out.sheets[n].length - 1) + ' строк'));
+  Logger.log('Самые большие блобы (КБ): ' + big.slice(0, 10).map(x => x.join(' = ')).join('; '));
+}
