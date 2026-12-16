@@ -46,8 +46,10 @@ const askRowOn = () => !!CLOUD_URL && (asks().open || asks().sent > 0 || !!asks(
 function askOnHome(){
   const a = asks();
   if (a.autoPending && document.body.dataset.screen === "home"){
-    delete a.autoPending; a.autoShown = today(); a.open = true;
-    saveProgress(); openAsk("imports");
+    // false, not delete: the merge with the server's copy (js/merge.js) brings a deleted key back → the poll opened again and again
+    a.autoPending = false;
+    if (!a.autoShown && !a.sent && !a.bookPoll){ a.autoShown = today(); a.open = true; openAsk("imports"); }
+    saveProgress();
   }
   renderAskRow();
 }
