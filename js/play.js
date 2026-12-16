@@ -502,7 +502,7 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
     // XP waits for the end: lesson → finish(), review / problems round → finishReview(), warm-up → warmPay()
     if (gain){ if (W) G.warmXp = (G.warmXp||0) + gain; else G.xpPending = (G.xpPending||0) + gain; }
     goalTick();                                 // 🎯 day goal: one more exercise done today (js/streak.js)
-    wordsAnswered(ws);                          // 📖 Словарь: mistakes on the asked words only (js/vocab.js)
+    wordsAnswered(ws, !!G.queue[G.pos].retry);                          // 📖 Словарь: mistakes on the asked words only (js/vocab.js)
     wordsRead(s.lt);                            // 📖 «Прочитано» + meetings: words of this phrase (js/vocab.js)
     if (res==="ok" && !hints && combo>=3) comboFlash(combo);
   }

@@ -35,12 +35,14 @@ function wordsSeen(step){
 }
 
 // ---------- per word: meetings and mistakes (step 4.5.1, «📖 Словарь») ----------
-// progress.wstat = {word: n} or {word: [n, e, l]}: n — meetings (every place «Прочитано» counts: reading screens,
+// progress.wstat = {word: n} or {word: [n, e, l, r]}: n — meetings (every place «Прочитано» counts: reading screens,
 // first answer of an exercise step, review, warm-up), e — mistakes ON THIS WORD, l = 1 when the last graded answer
-// on it was wrong. ⚠️ in the dictionary = e > 0 && l = 1. Only what an exercise really asked is graded:
+// on it was wrong, r — right answers in a row since that mistake (the retry right after a mistake doesn't count; no r =
+// written before 2026-12-16, when a wrong 🧩 / ✍️ blamed every word of the phrase). ⚠️ in the dictionary = e > 0 && l = 1. Only what an exercise really asked is graded:
 //   ⌨️ type — the word of the gap; 🎧 listen — each gap (a phrase typed whole: word by word); 🔗 match — each pair;
-//   🧩 build / ✍️ translate — a wrong phrase marks its meaningful words (no function words / < 3 letters, see dueKey)
-//   except the ones learned in other phrases; a right one clears all its words. "meh" / a hint changes nothing.
+//   🧩 build / ✍️ translate — a wrong phrase marks only its meaningful words (no function words / < 3 letters, see dueKey)
+//   that are missing / wrong in the answer: words in another order → none, only diacritics → none; nothing right at all
+//   («Не знаю») → every meaningful word except the familiar ones (wordStats). A right one clears all its words. "meh" / a hint changes nothing.
 // Old players: meetings estimated once from progress.sentences + SRS review_count (as «Прочитано»), no old mistakes
 // (phrase-level errors can't tell which word was wrong). Cloud: also mirrored in ltq_wstat_<nick> (more meetings wins).
 function wstatBackfill(){
@@ -63,26 +65,50 @@ function wstat(){
 const wsGet = k => { const v = wstat()[k]; return v == null ? [0, 0, 0] : typeof v === "number" ? [v, 0, 0] : [...v]; };
 const wsSet = (k, a) => { wstat()[k] = a[1] || a[2] ? a : a[0]; };
 const wsMirror = () => { if (CLOUD && AUTH) store.set("ltq_wstat_" + AUTH.nick, wstat()); };
+const wsOld = a => a.length < 4;                          // no r: its mistakes may belong to other words of the phrase
+const wsStreak = a => wsOld(a) ? (a[1] && !a[2] ? 1 : 0) : a[3] || 0;   // old and not ⚠️ = answered right at least once since
+const wsUnproven = a => !wsOld(a) && a[1] > 0 && !a[3];   // a mistake with no right answer since but the retry of the same round
 const wsProblem = k => { const a = wsGet(k); return a[1] > 0 && a[2] === 1; };
 // grade() (play.js), first answer of a step: res = {word: "ok" | "meh" | "bad"}
-function wordsAnswered(res){
+// retry = the repeat of a step answered wrong in this round: it clears ⚠️ as before, but isn't a proof the word is known
+function wordsAnswered(res, retry){
   Object.entries(res || {}).forEach(([k, r]) => {
     if (r === "meh") return;
     const a = wsGet(k);
-    if (r === "bad"){ a[1]++; a[2] = 1; } else a[2] = 0;
+    if (r === "bad"){ a[1]++; a[2] = 1; a[3] = 0; }
+    else { a[2] = 0; if (a[1] && !retry) a[3] = wsStreak(a) + 1; }
     wsSet(k, a);
   });
 }
 const WS_RANK = {ok: 0, meh: 1, bad: 2};
 const wsWorst = (a, b) => !a ? b : WS_RANK[b] > WS_RANK[a] ? b : a;   // a word twice in a phrase: the worse answer
-// 🧩 build / ✍️ translate: the whole phrase is the answer
-function phraseWordRes(lt, res){
+// What the SRS cards say about each word form: ph — phrases with it, learned (some phrase isMastered), last — its latest
+// answer day, known — «familiar»: learned, or answered right (clean, active) in ≥ KNOWN_PHRASES different phrases, at
+// least KNOWN_SHARE of the answered ones, on ≥ 2 different days (so one new lesson can't make its words familiar).
+const KNOWN_PHRASES = 3, KNOWN_SHARE = 0.75;
+function wordStats(){
+  const m = new Map();
+  Object.values(SRS.deck).forEach(c => {
+    const good = c.last_result === "ok" && c.active_ok > 0, mastered = SRS.isMastered(c);
+    new Set(wordKeys(c.lt)).forEach(k => {
+      let x = m.get(k); if (!x) m.set(k, x = {ph: 0, done: 0, ok: 0, days: new Set(), learned: false, last: "", fresh: ""});
+      x.ph++; if (c.last_result) x.done++;
+      if (good){ x.ok++; [c.added, c.last_review].forEach(d => { if (d) x.days.add(String(d)); }); }
+      if (mastered) x.learned = true;
+      if (String(c.last_review || "") > x.last) x.last = String(c.last_review);
+      [c.last_review, c.added].forEach(d => { if (d && String(d) > x.fresh) x.fresh = String(d); });
+    });
+  });
+  m.forEach(x => { x.known = x.learned || (x.ok >= KNOWN_PHRASES && x.ok >= KNOWN_SHARE * x.done && x.days.size > 1); });
+  return m;
+}
+// 🧩 build / ✍️ translate: the whole phrase is the answer (got = what was built / typed)
+function phraseWordRes(lt, res, got){
   const out = {};
   if (res === "ok") wordKeys(lt).forEach(k => out[k] = "ok");
   else if (res === "bad"){
-    const learned = new Set();
-    Object.values(SRS.deck).forEach(c => { if (c.lt !== lt && SRS.isMastered(c)) wordKeys(c.lt).forEach(k => learned.add(k)); });
-    tokens(lt).forEach(w => { const k = dueKey(w); if (k && !learned.has(k)) out[k] = "bad"; });
+    const r = typedWordRes(got, lt), none = Object.values(r).every(x => x === "bad"), st = none ? wordStats() : null;
+    tokens(lt).forEach(w => { const k = dueKey(w); if (k && r[k] === "bad" && !(none && (st.get(k) || {}).known)) out[k] = "bad"; });
   }
   return out;
 }

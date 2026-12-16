@@ -287,7 +287,7 @@ function renderBuild(s, step){
     const ok = norm(got)===norm(s.lt);
     document.querySelectorAll("#stage .tile").forEach(b=>b.disabled=true);
     $("#checkBtn").remove(); say(s.lt);
-    grade(s, ok?"ok":"bad", "сборка", got, 0, null, phraseWordRes(s.lt, ok ? "ok" : "bad"), ok ? null : wrongWordIdx(got, s.lt));
+    grade(s, ok?"ok":"bad", "сборка", got, 0, null, phraseWordRes(s.lt, ok ? "ok" : "bad", got), ok ? null : wrongWordIdx(got, s.lt));
   };
 }
 
@@ -444,7 +444,7 @@ function renderTranslate(s){
     ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#typeHint"].forEach(q => { const e = $(q); if (e) e.remove(); });
     say(s.lt);   // the sound only now, together with the answer
     grade(s, res, "перевод «" + s.ru + "»", v || "(не знаю)", hints && res !== "bad" ? hints : 0, null,
-          phraseWordRes(s.lt, hints && res !== "bad" ? "meh" : res), res === "bad" && v ? wrongWordIdx(v, s.lt) : null);
+          phraseWordRes(s.lt, hints && res !== "bad" ? "meh" : res, v), res === "bad" && v ? wrongWordIdx(v, s.lt) : null);
     const f = $("#fb .feedback");   // the right order is shown below it (the solution line)
     if (order && !hints && f && f.firstChild) f.firstChild.textContent = "Почти! Слова верные, порядок другой ↔";
   };

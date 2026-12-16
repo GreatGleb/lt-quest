@@ -13,8 +13,8 @@
 //   «🎯 Тренировать все слова (N)» — always, when some word is in an SRS card: every word (scope = null);
 //   «🎯 Тренировать эти слова (N)» — on any chip / search: the words of the list (not shown on «Все» with an empty
 //   search — that is the same as «все слова»); «🎯 Тренировать слово» — in any opened word.
-//   Starts the review screen in mode "words" (js/review.js startWordsReview): ⚠️ → 🔁 → 🌱 words first, 🎓 only when
-//   nothing else is left; phrases picked for these exact forms, the gap on the target word; endless («Ещё N»).
+//   Starts the review screen in mode "words" (js/review.js startWordsReview, wordOrder): mistakes → rare words due → the
+//   other words → familiar ones and names, 🎓 only when nothing else is left; phrases picked for these exact forms, the gap on the target word; endless («Ещё N»).
 //   Only words that are in an SRS card can be trained (a review needs a card).
 // - The phrases show the ⚠️ / 🔁 words of the text too (≤ 3 per phrase, js/duewords.js focusMarks), the word itself — <mark>.
 //   ⚠️ and 🔁 are tags on top of 🎓 / 🌱; the row badge: ⚠️ > 🔁 > 🎓 > 🌱.
@@ -383,7 +383,7 @@ function dictTrainUI(){
   box.classList.toggle("hidden", !all);
   box.innerHTML = all ? `<button class="btn small dict-train-btn" id="dictTrainAllBtn">🎯 Тренировать все слова (${fmtNum(all)})</button>${keys.length
     ? ` <button class="btn small dict-train-btn" id="dictTrainBtn">🎯 Тренировать эти слова (${fmtNum(keys.length)})</button>` : ""}
-    <div class="dict-train-note">Сначала слова с ошибками и на сегодня, потом остальные</div>` : "";
+    <div class="dict-train-note">Сначала слова с ошибками, потом редкие и на сегодня, знакомые — в конце</div>` : "";
   if (!all) return;
   $("#dictTrainAllBtn").onclick = () => dictTrain(null);
   if (keys.length) $("#dictTrainBtn").onclick = () => dictTrain(keys);
