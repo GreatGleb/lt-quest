@@ -63,7 +63,7 @@ function makeApp(store, opts) {
     let fmt2 = false;
     try {
       raw = String(raw || '');
-      if (raw.length > MAX_REQUEST) return fmt2 ? { error: 'слишком большой запрос', code: 'request_big', fmt: 2 } : { error: 'слишком большой запрос' };
+      if (raw.length > MAX_REQUEST) return /"fmt"\s*:\s*2\b/.test(raw) ? { error: 'слишком большой запрос', code: 'request_big', fmt: 2 } : { error: 'слишком большой запрос' };
       const req = JSON.parse(raw);
       const body = req.body && typeof req.body === 'object' ? req.body : {};
       fmt2 = body.fmt === 2;

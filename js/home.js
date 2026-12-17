@@ -301,7 +301,7 @@ $("#loadBtn").onclick = async () => {
     catch(e){ added = e.added || []; if (!added.length) throw e;
       $("#packInput").value = ""; err.textContent = "";
       // i18n-ignore (next line): /лимит/ looks for a word in the Russian error text of the server (no `code` yet — Я4d)
-      toast(t("core.home.dobavlenoUrokovVstavTot", {length: added.length, length2: packs.length, message: esc(e.message), limit: /лимит/.test(e.message) ? askInvite("limit") : ""}));
+      toast(t("core.home.dobavlenoUrokovVstavTot", {length: added.length, length2: packs.length, message: esc(e.message), limit: (e.code ? e.code === "lesson_limit" : /лимит/.test(e.message)) ? askInvite("limit") : ""}));
       return startLesson(added[0].lesson, err); }
     $("#packInput").value = ""; err.textContent = ""; $("#publishNow").checked = false;
     const r = added[0], n = added.length, ch = chs.length === 1 && n > 1 ? chapterOf(r.lesson) : null;
@@ -318,7 +318,7 @@ $("#loadBtn").onclick = async () => {
     const first = added.find(x => !lessonFinished(x.lesson)) || r;
     if (chapterOf(first.lesson)){ lessonGroups(allLessons()); const m = lessons.find(l => l.id === first.lesson.id); if (m) first.lesson.level = m.level; }
     await startLesson(first.lesson, err);
-  } catch(e){ err.textContent = "⚠️ " + e.message; /* i18n-ignore: see above — the Russian server text */ if (/лимит/.test(e.message)) err.innerHTML += askInvite("limit"); }
+  } catch(e){ err.textContent = "⚠️ " + e.message; /* i18n-ignore: see above — the Russian server text */ if (e.code ? e.code === "lesson_limit" : /лимит/.test(e.message)) err.innerHTML += askInvite("limit"); }
   finally { $("#loadBtn").disabled = false; }
 };
 $("#fileInput").onchange = async e => {
