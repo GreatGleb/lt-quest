@@ -179,10 +179,10 @@ async function usesOf(s, pid) {
   const u = await s.get('use', pid);
   return { attempts: u && Array.isArray(u.attempts) ? u.attempts : [], done: u && Array.isArray(u.done) ? u.done : [] };
 }
-async function archivedOf(s, ids, me) {
+async function archivedOf(s, ids, me, idx0) {   // idx0: an index the caller has already loaded (state: no second read)
   ids = (Array.isArray(ids) ? ids : []).slice(0, 2000).map(x => String(x)).filter(id => LESSON_ID_RE.test(id));
   if (!ids.length) return [];
-  const idx = await loadIdx(s);
+  const idx = idx0 || await loadIdx(s);
   let mine = [];
   if (me) { const u = await usesOf(s, me.id); mine = u.attempts.concat(u.done); }
   const mayKnow = (id, author) => !!me && (mine.includes(id) || String(author || '').toLowerCase() === me.id);
@@ -350,7 +350,7 @@ function useIds(progress, session) {   // useIds_ of Code.gs
 async function setUse(t, pid, kind, ids) {
   if (kind !== 'attempts' && kind !== 'done') throw new Error('setUse: bad kind ' + kind);
   const d = await t.get('use', pid);
-  if (d) { d[kind] = ids; await t.set('use', pid, d); }
+  if (d) { if (JSON.stringify(d[kind]) !== JSON.stringify(ids)) { d[kind] = ids; await t.set('use', pid, d); } }   // same list → no write
   else if (ids.length) await t.set('use', pid, Object.assign({ attempts: [], done: [] }, { [kind]: ids }));
 }
 // «сыграно» +1 (report with lessonId); call inside tx; unknown id → nothing

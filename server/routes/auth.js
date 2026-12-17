@@ -18,6 +18,10 @@ async function newToken(s, id, nick) {
   await s.set('tokens', t, { id, nick, created: new Date().toISOString() });
   return t;
 }
+// «created» is what orders the leaderboard on equal xp (= the row order of the sheet): strictly growing inside a process, so
+// two registrations in one millisecond keep their order
+let lastStamp = 0;
+function stamp() { let n = Date.now(); if (n <= lastStamp) n = lastStamp + 1; lastStamp = n; return new Date(n).toISOString(); }
 async function register(s, nick, pass) {
   nick = str(nick, 40);
   pass = String(pass || '');
@@ -25,7 +29,7 @@ async function register(s, nick, pass) {
   if (pass.length < 4 || pass.length > 100) fail('пароль: минимум 4 символа');
   const id = nick.toLowerCase();
   if (await s.get('users', id)) fail('этот ник уже занят');
-  const salt = uuid(), now = new Date().toISOString();
+  const salt = uuid(), now = stamp();
   await s.set('users', id, { nick, salt, hash: hashPass(salt, pass), created: now, fails: 0, lockUntil: 0,
     xp: 0, games: 0, acc: null, mastered: 0, last: '' });
   return { token: await newToken(s, id, nick), nick };

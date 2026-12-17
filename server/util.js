@@ -5,4 +5,6 @@ const sha = s => crypto.createHash('sha256').update(String(s), 'utf8').digest('h
 const uuid = () => crypto.randomUUID();
 // Code.gs throws Error(text) → {error: text}; the client shows the text to the player
 const fail = msg => { throw new Error(msg); };
-module.exports = { str, sha, uuid, fail };
+// id of an appended row (games, reports, requests…): UTC time first → all() (byte order of ids) lists them oldest first
+const seqId = () => new Date().toISOString() + '-' + crypto.randomBytes(3).toString('hex');
+module.exports = { str, sha, uuid, fail, seqId };
