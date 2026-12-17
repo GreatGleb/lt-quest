@@ -99,11 +99,14 @@
   - `gone.js` — серая строка урока, которого больше нет (словарь, «Пройдено ранее») → карточка: кто, удалён / скрыт, что осталось
   - `version.js` — проверка новой версии (`version.json` мимо кэша: при входе, при возврате во вкладку, раз в 15 мин) →
     тихая перезагрузка на главной, когда ничего не теряется; одна попытка на версию во вкладке (без петли)
-- `gas/Code.gs` — сервер в Google-таблице (Apps Script): аккаунты, уроки (Доступ: личный / общий; личный видят только автор и админ), прогресс, рейтинг, запросы,
-  🔔 подписки (лист «Пуши», пути push-info / push-subscribe / push-state / push-off, `pushNext_` — когда следующее напоминание)
-  и отправка (триггер `pushTick` раз в час → FCM HTTP v1, JWT RS256 ключом `FCM_SA` из Script Properties; текст `pushText_`:
-  слова к повторению → следующий урок → серия → «✨ Создай новый урок»; шлёт и тем, кто сегодня занимался; тихие часы 22–8 → не шлёт; не
-  занимается ≥ 14 дней → реже, не стоп; мёртвый токен → строка удалена). Настройка — [gas/SETUP.md](gas/SETUP.md),
-  Firebase — [gas/FIREBASE.md](gas/FIREBASE.md)
+- `server/` — сервер (с 2026-12-17): Firebase, проект `lt-quest-9489c`, регион europe-central2 (Варшава). Cloud Functions:
+  `api` (тот же протокол `{path, token, body}`, что был у Code.gs, — [server/CONTRACT.md](server/CONTRACT.md)), `pushTick`
+  (🔔 раз в час, FCM через Admin SDK) и `mirror` (03:00 по Варшаве — копия данных в Google-таблицу, **только для просмотра**:
+  правки в таблице ни на что не влияют). Данные — Firestore. Выкладка: `cd game && firebase deploy --only functions`
+  (`server/.env`: `LTQ_JOBS=on` включает pushTick и mirror) — правила в [server/DEPLOY.md](server/DEPLOY.md);
+  перенос из таблицы — `server/tools/` (import / verify), сценарий переезда — [server/tools/cutover.md](server/tools/cutover.md).
+- `gas/Code.gs` — старый сервер (Apps Script). С 2026-12-17 в режиме `MOVED` (Script Properties `LTQ_MODE`): пересылает запросы
+  старых вкладок в Firebase. Его триггер `pushTick` удалён. Откат — только из копии таблицы, сделанной перед переездом
+  (зеркало переписало листы). Старое описание: [gas/SETUP.md](gas/SETUP.md), [gas/FIREBASE.md](gas/FIREBASE.md)
 - `PLAYER_PROMPT.md` — промпт для ChatGPT (его копирует кнопка в игре)
 - `BRIDGE_PROMPT.md` — мой личный промпт, связанный с моими чатами
