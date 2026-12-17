@@ -105,7 +105,7 @@ function toast(html, opt = {}){
   t = document.createElement("div");
   t.className = "toast t-" + kind; t._html = html; t._keep = !!opt.keep;
   if (kind === "err") t.setAttribute("role", "alert");
-  t.innerHTML = `<div class="toast-body">${html}</div><button type="button" class="toast-x" aria-label="Закрыть" title="Закрыть">✕</button>`;
+  t.innerHTML = `<div class="toast-body">${html}</div><button type="button" class="toast-x" aria-label="${I18N.t("core.core.close")}" title="${I18N.t("core.core.close")}">✕</button>`;
   const text = t.querySelector(".toast-body").textContent;
   t._ms = kind === "wait" ? 0 : opt.ms || Math.max(Math.min(inLesson() && kind !== "err" ? 5000 : 12000, Math.max(5000, 4000 + 60 * text.length)),
     kind === "err" ? 9000 : 0, t.querySelector("a,[data-ask],[data-asklist]") ? 10000 : 0);
@@ -183,12 +183,12 @@ async function call(path, body, timeout = REQ_TIMEOUT){
     try {
       r = await fetch(CLOUD_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal: ctl.signal,
         body: JSON.stringify({path, token: AUTH && AUTH.token, body: {course: CURRENT_COURSE, ...(body || {}), fmt: 2}})});
-    } catch(e){ throw netError(e.name === "AbortError" ? "сервер не ответил за 15 секунд" : "нет связи с сервером — проверь интернет"); }
+    } catch(e){ throw netError(e.name === "AbortError" ? t("core.core.serverOtvetil15Sekund") : t("core.core.netSvyaziServeromProver")); }
     try { j = await r.json(); }
-    catch(e){ throw netError(e.name === "AbortError" ? "сервер не ответил за 15 секунд" : "сервер ответил непонятно — попробуй ещё раз"); }
+    catch(e){ throw netError(e.name === "AbortError" ? t("core.core.serverOtvetil15Sekund") : t("core.core.serverOtvetilNeponyatno")); }
   } finally { clearTimeout(timer); CALLS--; }
-  if (j.error === "auth"){ AUTH = null; CLOUD = false; store.set("ltq_auth", null); throw new Error("нужно войти заново"); }
-  if (j.error) throw new Error(j.error);
+  if (j.error === "auth"){ AUTH = null; CLOUD = false; store.set("ltq_auth", null); throw new Error(t("core.core.nuzhnoVoytiZanovo")); }
+  if (j.error) throw Object.assign(new Error(serverMsg(j)), j.code ? {code: j.code, vars: j.vars} : {});   // Я4: an answer with a `code` is shown in the interface language (js/i18n.js)
   return normMsg(j, {course: CURRENT_COURSE});   // Я2: an answer in the old format (an older server) is turned into tg/nt; `fmt: 2` asks for the new one
 }
 
@@ -200,7 +200,7 @@ async function call(path, body, timeout = REQ_TIMEOUT){
 // them (the «↻» in the page can be redrawn away, this set can't).
 // quiet=true: no spinner in the box (the pressed button spins itself, see btnSpin); onTry / onFail: each try starts / fails.
 const UNSAVED = new Set();
-function withLoader(box, text, fn, {fail = "Не удалось загрузить, попробуй ещё раз", wait = true, okText = "", quiet = false, onTry, onFail} = {}){
+function withLoader(box, text, fn, {fail = t("core.core.udalosZagruzitPoprobuyEsche"), wait = true, okText = "", quiet = false, onTry, onFail} = {}){
   return new Promise((resolve, reject) => {
     let settled = false;
     const run = () => {
@@ -217,8 +217,8 @@ function withLoader(box, text, fn, {fail = "Не удалось загрузит
       }, e=>{
         clearTimeout(t);
         if (!e.net){ box.innerHTML = ""; if (!settled){ settled = true; reject(e); } return; }
-        box.innerHTML = small ? `<button class="ld-retry ld-err-chip" title="${esc(fail)}">⚠️ ${esc(mini ? "не сохранилось" : fail)} ↻</button>`
-                              : `<span class="ld err">⚠️ ${esc(fail)}</span> <button class="btn ghost small ld-retry">↻ Повторить</button>`;
+        box.innerHTML = small ? `<button class="ld-retry ld-err-chip" title="${esc(fail)}">⚠️ ${esc(mini ? I18N.t("core.core.sohranilos") : fail)} ↻</button>`
+                              : `<span class="ld err">⚠️ ${esc(fail)}</span> <button class="btn ghost small ld-retry">${I18N.t("core.core.retry")}</button>`;
         box.querySelector(".ld-retry").onclick = run;
         if (!wait) UNSAVED.add(run);
         if (onFail) onFail();
@@ -264,8 +264,8 @@ function saveProgress(opt){
   progress.xp = xp;
   if (typeof actSaved === "function") actSaved();   // ⏱ the day's active time goes with this save (js/activetime.js)
   const replace = !!(opt && opt.replace);
-  if (CLOUD) return withLoader(saveBox(), "сохраняю прогресс…", () => pushProgress(replace), {fail:"Не удалось сохранить, попробуй ещё раз", wait:false})
-    .catch(e=>{ if (!e.net) toast("⚠️ Прогресс не сохранился: "+esc(e.message)); });
+  if (CLOUD) return withLoader(saveBox(), t("core.core.sohranyayuProgress"), () => pushProgress(replace), {fail:t("core.core.udalosSohranitPoprobuyEsche"), wait:false})
+    .catch(e=>{ if (!e.net) toast(t("core.core.progressSohranilsya", {message: esc(e.message)})); });
   store.set(ckey("ltq_progress"), progress);
   return Promise.resolve();
 }

@@ -18,7 +18,7 @@
 const PROMPT_SITE = "https://greatgleb.github.io/lt-quest/";
 const PROMPT_FILES = ["player", "new-fresh", "new-followup", "own", "own-fix"];    // loaded by the game
 const PROMPT_TPL = {}, PROMPT_LOADING = {};                                        // ui → {name: text, "fragments": {…}}
-const promptUi = () => typeof UI_LANG === "string" ? UI_LANG : "ru";               // Я4 sets UI_LANG (the interface language)
+const promptUi = () => typeof uiPromptLang === "function" ? uiPromptLang() : "ru";             // Я4: the interface language that has prompts/<ui>/
 const promptCourse = () => typeof CURRENT_COURSE === "string" ? CURRENT_COURSE : "lt";
 
 // load the templates of an interface language once (fetch; the site version in the URL: a template never lags behind the code)

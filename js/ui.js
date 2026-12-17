@@ -10,12 +10,12 @@ const THEME_KEY = "ltq_theme";
 const sysLight = matchMedia("(prefers-color-scheme: light)");
 function themePref(){ const t = store.get(THEME_KEY, null); return t === "light" || t === "dark" ? t : "auto"; }
 function applyTheme(){
-  const p = themePref(), t = p === "auto" ? (sysLight.matches ? "light" : "dark") : p;
-  document.documentElement.dataset.theme = t;
+  const p = themePref(), mode = p === "auto" ? (sysLight.matches ? "light" : "dark") : p;
+  document.documentElement.dataset.theme = mode;
   const meta = document.querySelector("meta[name=theme-color]");
-  if (meta) meta.content = t === "light" ? "#f5f1e8" : "#0b1310";
-  const now = t === "light" ? "день" : "ночь", next = t === "light" ? "ночь" : "день";
-  document.querySelectorAll("#themeBtn, #tzTheme").forEach(b => { b.title = `Тема: ${now} — включить ${next}`; b.setAttribute("aria-label", b.title); });
+  if (meta) meta.content = mode === "light" ? "#f5f1e8" : "#0b1310";
+  const now = mode === "light" ? t("core.ui.den") : t("core.ui.noch"), next = mode === "light" ? t("core.ui.noch") : t("core.ui.den");
+  document.querySelectorAll("#themeBtn, #tzTheme").forEach(b => { b.title = t("core.ui.temaVklyuchit", {now, next}); b.setAttribute("aria-label", b.title); });
   document.querySelectorAll("#themeSeg [data-theme-set]").forEach(x => {
     const on = x.dataset.themeSet === p; x.classList.toggle("on", on); x.setAttribute("aria-pressed", on); });
 }
@@ -24,6 +24,7 @@ $("#themeBtn").onclick = () => setTheme(document.documentElement.dataset.theme =
 document.querySelectorAll("#themeSeg [data-theme-set]").forEach(b => b.onclick = () => setTheme(b.dataset.themeSet));
 sysLight.addEventListener("change", () => { if (themePref() === "auto") applyTheme(); });
 applyTheme();
+onUiLang(applyTheme);                    // the title of the theme button is made here, not by data-i18n
 
 // ---------- «Aa» reading settings ----------
 const READ_KEY = "ltq_read", READ_FS = [16, 30], READ_DEF = {fs: 21, lh: 1.55};
@@ -84,38 +85,47 @@ function markWordIn(tg, k){
   }).join("");
 }
 function wordTags(el, k){
-  const t = [];
-  if (el.classList.contains("prob")) t.push(["prob", `⚠️ ошибка${+el.dataset.err > 1 ? ` · ${el.dataset.err} ${plural(+el.dataset.err, "раз", "раза", "раз")}` : ""}`]);
-  if (el.classList.contains("due")) t.push(["due", "🔁 пора повторить"]);
-  if (el.classList.contains("fresh")) t.push(["fresh", "✓ освежено сегодня"]);
+  const tags = [];
+  if (el.classList.contains("prob")) tags.push(["prob", +el.dataset.err > 1 ? tn("core.ui.oshibkaRaz", +el.dataset.err, {err: el.dataset.err}) : t("core.ui.oshibka")]);
+  if (el.classList.contains("due")) tags.push(["due", t("core.ui.poraPovtorit")]);
+  if (el.classList.contains("fresh")) tags.push(["fresh", t("core.ui.osvezhenoSegodnya")]);
   let learned = false;
   try { learned = Object.values(SRS.deck || {}).some(c => SRS.isMastered(c) && tokens(c.tg).some(x => norm(x) === k)); } catch(e){}
   const seen = typeof wsGet === "function" ? +(wsGet(k) || [0])[0] || 0 : 0;
-  t.push(learned ? ["learned", "🎓 выучено"] : seen ? ["", `🌱 встречено ${seen} ${plural(seen, "раз", "раза", "раз")}`] : ["", "🆕 новое слово"]);
-  return t;
+  tags.push(learned ? ["learned", t("core.ui.vyucheno")] : seen ? ["", tn("core.ui.vstrecheno", seen)] : ["", t("core.ui.novoeSlovo")]);
+  return tags;
 }
 function wordPop(gloss, s, el){
-  const w = el.dataset.w, k = norm(w), g = glossFor(s, w) || "спроси у ChatGPT 🙂", m = dueGloss(el);
-  gloss.innerHTML = `<span class="gw">${esc(w)}</span> — <span class="gt">${esc(g)}</span>${m ? `<span class="gm">${esc(m)}</span>` : ""}`;
-  let pop = gloss.closest(".wpop");
-  if (!pop){
-    pop = document.createElement("div"); pop.className = "wpop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", "Слово");
-    gloss.before(pop); pop.append(gloss);
-    pop.insertAdjacentHTML("beforeend", `<button class="icon-btn wp-x" type="button" aria-label="Закрыть" title="Закрыть (Esc)">✕</button><div class="wp-more"></div>`);
-    pop.querySelector(".wp-x").onclick = closeWordPop;
-  }
-  pop.querySelector(".wp-more").innerHTML =
-    `<div class="wp-tags">${wordTags(el, k).map(([c, t]) => `<span class="wp-tag ${c}">${t}</span>`).join("")}</div>
-     <div class="wp-ex"><div>${markWordIn(s.tg, k)}</div><div class="muted">${esc(s.nt || "")}</div></div>
-     <div class="wp-act"><button class="btn ghost small sndbtn" data-wp="say">🔊 Слово</button><button class="btn ghost small sndbtn" data-wp="slow">🐢 Медленно</button>
-       <button class="btn ghost small sndbtn" data-wp="phrase">🔊 Фраза</button></div>`;
-  pop.querySelectorAll("[data-wp]").forEach(b => b.onclick = () => {
-    if (b.dataset.wp === "phrase") say(s.tg); else say(w, b.dataset.wp === "slow"); });
+  wordPopFill(gloss, s, el);
+  const pop = gloss.closest(".wpop");
   pop.classList.add("open");
   document.querySelectorAll(".tg .w[aria-expanded=true]").forEach(x => x.setAttribute("aria-expanded", "false"));
   if (el.hasAttribute("aria-haspopup")) el.setAttribute("aria-expanded", "true");
   popAt = popScrollY();
 }
+// the card's content (made once per word tap; a language switch makes it again, open or not: the card lives on in the step)
+function wordPopFill(gloss, s, el){
+  wordPopFill.last = [gloss, s, el];
+  const w = el.dataset.w, k = norm(w), g = glossFor(s, w) || t("core.ui.sprosiChatgpt"), m = dueGloss(el);
+  gloss.innerHTML = `<span class="gw">${esc(w)}</span> — <span class="gt">${esc(g)}</span>${m ? `<span class="gm">${esc(m)}</span>` : ""}`;
+  let pop = gloss.closest(".wpop");
+  if (!pop){
+    pop = document.createElement("div"); pop.className = "wpop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", t("core.ui.slovo"));
+    gloss.before(pop); pop.append(gloss);
+    pop.insertAdjacentHTML("beforeend", `<button class="icon-btn wp-x" type="button" aria-label="${t("core.ui.close")}" title="${t("core.ui.closeEsc")}">✕</button><div class="wp-more"></div>`);
+    pop.querySelector(".wp-x").onclick = closeWordPop;
+  }
+  pop.setAttribute("aria-label", t("core.ui.slovo"));                    // (the card lives on: the language may have changed since it was made)
+  const x = pop.querySelector(".wp-x"); x.setAttribute("aria-label", t("core.ui.close")); x.title = t("core.ui.closeEsc");
+  pop.querySelector(".wp-more").innerHTML =
+    `<div class="wp-tags">${wordTags(el, k).map(([c, txt]) => `<span class="wp-tag ${c}">${txt}</span>`).join("")}</div>
+     <div class="wp-ex"><div>${markWordIn(s.tg, k)}</div><div class="muted">${esc(s.nt || "")}</div></div>
+     <div class="wp-act"><button class="btn ghost small sndbtn" data-wp="say">${t("core.ui.wpSay")}</button><button class="btn ghost small sndbtn" data-wp="slow">${t("core.ui.wpSlow")}</button>
+       <button class="btn ghost small sndbtn" data-wp="phrase">${t("core.ui.wpPhrase")}</button></div>`;
+  pop.querySelectorAll("[data-wp]").forEach(b => b.onclick = () => {
+    if (b.dataset.wp === "phrase") say(s.tg); else say(w, b.dataset.wp === "slow"); });
+}
+onUiLang(() => { const l = wordPopFill.last; if (l && l[2].isConnected && l[0].closest(".wpop")) wordPopFill(...l); });
 // scrolling on through the text closes the card (it must never sit over «Понял историю → упражнения» or the next lines)
 let popAt = 0, popByKey = null;          // popByKey: the word whose card was opened from the keyboard
 const popScrollY = () => { const c = document.querySelector(".sheet:not(.hidden) .sheet-card"); return c ? c.scrollTop : scrollY; };

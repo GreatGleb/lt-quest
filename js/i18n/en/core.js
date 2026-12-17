@@ -1,0 +1,26 @@
+// LT Quest — English, group «core»: a SMALL test dictionary (tests/ya4_switch.py). Every key not here shows the Russian text.
+// The full English interface is stage Я7.
+I18N.add("en", {
+  "core.index.uroki": "<i>📚</i>Lessons",
+  "core.index.slovar": "<i>📖</i>Dictionary",
+  "core.index.novyy": "<i>➕</i>New",
+  "core.index.istoriya": "<i>📅</i>History",
+  "core.index.top": "<i>🏆</i>Top",
+  "core.index.ya": "<i>👤</i>Me",
+  "core.index.voyti": "Sign in",
+  "core.index.sozdatAkkaunt": "Create account",
+  "core.index.igratKakGostProgress": "Play as a guest (progress stays in this browser)",
+  "core.index.poisk": "🔍 Search",
+  "core.index.nik": "nickname",
+  "core.index.parol": "password",
+  "core.home.vseUrovni": "All levels",
+  "core.home.urokov": {"one": "{n} lesson", "other": "{n} lessons"},
+  "core.ui.den": "day",
+  "core.ui.noch": "night",
+  "core.ui.temaVklyuchit": "Theme: {now} — switch to {next}",
+  "core.nav.nazadNekuda": "Back — nowhere to go",
+  "core.nav.nazad": "Back: {label}",
+  "core.nav.vperedNekuda": "Forward — nowhere to go",
+  "core.nav.vpered": "Forward: {label}",
+  "core.intro.kartochka": "Card {n} of {total}",
+});

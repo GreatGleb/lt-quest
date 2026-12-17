@@ -10,7 +10,6 @@
 const VOCAB_LEVELS = [["A1", 500], ["A2", 1000], ["B1", 2000], ["B2", 4000], ["C1", 8000], ["C2", 15000]];
 
 const wordKeys = tg => tokens(String(tg || "")).map(norm).filter(k => /\p{L}/u.test(k));
-const fmtNum = n => Number(n || 0).toLocaleString("ru");
 
 // ---------- Прочитано ----------
 function wordsBackfill(){
