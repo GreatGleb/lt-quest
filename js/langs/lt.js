@@ -1,0 +1,92 @@
+// LT Quest — the learned language «lt» (Lithuanian): what the prompts (js/prompts.js, prompts/<ui>/*.md) need from the
+// language. Я3 extends this same object (tts / sortLocale / letters / fold / vocabLevels…): keep it one plain object.
+// promptNames.<ui>  — the language name in the grammatical cases the texts of that interface language need
+//   (nom «литовский», gen «литовского», nomCap = nom at the start of a sentence) → {{TARGET_NOM}} {{TARGET_GEN}} {{TARGET_NOM_CAP}}
+// promptRules.<ui>  — language-specific rule sentences → {{RULE_LETTERS}} {{RULE_LETTERS_PAREN}} {{RULE_TYPOS}} {{RULE_SPLIT}}
+// promptExamples.<ui> — example phrases: strings go into the templates as {{EXAMPLE_<NAME>}}, objects are put into JSON
+//   examples by the prompt builders (js/prompt.js, js/owntext.js); the keys of the phrases are the course code and the
+//   translation language (lt / ru), as in the lesson JSON.
+window.LANGS = window.LANGS || {};
+window.LANGS.lt = {
+  code: "lt",
+  promptNames: {
+    ru: {nom: "литовский", gen: "литовского", nomCap: "Литовский"},
+  },
+  promptRules: {
+    ru: {
+      letters: "Литовские буквы ą č ę ė į š ų ū ž — всегда правильно.",
+      lettersParen: "Литовские буквы (ą č ę ė į š ų ū ž) — всегда правильно.",
+      typos: "Опечатки и пропущенные литовские буквы (a вместо ą, s вместо š, e вместо ė…)",
+      split: "по запятой (или перед «ir», «bet»)",
+    },
+  },
+  promptExamples: {
+    ru: {
+      // the story example of «📋 Промпт для ChatGPT» (JSON.stringify'ed by js/prompt.js)
+      story: {
+        title: "📖 Raktai po kilimėliu",
+        level: "A2",
+        story: [
+          {lt: "Jonas grįžta namo vėlai vakare.", ru: "Йонас возвращается домой поздно вечером.", scene: "night", emoji: ["👨", "🌙", "🏠"],
+           words: {Jonas: "Йонас (имя)", "grįžta": "возвращается (grįžti)", namo: "домой", "vėlai": "поздно", vakare: "вечером — местн. п. (vakaras)"}},
+          {lt: "Kur mano raktai?", ru: "Где мои ключи?", scene: "home", emoji: ["🤔", "🔑"],
+           words: {Kur: "где", mano: "мой, мои", raktai: "ключи — им. п. мн. ч. (raktas)"}, note: "kur? — где?"},
+          {lt: "Kaimynė žiūri pro langą.", ru: "Соседка смотрит в окно.", scene: "home", emoji: ["👵", "🪟"], practice: false,
+           words: {"Kaimynė": "соседка", "žiūri": "смотрит (žiūrėti)", pro: "через, сквозь (+ вин. п.)", "langą": "окно — вин. п. (langas)"}}
+        ]
+      },
+      // «📝 Мой текст»: one fix and one phrase of the example
+      ownFix: {was: "Labas rytas, as Jonas.", now: "Labas rytas, aš Jonas.", why: "буква š"},
+      ownStory: {lt: "Labas rytas, aš Jonas.", ru: "Доброе утро, я Йонас.", scene: "home", emoji: ["👋", "🌅", "👨"],
+        words: {Labas: "добрый", rytas: "утро", "aš": "я", Jonas: "Йонас (имя)"}},
+      // hand-formatted blocks of PLAYER_PROMPT.md / CHATGPT_INSTRUCTIONS.md / BRIDGE_PROMPT.md
+      bridgeTitle: "📖 Jonas ir katinas",
+      playerStory: `{
+  "title": "📖 Raktai po kilimėliu",
+  "level": "A2",
+  "story": [
+    { "lt": "Jonas grįžta namo vėlai vakare.", "ru": "Йонас возвращается домой поздно вечером.", "scene": "night", "emoji": ["👨", "🌙", "🏠"],
+      "words": { "Jonas": "Йонас (имя)", "grįžta": "возвращается (grįžti)", "namo": "домой", "vėlai": "поздно", "vakare": "вечером — местн. п. (vakaras)" } },
+    { "lt": "Kur mano raktai?", "ru": "Где мои ключи?", "scene": "home", "emoji": ["🤔", "🔑"],
+      "words": { "Kur": "где", "mano": "мой, мои", "raktai": "ключи — им. п. мн. ч. (raktas)" }, "note": "kur? — где?" },
+    { "lt": "Kaimynė žiūri pro langą.", "ru": "Соседка смотрит в окно.", "scene": "home", "emoji": ["👵", "🪟"], "practice": false,
+      "words": { "Kaimynė": "соседка", "žiūri": "смотрит (žiūrėti)", "pro": "через, сквозь (+ вин. п.)", "langą": "окно — вин. п. (langas)" } }
+  ]
+}`,
+      pack: `{
+  "pack": "☕ Café Quest #2",
+  "level": "A1",
+  "sentences": [
+    {
+      "lt": "Norėčiau kavos su pienu.",
+      "ru": "Я бы хотел кофе с молоком.",
+      "scene": "cafe",
+      "emoji": ["🙋‍♂️", "☕", "🥛"],
+      "words": { "Norėčiau": "я бы хотел", "kavos": "кофе — род. п. (kava)", "su": "с (+ твор. п.)", "pienu": "молоком — твор. п. (pienas)" },
+      "note": "su + творительный падеж"
+    }
+  ]
+}`,
+      bridge: `{
+  "pack": "📖 Jonas ir katinas",
+  "level": "A1",
+  "story": true,
+  "sentences": [
+    {
+      "lt": "Jonas gyvena mažame name.",
+      "ru": "Йонас живёт в маленьком доме.",
+      "scene": "home",
+      "emoji": ["👦", "🏠"],
+      "words": {
+        "Jonas": "Йонас (имя)",
+        "gyvena": "живёт (gyventi)",
+        "mažame": "маленьком — местный падеж (mažas)",
+        "name": "доме — местный падеж (namas)"
+      },
+      "note": "местный падеж: kur? — name, mieste, kavinėje"
+    }
+  ]
+}`,
+    },
+  },
+};
