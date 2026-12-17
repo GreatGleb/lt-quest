@@ -219,7 +219,7 @@ function dictBuild(){
   });
   return out;
 }
-const dictAbc = (a, b) => a.k.localeCompare(b.k, "lt");
+const dictAbc = (a, b) => a.k.localeCompare(b.k, LANG.sortLocale);
 // «Новые»: by the moment the word came into the dictionary, the newest on top (later in the same lesson = newer)
 const dictSort = list => list.sort(dict.sort === "abc" ? dictAbc : (a, b) => String(b.added).localeCompare(String(a.added)) || dictAbc(a, b));
 const dictIn = (e, stage) => stage === "all" || (stage === "learned" ? e.learned : stage === "learning" ? !e.learned : e[stage]);

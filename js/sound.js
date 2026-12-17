@@ -82,14 +82,14 @@ function sayChunk(text, slow){
     const done = () => { if (fin) return; fin = true; clearTimeout(t); clearTimeout(retry); if (chunkDone === done) chunkDone = null; resolve(); };
     chunkDone = done;
     const t = setTimeout(done, 40000);   // a piece that never reports its end (≤200 characters, slow: ~25 s)
-    const key = ttsKey("lt", text);
+    const key = ttsKey(LANG.tts, text);
     // Google paused after an error: only what is in the voice cache still plays from it (also offline), the rest is silent
     saySilent = Date.now() < gttsBrokenUntil && !ttsKnown.has(key);
     if (saySilent) return done();
     const play = again => {
       let a = again ? null : ttsCache.get(text);
       if (!a){   // the retry: a fresh URL, so no HTTP cache gives the failed answer back (the voice-cache key is the same)
-        a = new Audio(TTS_URL + "?ie=UTF-8&tl=lt&client=tw-ob&q=" + encodeURIComponent(text) + (again ? "&r=" + Date.now() : ""));
+        a = new Audio(TTS_URL + "?ie=UTF-8&tl=" + LANG.tts + "&client=tw-ob&q=" + encodeURIComponent(text) + (again ? "&r=" + Date.now() : ""));
         a.preload = "auto";
         ttsCache.set(text, a);
       }
@@ -124,7 +124,7 @@ function sayChunk(text, slow){
 // No Service Worker / Cache API / IndexedDB (private mode, old browser) → the voice works as before, without cache.
 const TTS_MAIN = "ltq-tts-v1", TTS_TEMP = "ltq-tts-tmp", TTS_KEY_URL = "https://ltq-tts.invalid/";
 const TTS_LIMIT = window.LTQ_TTS_LIMIT || 300, TTS_EVICT = 2;
-const ttsKey = (lang, text) => (lang || "lt") + ":" + String(text || "").trim().replace(/\s+/g, " ").toLowerCase();
+const ttsKey = (lang, text) => (lang || LANG.tts) + ":" + String(text || "").trim().replace(/\s+/g, " ").toLowerCase();
 const ttsKeyUrl = key => TTS_KEY_URL + encodeURIComponent(key);
 const ttsKnown = new Set();          // keys in the main cache (sync check for say())
 const ttsUsed = new Map();           // key → last play (ms)

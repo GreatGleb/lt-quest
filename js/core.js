@@ -17,6 +17,8 @@ const store = {
 // Ключ localStorage с данными игрока: у курса lt — как был (старые браузеры ничего не теряют), у других — с суффиксом «~курс».
 // Ключи интерфейса (тема, Aa, звук, ltq_intro, ltq_save…) идут без ckey.
 const ckey = name => CURRENT_COURSE === "lt" ? name : name + "~" + CURRENT_COURSE;
+// Я3: the config of the learned language (js/langs/<code>.js): the one accessor of everything language-specific
+const LANG = window.LANGS[CURRENT_COURSE] || window.LANGS.lt;
 const $ = s => document.querySelector(s);
 
 // ---------- focus after a window / screen closes ----------
@@ -45,7 +47,7 @@ let shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random
 const isWordPart = w => /[\p{L}\p{N}]/u.test(w);
 const tokens = s => s.split(/\s+/).map(w=>w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"")).filter(isWordPart);
 const norm = s => s.toLowerCase().replace(/[.,!?;:…„"«»“()\-–—]/g,"").replace(/\s+/g," ").trim();
-const plain = s => norm(s).normalize("NFD").replace(/[̀-ͯ]/g,"");
+const plain = s => LANG.fold(norm(s));
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function glossFor(s, w){
   const g = s.words||{};
@@ -55,7 +57,7 @@ function glossFor(s, w){
 }
 // Same estimate as assessLevel_ in gas/Code.gs (server is authoritative in cloud mode).
 function assessLevel(sentences){
-  const SUB = "kad kuris kuri kurie kurios kurį kurią kurio kuriame nes jeigu jei kai nors todėl kadangi tačiau lyg kol".split(" ");
+  const SUB = LANG.subWords;
   let words=0, letters=0, long=0, sub=0, commas=0;
   sentences.forEach(s=>{
     const w = s.tg.split(/\s+/).map(x=>x.replace(/[^\p{L}]/gu,"")).filter(Boolean);

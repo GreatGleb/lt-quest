@@ -7,8 +7,26 @@
 //   examples by the prompt builders (js/prompt.js, js/owntext.js); the keys of the phrases are the course code and the
 //   translation language (lt / ru), as in the lesson JSON.
 window.LANGS = window.LANGS || {};
+// Я3 keys (the logic reads them through LANG, js/core.js — never a literal "lt"):
+//   code / name / flag — the course code (= the key of LANGS), the name in its own language, the flag
+//   tts           — the voice language for Google translate_tts (tl=) and the voice-cache key prefix (sound.js, sw.js)
+//   translateCode — «sl» of Google Translate (the text in this language → the interface language)
+//   sortLocale    — localeCompare locale of the dictionary (А–Я order)
+//   letters       — the letter buttons under the typing fields (letters a Latin keyboard lacks)
+//   fold          — string → the same without diacritics: «ž» = «z» is only «почти» in typing exercises, dict search
+//   vocabLevels   — [[CEFR level, words known by a native-like reader at the level]…] (js/vocab.js)
+//   subWords      — subordinating words of the level estimate (assessLevel, js/core.js; the server has its own copy in server/langs.js)
 window.LANGS.lt = {
   code: "lt",
+  name: "Lietuvių",
+  flag: "🇱🇹",
+  tts: "lt",
+  translateCode: "lt",
+  sortLocale: "lt",
+  letters: "ąčęėįšųūž",
+  fold: s => s.normalize("NFD").replace(/[̀-ͯ]/g, ""),
+  vocabLevels: [["A1", 500], ["A2", 1000], ["B1", 2000], ["B2", 4000], ["C1", 8000], ["C2", 15000]],
+  subWords: "kad kuris kuri kurie kurios kurį kurią kurio kuriame nes jeigu jei kai nors todėl kadangi tačiau lyg kol".split(" "),
   promptNames: {
     ru: {nom: "литовский", gen: "литовского", nomCap: "Литовский"},
   },
