@@ -1,0 +1,112 @@
+# Контракт сервера LT Quest (Ф0, снят с gas/Code.gs @ 2cfa807)
+
+ТЗ для нового сервера (server/, Firebase). Новый сервер обязан отвечать **так же**, как Code.gs: те же поля, те же
+тексты ошибок (клиент показывает их игроку). Эталон поведения — записанный трафик `tests/fixtures/traffic/*.jsonl`
+(весь e2e через `LTQ_RECORD=… node tests/fakegas.js`), сравнение — `tests/difftest.js` (Ф1).
+
+## Транспорт
+
+- `POST CLOUD_URL`, тело — текст JSON `{path, token, body}` (Content-Type `text/plain;charset=utf-8` — без CORS-preflight).
+  Ответ — JSON, `Access-Control-Allow-Origin: *`. `GET` → `{ok: true, app: "lt-quest"}`.
+- Запрос > 400 000 символов → `{error: "слишком большой запрос"}`. Любое исключение → `{error: "<message>"}` (HTTP 200).
+- `{error: "auth"}` — клиент выходит из аккаунта (js/core.js `call`). Неизвестный path → `{error: "unknown path <path>"}`.
+- Клиент считает **сетевой** ошибкой (повтор, очередь UNSAVED) только сбой fetch / таймаут 15 с / ответ не-JSON.
+- Все пишущие операции Code.gs выполняет под глобальной блокировкой (`locked_`). Новый сервер: транзакции.
+
+## Вход
+
+- Токен: 64 hex (`[0-9a-f]{64}`), живёт 90 дней от создания (просрочен → удаляется, `auth`). Один игрок — много токенов.
+- `me = {id, nick}`: id = ник в нижнем регистре. Админ: `id ∈ ['greatgleb']`.
+- `optAuth`: нет токена / плохой → гость (`null`), без ошибки.
+
+| path | вход | ответ | ошибки / правила |
+|---|---|---|---|
+| `register` | `{nick, password}` | `{token, nick}` | ник `^[\p{L}\p{N}_\-]{3,20}$` → иначе «ник: 3–20 символов, буквы, цифры, _ или -»; пароль 4–100 → «пароль: минимум 4 символа»; занят → «этот ник уже занят». Создаёт игрока в «Игроки» (xp 0) |
+| `login` | `{nick, password}` | `{token, nick}` (nick — как при регистрации) | нет/неверно → «неверный ник или пароль»; 8 ошибок подряд → блок 15 мин: «слишком много попыток — подожди 15 минут»; успех обнуляет счётчик |
+| `logout` 🔑 | — | `{ok: true}` | удаляет этот токен |
+
+Пароль: `salt = uuid`; `h = salt + ':' + pass`; 100 раз `h = sha256hex(salt + h)` (UTF-8). Переносится как есть.
+
+## Уроки
+
+Урок (блоб): `{id, pack, declaredLevel, sentences[], story?, source?, chLevel?, chapter?{title,k,n,base?}, private?,
+level, score, author, created, updated?}`. Фраза: `{lt ≤200, ru ≤200, scene ∈ SCENES | "", emoji[≤5], words{≤25},
+note?, practice?: false, drill?: false}`; фраз ≤ 30, без lt/ru отбрасываются; ни одной → «в уроке нет предложений с lt и ru»;
+нет массива → «в уроке нет sentences». id = `'L' + base36(ms) + base36(rand 0..1295)`.
+Уровень: `chLevel` → заявленный A1–C2 → авто (`assessLevel_`, Code.gs:305 — перенести 1:1); score всегда авто.
+Хеш урока: sha256hex(отсортированные lt в нижнем регистре через `|`)[0..20].
+Видимость `canSee`: общий — всем; личный — автору и админу.
+
+| path | вход | ответ | правила |
+|---|---|---|---|
+| `lessons` | — | `{lessons: [индекс]}` | индекс без фраз, **новые первыми** (reverse порядка добавления): `{id, emoji, pack, level, score, author, count, created ISO, plays, story, access: private/public, byAdmin?, chapter?{title,k,n,base?}, chLevel?(=level, если глава), declaredLevel?}`. emoji = первое emoji первой фразы или 📘 |
+| `lesson` | `{id}` | `{lesson: блоб}` | не видит / нет → «урок не найден» |
+| `lessons-status` | `{ids}` | `{archived: [...]}` | см. `archivedOf_` Code.gs:592: из ids (≤2000, `^L[0-9a-z]{4,30}$`) — те, что не видны: `{id, why: hidden/deleted, author?, title?, by?: admin/owner}`; автор/название — только если урок у игрока в `_use` или он автор |
+| `add-lesson` 🔑 | `{pack}` | `{duplicate, lesson}` | `private` только если `pack.private === true`. Дубль по хешу среди общих и своих → `{duplicate: true, lesson}`. Лимит 20 уроков/день (greatgleb 100), счётчик на день UTC, «лимит: не больше N уроков в день» |
+| `append-lessons` 🔑 | `{ids, packs}` | `{lessons: [новые], renamed: [{id, pack, chapter}]}` | Code.gs:461: ids 1–200, packs 1–30; только своя целая глава (k = 1…n); один id без главы = отдельный урок → «Урок 1/N». Тексты ошибок: «нужны уроки главы», «нужны новые уроки», «урок главы не найден», «дописать можно только в свою главу», «это не отдельный урок», «это не целая глава», лимит как add-lesson (считает все новые). Имя «<title> · Урок k/N», обрезка до 80 с «…» |
+| `delete-lesson` 🔑 | `{id}` | `{ok: true}` | = `lessons-access delete`, первая ошибка → исключение |
+| `lessons-access` 🔑 | `{ids, action: publish/hide/delete}` | `{done: [id], errors: [{id, error}]}` | ≤200; не видит → «урок не найден»; не автор и не админ → «менять доступ может только автор» / «удалить урок может только его автор»; владелец главы может удалить чужое продолжение своей главы (`chapter.base = c\|<владелец>\|…`). delete → запись в «удалённые» (id, автор, название, когда, кто) |
+| `lessons-usage` 🔑 | `{ids}` | `{attempts, done}` | у скольких ДРУГИХ игроков (не я, не автор) уроки в незаконченных попытках / пройдены; игрок считается один раз; не автор и не админ → «это может только автор урока» |
+| `admin-import` 🔑 | `{lessons, publishNew}` | `{added: [pack], updated, unchanged, errors: [{pack, error}]}` | только админ («только для админа»); ≤100; поиск: id → название → хеш; найден → обновить (id, автор, «сыграно», доступ сохраняются), иначе добавить (личный, если не publishNew / `private: false`) |
+| `leaderboard` | — | `{players: [{nick, xp, games, acc %|null, mastered, last YYYY-MM-DD}]}` | по xp убыв., ≤100 |
+
+**_use** (кто начал/прошёл урок): для игрока — id уроков из `session.attempts[].key` и из `progress.sessions[].lessonId`
+(только `^L…`). Обновляется при `session` и `progress`.
+
+**Важно:** в таблице лист «Уроки» можно было править руками (Доступ и т. п.). После переезда — нельзя (зеркало).
+
+## Прогресс игрока
+
+| path | вход | ответ | правила |
+|---|---|---|---|
+| `state` 🔑 | — | `{me: {nick, admin}, progress, session, lastInput, srs: [карточки], lessons: [индекс], archived}` | progress: блоб; если xp в «Игроки» больше — подставить; нет блоба, но xp > 0 → `{xp}`; иначе null. archived — по id из progress+session |
+| `srs` 🔑 | — | `{srs: [карточки]}` | |
+| `progress` 🔑 | `{progress, replace?, srs?}` | `{ok}` или `{ok, progress}`, + `srs: n` если прислали srs | нет объекта → «нет прогресса». Без replace: **слияние** `mergeProgress(хранимый, пришедший)` (js/merge.js — тот же файл); если в итоге есть то, чего не было в пришедшем → вернуть `progress`. Обновляет игрока: xp, игр = sessions.length, точность = среднее pct/100, освоено = фраз с lastResult «ок», последняя игра |
+| `session` 🔑 | `{session, xp?}` | `{ok: true}` | хранит как есть (null — стереть); xp ≥ 0 → xp игрока = floor(xp) |
+| `last-input` 🔑 | `{text}` | `{ok: true}` | ≤ 50 000 символов |
+| `report` 🔑 | `{rid?, pack, text, level, lessonId?, game: {pct, correct, answered, mins, weak[]}}` | `{ok}` / `{ok, duplicate: true}` | rid повторился (последние 50) → не писать. Пишет отчёт и игру; lessonId → «сыграно» +1 |
+| `day-report` 🔑 | `{day YYYY-MM-DD, lessons, pct, mins, xp, sent, text ≤45000}` | `{ok: true}` | одна запись на игрока×день, перезапись; плохой день → «bad day» |
+
+SRS-карточка: `{lt ≤200, lesson_id ≤40, next_review YYYY-MM-DD, interval 1..3650, ease 1.3..3, last_result ok/meh/hint/bad/"",
+error_count, review_count, added, last_review, active_ok, hint_count, ru ≤300}`. Ключ — игрок + lt. Сохранение: ≤500 за
+запрос, без lt или next_review — пропуск; **пустое ru не затирает записанное**; одна фраза дважды в запросе — побеждает
+последняя. Загрузка: только карточки с next_review.
+
+## Опрос, отказы
+
+| path | вход | ответ | правила |
+|---|---|---|---|
+| `request` | `{guest?, type, volume, how, payBook, payMonth, perDay, comment, from}` | `{ok, nick}` | ник = мой или `гость·<код 4–8 [0-9a-z]>` (нет кода → «нет кода гостя»); ≤10 в день на ник («лимит: не больше 10 запросов в день»); всё пусто → «пустой запрос». Пересчитать «Запросы — итоги» (Code.gs:663, варианты REQ_OPTIONS) |
+| `my-requests` | `{guest?}` | `{requests: [{date, type, volume, how, payBook, payMonth, perDay, comment, from}]}` | новые первыми, ≤50 |
+| `decline` | `{guest?, why[], better, from, device}` | `{ok: true}` | ≤5 в день; why — только из DECLINE_OPTIONS; пусто → «пустой ответ»; from/device — из списков (Code.gs:698). Пересчитать «Отказы — итоги» |
+
+## Напоминания (пуши)
+
+Подписка = устройство, ключ — FCM-токен (`^[\w:\-]{20,400}$`). Ник — только из токена входа.
+Частоты `['3d','1d','2d','2w','1w','2m','1m']`, час 8…21 (иначе 19), часовой пояс (`pushTz_`), снимок `pushSnap_`.
+Вся математика времени — `pushNext_` / `pushDecide_` / `pushText_` (Code.gs:741–990) — **перенос 1:1**.
+
+| path | вход | ответ |
+|---|---|---|
+| `push-info` | `{fcm?}` | `{ok, freqs, mine: {freq, hour, next}|null, acct: {freq, hour}|null}` (acct — последняя подписка с моим ником) |
+| `push-subscribe` | `{fcm, freq, hour, tz, snap, old?}` | `{ok, next, freq, hour}`; old — прежний токен устройства (его запись переносится); новая подписка — лимит 20/мин и 300/6 ч на всех: «Сейчас слишком много новых подписок — попробуй через минуту / позже» |
+| `push-state` | `{fcm, snap}` | `{ok, next, freq, hour}` или `{ok: false, missing: true}`; ник = текущий вход (вышел → пусто) |
+| `push-off` | `{fcm}` | `{ok: true}` |
+
+Отправка: раз в час `pushTickAt_(now)` (Code.gs:996) — ≤500 за запуск, мёртвый токен → удалить подписку. В Firebase:
+`admin.messaging()` вместо OAuth + HTTP v1 руками; сообщение — только data (sw.js показывает сам).
+
+**Сделано в Ф4:** `server/push.js` (математика времени — копия Code.gs), `routes/push.js` (пути + `pushTickAt(store, now, send)`),
+хранение `push/<токен>` (все времена — мс; `next` всегда > 0 → запрос `next <= now`), лимиты новых подписок — `quota/pushnew:*`.
+Ошибки FCM: `registration-token-not-registered` → удалить; `invalid-registration-token` / `invalid-argument` про токен → удалить;
+`mismatched-credential` — удалить только с текстом «SenderId mismatch» (иначе это нехватка прав IAM → повтор); прочее → повтор через 50 мин.
+Отличие: Code.gs `fetchAll` при сетевой ошибке одного сообщения ронял всю пачку; здесь каждое сообщение отдельно.
+
+## Что видит админ в таблице (зеркало после переезда)
+
+Игроки, Уроки, Запросы (+итоги), Отказы (+итоги), Игры, Прогресс, Отчёты, Отчёты за день, SRS, Пуши.
+Служебные (_auth, _tokens, _data, _lessons, _use, _deleted) в зеркало **не** идут (пароли и токены — никогда).
+
+**Сделано в Ф4:** `server/mirror.js`, функция `mirror` (раз в сутки в 03:00 по Варшаве; вручную — «Run now» в Cloud Scheduler). Односторонняя
+копия: каждый лист очищается и пишется заново, первая строка — «Только копия…». В «Пуши» вместо FCM-токена — `sha:` + 8 знаков хеша.
+Порядок строк «Прогресс»/SRS — по порядку регистрации игроков (Code.gs ставил блок игравшего последним в конец). До переезда (Ф6) НЕ деплоить.

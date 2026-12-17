@@ -74,17 +74,48 @@ function setup() {
   Logger.log('✅ Готово. Теперь: Начать развертывание → Веб-приложение, доступ «Все».');
 }
 
+// ---------- Переезд (Ф6): режим сервера ----------
+// Script Properties (⚙ Project settings → Script properties; читаются при КАЖДОМ запросе, нового развёртывания не нужно):
+//   LTQ_MODE    — пусто = обычная работа | FROZEN | MOVED
+//   LTQ_NEW_URL — адрес новой функции (https://europe-central2-lt-quest-9489c.cloudfunctions.net/api), нужен для MOVED
+// Шаги переезда: 1) LTQ_MODE=FROZEN — пишущие запросы отвечают не-JSON текстом (клиент считает это сетевой ошибкой и
+// сохранит позже), чтение работает; 2) выгрузка + импорт --diff + verify; 3) LTQ_NEW_URL=…, LTQ_MODE=MOVED — весь запрос
+// пересылается в Firebase, ответ возвращается как есть; 4) триггер pushTick удалить (в FROZEN/MOVED он и так ничего не шлёт).
+// Откат: стереть LTQ_MODE (значение) — снова работает таблица. FROZEN → обычный режим данных не теряет.
+const FROZEN_TEXT = 'Обновляем сервер, 2–5 минут — прогресс на устройстве сохранён, он отправится сам';
+// всё, что что-то пишет в таблицу (в том числе вход/регистрация: токен, счётчик неудач — иначе выдали бы токен, которого не будет в Firebase)
+const WRITE_PATHS = ['request', 'decline', 'push-subscribe', 'push-state', 'push-off', 'register', 'login', 'logout', 'add-lesson',
+  'append-lessons', 'delete-lesson', 'lessons-access', 'progress', 'session', 'last-input', 'report', 'day-report', 'admin-import'];
+function mode_() {
+  const m = String(PropertiesService.getScriptProperties().getProperty('LTQ_MODE') || '').trim().toUpperCase();
+  return m === 'FROZEN' || m === 'MOVED' ? m : '';
+}
+function text_(s) { return ContentService.createTextOutput(s).setMimeType(ContentService.MimeType.TEXT); }
+
 // ---------- HTTP ----------
 function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
 }
-function doGet() { return json_({ ok: true, app: 'lt-quest' }); }
+function doGet() { return mode_() === 'MOVED' ? json_({ ok: true, app: 'lt-quest', moved: true }) : json_({ ok: true, app: 'lt-quest' }); }
+// MOVED: тело запроса уходит в новый сервер как есть; не 200 / нет связи → тот же текст, что и в FROZEN (клиент повторит)
+function forward_(raw) {
+  try {
+    const url = PropertiesService.getScriptProperties().getProperty('LTQ_NEW_URL');
+    if (!url) return text_(FROZEN_TEXT);
+    const r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'text/plain', payload: raw, muteHttpExceptions: true, followRedirects: true });
+    return r.getResponseCode() === 200 ? ContentService.createTextOutput(r.getContentText()).setMimeType(ContentService.MimeType.JSON) : text_(FROZEN_TEXT);
+  } catch (err) { return text_(FROZEN_TEXT); }
+}
 function doPost(e) {
   try {
     const raw = e.postData.contents;
+    const mode = mode_();
+    if (mode === 'MOVED') return forward_(raw);
     if (raw.length > MAX_REQUEST) return json_({ error: 'слишком большой запрос' });
     const req = JSON.parse(raw);
-    return json_(route_(String(req.path || ''), req.body || {}, req.token));
+    const path = String(req.path || '');
+    if (mode === 'FROZEN' && WRITE_PATHS.indexOf(path) >= 0) return text_(FROZEN_TEXT);
+    return json_(route_(path, req.body || {}, req.token));
   } catch (err) {
     return json_({ error: String(err && err.message || err) });
   }
@@ -989,6 +1020,7 @@ function pushResult_(r) {
 }
 /** Триггер раз в час (ставит ▶ setup): разослать напоминания, которым пора. */
 function pushTick() {
+  if (mode_()) { Logger.log('🔔 режим переезда (' + mode_() + ') — не шлём'); return; }   // Ф6: двойных пушей быть не должно
   const r = pushTickAt_(Date.now());
   Logger.log('🔔 ' + JSON.stringify({ sent: r.sent, waited: r.waited, deleted: r.deleted, retry: r.retry, nokey: r.nokey }));
 }
@@ -1309,4 +1341,31 @@ function leaderboard_() {
     acc: r[3] === '' ? null : Math.round(Number(r[3]) * 100), mastered: Number(r[4]) || 0,
     last: r[5] ? new Date(r[5]).toISOString().slice(0, 10) : ''
   })).sort((a, b) => b.xp - a.xp).slice(0, 100);
+}
+
+// ---------- Ф0: выгрузка всего для переезда на Firebase (ПЛАН-РЕФАКТОР.md) ----------
+/**
+ * Запусти в редакторе (▶ Выполнить → exportAll). ТОЛЬКО ЧИТАЕТ таблицу: все листы как есть → один JSON-файл
+ * «lt-quest-export-<время>.json» в корне Google Диска. Первый запуск попросит доступ к Диску — разреши.
+ * В журнал выполнения пишет сводку: сколько строк в каждом листе и самые большие блобы (КБ).
+ * Файл содержит хеши паролей и токены входа — никому не пересылай, только скачать к себе.
+ */
+function exportAll() {
+  const t0 = Date.now(), out = { exportedAt: new Date().toISOString(), sheets: {} };
+  ss_().getSheets().forEach(sh => {
+    const last = sh.getLastRow(), cols = sh.getLastColumn();
+    out.sheets[sh.getName()] = last && cols ? sh.getRange(1, 1, last, cols).getValues() : [];
+  });
+  const big = [];
+  ['_data', '_lessons'].forEach(n => (out.sheets[n] || []).slice(1).forEach(r => {
+    const len = r.slice(1).reduce((a, x) => a + String(x).length, 0);
+    big.push([n + ' ' + r[0], Math.round(len * 3 / 4 / 1024)]);   // base64 → байты JSON, КБ
+  }));
+  big.sort((a, b) => b[1] - a[1]);
+  const json = JSON.stringify(out);
+  const name = 'lt-quest-export-' + out.exportedAt.replace(/[:.]/g, '-') + '.json';
+  DriveApp.createFile(name, json, 'application/json');
+  Logger.log('✅ ' + name + ' — ' + Math.round(json.length / 1024) + ' КБ, ' + (Date.now() - t0) + ' мс');
+  Object.keys(out.sheets).forEach(n => Logger.log(n + ': ' + Math.max(0, out.sheets[n].length - 1) + ' строк'));
+  Logger.log('Самые большие блобы (КБ): ' + big.slice(0, 10).map(x => x.join(' = ')).join('; '));
 }
