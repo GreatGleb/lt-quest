@@ -1,6 +1,6 @@
 // The server without Firebase: makeApp(store).handle(rawBody) → answer object. Same protocol and the same order of
 // checks as gas/Code.gs (doPost + route_); see CONTRACT.md. index.js (Cloud Functions) and tests/fakefb.js wrap it.
-const A = require('./routes/auth');
+const A = require('./routes/auth'), L = require('./routes/lessons'), P = require('./routes/players');
 const MAX_REQUEST = 400000;
 
 function makeApp(store) {
@@ -12,20 +12,26 @@ function makeApp(store) {
     const open = {
       'register': () => s.tx(t => A.register(t, b.nick, b.password)),
       'login': () => s.tx(t => A.login(t, b.nick, b.password)),
-      'lessons': () => todo(path), 'lesson': () => todo(path), 'request': () => todo(path), 'decline': () => todo(path),
-      'my-requests': () => todo(path), 'lessons-status': () => todo(path), 'push-info': () => todo(path),
-      'push-subscribe': () => todo(path), 'push-state': () => todo(path), 'push-off': () => todo(path),
-      'leaderboard': () => todo(path)
+      'lessons': async () => ({ lessons: await L.lessons(s, await A.optAuth(s, token)) }),
+      'lesson': async () => ({ lesson: await L.lesson(s, b.id, await A.optAuth(s, token)) }),
+      'lessons-status': async () => ({ archived: await L.archivedOf(s, b.ids, await A.optAuth(s, token)) }),
+      'leaderboard': async () => ({ players: await P.leaderboard(s) }),
+      'request': () => todo(path), 'decline': () => todo(path),
+      'my-requests': () => todo(path), 'push-info': () => todo(path),
+      'push-subscribe': () => todo(path), 'push-state': () => todo(path), 'push-off': () => todo(path)
     };
     if (Object.hasOwn(open, path)) return open[path]();
     // logged in only
     const me = await A.auth(s, token);
     const authed = {
       'logout': () => s.tx(t => A.logout(t, token)),
-      'state': () => todo(path), 'srs': () => todo(path), 'add-lesson': () => todo(path), 'append-lessons': () => todo(path),
-      'delete-lesson': () => todo(path), 'lessons-access': () => todo(path), 'lessons-usage': () => todo(path),
+      'state': () => todo(path), 'srs': () => todo(path), 'add-lesson': () => s.tx(t => L.addLesson(t, me, b.pack)),
+      'append-lessons': () => s.tx(t => L.appendLessons(t, me, b.ids, b.packs)),
+      'delete-lesson': () => s.tx(t => L.deleteLesson(t, me, b.id)),
+      'lessons-access': () => s.tx(t => L.lessonsAccess(t, me, b.ids, b.action)),
+      'lessons-usage': () => L.lessonsUsage(s, me, b.ids),
       'progress': () => todo(path), 'session': () => todo(path), 'last-input': () => todo(path), 'report': () => todo(path),
-      'day-report': () => todo(path), 'admin-import': () => todo(path)
+      'day-report': () => todo(path), 'admin-import': () => s.tx(t => L.adminImport(t, me, b.lessons, b.publishNew === true))
     };
     if (Object.hasOwn(authed, path)) return authed[path](me);
     throw new Error('unknown path ' + path);
