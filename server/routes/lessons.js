@@ -1,16 +1,20 @@
 // Lessons: lessons / lesson / lessons-status / add-lesson / append-lessons / delete-lesson / lessons-access /
 // lessons-usage / admin-import — 1:1 with gas/Code.gs (sheets «Уроки», _lessons, _deleted, _use), same checks, same texts.
-//   meta/lessonIndex  {items: [entry…]}  = the sheet «Уроки»: one entry per lesson IN ORDER OF ADDING (array order; new at
-//        the end, deleted ones removed, an updated one keeps its place). `lessons` answers it reversed (newest first).
+//   lessonIdx/c0001, c0002…  {items: [entry…]}  = the sheet «Уроки» in CHUNKS of ≤ 700 KB (a doc is 1 MiB max). Order = chunk
+//        id, then position: lessons are only ever appended (Code.gs insertLesson_ = appendRow), to the last chunk; a new chunk
+//        opens when the entry would not fit; deleted ones are removed; an updated one keeps its place. `lessons` answers the
+//        flat list reversed (newest first) = one read per chunk. Each lessons/<id> stores its `chunk`, so a change rewrites
+//        only that chunk (plus the chunk is always read in the tx: every add reads ALL chunks, see below).
 //        entry: {id, emoji, pack, level, score, author(nick), authorId, count, created ISO, plays, story, access
 //        private|public, chTitle, kn «k/n», declared, base, hash, course, ntLang}. emoji/pack/chTitle/base keep the sheet
 //        quirk: a text starting with = + - @ is stored with a leading «'» (cell_) and the «'» is cut on reading.
-//        One doc (< 1 MiB, ~3000 lessons at ~300 B; split it before that). EVERY change of a lesson goes through ONE tx
-//        that rewrites this doc → two adds with the same text conflict on it, the second reruns and sees the first (dup).
+//        An add reads all chunks and writes the last one → two adds with the same text conflict, the second reruns and sees
+//        the first (dup). A chunk is also a unit of conflicts: changes of lessons in the same chunk serialize.
 //        The hash is NOT unique (a private lesson of another author may have it), so no separate hash collection.
-//   lessons/<id>      {authorId, access, course:'lt', ntLang:'ru', data: JSON STRING of the lesson as `lesson` answers it}
+//   lessons/<id>      {authorId, access, chunk, course:'lt', ntLang:'ru', data: JSON STRING of the lesson as `lesson` answers it}
 //   lcount/<id>:<UTC day>  {n}  lessons added today by that player (Code.gs: a script-cache counter lc:<id>:<day>)
-//   deleted/<id>      {author, title, when ISO, by}   (the sheet _deleted)
+//   deleted/d0001…    {items: {<lesson id>: {author, title, when ISO, by}}}  (the sheet _deleted) in chunks of ≤ 700 KB,
+//        all read at once (a constant few reads whatever the number of ids asked in lessons-status)
 //   use/<player id>   {attempts: [lesson ids], done: [lesson ids]}   (the sheet _use; written by progress/session = Ф3
 //        through setUse(t, pid, kind, ids); `plays` lives in the index entry, Ф3 `report` bumps it through addPlay(t, id))
 const { str, sha, fail } = require('../util');
@@ -76,15 +80,49 @@ function lessonLevel(p) {
 }
 const lessonHash = p => sha(p.sentences.map(s => s.lt.toLowerCase()).sort().join('|')).slice(0, 20);
 
-// ---------- the index ----------
-async function loadIdx(s) { const d = await s.get(IDX[0], IDX[1]); return { items: d && Array.isArray(d.items) ? d.items : [] }; }
-const saveIdx = (t, idx) => t.set(IDX[0], IDX[1], { items: idx.items });
+// ---------- the index (chunks) ----------
+const MAX_CHUNK = 700000, chunkName = (pre, n) => pre + String(n).padStart(4, '0');
+const bytes = v => Buffer.byteLength(JSON.stringify(v));
+// idx.items = all entries in order (same objects as in the chunks); touch(e) marks e's chunk for writing; push / remove keep order
+async function loadIdx(s) {
+  const chunks = (await s.all('lessonIdx')).map(([id, d]) => ({ id, items: Array.isArray(d.items) ? d.items : [] }));
+  const idx = { chunks, items: [], of: new Map(), dirty: new Set(), lastBytes: null };
+  chunks.forEach(c => c.items.forEach(e => { idx.items.push(e); idx.of.set(e, c); }));
+  idx.touch = e => idx.dirty.add(idx.of.get(e));
+  idx.chunkId = e => idx.of.get(e).id;
+  idx.push = e => {
+    let c = chunks[chunks.length - 1];
+    const b = bytes(e) + 1;
+    if (!c || (idx.lastBytes === null ? (idx.lastBytes = bytes(c.items)) : idx.lastBytes) + b > MAX_CHUNK) {
+      c = { id: chunkName('c', chunks.length + 1), items: [] }; chunks.push(c); idx.lastBytes = 2;
+    }
+    c.items.push(e); idx.lastBytes += b; idx.items.push(e); idx.of.set(e, c); idx.dirty.add(c);
+  };
+  idx.remove = e => {
+    const c = idx.of.get(e); c.items.splice(c.items.indexOf(e), 1); idx.items.splice(idx.items.indexOf(e), 1);
+    idx.of.delete(e); idx.dirty.add(c); idx.lastBytes = null;
+  };
+  return idx;
+}
+const saveIdx = async (t, idx) => { for (const c of idx.dirty) await t.set('lessonIdx', c.id, { items: c.items }); };
+// deleted lessons: chunks of {id → record}
+async function loadDel(s) {
+  const chunks = (await s.all('deleted')).map(([id, d]) => ({ id, items: d.items && typeof d.items === 'object' ? d.items : {} }));
+  return { chunks, dirty: new Set(),
+    get(id) { for (const c of chunks) if (Object.hasOwn(c.items, id)) return c.items[id]; return null; },
+    add(id, rec) {
+      let c = chunks[chunks.length - 1];
+      if (!c || bytes(c.items) + bytes(rec) + 40 > MAX_CHUNK) { c = { id: chunkName('d', chunks.length + 1), items: {} }; chunks.push(c); }
+      c.items[id] = rec; this.dirty.add(c);
+    } };
+}
+const saveDel = async (t, del) => { for (const c of del.dirty) await t.set('deleted', c.id, { items: c.items }); };
 const isPriv = e => e.access === 'private';
 // who sees a lesson: public — everybody; private — its author and the admin
 const canSee = (e, me) => !isPriv(e) || (!!me && (e.authorId === me.id || A.isAdmin(me)));
 const byId = (idx, id) => idx.items.find(e => e.id === id);
 function toIndex(e) {   // lessonIndex_ of Code.gs: what the client gets (no hash / authorId / course)
-  const o = { id: e.id, emoji: String(e.emoji), pack: unq(e.pack), level: String(e.level), score: Number(e.score), author: e.author,
+  const o = { id: e.id, emoji: unq(e.emoji), pack: unq(e.pack), level: String(e.level), score: Number(e.score), author: e.author,
     count: Number(e.count), created: e.created || '', plays: Number(e.plays) || 0, story: !!e.story, access: isPriv(e) ? 'private' : 'public' };
   if (A.ADMINS.includes(e.authorId)) o.byAdmin = true;
   const kn = /^(\d+)\/(\d+)$/.exec(unq(e.kn || ''));
@@ -101,7 +139,7 @@ function entryOf(p, lv, hash, author, created, plays) {
     chTitle: c ? cell(c.title) : '', kn: c ? c.k + '/' + c.n : '', declared: str(p.declaredLevel, 10), base: c && c.base ? cell(c.base) : '',
     hash, course: 'lt', ntLang: 'ru' };
 }
-const lessonDoc = (e, lesson) => ({ authorId: e.authorId, access: e.access, course: 'lt', ntLang: 'ru', data: JSON.stringify(lesson) });
+const lessonDoc = (e, lesson, chunk) => ({ authorId: e.authorId, access: e.access, chunk, course: 'lt', ntLang: 'ru', data: JSON.stringify(lesson) });
 function newId(idx) {
   for (;;) {
     const id = 'L' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
@@ -115,8 +153,8 @@ async function insertLesson(t, idx, me, p, hash) {
   if (!lesson.private) delete lesson.private;
   const e = Object.assign({ id }, entryOf(p, lv, hash, me.nick, created, 0));
   e.access = lesson.private ? 'private' : 'public';
-  idx.items.push(e);
-  await t.set('lessons', id, lessonDoc(e, lesson));
+  idx.push(e);
+  await t.set('lessons', id, lessonDoc(e, lesson, idx.chunkId(e)));
   return lesson;
 }
 // the day's limit counter (UTC day); returns the new doc value to write via bump
@@ -148,13 +186,14 @@ async function archivedOf(s, ids, me) {
   let mine = [];
   if (me) { const u = await usesOf(s, me.id); mine = u.attempts.concat(u.done); }
   const mayKnow = (id, author) => !!me && (mine.includes(id) || String(author || '').toLowerCase() === me.id);
+  const known = new Map(idx.items.map(e => [e.id, e])), del = ids.some(id => !known.has(id)) ? await loadDel(s) : null;   // few reads whatever ids came
   const gone = new Map();
-  for (const id of ids) if (!byId(idx, id) && !gone.has(id)) {
-    const g = await s.get('deleted', id);
+  if (del) for (const id of new Set(ids)) if (!known.has(id)) {
+    const g = del.get(id);
     if (g) gone.set(id, { author: unq(g.author), title: unq(g.title), by: unq(g.by || '') });
   }
-  return ids.filter(id => { const e = byId(idx, id); return !e || !canSee(e, me); }).map(id => {
-    const e = byId(idx, id), o = { id, why: e ? 'hidden' : 'deleted' };
+  return ids.filter(id => { const e = known.get(id); return !e || !canSee(e, me); }).map(id => {
+    const e = known.get(id), o = { id, why: e ? 'hidden' : 'deleted' };
     const info = e ? { author: e.author, title: unq(e.pack) } : gone.get(id);
     if (info && info.author && mayKnow(id, info.author)) {
       o.author = info.author; o.title = info.title;
@@ -198,7 +237,7 @@ async function appendLessons(t, me, ids, packs) {
   const renamed = [];
   for (let j = 0; j < rows.length; j++) {
     const e = idx.items[rows[j]], k = chs[j].k, name = nameTitle + ' · Урок ' + k + '/' + N;
-    e.pack = cell(name); e.chTitle = cell(title); e.kn = k + '/' + N;
+    e.pack = cell(name); e.chTitle = cell(title); e.kn = k + '/' + N; idx.touch(e);
     const d = await t.get('lessons', e.id), l = d && JSON.parse(d.data);
     if (l) { l.pack = name; l.chapter = { title, k, n: N }; await t.set('lessons', e.id, Object.assign(d, { data: JSON.stringify(l) })); }
     renamed.push({ id: e.id, pack: name, chapter: { title, k, n: N } });
@@ -218,6 +257,7 @@ async function lessonsAccess(t, me, ids, action) {
   if (['publish', 'hide', 'delete'].indexOf(action) < 0) fail('неизвестное действие');
   if (!Array.isArray(ids) || !ids.length) fail('нужен список уроков');
   const res = { done: [], errors: [] }, idx = await loadIdx(t);
+  let del = null;
   for (const raw of ids.slice(0, 200)) {
     const id = str(raw, 40), i = idx.items.findIndex(e => e.id === id);
     if (i < 0 || !canSee(idx.items[i], me)) { res.errors.push({ id, error: 'урок не найден' }); continue; }
@@ -228,17 +268,19 @@ async function lessonsAccess(t, me, ids, action) {
       res.errors.push({ id, error: action === 'delete' ? 'удалить урок может только его автор' : 'менять доступ может только автор' }); continue;
     }
     if (action === 'delete') {
-      await t.set('deleted', id, { author: cell(e.author), title: cell(unq(e.pack)), when: new Date().toISOString(), by: cell(me.nick) });
-      idx.items.splice(i, 1);
+      del = del || await loadDel(t);
+      del.add(id, { author: cell(e.author), title: cell(unq(e.pack)), when: new Date().toISOString(), by: cell(me.nick) });
+      idx.remove(e);
       await t.del('lessons', id);
     } else {
       const priv = action === 'hide', d = await t.get('lessons', id);
       if (d) { const l = JSON.parse(d.data); if (priv) l.private = true; else delete l.private; d.data = JSON.stringify(l); d.access = priv ? 'private' : 'public'; await t.set('lessons', id, d); }
-      e.access = priv ? 'private' : 'public';
+      e.access = priv ? 'private' : 'public'; idx.touch(e);
     }
     res.done.push(id);
   }
   await saveIdx(t, idx);
+  if (del) await saveDel(t, del);
   return res;
 }
 async function deleteLesson(t, me, id) {
@@ -266,8 +308,8 @@ async function adminImport(t, me, list, publishNew) {
       const lesson = Object.assign(p, { id: e.id, level: lv.level, score: lv.score, author: old.author || e.author, created: old.created || '', updated: new Date().toISOString() });
       if (!lesson.private) delete lesson.private;
       Object.assign(e, entryOf(p, lv, hash, lesson.author, e.created, e.plays));
-      e.access = lesson.private ? 'private' : 'public';
-      await t.set('lessons', e.id, lessonDoc(e, lesson));
+      e.access = lesson.private ? 'private' : 'public'; idx.touch(e);
+      await t.set('lessons', e.id, lessonDoc(e, lesson, idx.chunkId(e)));
       res.updated.push(p.pack);
     } catch (err) {
       res.errors.push({ pack: name, error: String(err && err.message || err) });
@@ -314,7 +356,7 @@ async function setUse(t, pid, kind, ids) {
 // «сыграно» +1 (report with lessonId); call inside tx; unknown id → nothing
 async function addPlay(t, id) {
   const idx = await loadIdx(t), e = byId(idx, str(id, 40));
-  if (e) { e.plays = (Number(e.plays) || 0) + 1; await saveIdx(t, idx); }
+  if (e) { e.plays = (Number(e.plays) || 0) + 1; idx.touch(e); await saveIdx(t, idx); }
 }
 module.exports = { lessons, lesson, archivedOf, addLesson, appendLessons, lessonsAccess, deleteLesson, adminImport, lessonsUsage,
   useIds, setUse, addPlay, loadIdx, toIndex, canSee, cleanPack, lessonHash, assessLevel, LESSON_ID_RE };
