@@ -159,7 +159,9 @@ function statPop(open, from){
   return open;
 }
 onUiLang(() => {
-  try { renderGoal(); } catch(e){}
+  // the card is drawn again only when it is on screen (the pop-over is open); home (js/home.js) draws it with the whole page,
+  // elsewhere it is hidden and is drawn fresh (new numbers) when the player is back home
+  if (statPopOpen()){ try { renderGoal(); } catch(e){} }
   const p = $("#statPop");      // applyStatic gave an open pop-over the general label back: the part's own again
   if (p.dataset.kind && !p.classList.contains("hidden")) p.setAttribute("aria-label", p.dataset.kind === "goal" ? t("play.streak.celDnya3") : t("play.streak.seriya"));
 });   // Я4: the card / chips / titles are made by JS
