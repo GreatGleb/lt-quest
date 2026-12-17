@@ -21,6 +21,8 @@
 //        through setUse(t, pid, kind, ids); `plays` lives in the index entry, Ф3 `report` bumps it through addPlay(t, id))
 const { str, sha, fail } = require('../util');
 const A = require('./auth');
+const N = require('../norm');
+const parseLesson = d => N.normPack(JSON.parse(d.data));   // stored lessons may still hold the old `lt`/`ru` (Я2): read through the normaliser
 const SCENES = ['cafe', 'forest', 'home', 'city', 'lake', 'shop', 'street', 'school', 'night', 'beach', 'work'];
 const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
 const LESSONS_PER_DAY = 20, LESSONS_PER_DAY_FOR = { greatgleb: 100 };
@@ -32,12 +34,13 @@ const limitOf = id => Object.hasOwn(LESSONS_PER_DAY_FOR, id) ? LESSONS_PER_DAY_F
 
 // ---------- cleaning and level (verbatim from Code.gs) ----------
 function cleanPack(p) {
+  p = N.normPack(p);
   if (!p || !Array.isArray(p.sentences)) fail('в уроке нет sentences');
-  const sentences = p.sentences.filter(x => x && x.lt && x.ru).slice(0, 30).map(x => {
+  const sentences = p.sentences.filter(x => x && x.tg && x.nt).slice(0, 30).map(x => {
     const words = {};
     if (x.words && typeof x.words === 'object') Object.keys(x.words).slice(0, 25).forEach(k => { words[str(k, 60)] = str(x.words[k], 150); });
     const s = {
-      lt: str(x.lt, 200), ru: str(x.ru, 200),
+      tg: str(x.tg, 200), nt: str(x.nt, 200),
       scene: SCENES.indexOf(x.scene) >= 0 ? x.scene : '',
       emoji: (Array.isArray(x.emoji) ? x.emoji : []).slice(0, 5).map(e => str(e, 16)),
       words
@@ -63,12 +66,12 @@ function assessLevel(sentences) {
   const SUB = 'kad kuris kuri kurie kurios kurį kurią kurio kuriame nes jeigu jei kai nors todėl kadangi tačiau lyg kol'.split(' ');
   let words = 0, letters = 0, long = 0, sub = 0, commas = 0;
   sentences.forEach(s => {
-    const w = s.lt.split(/\s+/).map(x => x.replace(/[^\p{L}]/gu, '')).filter(Boolean);
+    const w = s.tg.split(/\s+/).map(x => x.replace(/[^\p{L}]/gu, '')).filter(Boolean);
     words += w.length;
     letters += w.reduce((a, x) => a + x.length, 0);
     if (w.length > 7) long++;
     if (w.some(x => SUB.indexOf(x.toLowerCase()) >= 0)) sub++;
-    commas += (s.lt.match(/,/g) || []).length;
+    commas += (s.tg.match(/,/g) || []).length;
   });
   const n = sentences.length || 1;
   const W = words / n, L = letters / Math.max(words, 1);
@@ -80,7 +83,7 @@ function lessonLevel(p) {
   const lv = assessLevel(p.sentences), decl = String(p.declaredLevel || '').toUpperCase();
   return { level: p.chLevel || (CEFR.indexOf(decl) >= 0 ? decl : lv.level), score: lv.score };
 }
-const lessonHash = p => sha(p.sentences.map(s => s.lt.toLowerCase()).sort().join('|')).slice(0, 20);
+const lessonHash = p => sha(p.sentences.map(s => s.tg.toLowerCase()).sort().join('|')).slice(0, 20);
 
 // ---------- the index (chunks) ----------
 const MAX_CHUNK = 700000, chunkName = (pre, n) => pre + String(n).padStart(4, '0');
@@ -175,7 +178,7 @@ async function lesson(s, id, me) {
   id = str(id, 40);
   const d = id ? await s.get('lessons', id) : null;
   if (!d || !canSee(d, me) || (d.course || 'lt') !== (s.course || 'lt')) fail('урок не найден');   // a lesson of another course = not found
-  return JSON.parse(d.data);
+  return parseLesson(d);
 }
 async function usesOf(s, pid) {
   const u = await s.get('use', pid);
@@ -240,7 +243,7 @@ async function appendLessons(t, me, ids, packs) {
   for (let j = 0; j < rows.length; j++) {
     const e = idx.items[rows[j]], k = chs[j].k, name = nameTitle + ' · Урок ' + k + '/' + N;
     e.pack = cell(name); e.chTitle = cell(title); e.kn = k + '/' + N; idx.touch(e);
-    const d = await t.get('lessons', e.id), l = d && JSON.parse(d.data);
+    const d = await t.get('lessons', e.id), l = d && parseLesson(d);
     if (l) { l.pack = name; l.chapter = { title, k, n: N }; await t.set('lessons', e.id, Object.assign(d, { data: JSON.stringify(l) })); }
     renamed.push({ id: e.id, pack: name, chapter: { title, k, n: N } });
   }
@@ -276,7 +279,7 @@ async function lessonsAccess(t, me, ids, action) {
       await t.del('lessons', id);
     } else {
       const priv = action === 'hide', d = await t.get('lessons', id);
-      if (d) { const l = JSON.parse(d.data); if (priv) l.private = true; else delete l.private; d.data = JSON.stringify(l); d.access = priv ? 'private' : 'public'; await t.set('lessons', id, d); }
+      if (d) { const l = parseLesson(d); if (priv) l.private = true; else delete l.private; d.data = JSON.stringify(l); d.access = priv ? 'private' : 'public'; await t.set('lessons', id, d); }
       e.access = priv ? 'private' : 'public'; idx.touch(e);
     }
     res.done.push(id);
@@ -303,7 +306,7 @@ async function adminImport(t, me, list, publishNew) {
       if (!e) e = idx.items.find(x => unq(x.pack) === p.pack);
       if (!e) e = idx.items.find(x => x.hash === hash);
       if (!e) { p.private = raw.private === true || (raw.private !== false && !publishNew); await insertLesson(t, idx, me, p, hash); res.added.push(p.pack); continue; }
-      const d = await t.get('lessons', e.id), old = d ? JSON.parse(d.data) : {};
+      const d = await t.get('lessons', e.id), old = d ? parseLesson(d) : {};
       p.private = typeof raw.private === 'boolean' ? raw.private : isPriv(e);
       if (old.pack === p.pack && JSON.stringify(old.sentences) === JSON.stringify(p.sentences) && !!old.private === p.private) { res.unchanged.push(p.pack); continue; }
       const lv = lessonLevel(p);

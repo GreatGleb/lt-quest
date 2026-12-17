@@ -7,13 +7,14 @@
 //                  one doc, so `state` pays one read for both (a session + input over 900 000 bytes is refused)
 //   users/<id>     counters of the sheet «Игроки»: xp (floor), games = sessions.length, acc = mean pct/100 | null,
 //                  mastered = phrases with lastResult «ок», last = ISO of the last session's date | '' (salt/hash untouched)
-//   phrases/<id>   {nick, n, json}   the sheet «Прогресс» of ONE player: json = array of rows [lt, ru, ok, bad, seen, last,
+//   phrases/<id>   {nick, n, json}   the sheet «Прогресс» of ONE player: json = array of rows [tg, nt, ok, bad, seen, last,
 //                  lastResult] sorted by bad (desc), rebuilt whenever sessions.length differs from users.games (as
 //                  rebuildPlayerProgress_). Sheet writer: columns Ник, Литовский (cell_), Русский (cell_), Правильно,
 //                  Ошибок, Игр, Последний раз, Результат. Not written when it would not fit a doc (a derived copy).
 //   use/<id>       through lessons.setUse (attempts from session, done from progress)
 // The SRS deck sent with progress goes to routes/srs.js in the same transaction.
 const { fail } = require('../util');
+const N = require('../norm');
 const { mergeProgress } = require('../merge');
 const A = require('./auth'), L = require('./lessons'), S = require('./srs');
 const { countersColl } = require('../course');
@@ -27,9 +28,9 @@ const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 async function state(s, me) {
   const [pd, play, u] = await Promise.all([s.get('progress', me.id), s.get('play', me.id), s.get(countersColl(s), me.id)]);
-  const progress = pd ? JSON.parse(pd.json) : null, xp = u ? Number(u.xp) || 0 : 0;
+  const progress = pd ? N.normProgress(JSON.parse(pd.json)) : null, xp = u ? Number(u.xp) || 0 : 0;
   if (progress && xp > (progress.xp || 0)) progress.xp = xp;
-  const session = play && play.session ? JSON.parse(play.session) : null;
+  const session = play && play.session ? N.normSession(JSON.parse(play.session)) : null;
   const [srs, idx] = await Promise.all([S.loadSrs(s, me), L.loadIdx(s)]);
   return {
     me: { nick: me.nick, admin: A.isAdmin(me) },
@@ -50,6 +51,7 @@ async function setPlay(t, id, change) {
   else if (!d || !same(now, next)) await t.set('play', id, next);
 }
 async function saveSession(t, me, session, xp) {
+  session = N.normSession(session);
   await setPlay(t, me.id, { session: session ? blob(session, 'сессия') : null });
   await L.setUse(t, me.id, 'attempts', L.useIds(null, session));
   if (typeof xp === 'number' && xp >= 0) {
@@ -66,9 +68,10 @@ async function lastInput(t, me, text) {
 // written in ONE transaction (Firestore reruns the loser, which then merges on top of the winner). replace = as is.
 async function saveProgress(t, me, p, replace, cards) {
   if (!p || typeof p !== 'object') fail('нет прогресса');
+  p = N.normProgress(p);
   const gotJson = JSON.stringify(mergeProgress({}, p));
   const old = replace ? null : await t.get('progress', me.id);
-  if (!replace) p = mergeProgress(old ? JSON.parse(old.json) : null, p);
+  if (!replace) p = mergeProgress(old ? N.normProgress(JSON.parse(old.json)) : null, p);
   const gained = !replace && JSON.stringify(p) !== gotJson;
   const json = blob(p, 'прогресс');
   if (!old || old.json !== json) await t.set('progress', me.id, { json });
@@ -84,9 +87,9 @@ async function saveProgress(t, me, p, replace, cards) {
       last: lastDate && !isNaN(lastDate) ? lastDate.toISOString() : '' });
     await t.set(uc, me.id, u);
     if (sessions.length !== prevGames) {
-      const rows = Object.keys(sents).map(lt => {
-        const x = sents[lt] || {};
-        return [lt, String(x.ru || ''), x.ok || 0, x.bad || 0, x.seen || 0, x.last || '', x.lastResult || ''];
+      const rows = Object.keys(sents).map(tg => {
+        const x = sents[tg] || {};
+        return [tg, String(x.nt || ''), x.ok || 0, x.bad || 0, x.seen || 0, x.last || '', x.lastResult || ''];
       }).sort((a, b) => b[3] - a[3]);
       const pj = JSON.stringify(rows);
       if (Buffer.byteLength(pj) <= MAX_BLOB) await t.set('phrases', me.id, { nick: me.nick, n: rows.length, json: pj });

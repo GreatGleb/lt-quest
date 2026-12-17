@@ -3,11 +3,12 @@
 //        shards of ≤ 400 000 bytes (a doc is 1 MiB; one card is ~300 B, ≤ ~1.9 KB in the worst case the checks allow, so a
 //        500-card deck is ONE doc in practice and loading it costs 1 read; the worst case needs 3). The array keeps the
 //        order of the sheet rows (new phrases appended, an existing one is updated in place); shard 1 says how many shards
-//        there are. A card = what loadSrs_ answers: {lt, lesson_id, next_review, interval, ease, last_result, error_count,
-//        review_count, added, last_review, active_ok, hint_count, ru}; the key of a card is lt (per player).
-//        Sheet writers (Ф4 mirror): the columns are ник, предложение (cell_ guard on lt / ru), then the card fields in this order.
+//        there are. A card = what loadSrs_ answers (Я2: tg / nt; a card stored with lt / ru is read through norm.js): {tg, lesson_id, next_review, interval, ease, last_result, error_count,
+//        review_count, added, last_review, active_ok, hint_count, nt}; the key of a card is tg (the phrase text, per player).
+//        Sheet writers (Ф4 mirror): the columns are ник, предложение (cell_ guard on tg / nt), then the card fields in this order.
 //   SRS_MAX = 500 cards per REQUEST (the deck may hold more; every request updates what it sends, the rest stays).
 const { str } = require('../util');
+const N = require('../norm');
 const SRS_MAX = 500, SRS_RESULTS = ['ok', 'meh', 'hint', 'bad'], DAY_RE = /^\d{4}-\d{2}-\d{2}$/, SHARD = 400000;
 const day = v => { const s = String(v || '').replace(/^'/, ''); return DAY_RE.test(s) ? s : ''; };   // srsDay_
 const key = (id, k) => id + ':' + k;
@@ -20,8 +21,8 @@ async function loadShards(s, id) {
   for (let k = 2; k <= (Number(d1.shards) || 1); k++) { const d = await s.get('srs', key(id, k)); if (d) out.push(d); }
   return out;
 }
-const cardsOf = docs => docs.flatMap(d => JSON.parse(d.json));
-async function loadSrs(s, me) { return cardsOf(await loadShards(s, me.id)).filter(c => c.lt && c.next_review); }
+const cardsOf = docs => docs.flatMap(d => JSON.parse(d.json).map(N.normCard));   // stored cards may still be `lt`/`ru` (Я2)
+async function loadSrs(s, me) { return cardsOf(await loadShards(s, me.id)).filter(c => c.tg && c.next_review); }
 
 // cut the deck into shards by size (order kept)
 function split(cards) {
@@ -37,23 +38,24 @@ function split(cards) {
 // saveSrs_: call inside s.tx; → n = how many cards were taken
 async function saveSrs(t, me, cards) {
   const docs = await loadShards(t, me.id), deck = cardsOf(docs);
-  const at = new Map(), ruOf = new Map();   // lt → place in deck; ruOf = the translation stored BEFORE this request
-  deck.forEach((c, i) => { at.set(c.lt, i); ruOf.set(c.lt, c.ru); });
+  const at = new Map(), ntOf = new Map();   // tg → place in deck; ntOf = the translation stored BEFORE this request
+  deck.forEach((c, i) => { at.set(c.tg, i); ntOf.set(c.tg, c.nt); });
   let n = 0;
   cards.slice(0, SRS_MAX).forEach(c => {
-    const lt = str(c && c.lt, 200), next = day(c && c.next_review);
-    if (!lt || !next) return;
+    c = N.normCard(c);
+    const tg = str(c && c.tg, 200), next = day(c && c.next_review);
+    if (!tg || !next) return;
     const v = {
-      lt, lesson_id: str(c.lesson_id, 40), next_review: next,
+      tg, lesson_id: str(c.lesson_id, 40), next_review: next,
       interval: Math.max(1, Math.min(3650, Math.round(Number(c.interval) || 1))),
       ease: Math.max(1.3, Math.min(3, Number(c.ease) || 2.5)),
       last_result: SRS_RESULTS.indexOf(c.last_result) >= 0 ? c.last_result : '',
       error_count: Math.max(0, Math.floor(Number(c.error_count) || 0)), review_count: Math.max(0, Math.floor(Number(c.review_count) || 0)),
       added: day(c.added), last_review: day(c.last_review), active_ok: Math.max(0, Math.floor(Number(c.active_ok) || 0)),
       hint_count: Math.max(0, Math.floor(Number(c.hint_count) || 0)),
-      ru: str(c.ru, 300) || ruOf.get(lt) || ''   // an empty ru does not overwrite the stored one
+      nt: str(c.nt, 300) || ntOf.get(tg) || ''   // an empty nt does not overwrite the stored one
     };
-    if (at.has(lt)) deck[at.get(lt)] = v; else { at.set(lt, deck.length); deck.push(v); }
+    if (at.has(tg)) deck[at.get(tg)] = v; else { at.set(tg, deck.length); deck.push(v); }
     n++;
   });
   if (!deck.length) return n;
