@@ -7,7 +7,6 @@
 //   Cloud: also mirrored in ltq_goal_<nick> (streak.js goalStore / goalMergeLocal, merge = max).
 //   Missing (old player) → once estimated from progress.sentences (ok + bad + seen) and SRS review_count.
 // - Слов из пройденных уроков (= «Уникальных» of the plan) / Выучено: NOT stored, worked out from SRS.deck ∪ progress.sentences every time the card is drawn.
-const VOCAB_LEVELS = [["A1", 500], ["A2", 1000], ["B1", 2000], ["B2", 4000], ["C1", 8000], ["C2", 15000]];
 
 const wordKeys = tg => tokens(String(tg || "")).map(norm).filter(k => /\p{L}/u.test(k));
 const fmtNum = n => Number(n || 0).toLocaleString("ru");
@@ -134,7 +133,7 @@ function vocabCounts(){
   return {uniq: uniq.size, learned: learned.size, read: wordsState().read};
 }
 // the level being aimed at: the first threshold not reached yet; null = C2 reached
-const vocabGoal = learned => VOCAB_LEVELS.find(([, t]) => learned < t) || null;
+const vocabGoal = learned => LANG.vocabLevels.find(([, t]) => learned < t) || null;
 
 // ---------- card + sheet ----------
 // «Слов из пройденных уроков» (was «Уникальных», «В словаре», «Пройдено слов» — all unclear next to «Прочитано: 137»)
@@ -156,7 +155,7 @@ function vocabHTML(){
 function wireVocab(){ $("#vocabBox").onclick = e => e.target.closest("#vocabRead") ? openRead() : openVocab(); }
 function openVocab(){
   const v = vocabCounts(), g = vocabGoal(v.learned);
-  $("#vocabScale").innerHTML = VOCAB_LEVELS.map(([lv, t]) => {
+  $("#vocabScale").innerHTML = LANG.vocabLevels.map(([lv, t]) => {
     const done = v.learned >= t, cur = g && g[0] === lv;
     return `<div class="vs-item${done ? " done" : ""}${cur ? " cur" : ""}"><b>${lv}</b><span>${fmtNum(t)} слов</span><span>${done ? "✓" : cur ? "◀ цель" : ""}</span></div>`;
   }).join("");

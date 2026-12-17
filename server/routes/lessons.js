@@ -22,6 +22,7 @@
 const { str, sha, fail } = require('../util');
 const A = require('./auth');
 const N = require('../norm');
+const { langOf } = require('../langs');
 const parseLesson = d => N.normPack(JSON.parse(d.data));   // stored lessons may still hold the old `lt`/`ru` (Я2): read through the normaliser
 const SCENES = ['cafe', 'forest', 'home', 'city', 'lake', 'shop', 'street', 'school', 'night', 'beach', 'work'];
 const CEFR = ['A1', 'A2', 'B1', 'B2', 'C1', 'C2'];
@@ -62,8 +63,8 @@ function cleanPack(p) {
   }
   return out;
 }
-function assessLevel(sentences) {
-  const SUB = 'kad kuris kuri kurie kurios kurį kurią kurio kuriame nes jeigu jei kai nors todėl kadangi tačiau lyg kol'.split(' ');
+function assessLevel(sentences, course) {
+  const SUB = langOf(course).subWords;
   let words = 0, letters = 0, long = 0, sub = 0, commas = 0;
   sentences.forEach(s => {
     const w = s.tg.split(/\s+/).map(x => x.replace(/[^\p{L}]/gu, '')).filter(Boolean);
@@ -79,8 +80,8 @@ function assessLevel(sentences) {
   const level = score < 1 ? 'A1' : score < 2.5 ? 'A2' : score < 6.5 ? 'B1' : 'B2';
   return { level, score: Math.round(score * 100) / 100 };
 }
-function lessonLevel(p) {
-  const lv = assessLevel(p.sentences), decl = String(p.declaredLevel || '').toUpperCase();
+function lessonLevel(p, course) {
+  const lv = assessLevel(p.sentences, course), decl = String(p.declaredLevel || '').toUpperCase();
   return { level: p.chLevel || (CEFR.indexOf(decl) >= 0 ? decl : lv.level), score: lv.score };
 }
 const lessonHash = p => sha(p.sentences.map(s => s.tg.toLowerCase()).sort().join('|')).slice(0, 20);
@@ -154,7 +155,7 @@ async function newId(t, idx) {
 }
 // insertLesson_: p is already clean; adds to idx (in memory) and writes the lesson doc
 async function insertLesson(t, idx, me, p, hash, ntLang) {
-  const lv = lessonLevel(p), id = await newId(t, idx), created = new Date().toISOString();
+  const lv = lessonLevel(p, t.course), id = await newId(t, idx), created = new Date().toISOString();
   const lesson = Object.assign(p, { id, level: lv.level, score: lv.score, author: me.nick, created });
   if (!lesson.private) delete lesson.private;
   const e = Object.assign({ id }, entryOf(p, lv, hash, me.nick, created, 0, t.course, ntLang || t.ntLang));
@@ -310,7 +311,7 @@ async function adminImport(t, me, list, publishNew) {
       const d = await t.get('lessons', e.id), old = d ? parseLesson(d) : {};
       p.private = typeof raw.private === 'boolean' ? raw.private : isPriv(e);
       if (old.pack === p.pack && JSON.stringify(old.sentences) === JSON.stringify(p.sentences) && !!old.private === p.private) { res.unchanged.push(p.pack); continue; }
-      const lv = lessonLevel(p);
+      const lv = lessonLevel(p, t.course);
       const lesson = Object.assign(p, { id: e.id, level: lv.level, score: lv.score, author: old.author || e.author, created: old.created || '', updated: new Date().toISOString() });
       if (!lesson.private) delete lesson.private;
       Object.assign(e, entryOf(p, lv, hash, lesson.author, e.created, e.plays, t.course, e.ntLang || t.ntLang));

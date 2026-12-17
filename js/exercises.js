@@ -300,8 +300,7 @@ function tileNext(box, b, ...rest){
 }
 
 // ---------- typing helpers (shared by "type" and "listen") ----------
-const LT_KEYS = "ąčęėįšųūž";
-const ltKeysHTML = () => `<div class="row" style="margin-top:8px" id="ltkeys">${LT_KEYS.split("").map(c=>`<button class="btn ghost small" data-c="${c}">${c}</button>`).join("")}</div>`;
+const letterKeysHTML = () => `<div class="row" style="margin-top:8px" id="ltkeys">${LANG.letters.split("").map(c=>`<button class="btn ghost small" data-c="${c}">${c}</button>`).join("")}</div>`;
 // typed in Russian layout? convert by key position: тщкшг → noriu (and show the tip #layoutTip)
 function wireRuLayout(inp){
   const RU = "йцукенгшщзфывапролдячсмить", EN = "qwertyuiopasdfghjklzxcvbnm";
@@ -317,8 +316,8 @@ function wireRuLayout(inp){
     $("#layoutTip").classList.remove("hidden");
   };
 }
-// the Lithuanian letter buttons insert into the field getInput() returns (the focused one)
-function wireLtKeys(getInput){
+// the letter buttons of the language (LANG.letters) insert into the field getInput() returns (the focused one)
+function wireLetterKeys(getInput){
   document.querySelectorAll("#ltkeys [data-c]").forEach(b=>b.onclick=()=>{
     const inp = getInput();
     const p = inp.selectionStart; inp.value = inp.value.slice(0,p)+b.dataset.c+inp.value.slice(inp.selectionEnd); inp.focus(); inp.setSelectionRange(p+1,p+1);
@@ -352,7 +351,7 @@ function renderType(s){
     <div style="margin-top:14px"><input type="text" id="typeIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="слово…"></div>
     <div class="muted type-hint" id="typeHint" style="font-size:13px;margin-top:6px">Печатай латиницей; литовские буквы — кнопками ниже.
       <span id="layoutTip" class="hidden" style="color:var(--accent)">Русская раскладка → перевёл в латиницу автоматически ✨</span></div>
-    ${ltKeysHTML()}
+    ${letterKeysHTML()}
     <div class="tiles hidden" id="letters" style="margin-top:10px"></div>
     <div class="row" style="margin-top:12px"><button class="btn" id="checkBtn">Проверить</button><button class="btn ghost small" id="hintBtn">💡 Подсказка</button><button class="btn ghost small" id="skipBtn">Не знаю</button></div>
     <div id="fb"></div>`;
@@ -376,7 +375,7 @@ function renderType(s){
     }
     inp.focus();
   };
-  wireLtKeys(() => inp);
+  wireLetterKeys(() => inp);
   const check = (skip) => {
     const v = skip ? "" : inp.value.trim();
     let res = "bad";
@@ -419,12 +418,12 @@ function renderTranslate(s){
     <input type="text" id="trIn" class="linput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="пиши по-литовски…">
     <div class="muted type-hint" id="typeHint" style="font-size:13px;margin-top:6px">Печатай латиницей; литовские буквы — кнопками ниже.
       <span id="layoutTip" class="hidden" style="color:var(--accent)">Русская раскладка → перевёл в латиницу автоматически ✨</span></div>
-    ${ltKeysHTML()}
+    ${letterKeysHTML()}
     <div class="row" style="margin-top:12px"><button class="btn" id="checkBtn">Проверить</button><button class="btn ghost small" id="hintBtn">💡 Подсказка</button><button class="btn ghost small" id="skipBtn">Не знаю</button></div>
     <div id="fb"></div>`;
   const inp = $("#trIn"); inp.focus();
   wireRuLayout(inp);
-  wireLtKeys(() => inp);
+  wireLetterKeys(() => inp);
   let hints = 0;
   $("#hintBtn").onclick = () => {
     hints++;
@@ -500,7 +499,7 @@ function renderListen(s){
              : `<input type="text" id="lIn" class="linput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="пиши по-литовски…">`}
     <div class="muted type-hint" id="typeHint" style="font-size:13px;margin-top:6px">Печатай латиницей; литовские буквы — кнопками ниже.
       <span id="layoutTip" class="hidden" style="color:var(--accent)">Русская раскладка → перевёл в латиницу автоматически ✨</span></div>
-    ${ltKeysHTML()}
+    ${letterKeysHTML()}
     <div class="row" style="margin-top:12px"><button class="btn" id="checkBtn">Проверить</button><button class="btn ghost small" id="skipBtn">Не знаю</button></div>
     <button class="linkbtn" id="noListenBtn">🔇 Не могу сейчас слушать</button>
     <div id="fb"></div>`;
@@ -522,7 +521,7 @@ function renderListen(s){
       check(false);
     };
   });
-  wireLtKeys(() => last);
+  wireLetterKeys(() => last);
   // after 🔊 / 🐢 the cursor goes back to the field — the player keeps typing what they just heard
   $("#lSay").onclick = () => { say(s.tg); if (!last.disabled) last.focus(); };
   $("#lSlow").onclick = () => { say(s.tg, true); if (!last.disabled) last.focus(); };
