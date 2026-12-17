@@ -6,7 +6,7 @@
 <meta name="referrer" content="no-referrer">
 <meta name="ltq-version" content="202612061635">
 <title>LT Quest</title>
-<meta name="description" content="Учи литовский, играя: фразы с картинками, озвучка, уроки от ChatGPT и рейтинг игроков.">
+<meta data-i18n-attr="content:core.index.uchiLitovskiyIgrayaFrazy" name="description" content="Учи литовский, играя: фразы с картинками, озвучка, уроки от ChatGPT и рейтинг игроков.">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="LT Quest">
 <meta property="og:url" content="https://greatgleb.github.io/lt-quest/">
@@ -102,17 +102,17 @@
 <div class="au-tip" id="auTip" role="tooltip"></div>
 <div class="wrap">
   <header>
-    <h1><a href="./" class="logo" id="logoLink" title="На главную">🇱🇹<span class="logo-txt"> LT <span>Quest</span></span></a></h1>
+    <h1><a data-i18n-attr="title:core.index.glavnuyu" href="./" class="logo" id="logoLink" title="На главную">🇱🇹<span class="logo-txt"> LT <span>Quest</span></span></a></h1>
     <button class="sc hidden" id="streakChip" type="button" aria-haspopup="dialog" aria-controls="statPop" aria-expanded="false"></button>
     <button class="sc hidden" id="goalChip" type="button" aria-haspopup="dialog" aria-controls="statPop" aria-expanded="false"></button>
     <div class="pill">⭐ <b id="xp">0</b> XP</div>
     <div class="pill hidden" id="mePill">👤 <b id="meNick"></b></div>
-    <button class="hbtn" id="themeBtn" type="button" aria-label="Тема: день или ночь" title="Тема: день / ночь"><svg class="t-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="t-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button>
-    <button class="btn ghost small" id="homeBtn" aria-label="На главную" title="На главную">🏠</button>
+    <button class="hbtn" id="themeBtn" data-i18n-js type="button" aria-label="Тема: день или ночь" title="Тема: день / ночь"><svg class="t-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="t-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button>
+    <button data-i18n-attr="aria-label:core.index.glavnuyu;title:core.index.glavnuyu" class="btn ghost small" id="homeBtn" aria-label="На главную" title="На главную">🏠</button>
   </header>
   <!-- 🔥 / 🎯 in the header → the big card as a pop-over (js/streak.js statPop) -->
   <div class="stat-scrim hidden" id="statScrim"></div>
-  <div class="stat-pop hidden" id="statPop" role="dialog" aria-label="Серия и цель дня">
+  <div data-i18n-attr="aria-label:core.index.seriyaCelDnya" class="stat-pop hidden" id="statPop" role="dialog" aria-label="Серия и цель дня">
     <div class="card goal-card hidden" id="goalCard"></div>
   </div>
 
@@ -123,12 +123,12 @@
     <div class="teaser" id="teaser">
       <div class="tz-top">
         <span class="tz-logo">🇱🇹 LT <span>Quest</span></span>
-        <button class="hbtn" id="tzTheme" type="button" aria-label="Тема: день или ночь" title="Тема: день / ночь"><svg class="t-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="t-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button>
+        <button class="hbtn" id="tzTheme" data-i18n-js type="button" aria-label="Тема: день или ночь" title="Тема: день / ночь"><svg class="t-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/></svg><svg class="t-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6"/></svg></button>
       </div>
       <span class="tz-deco tz-deco1" aria-hidden="true"></span><span class="tz-deco tz-deco2" aria-hidden="true"></span>
       <div class="tz-mid">
-        <h2 class="tz-offer">Литовский<br>по <em>твоим историям</em></h2>
-        <p class="tz-sub">Читай истории. Фразы останутся.</p>
+        <h2 data-i18n-html="core.index.litovskiyTvoimIstoriyam" class="tz-offer">Литовский<br>по <em>твоим историям</em></h2>
+        <p data-i18n="core.index.chitayIstoriiFrazyOstanutsya" class="tz-sub">Читай истории. Фразы останутся.</p>
         <div class="tz-card" id="teaserCard">
           <!-- «Svetimas lagaminas»: ticket · suitcase · whose? — one sticker style (ink line, amber / teal / cream) -->
           <div class="tz-scene" aria-hidden="true">
@@ -138,37 +138,37 @@
           </div>
           <div class="tz-row">
             <p class="tz-lt" lang="lt">Bet <button class="tz-w" id="teaserWord" type="button" aria-describedby="teaserGloss">lagamine</button> ne jos daiktai!</p>
-            <button class="tz-say" id="teaserSay" type="button" aria-label="Послушать фразу" title="Послушать фразу"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="tz-wave1" d="M15.5 9a4 4 0 0 1 0 6"/><path class="tz-wave2" d="M18.3 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
+            <button data-i18n-attr="aria-label:core.index.poslushatFrazu;title:core.index.poslushatFrazu" class="tz-say" id="teaserSay" type="button" aria-label="Послушать фразу" title="Послушать фразу"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"/><path class="tz-wave1" d="M15.5 9a4 4 0 0 1 0 6"/><path class="tz-wave2" d="M18.3 6.5a7.5 7.5 0 0 1 0 11"/></svg></button>
           </div>
           <div class="tz-foot">
-            <div class="tz-reveal" id="teaserGloss" aria-live="polite">
+            <div data-i18n-html="core.index.lagamineChemodaneNoChemodane" class="tz-reveal" id="teaserGloss" aria-live="polite">
               <span class="tz-gloss"><b lang="lt">lagamine</b> — в чемодане</span>
               <span class="tz-ru">Но в чемодане не её вещи!</span>
               <span class="tz-st"><i aria-hidden="true">✓</i>в уроке — повторим, чтобы не забыть</span>
             </div>
-            <div class="tz-hint" id="teaserHint">👆 Нажми на выделенное слово</div>
+            <div data-i18n="core.index.nazhmiVydelennoeSlovo" class="tz-hint" id="teaserHint">👆 Нажми на выделенное слово</div>
           </div>
         </div>
       </div>
       <div class="tz-act">
-        <button class="tz-go" id="teaserStart" type="button" aria-label="Пуск" title="Пуск"><span class="tz-go-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="tzGoGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent-hi)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs><path d="M6.5 4.6L19.6 12 6.5 19.4z" fill="url(#tzGoGrad)" stroke="url(#tzGoGrad)" stroke-width="3.2" stroke-linejoin="round"/></svg></span></button>
+        <button data-i18n-attr="aria-label:core.index.pusk;title:core.index.pusk" class="tz-go" id="teaserStart" type="button" aria-label="Пуск" title="Пуск"><span class="tz-go-ic" aria-hidden="true"><svg viewBox="0 0 24 24"><defs><linearGradient id="tzGoGrad" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--accent-hi)"/><stop offset="1" stop-color="var(--accent)"/></linearGradient></defs><path d="M6.5 4.6L19.6 12 6.5 19.4z" fill="url(#tzGoGrad)" stroke="url(#tzGoGrad)" stroke-width="3.2" stroke-linejoin="round"/></svg></span></button>
       </div>
     </div>
     <div class="auth-sheet" id="authSheet" role="dialog" aria-modal="true" aria-labelledby="authTitle" aria-hidden="true">
       <div class="card auth-card">
-        <button class="x-btn auth-back" id="authBack" type="button" aria-label="Назад" title="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
+        <button data-i18n-attr="aria-label:core.index.nazad;title:core.index.nazad" class="x-btn auth-back" id="authBack" type="button" aria-label="Назад" title="Назад"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
         <div class="big">🇱🇹</div>
         <h2 id="authTitle" style="text-align:center;margin:6px 0 4px">Sveiki!</h2>
-        <p class="muted" style="text-align:center;margin-top:0">Войди или создай аккаунт — прогресс будет сохраняться на любом устройстве.</p>
-        <input type="text" id="authNick" class="field" placeholder="ник" autocomplete="username" autocapitalize="off" spellcheck="false">
-        <input type="password" id="authPass" class="field" placeholder="пароль" autocomplete="current-password">
+        <p data-i18n="core.index.voydiSozdayAkkauntProgress" class="muted" style="text-align:center;margin-top:0">Войди или создай аккаунт — прогресс будет сохраняться на любом устройстве.</p>
+        <input data-i18n-attr="placeholder:core.index.nik" type="text" id="authNick" class="field" placeholder="ник" autocomplete="username" autocapitalize="off" spellcheck="false">
+        <input data-i18n-attr="placeholder:core.index.parol" type="password" id="authPass" class="field" placeholder="пароль" autocomplete="current-password">
         <div class="row">
-          <button class="btn" id="loginBtn">Войти</button>
-          <button class="btn ghost" id="registerBtn">Создать аккаунт</button>
+          <button data-i18n="core.index.voyti" class="btn" id="loginBtn">Войти</button>
+          <button data-i18n="core.index.sozdatAkkaunt" class="btn ghost" id="registerBtn">Создать аккаунт</button>
         </div>
         <div class="muted" id="authMsg" style="margin-top:10px;min-height:22px"></div>
-        <p class="muted" style="font-size:13px">Не используй пароль от почты или банка — придумай отдельный.</p>
-        <button class="btn ghost small" id="guestBtn">Играть как гость (прогресс только в этом браузере)</button>
+        <p data-i18n="core.index.ispolzuyParolOtPochty" class="muted" style="font-size:13px">Не используй пароль от почты или банка — придумай отдельный.</p>
+        <button data-i18n="core.index.igratKakGostProgress" class="btn ghost small" id="guestBtn">Играть как гость (прогресс только в этом браузере)</button>
       </div>
     </div>
   </section>
@@ -177,12 +177,12 @@
   <section id="home" class="hidden">
     <div class="note hidden" id="banner" style="margin:0 0 14px"></div>
     <div class="tabs" id="tabs">
-      <button data-tab="lessons" class="on"><i>📚</i>Уроки</button>
-      <button data-tab="dict"><i>📖</i>Словарь</button>
-      <button data-tab="add"><i>➕</i>Новый</button>
-      <button data-tab="history"><i>📅</i>История</button>
-      <button data-tab="rating"><i>🏆</i>Топ</button>
-      <button data-tab="profile"><i>👤</i>Я</button>
+      <button data-i18n-html="core.index.uroki" data-tab="lessons" class="on"><i>📚</i>Уроки</button>
+      <button data-i18n-html="core.index.slovar" data-tab="dict"><i>📖</i>Словарь</button>
+      <button data-i18n-html="core.index.novyy" data-tab="add"><i>➕</i>Новый</button>
+      <button data-i18n-html="core.index.istoriya" data-tab="history"><i>📅</i>История</button>
+      <button data-i18n-html="core.index.top" data-tab="rating"><i>🏆</i>Топ</button>
+      <button data-i18n-html="core.index.ya" data-tab="profile"><i>👤</i>Я</button>
     </div>
 
     <div class="tab" id="tab-lessons">
@@ -193,12 +193,12 @@
         <div class="card hidden" id="unsentCard"></div>
         <div id="listenOffHome"></div>
       </div>
-      <button class="btn ghost small hidden dict-back" id="dictBackBtn">← В словарь</button>
+      <button data-i18n="core.index.slovar2" class="btn ghost small hidden dict-back" id="dictBackBtn">← В словарь</button>
       <div class="card">
         <div class="chips" id="levelChips"></div>
         <div class="row" style="margin-bottom:10px">
-          <input type="text" id="lessonSearch" placeholder="🔍 Поиск" style="font-size:15px;flex:1;width:auto">
-          <select id="lessonSort" class="btn ghost small"><option value="new">по порядку</option><option value="popular">популярные</option><option value="mine">мои</option><option value="todo">не пройденные</option></select>
+          <input data-i18n-attr="placeholder:core.index.poisk" type="text" id="lessonSearch" placeholder="🔍 Поиск" style="font-size:15px;flex:1;width:auto">
+          <select id="lessonSort" class="btn ghost small"><option data-i18n="core.index.poryadku" value="new">по порядку</option><option data-i18n="core.index.populyarnye" value="popular">популярные</option><option data-i18n="core.index.moi" value="mine">мои</option><option data-i18n="core.index.proydennye" value="todo">не пройденные</option></select>
         </div>
         <div class="packlist" id="packList"></div>
       </div>
@@ -206,10 +206,10 @@
 
     <div class="tab hidden" id="tab-dict">
       <div class="card">
-        <div class="row dict-head"><div class="dict-title"><b style="font-size:18px">📖 Мой словарь</b><button class="vocab-sub dict-read" id="dictRead" type="button"></button></div><button class="btn ghost small" id="dictScaleBtn">🎓 Шкала A1–C2</button></div>
+        <div class="row dict-head"><div class="dict-title"><b data-i18n="core.index.moySlovar" style="font-size:18px">📖 Мой словарь</b><button class="vocab-sub dict-read" id="dictRead" type="button"></button></div><button data-i18n="core.index.shkalaA1C2" class="btn ghost small" id="dictScaleBtn">🎓 Шкала A1–C2</button></div>
         <div class="row dict-tools">
-          <input type="text" id="dictSearch" placeholder="🔍 слово / перевод" autocomplete="off" style="font-size:15px">
-          <div class="seg-sw" id="dictSort" role="group" aria-label="Порядок"><button data-sort="new" title="по дате добавления в словарь">Новые</button><button data-sort="abc">А–Я</button></div>
+          <input data-i18n-attr="placeholder:core.index.slovoPerevod" type="text" id="dictSearch" placeholder="🔍 слово / перевод" autocomplete="off" style="font-size:15px">
+          <div data-i18n-attr="aria-label:core.index.poryadok" class="seg-sw" id="dictSort" role="group" aria-label="Порядок"><button data-i18n-attr="title:core.index.dateDobavleniyaSlovar" data-i18n="core.index.novye" data-sort="new" title="по дате добавления в словарь">Новые</button><button data-i18n="core.index.ya2" data-sort="abc">А–Я</button></div>
         </div>
         <div class="chips" id="dictChips"></div>
         <div class="dict-train hidden" id="dictTrain"></div>
@@ -220,54 +220,54 @@
     <div class="tab hidden" id="tab-add">
       <div class="card hidden" id="ownCard"></div>   <!-- 📄 own text in parts: 1 of 3 (js/owntext.js) -->
       <div class="card">
-        <div class="task">Вставь урок от ChatGPT — или просто литовский текст истории</div>
-        <textarea id="packInput" placeholder='JSON от ChatGPT (можно прямо с ```json ... ```) — или просто текст истории на литовском: первая короткая строка станет названием, перевод сделает Google.'></textarea>
-        <div class="row hidden append-row" id="appendRow" style="margin-top:8px"><label for="appendTo" class="muted" style="font-size:13px">Куда:</label>
+        <div data-i18n="core.index.vstavUrokOtChatgpt" class="task">Вставь урок от ChatGPT — или просто литовский текст истории</div>
+        <textarea data-i18n-attr="placeholder:core.index.jsonOtChatgptMozhno" id="packInput" placeholder='JSON от ChatGPT (можно прямо с ```json ... ```) — или просто текст истории на литовском: первая короткая строка станет названием, перевод сделает Google.'></textarea>
+        <div class="row hidden append-row" id="appendRow" style="margin-top:8px"><label data-i18n="core.index.kuda" for="appendTo" class="muted" style="font-size:13px">Куда:</label>
           <select id="appendTo" class="btn ghost small"></select></div>
         <div class="row" style="margin-top:10px">
-          <button class="btn" id="loadBtn">▶ Добавить и играть</button>
-          <button class="btn ghost small hidden" id="lastBtn">↩ Последний вставленный</button>
-          <label class="btn ghost small">📂 из файла<input type="file" id="fileInput" accept=".json,.txt" hidden></label>
+          <button data-i18n="core.index.dobavitIgrat" class="btn" id="loadBtn">▶ Добавить и играть</button>
+          <button data-i18n="core.index.posledniyVstavlennyy" class="btn ghost small hidden" id="lastBtn">↩ Последний вставленный</button>
+          <label class="btn ghost small"><span data-i18n="core.index.fayla">📂 из файла</span><input type="file" id="fileInput" accept=".json,.txt" hidden></label>
         </div>
         <div class="ask-line hidden" id="askRow"></div>
-        <label class="publish-row hidden" id="publishRow"><input type="checkbox" id="publishNow"> 🌐 Сразу опубликовать для всех</label>
+        <label class="publish-row hidden" id="publishRow"><input type="checkbox" id="publishNow"> <span data-i18n="core.index.srazuOpublikovatDlyaVseh">🌐 Сразу опубликовать для всех</span></label>
         <div class="muted" id="loadErr" style="margin-top:8px"></div>
         <p class="muted" style="font-size:14px" id="addHint"></p>
       </div>
       <div class="card">
-        <div class="task">Нет урока? Попроси ChatGPT</div>
-        <p class="muted" style="font-size:14px;margin-top:0">Выбери стиль, уровень и тему — игра соберёт промпт, ChatGPT напишет новую историю под тебя и вплетёт твои проблемные слова.</p>
-        <button class="btn ghost small" id="promptBtn">📋 Промпт для ChatGPT</button>
-        <button class="linkish" id="introAddBtn" type="button">🎓 Как добавить урок?</button>
+        <div data-i18n="core.index.netUrokaPoprosiChatgpt" class="task">Нет урока? Попроси ChatGPT</div>
+        <p data-i18n="core.index.vyberiStilUrovenTemu" class="muted" style="font-size:14px;margin-top:0">Выбери стиль, уровень и тему — игра соберёт промпт, ChatGPT напишет новую историю под тебя и вплетёт твои проблемные слова.</p>
+        <button data-i18n="core.index.promptDlyaChatgpt" class="btn ghost small" id="promptBtn">📋 Промпт для ChatGPT</button>
+        <button data-i18n="core.index.kakDobavitUrok" class="linkish" id="introAddBtn" type="button">🎓 Как добавить урок?</button>
       </div>
     </div>
 
     <div class="tab hidden" id="tab-history"><div id="historyBox"></div></div>
 
     <div class="tab hidden" id="tab-rating">
-      <div class="card"><div class="task">🏆 Рейтинг игроков</div><div id="lbBox" class="muted">…</div></div>
+      <div class="card"><div data-i18n="core.index.reytingIgrokov" class="task">🏆 Рейтинг игроков</div><div id="lbBox" class="muted">…</div></div>
     </div>
 
     <div class="tab hidden" id="tab-profile">
       <div class="card" id="profileCard"></div>
       <div class="card hidden" id="adminCard">
-        <div class="task">🛠 Админ: импорт уроков</div>
-        <p class="muted" style="font-size:14px;margin-top:0">JSON со списком уроков. Если урок уже есть в базе (по названию), он обновится — прогресс игроков, «сыграно» и доступ сохранятся. Новые уроки добавятся 🔒 личными — видишь только ты, пока не опубликуешь (или отметь «🌐 сразу опубликовать»).</p>
-        <label class="btn ghost small">📂 Выбрать JSON<input type="file" id="adminFile" accept=".json,.txt" hidden></label>
+        <div data-i18n="core.index.adminImportUrokov" class="task">🛠 Админ: импорт уроков</div>
+        <p data-i18n="core.index.jsonSoSpiskomUrokov" class="muted" style="font-size:14px;margin-top:0">JSON со списком уроков. Если урок уже есть в базе (по названию), он обновится — прогресс игроков, «сыграно» и доступ сохранятся. Новые уроки добавятся 🔒 личными — видишь только ты, пока не опубликуешь (или отметь «🌐 сразу опубликовать»).</p>
+        <label class="btn ghost small"><span data-i18n="core.index.vybratJson">📂 Выбрать JSON</span><input type="file" id="adminFile" accept=".json,.txt" hidden></label>
         <div id="adminPreview" style="margin-top:12px"></div>
       </div>
       <div class="card hidden" id="asksCard"></div>
       <div class="card">
-        <div class="theme-row"><div><div class="task" style="margin:0">Тема</div><div class="muted" style="font-size:13px">«Авто» — как в системе телефона</div></div>
-          <div class="seg-sw" id="themeSeg" role="group" aria-label="Тема"><button data-theme-set="auto">Авто</button><button data-theme-set="light">☀️ День</button><button data-theme-set="dark">🌙 Ночь</button></div></div>
+        <div class="theme-row"><div><div data-i18n="core.index.tema" class="task" style="margin:0">Тема</div><div data-i18n="core.index.avtoKakSistemeTelefona" class="muted" style="font-size:13px">«Авто» — как в системе телефона</div></div>
+          <div data-i18n-attr="aria-label:core.index.tema" class="seg-sw" id="themeSeg" role="group" aria-label="Тема"><button data-i18n="core.index.avto" data-theme-set="auto">Авто</button><button data-i18n="core.index.den" data-theme-set="light">☀️ День</button><button data-i18n="core.index.noch" data-theme-set="dark">🌙 Ночь</button></div></div>
       </div>
       <div class="card">
-        <div class="task">Перенос прогресса</div>
+        <div data-i18n="core.index.perenosProgressa" class="task">Перенос прогресса</div>
         <div class="row">
-          <button class="btn ghost small" id="exportBtn">⬇ Экспорт</button>
-          <label class="btn ghost small">⬆ Импорт<input type="file" id="importInput" accept=".json" hidden></label>
+          <button data-i18n="core.index.eksport" class="btn ghost small" id="exportBtn">⬇ Экспорт</button>
+          <label class="btn ghost small"><span data-i18n="core.index.import">⬆ Импорт</span><input type="file" id="importInput" accept=".json" hidden></label>
         </div>
-        <p class="muted" style="font-size:13px">Импорт заменяет твой прогресс прогрессом из файла, а уроки из файла добавляет в базу.</p>
+        <p data-i18n="core.index.importZamenyaetTvoyProgress" class="muted" style="font-size:13px">Импорт заменяет твой прогресс прогрессом из файла, а уроки из файла добавляет в базу.</p>
       </div>
     </div>
   </section>
@@ -276,19 +276,19 @@
   <section id="play" class="hidden">
     <div class="playbar">
       <div class="pb-row">
-        <button class="x-btn" id="exitBtn" title="Выйти на главную — прогресс сохранится (Esc)" aria-label="Выйти"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+        <button data-i18n-attr="title:core.index.vyytiGlavnuyuProgress;aria-label:core.index.vyyti" class="x-btn" id="exitBtn" title="Выйти на главную — прогресс сохранится (Esc)" aria-label="Выйти"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
         <div class="pb-title" id="pbTitle"></div>
-        <button class="x-btn snd" id="soundCtl" aria-label="Звук"></button>
+        <button data-i18n-attr="aria-label:core.index.zvuk" class="x-btn snd" id="soundCtl" aria-label="Звук"></button>
       </div>
     </div>
     <div class="card stage-card"><div class="ld-mini" id="playSave"></div><div id="stage"></div></div>
     <div class="navbar">
-      <button class="nav-arrow" id="prevStepBtn" title="Предыдущий шаг (←)" aria-label="Назад">‹</button>
+      <button data-i18n-attr="title:core.index.predyduschiyShag;aria-label:core.index.nazad" class="nav-arrow" id="prevStepBtn" title="Предыдущий шаг (←)" aria-label="Назад">‹</button>
       <div class="nav-mid">
         <div class="segs" id="segs"></div>
-        <button class="pb-count" id="stepsBtn" title="Все шаги">1/1 ▾</button>
+        <button data-i18n-attr="title:core.index.vseShagi" class="pb-count" id="stepsBtn" title="Все шаги">1/1 ▾</button>
       </div>
-      <button class="nav-arrow" id="nextStepBtn" title="Следующий шаг (→)" aria-label="Вперёд">›</button>
+      <button data-i18n-attr="title:core.index.sleduyuschiyShag;aria-label:core.index.vpered" class="nav-arrow" id="nextStepBtn" title="Следующий шаг (→)" aria-label="Вперёд">›</button>
     </div>
   </section>
 
@@ -296,20 +296,20 @@
   <div class="sheet hidden" id="attemptsSheet">
     <div class="sheet-card">
       <div class="row" style="margin-bottom:10px"><b style="flex:1;font-size:18px" id="attemptsTitle"></b><button class="icon-btn" id="attemptsClose">✕</button></div>
-      <div class="muted" style="font-size:14px;margin-bottom:8px">Начатые попытки этого урока:</div>
+      <div data-i18n="core.index.nachatyePopytkiEtogoUroka" class="muted" style="font-size:14px;margin-bottom:8px">Начатые попытки этого урока:</div>
       <div id="attemptsList"></div>
-      <button class="btn ghost" id="attemptsNew" style="margin-top:8px">↺ Начать новую попытку</button>
+      <button data-i18n="core.index.nachatNovuyuPopytku" class="btn ghost" id="attemptsNew" style="margin-top:8px">↺ Начать новую попытку</button>
     </div>
   </div>
 
   <!-- STEPS SHEET -->
   <div class="sheet hidden" id="stepsSheet">
     <div class="sheet-card">
-      <div class="row" style="margin-bottom:10px"><b style="flex:1;font-size:18px">Шаги урока</b><button class="icon-btn" id="sheetClose">✕</button></div>
+      <div class="row" style="margin-bottom:10px"><b data-i18n="core.index.shagiUroka" style="flex:1;font-size:18px">Шаги урока</b><button class="icon-btn" id="sheetClose">✕</button></div>
       <div id="stepsList"></div>
       <div class="row" style="margin-top:12px">
-        <button class="btn ghost small" id="restartBtn">↺ Сначала</button>
-        <button class="btn small" id="finishNowBtn">🏁 Закончить урок</button>
+        <button data-i18n="core.index.snachala" class="btn ghost small" id="restartBtn">↺ Сначала</button>
+        <button data-i18n="core.index.zakonchitUrok" class="btn small" id="finishNowBtn">🏁 Закончить урок</button>
       </div>
     </div>
   </div>
@@ -317,48 +317,48 @@
   <!-- PROMPT BUILDER SHEET (js/prompt.js) -->
   <div class="sheet hidden" id="promptSheet">
     <div class="sheet-card prompt-card">
-      <div class="row" style="margin-bottom:8px"><b style="flex:1;font-size:18px">📋 Промпт для ChatGPT</b><button class="icon-btn" id="promptClose">✕</button></div>
-      <div class="seg-sw pr-mode" id="promptMode" role="group" aria-label="Что сделать"></div>
+      <div class="row" style="margin-bottom:8px"><b data-i18n="core.index.promptDlyaChatgpt" style="flex:1;font-size:18px">📋 Промпт для ChatGPT</b><button class="icon-btn" id="promptClose">✕</button></div>
+      <div data-i18n-attr="aria-label:core.index.chtoSdelat" class="seg-sw pr-mode" id="promptMode" role="group" aria-label="Что сделать"></div>
       <div id="promptOwnBox" class="hidden">
-        <div class="pr-label">Твой литовский текст</div>
-        <textarea id="promptOwn" rows="6" maxlength="40000" placeholder="Вставь сюда свой текст на литовском. Первая короткая строка без точки станет названием."></textarea>
+        <div data-i18n="core.index.tvoyLitovskiyTekst" class="pr-label">Твой литовский текст</div>
+        <textarea data-i18n-attr="placeholder:core.index.vstavSyudaSvoyTekst" id="promptOwn" rows="6" maxlength="40000" placeholder="Вставь сюда свой текст на литовском. Первая короткая строка без точки станет названием."></textarea>
         <div class="muted pr-own-info" id="promptOwnInfo"></div>
         <div class="chips hidden" id="promptParts"></div>
-        <p class="muted pr-own-hint">ChatGPT сохранит текст как есть: только разобьёт длинные предложения и исправит опечатки / литовские буквы — и перечислит, что исправил. Вставь промпт в <b>новый чат</b> ChatGPT; следующие части длинного текста — в тот же чат.</p>
+        <p data-i18n-html="core.index.chatgptSohranitTekstKak" class="muted pr-own-hint">ChatGPT сохранит текст как есть: только разобьёт длинные предложения и исправит опечатки / литовские буквы — и перечислит, что исправил. Вставь промпт в <b>новый чат</b> ChatGPT; следующие части длинного текста — в тот же чат.</p>
       </div>
       <div id="promptContBox" class="hidden">
-        <div class="pr-label">Какую главу продолжить</div>
+        <div data-i18n="core.index.kakuyuGlavuProdolzhit" class="pr-label">Какую главу продолжить</div>
         <select id="promptCh" class="btn ghost small pr-ch"></select>
-        <p class="muted pr-own-hint">ChatGPT получит название главы и её последние фразы. Ответ вставь как обычно — он добавится в конец этой главы.</p>
+        <p data-i18n="core.index.chatgptPoluchitNazvanieGlavy" class="muted pr-own-hint">ChatGPT получит название главы и её последние фразы. Ответ вставь как обычно — он добавится в конец этой главы.</p>
       </div>
       <div id="promptNewBox">
-      <div class="pr-label">Стиль</div><div class="chips" id="promptStyle"></div>
-      <div id="promptLevelRow"><div class="pr-label">Уровень</div><div class="chips" id="promptLevel"></div></div>
-      <div class="pr-label">Объём</div><div class="chips" id="promptSize"></div>
-      <div class="pr-label">О чём история?</div>
-      <textarea id="promptTopic" rows="2" maxlength="300" placeholder="например: забыл ключи дома, разговор у врача, покупка билета"></textarea>
-      <label class="publish-row"><input type="checkbox" id="promptWeave"> <span>Вплести мои проблемные слова <span class="muted" id="promptWeaveNote"></span></span></label>
-      <label class="publish-row"><input type="checkbox" id="promptFresh"> <span>Это новый чат в ChatGPT <span class="muted">(выкл — короткое продолжение)</span></span></label>
+      <div data-i18n="core.index.stil" class="pr-label">Стиль</div><div class="chips" id="promptStyle"></div>
+      <div id="promptLevelRow"><div data-i18n="core.index.uroven" class="pr-label">Уровень</div><div class="chips" id="promptLevel"></div></div>
+      <div data-i18n="core.index.obem" class="pr-label">Объём</div><div class="chips" id="promptSize"></div>
+      <div data-i18n="core.index.chemIstoriya" class="pr-label">О чём история?</div>
+      <textarea data-i18n-attr="placeholder:core.index.naprimerZabylKlyuchiDoma" id="promptTopic" rows="2" maxlength="300" placeholder="например: забыл ключи дома, разговор у врача, покупка билета"></textarea>
+      <label class="publish-row"><input type="checkbox" id="promptWeave"> <span><span data-i18n="core.index.vplestiMoiProblemnyeSlova">Вплести мои проблемные слова</span> <span class="muted" id="promptWeaveNote"></span></span></label>
+      <label class="publish-row"><input type="checkbox" id="promptFresh"> <span data-i18n-html="core.index.etoNovyyChatChatgpt">Это новый чат в ChatGPT <span class="muted">(выкл — короткое продолжение)</span></span></label>
       </div>
-      <button class="btn" id="promptCopy" style="width:100%;margin-top:12px">📋 Скопировать промпт</button>
-      <details id="promptMore"><summary class="muted">Показать текст промпта</summary><textarea id="promptBox" readonly></textarea></details>
-      <button class="ask-link pr-report" id="promptReport">📊 Скопировать промпт с моим отчётом</button>
+      <button data-i18n="core.index.skopirovatPrompt" class="btn" id="promptCopy" style="width:100%;margin-top:12px">📋 Скопировать промпт</button>
+      <details id="promptMore"><summary data-i18n="core.index.pokazatTekstPrompta" class="muted">Показать текст промпта</summary><textarea id="promptBox" readonly></textarea></details>
+      <button data-i18n="core.index.skopirovatPromptMoimOtchetom" class="ask-link pr-report" id="promptReport">📊 Скопировать промпт с моим отчётом</button>
     </div>
   </div>
 
   <!-- a lesson that is gone (js/gone.js) -->
   <div class="sheet hidden" id="goneSheet" role="dialog" aria-modal="true" aria-labelledby="goneTitle">
     <div class="sheet-card gone-card">
-      <div class="row" style="align-items:flex-start"><h2 id="goneTitle" style="flex:1;margin:4px 0 6px;font-size:20px"></h2><button class="icon-btn" id="goneClose" type="button" aria-label="Закрыть">✕</button></div>
+      <div class="row" style="align-items:flex-start"><h2 id="goneTitle" style="flex:1;margin:4px 0 6px;font-size:20px"></h2><button data-i18n-attr="aria-label:core.index.zakryt" class="icon-btn" id="goneClose" type="button" aria-label="Закрыть">✕</button></div>
       <div id="goneBody"></div>
-      <button class="btn ghost" id="goneOk" type="button" style="width:100%;margin-top:8px">Понятно</button>
+      <button data-i18n="core.index.ponyatno" class="btn ghost" id="goneOk" type="button" style="width:100%;margin-top:8px">Понятно</button>
     </div>
   </div>
   <!-- VOCABULARY SHEET (js/vocab.js) -->
   <!-- 📲 Сохрани сайт (js/savesite.js): ask → guide / «почему нет» -->
   <div class="sheet hidden" id="saveSheet" role="dialog" aria-modal="true" aria-labelledby="saveTitle">
     <div class="sheet-card save-card">
-      <div class="row" style="align-items:flex-start"><h2 id="saveTitle" style="flex:1;margin:4px 0 8px"></h2><button class="icon-btn" id="saveClose" type="button" aria-label="Закрыть">✕</button></div>
+      <div class="row" style="align-items:flex-start"><h2 id="saveTitle" style="flex:1;margin:4px 0 8px"></h2><button data-i18n-attr="aria-label:core.index.zakryt" class="icon-btn" id="saveClose" type="button" aria-label="Закрыть">✕</button></div>
       <div class="save-body" id="saveBody"></div>
       <div class="row save-acts" id="saveActs"></div>
     </div>
@@ -366,7 +366,7 @@
   <!-- 🔔 Напоминания (js/push.js): own question / «👤 Я» settings -->
   <div class="sheet hidden" id="pushSheet" role="dialog" aria-modal="true" aria-labelledby="pushTitle">
     <div class="sheet-card save-card push-card">
-      <div class="row" style="align-items:flex-start"><h2 id="pushTitle" style="flex:1;margin:4px 0 8px"></h2><button class="icon-btn" id="pushClose" type="button" aria-label="Закрыть">✕</button></div>
+      <div class="row" style="align-items:flex-start"><h2 id="pushTitle" style="flex:1;margin:4px 0 8px"></h2><button data-i18n-attr="aria-label:core.index.zakryt" class="icon-btn" id="pushClose" type="button" aria-label="Закрыть">✕</button></div>
       <div class="save-body" id="pushBody"></div>
       <div class="row save-acts" id="pushActs"></div>
     </div>
@@ -374,44 +374,44 @@
   <!-- 🎓 Как играть (js/intro.js) -->
   <div class="sheet hidden" id="introSheet" role="dialog" aria-modal="true" aria-labelledby="introTitle">
     <div class="sheet-card intro-card">
-      <div class="row intro-top"><span class="intro-dots" id="introDots" role="img"></span><button class="btn ghost small" id="introSkip" type="button">✕ Пропустить</button></div>
+      <div class="row intro-top"><span class="intro-dots" id="introDots" role="img"></span><button data-i18n="core.index.propustit" class="btn ghost small" id="introSkip" type="button">✕ Пропустить</button></div>
       <h2 id="introTitle"></h2>
       <div class="intro-body" id="introBody"></div>
-      <div class="row intro-nav"><button class="btn ghost" id="introPrev" type="button">‹ Назад</button><button class="btn" id="introNext" type="button">Дальше ›</button></div>
+      <div class="row intro-nav"><button data-i18n="core.index.nazad2" class="btn ghost" id="introPrev" type="button">‹ Назад</button><button class="btn" id="introNext" data-i18n-js type="button">Дальше ›</button></div>
     </div>
   </div>
   <!-- 📖 «Прочитано всего» (js/vocab.js openRead) -->
   <div class="sheet hidden" id="readSheet">
     <div class="sheet-card">
-      <div class="row" style="margin-bottom:10px"><b style="flex:1;font-size:18px">📖 Прочитано всего</b><button class="icon-btn" id="readClose">✕</button></div>
+      <div class="row" style="margin-bottom:10px"><b data-i18n="core.index.prochitanoVsego" style="flex:1;font-size:18px">📖 Прочитано всего</b><button class="icon-btn" id="readClose">✕</button></div>
       <div class="read-num" id="readNum"></div>
       <div class="muted read-pages" id="readPages"></div>
       <div class="vocab-help">
-        <p><b>Что это.</b> Сколько слов на литовском ты прочитал в игре, с повторами. Если одно слово встретилось 10 раз, это 10.</p>
-        <p><b>Что считается:</b></p>
+        <p data-i18n-html="core.index.chtoEtoSkolkoSlov"><b>Что это.</b> Сколько слов на литовском ты прочитал в игре, с повторами. Если одно слово встретилось 10 раз, это 10.</p>
+        <p data-i18n-html="core.index.chtoSchitaetsya"><b>Что считается:</b></p>
         <ul>
-          <li>новая фраза и история — когда открыл её в первый раз;</li>
-          <li>каждое упражнение — все слова фразы, на которую ответил;</li>
-          <li>разминка, повторения и ⚠️ Проблемные — так же.</li>
+          <li data-i18n="core.index.novayaFrazaIstoriyaKogda">новая фраза и история — когда открыл её в первый раз;</li>
+          <li data-i18n="core.index.kazhdoeUprazhnenieVseSlova">каждое упражнение — все слова фразы, на которую ответил;</li>
+          <li data-i18n="core.index.razminkaPovtoreniyaProblemnye">разминка, повторения и ⚠️ Проблемные — так же.</li>
         </ul>
-        <p class="muted">Не считается: второй ответ на тот же шаг и повторный показ той же карточки (‹ назад, выход и возврат в урок).</p>
-        <p><b>Почему это важно.</b> Слово запоминается не с первого раза: его нужно встретить много раз, в разных фразах. Чем больше ты читаешь, тем больше таких встреч, и тем быстрее слова переходят в «🎓 Выучено».</p>
-        <p>«Выучено» растёт медленно — фразе нужны недели повторений. «Прочитано» растёт каждый день, даже когда новых слов нет: повторение — тоже работа, и здесь она видна.</p>
-        <p class="muted">Это счётчик объёма, а не уровня. Сравнивай с собой: на сколько выросло за неделю.</p>
+        <p data-i18n="core.index.schitaetsyaVtoroyOtvetTot" class="muted">Не считается: второй ответ на тот же шаг и повторный показ той же карточки (‹ назад, выход и возврат в урок).</p>
+        <p data-i18n-html="core.index.pochemuEtoVazhnoSlovo"><b>Почему это важно.</b> Слово запоминается не с первого раза: его нужно встретить много раз, в разных фразах. Чем больше ты читаешь, тем больше таких встреч, и тем быстрее слова переходят в «🎓 Выучено».</p>
+        <p data-i18n="core.index.vyuchenoRastetMedlennoFraze">«Выучено» растёт медленно — фразе нужны недели повторений. «Прочитано» растёт каждый день, даже когда новых слов нет: повторение — тоже работа, и здесь она видна.</p>
+        <p data-i18n="core.index.etoSchetchikObemaUrovnya" class="muted">Это счётчик объёма, а не уровня. Сравнивай с собой: на сколько выросло за неделю.</p>
       </div>
-      <button class="btn ghost small" id="readScale" type="button">🎓 Шкала A1–C2</button>
+      <button data-i18n="core.index.shkalaA1C2" class="btn ghost small" id="readScale" type="button">🎓 Шкала A1–C2</button>
     </div>
   </div>
   <div class="sheet hidden" id="vocabSheet">
     <div class="sheet-card">
-      <div class="row" style="margin-bottom:10px"><b style="flex:1;font-size:18px">🎓 Словарь</b><button class="icon-btn" id="vocabClose">✕</button></div>
+      <div class="row" style="margin-bottom:10px"><b data-i18n="core.index.slovar3" style="flex:1;font-size:18px">🎓 Словарь</b><button class="icon-btn" id="vocabClose">✕</button></div>
       <div id="vocabScale"></div>
       <div class="vocab-left" id="vocabLeft"></div>
       <div class="vocab-help">
-        <p><b>🎓 Выучено</b> — слова из фраз, которые ты помнишь надолго: фраза повторяется реже чем раз в 3 недели, и ты хотя бы раз сам её собрал или написал.</p>
-        <p><b>Слов из пройденных уроков</b> — сколько разных слов было в уроках, которые ты прошёл до конца (они же во вкладке 📖 Словарь). Пока ни один урок не закончен, тут 0, а «Прочитано всего» уже растёт.</p>
-        <p><b>Прочитано всего</b> — сколько слов ты прочитал, с повторами: новые фразы, истории, задания уроков, разминки и повторения.</p>
-        <p class="muted">Это ориентиры: набрать число не значит гарантированно получить уровень. Для B2 обычно ориентируются на 4000–5000 слов; в литовских документах CEFR официальных чисел словаря для B2–C2 нет. Пройденные и выученные слова считаются по точным формам, как в LingQ (kavą и kavos — два разных слова).</p>
+        <p data-i18n-html="core.index.vyuchenoSlovaFrazKotorye"><b>🎓 Выучено</b> — слова из фраз, которые ты помнишь надолго: фраза повторяется реже чем раз в 3 недели, и ты хотя бы раз сам её собрал или написал.</p>
+        <p data-i18n-html="core.index.slovProydennyhUrokovSkolko"><b>Слов из пройденных уроков</b> — сколько разных слов было в уроках, которые ты прошёл до конца (они же во вкладке 📖 Словарь). Пока ни один урок не закончен, тут 0, а «Прочитано всего» уже растёт.</p>
+        <p data-i18n-html="core.index.prochitanoVsegoSkolkoSlov"><b>Прочитано всего</b> — сколько слов ты прочитал, с повторами: новые фразы, истории, задания уроков, разминки и повторения.</p>
+        <p data-i18n="core.index.etoOrientiryNabratChislo" class="muted">Это ориентиры: набрать число не значит гарантированно получить уровень. Для B2 обычно ориентируются на 4000–5000 слов; в литовских документах CEFR официальных чисел словаря для B2–C2 нет. Пройденные и выученные слова считаются по точным формам, как в LingQ (kavą и kavos — два разных слова).</p>
       </div>
     </div>
   </div>
@@ -427,12 +427,12 @@
   <!-- POLL «📮 Запросы» (js/asks.js) -->
   <div class="sheet hidden" id="askSheet">
     <div class="sheet-card">
-      <div class="row" style="margin-bottom:10px"><b style="flex:1;font-size:18px">📮 Книги и больше уроков</b><button class="icon-btn" id="askClose">✕</button></div>
-      <div class="muted" style="font-size:14px;margin-bottom:8px">5 коротких вопросов — можно ответить не на все.</div>
+      <div class="row" style="margin-bottom:10px"><b data-i18n="core.index.knigiBolsheUrokov" style="flex:1;font-size:18px">📮 Книги и больше уроков</b><button class="icon-btn" id="askClose">✕</button></div>
+      <div data-i18n="core.index.pyatKorotkihVoprosov" class="muted" style="font-size:14px;margin-bottom:8px">5 коротких вопросов — можно ответить не на все.</div>
       <div id="askForm"></div>
       <div class="row" style="margin-top:10px">
-        <button class="btn" id="askSend">📮 Отправить</button>
-        <button class="btn ghost small" id="askLater">Не сейчас</button>
+        <button data-i18n="core.index.otpravit" class="btn" id="askSend">📮 Отправить</button>
+        <button data-i18n="core.index.seychas" class="btn ghost small" id="askLater">Не сейчас</button>
         <span class="muted" id="askMsg"></span>
       </div>
     </div>
@@ -441,9 +441,9 @@
   <!-- MY REQUESTS (js/asks.js) -->
   <div class="sheet hidden" id="askListSheet">
     <div class="sheet-card">
-      <div class="row" style="margin-bottom:10px"><b style="flex:1;font-size:18px">💬 Запросы на книги и лимиты</b><button class="icon-btn" id="askListClose">✕</button></div>
+      <div class="row" style="margin-bottom:10px"><b data-i18n="core.index.zaprosyKnigiLimity" style="flex:1;font-size:18px">💬 Запросы на книги и лимиты</b><button class="icon-btn" id="askListClose">✕</button></div>
       <div id="askListBox"></div>
-      <button class="btn ghost small" data-ask="row" style="margin-top:10px">📮 Подать новый</button>
+      <button data-i18n="core.index.podatNovyy" class="btn ghost small" data-ask="row" style="margin-top:10px">📮 Подать новый</button>
     </div>
   </div>
 
@@ -457,48 +457,53 @@
       <div class="ldbox ld-reserve" id="doneSave" style="justify-content:center"></div>
       <p class="muted hidden" id="doneGone" style="text-align:center;font-size:14px;margin:4px 0"></p>
       <!-- B11: «Дальше» — крупно, по центру, сразу под «сохранён» / временем, выше отчёта (отчёт по умолчанию свёрнут) -->
-      <div class="done-next"><button class="btn" id="doneHomeBtn">Дальше</button></div>
+      <div class="done-next"><button data-i18n="core.index.dalshe2" class="btn" id="doneHomeBtn">Дальше</button></div>
       <div class="row" style="margin-top:16px">
-        <div class="task" style="margin:0;flex:1">Отчёт для ChatGPT</div>
-        <button class="btn ghost small" id="repFoldBtn" type="button" aria-expanded="false" aria-controls="report" title="Свернуть / развернуть отчёт">Развернуть ▾</button>
+        <div data-i18n="core.index.otchetDlyaChatgpt" class="task" style="margin:0;flex:1">Отчёт для ChatGPT</div>
+        <button data-i18n-attr="title:core.index.svernutRazvernutOtchet" data-i18n="core.index.razvernut" class="btn ghost small" id="repFoldBtn" type="button" aria-expanded="false" aria-controls="report" title="Свернуть / развернуть отчёт">Развернуть ▾</button>
       </div>
-      <p class="muted" id="repNote" style="font-size:13px;margin:0 0 10px">Можно не отправлять сейчас: все уроки и отчёты сохраняются во вкладке 📅 История.</p>
+      <p data-i18n="core.index.mozhnoOtpravlyatSeychasVse" class="muted" id="repNote" style="font-size:13px;margin:0 0 10px">Можно не отправлять сейчас: все уроки и отчёты сохраняются во вкладке 📅 История.</p>
       <div class="row" id="repSwitch" style="margin-bottom:10px">
-        <button class="btn small" data-rep="day">📅 За день · <span id="dayCount"></span></button>
-        <button class="btn small ghost" data-rep="lesson">Только этот урок</button>
+        <button class="btn small" data-rep="day"><span data-i18n="core.index.den2">📅 За день ·</span> <span id="dayCount"></span></button>
+        <button data-i18n="core.index.tolkoEtotUrok" class="btn small ghost" data-rep="lesson">Только этот урок</button>
       </div>
       <pre class="report hidden" id="report"></pre>
       <div class="row">
-        <button class="btn" id="copyBtn">📋 Скопировать для ChatGPT</button>
+        <button data-i18n="core.index.skopirovatDlyaChatgpt" class="btn" id="copyBtn">📋 Скопировать для ChatGPT</button>
         <span class="muted" id="sentMark" style="font-size:14px"></span>
       </div>
       <div class="row" style="margin-top:8px">
-        <button class="btn ghost hidden" id="unsentBtn" title="Отметить, что отчёт не был отправлен в ChatGPT">📮 Отчёт не отправлен</button>
+        <button data-i18n-attr="title:core.index.otmetitChtoOtchetByl" data-i18n="core.index.otchetOtpravlen" class="btn ghost hidden" id="unsentBtn" title="Отметить, что отчёт не был отправлен в ChatGPT">📮 Отчёт не отправлен</button>
       </div>
       <div class="row" style="margin-top:12px">
-        <button class="btn ghost" id="mistakesBtn">🎯 Только ошибки</button>
-        <button class="btn ghost" id="againBtn">🔁 Ещё раз</button>
+        <button data-i18n="core.index.tolkoOshibki" class="btn ghost" id="mistakesBtn">🎯 Только ошибки</button>
+        <button data-i18n="core.index.escheRaz" class="btn ghost" id="againBtn">🔁 Ещё раз</button>
       </div>
     </div>
   </section>
 </div>
 
 <!-- «Aa» reading settings (js/ui.js): font size and line spacing of the Lithuanian text -->
-<div class="readset hidden" id="readSet" role="dialog" aria-label="Настройки чтения">
-  <div class="rs-title">Aa · Настройки чтения</div>
-  <div class="rs-row"><span class="rs-lbl">Размер текста</span>
-    <div class="seg-sw"><button data-rs="fs-" aria-label="Меньше">A−</button><span class="rs-val" id="rsFs"></span><button data-rs="fs+" aria-label="Больше">A+</button></div></div>
-  <div class="rs-row"><span class="rs-lbl">Интервал</span>
-    <div class="seg-sw" id="rsLh"><button data-lh="1.4">Плотно</button><button data-lh="1.55">Обычно</button><button data-lh="1.8">Свободно</button></div></div>
+<div data-i18n-attr="aria-label:core.index.nastroykiChteniya" class="readset hidden" id="readSet" role="dialog" aria-label="Настройки чтения">
+  <div data-i18n="core.index.aaNastroykiChteniya" class="rs-title">Aa · Настройки чтения</div>
+  <div class="rs-row"><span data-i18n="core.index.razmerTeksta" class="rs-lbl">Размер текста</span>
+    <div class="seg-sw"><button data-i18n-attr="aria-label:core.index.menshe" data-rs="fs-" aria-label="Меньше">A−</button><span class="rs-val" id="rsFs"></span><button data-i18n-attr="aria-label:core.index.bolshe" data-rs="fs+" aria-label="Больше">A+</button></div></div>
+  <div class="rs-row"><span data-i18n="core.index.interval" class="rs-lbl">Интервал</span>
+    <div class="seg-sw" id="rsLh"><button data-i18n="core.index.plotno" data-lh="1.4">Плотно</button><button data-i18n="core.index.obychno" data-lh="1.55">Обычно</button><button data-i18n="core.index.svobodno" data-lh="1.8">Свободно</button></div></div>
   <div class="rs-sample">Senelis jau geria kavą.</div>
 </div>
 
 <!-- ‹ › site-wide back / forward (js/nav.js): a floating island in the bottom-right corner (home + results only) -->
-<nav class="island" id="navIsland" aria-label="Навигация по сайту">
+<nav data-i18n-attr="aria-label:core.index.navigaciyaSaytu" class="island" id="navIsland" aria-label="Навигация по сайту">
   <div class="island-hint" id="navHint" aria-hidden="true"></div>
-  <button class="island-arrow" id="navBack" disabled aria-label="Назад">‹</button>
-  <button class="island-arrow" id="navFwd" disabled aria-label="Вперёд">›</button>
+  <button class="island-arrow" id="navBack" data-i18n-js disabled aria-label="Назад">‹</button>
+  <button class="island-arrow" id="navFwd" data-i18n-js disabled aria-label="Вперёд">›</button>
 </nav>
+<script src="js/i18n.js?v=202612061635"></script>
+<script src="js/i18n/ru/core.js?v=202612061635"></script>
+<script src="js/i18n/ru/play.js?v=202612061635"></script>
+<script src="js/i18n/ru/words.js?v=202612061635"></script>
+<script src="js/i18n/ru/extras.js?v=202612061635"></script>
 <script src="js/config.js?v=202612061635"></script>
 <script src="js/langs/lt.js?v=202612061635"></script>
 <script src="js/norm.js?v=202612061635"></script>

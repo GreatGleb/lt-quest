@@ -9,7 +9,6 @@
 // - Слов из пройденных уроков (= «Уникальных» of the plan) / Выучено: NOT stored, worked out from SRS.deck ∪ progress.sentences every time the card is drawn.
 
 const wordKeys = tg => tokens(String(tg || "")).map(norm).filter(k => /\p{L}/u.test(k));
-const fmtNum = n => Number(n || 0).toLocaleString("ru");
 
 // ---------- Прочитано ----------
 function wordsBackfill(){

@@ -1,6 +1,12 @@
 // LT Quest — start-up (init) and accounts
 
 // ---------- start-up ----------
+// the status line of a guest on home (#banner); drawn again when the interface language changes
+function guestBanner(){
+  banner(CLOUD_URL ? t("core.auth.tyIgraeshKakGost") : t("core.auth.progressHranitsyaTolkoEtom"));
+  const tl = $("#toLogin"); if (tl) tl.onclick = e => { e.preventDefault(); store.set("ltq_guest", false); showAuth(true); };
+}
+onUiLang(() => { if (!CLOUD && !$("#banner").classList.contains("hidden")) guestBanner(); });
 async function init(){
   banner("");
   goalHold = true;                     // day goal: only once the SRS cards are loaded / seeded (below)
@@ -13,7 +19,7 @@ async function init(){
   if (CLOUD){
     show("home"); $("#packList").innerHTML = "";
     try {
-      const s = await withLoader($("#packList"), "загружаю уроки и прогресс…", () => call("state"));
+      const s = await withLoader($("#packList"), t("core.auth.zagruzhayuUrokiProgress"), () => call("state"));
       lessons = s.lessons || []; AT = loadAttempts(s.session); lastInput = s.lastInput || "";
       ADMIN = !!(s.me && s.me.admin);
       setArchived(s.archived);               // started / finished lessons their author hid or deleted (js/lessons.js)
@@ -21,22 +27,21 @@ async function init(){
       SRS.load(s.srs || []); srsServer = Array.isArray(s.srs); srsLoadedAt = Date.now(); srsDay = SRS.dayKey();
     } catch(e){
       if (!AUTH) return init();
-      toast("⚠️ Не удалось загрузить: "+esc(e.message));
+      toast(t("core.auth.udalosZagruzit", {message: esc(e.message)}));
     }
   } else {
+    // i18n-ignore: author:"я" is the stored author of a guest lesson (data: js/lessons.js compares it), not a text
     lessons = store.get(ckey("ltq_packs"), []).map(l => normPack(l, {course: CURRENT_COURSE})).filter(l => !l.remote).map(l => l.id ? l : {...l, id:"g"+Math.random().toString(36).slice(2,9), author:"я", ...assessLevel(l.sentences)});
     // 🌐 published lessons of the shared base (no account needed); offline → only the own ones, no error
     if (CLOUD_URL){
-      show("home"); $("#packList").innerHTML = `<span class="ld"><i class="spin"></i>загружаю общие уроки…</span>`;
+      show("home"); $("#packList").innerHTML = `<span class="ld"><i class="spin"></i>${t("core.auth.zagruzhayuObschieUroki")}</span>`;
       try { lessons.push(...((await call("lessons", {}, 8000)).lessons || []).map(l => ({...l, remote: true}))); } catch(e){}
     }
     progress = {...progress, ...normProgress(store.get(ckey("ltq_progress"), {}))};
     SRS.load(store.get(ckey("ltq_srs"), {})); srsServer = true;
     lastInput = store.get(ckey("ltq_last"), ""); AT = loadAttempts(store.get(ckey("ltq_session"), null));
     if (CLOUD_URL) await guestArchived();
-    banner(CLOUD_URL ? `👤 Ты играешь как гость — прогресс хранится только в этом браузере. <a href="#" id="toLogin" style="color:var(--blue)">Войти или создать аккаунт</a>`
-                     : "💾 Прогресс хранится только в этом браузере.");
-    const tl = $("#toLogin"); if (tl) tl.onclick = e => { e.preventDefault(); store.set("ltq_guest", false); showAuth(true); };
+    guestBanner();
   }
   if (CLOUD) goalMergeLocal();          // goal / streak answers not on the server yet (js/streak.js)
   xp = progress.xp||0; $("#xp").textContent = xp;
@@ -85,10 +90,10 @@ function showAuth(open){ show("auth"); $("#authMsg").textContent = "";
   setTimeout(()=>{ const a = document.activeElement; if (!a || a === document.body) $("#authNick").focus(); }, 50); }
 async function doAuth(kind){
   const nick = $("#authNick").value.trim(), password = $("#authPass").value;
-  if (!nick || !password){ $("#authMsg").textContent = "введи ник и пароль"; return; }
+  if (!nick || !password){ $("#authMsg").textContent = t("core.auth.vvediNikParol"); return; }
   $("#authMsg").textContent = ""; $("#loginBtn").disabled = $("#registerBtn").disabled = true;
   try {
-    const r = await withLoader($("#authMsg"), kind === "login" ? "вхожу…" : "создаю аккаунт…", () => call(kind, {nick, password}));
+    const r = await withLoader($("#authMsg"), kind === "login" ? t("core.auth.vhozhu") : t("core.auth.sozdayuAkkaunt"), () => call(kind, {nick, password}));
     AUTH = {token:r.token, nick:r.nick}; store.set("ltq_auth", AUTH); store.set("ltq_guest", false);
     $("#authPass").value = "";
     await init();
@@ -101,7 +106,7 @@ $("#registerBtn").onclick = () => doAuth("register");
 $("#authPass").onkeydown = e => { if (e.key === "Enter") doAuth("login"); };
 $("#guestBtn").onclick = () => { store.set("ltq_guest", true); init(); };
 async function logout(){
-  if (!confirm("Выйти из аккаунта на этом устройстве?")) return;
+  if (!confirm(t("core.auth.vyytiAkkauntaEtomUstroystve"))) return;
   try { await call("logout"); } catch(e){}
   AUTH = null; store.set("ltq_auth", null); store.set("ltq_guest", false);
   if (typeof pushLogout === "function") pushLogout();   // 🔔 the device's reminders stay, as a guest's (js/push.js)
@@ -112,7 +117,7 @@ async function offerGuestTransfer(){
   const gp = store.get(ckey("ltq_progress"), null), gl = store.get(ckey("ltq_packs"), []);
   const games = gp && gp.sessions ? gp.sessions.length : 0;
   if (!CLOUD || (!games && !gl.length) || progress.sessions.length) return;
-  if (!confirm(`Перенести в аккаунт то, что ты делал как гость? (${games} игр, ${gp ? gp.xp||0 : 0} XP, ${gl.length} уроков)`)) return;
+  if (!confirm(t("core.auth.perenestiAkkauntToChto", {games, xp: gp ? gp.xp||0 : 0, lessons: gl.length}))) return;
   await importData({packs: gl, progress: gp});
   ["ltq_progress","ltq_packs","ltq_session","ltq_last"].forEach(k=>store.set(ckey(k), null));
 }
