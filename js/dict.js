@@ -33,9 +33,11 @@
 //   the top visible word (anchor — new words after a lesson don't shift it). Page memory only.
 // - The list is drawn 100 rows at a time; more come when its end scrolls into view (or «Показать ещё»).
 const DICT_PAGE = 100;
-const DICT_STAGES = [["all", "Все"], ["learned", "🎓 Выучены"], ["learning", "🌱 В процессе"], ["problem", "⚠️ Проблемные"], ["due", "🔁 На сегодня"]];
+const DICT_STAGE_KEYS = ["all", "learned", "learning", "problem", "due"];   // data; the labels are texts: dictStages()
+const dictStages = () => [["all", t("words.dict.stageAll")], ["learned", t("words.dict.stageLearned")], ["learning", t("words.dict.stageLearning")],
+  ["problem", t("words.dict.stageProblem")], ["due", t("words.dict.stageDue")]];
 const DICT_BADGE = {problem: "⚠️", due: "🔁", learned: "🎓", learning: "🌱"};
-const DICT_BADGE_TITLE = {problem: "проблемное: были ошибки", due: "пора повторить сегодня", learned: "выучено", learning: "в процессе"};
+const dictBadgeTitle = s => ({problem: t("words.dict.badgeProblem"), due: t("words.dict.badgeDue"), learned: t("words.dict.badgeLearned"), learning: t("words.dict.badgeLearning")})[s];
 const DICT_VIEW_PAGE = 30;
 let dict = {stage: "all", q: "", sort: store.get("ltq_dictsort", "new"), shown: DICT_PAGE, open: "", view: "", vShown: DICT_VIEW_PAGE,
             words: [], list: [], obs: null, dw: null, saved: null, listSaved: null, back: false, idx: null};
@@ -54,9 +56,9 @@ function dictLessonIndex(){
 // (a continuation of a chapter, js/append.js, is labelled by its own name)
 function dictLessonOf(ref){
   const I = dict.idx, x = (ref.id && I.idx.get(ref.id)) || (ref.pack && I.byPack.get(ref.pack)) || null;
-  if (!x){ const a = archivedInfo(ref.id); return {gone: true, id: ref.id || "", label: ref.pack || (a && a.title) || "урок", why: archivedWhy(ref.id)}; }
+  if (!x){ const a = archivedInfo(ref.id); return {gone: true, id: ref.id || "", label: ref.pack || (a && a.title) || t("words.dict.urok"), why: archivedWhy(ref.id)}; }
   const c = chapterOf(x.l);
-  return {l: x.l, g: x.g, label: c && !c.base ? `${c.title} · Урок ${c.k}/${c.n}` : x.l.pack, locked: lessonLocked(x.g, x.l), k: x.l._k};
+  return {l: x.l, g: x.g, label: c && !c.base ? t("words.dict.urok2", {title: c.title, k: c.k, n: c.n}) : x.l.pack, locked: lessonLocked(x.g, x.l), k: x.l._k};
 }
 
 // ---------- index ----------
@@ -71,6 +73,7 @@ function dictLessonOf(ref){
 // after an opening quote „ " « — always, even a single quoted word: «Jis sakė „Labas“ ir išėjo.» does not make
 // «labas» a name; a quoted name («kavinėje „Saulė“») keeps its capital only through the «(название)» mark.
 const DICT_SENT_END = /[:.!?…]$/, DICT_END_QUOTES = /[“”"»]+$/;
+// i18n-ignore: matches the Russian glosses of the lesson content (data)
 const DICT_OPEN = /^[„"«]/, DICT_NAME_MARK = /\((имя|название)[\s,;:)]/i;   // the mark = the first word in brackets: «(имя, муж.)», «(название; …)»
 function dictWordShows(tg){
   const out = [];
@@ -121,18 +124,18 @@ function dictPlan(c){
 }
 // B5 note of a word (HTML). The word is learned with its FIRST learned phrase: «не раньше» = the earliest loDate over
 // its phrases, the reps are those of that phrase; the next review = the soonest of its phrases.
-const dictDay = d => d === SRS.dayKey() ? "сегодня" : d === SRS.addDays(SRS.dayKey(), 1) ? "завтра" : dayLabel(d);
+const dictDay = d => d === SRS.dayKey() ? t("words.dict.segodnya") : d === SRS.addDays(SRS.dayKey(), 1) ? t("words.dict.zavtra") : dayLabel(d);
 // Plain words, no icon codes / «→ ≥ ·» (Глеб); what counts (a clean answer on a review day) is said in the same sentence;
 // when «не раньше» is the next review day itself, the date is said once.
 function dictNote(e){
-  if (e.learned) return "Слово уже выучено.";
+  if (e.learned) return t("words.dict.slovoUzheVyucheno");
   const ps = e.phrases.map(x => x.card && dictPlan(x.card)).filter(Boolean);
-  if (!ps.length) return e.card ? "Повтор ещё не назначен."
-    : "Повтор ещё не назначен: он назначится, когда ответишь на фразу с этим словом в упражнении урока.";
+  if (!ps.length) return e.card ? t("words.dict.povtorEscheNaznachen")
+    : t("words.dict.povtorEscheNaznachenOn");
   const p = ps.slice().sort((a, b) => a.loDate.localeCompare(b.loDate) || a.lo - b.lo)[0];
   const next = ps.map(x => x.next).sort()[0], day = d => dictDay(d).replace(/ /g, "\u00a0");   // a date never breaks inside
-  return `До выученного — ещё минимум ${p.lo} ${plural(p.lo, "верный ответ", "верных ответа", "верных ответов")} без подсказки ${p.lo === 1
-    ? "в день повтора" : "в дни повторов"}${p.loDate === next ? "" : `, не\u00a0раньше\u00a0${day(p.loDate)}`}. Следующий повтор\u00a0— ${day(next)}.`;
+  return t("words.dict.vyuchennogoEscheMinimumBez", {count: tn("words.dict.vernyhOtvetov", p.lo), lo: p.lo === 1
+    ? t("words.dict.denPovtora") : t("words.dict.dniPovtorov"), loDate: p.loDate === next ? "" : t("words.dict.ranshe", {day: day(p.loDate)}), day: day(next)});
 }
 function dictBuild(){
   const phrases = new Map();                                     // lt → {lt, ru, card}
@@ -182,7 +185,7 @@ function dictBuild(){
   if (unknown.length) askArchived(unknown).then(got => { if (got) document.querySelectorAll("#dictList .dl.gone[data-gone]").forEach(b => {
     const id = b.dataset.gone, w = b.querySelector(".dl-why"), a = archivedInfo(id);
     if (w && archivedWhy(id)) w.textContent = archText(id) + " ›";
-    if (a && a.title && b.dataset.goneTitle === "урок"){ b.dataset.goneTitle = a.title; const nm = b.querySelector(".dl-name"); if (nm) nm.textContent = "📚 " + a.title; }
+    if (a && a.title && b.dataset.goneTitle === t("words.dict.urok")){ b.dataset.goneTitle = a.title; const nm = b.querySelector(".dl-name"); if (nm) nm.textContent = "📚 " + a.title; }
   }); });
   const words = new Map();
   const shows = new Map();                                      // key → first capitalized form in a non-initial place (proper noun)
@@ -225,7 +228,7 @@ const dictSort = list => list.sort(dict.sort === "abc" ? dictAbc : (a, b) => Str
 const dictIn = (e, stage) => stage === "all" || (stage === "learned" ? e.learned : stage === "learning" ? !e.learned : e[stage]);
 function dictCounts(words){
   const n = {all: 0, learned: 0, learning: 0, problem: 0, due: 0};
-  words.forEach(e => DICT_STAGES.forEach(([s]) => { if (dictIn(e, s)) n[s]++; }));
+  words.forEach(e => DICT_STAGE_KEYS.forEach(s => { if (dictIn(e, s)) n[s]++; }));
   return n;
 }
 // the search: Lithuanian word (diacritics optional: «kava» finds kavą) or its Russian translation
@@ -239,8 +242,8 @@ function dictMatch(e, q){
 function renderDict(){
   dict.words = dictBuild();
   const n = dictCounts(dict.words);
-  $("#dictRead").innerHTML = `<span>Прочитано всего: ${fmtNum(wordsState().read)} <span class="vocab-i">ⓘ</span></span>`;   // the counter, as in the 🎯 pop-over
-  $("#dictChips").innerHTML = DICT_STAGES.map(([s, t]) => `<button data-st="${s}" class="${dict.stage === s ? "on" : ""}">${t} (${fmtNum(n[s])})</button>`).join("");
+  $("#dictRead").innerHTML = t("words.dict.prochitanoVsego", {read: fmtNum(wordsState().read)});   // the counter, as in the 🎯 pop-over
+  $("#dictChips").innerHTML = dictStages().map(([s, label]) => `<button data-st="${s}" class="${dict.stage === s ? "on" : ""}">${label} (${fmtNum(n[s])})</button>`).join("");
   $("#dictChips").querySelectorAll("button").forEach(b => b.onclick = () => { dict.stage = b.dataset.st; dictFilter(); });
   $("#dictSearch").value = dict.q;
   dictSort(dict.words);
@@ -266,8 +269,8 @@ function dictDrawList(at){
   dictTrainUI();
   const box = $("#dictList");
   box.innerHTML = dict.list.length ? "" : `<div class="muted dict-empty">${!dict.words.length
-    ? "Пока пусто — слова появятся здесь после первого урока."
-    : dict.q.trim() ? "Ничего не нашлось." : "В этой группе пока нет слов."}</div>`;
+    ? t("words.dict.pokaPustoSlovaPoyavyatsya")
+    : dict.q.trim() ? t("words.dict.nichegoNashlos") : t("words.dict.etoyGruppePokaNet")}</div>`;
   const open = dict.open; dict.open = "";
   dictMore(0);
   const row = open && box.querySelector(`.dw[data-k="${CSS.escape(open)}"] .dw-row`);
@@ -296,11 +299,7 @@ function dictView(k, shown){
   $("#tab-dict").classList.add("dv-on");
   if (dict.obs) dict.obs.disconnect();
   const n = e.phrases.length;
-  $("#dictList").innerHTML = `<div class="dv-head"><button class="btn ghost small" id="dvBack">← К словарю</button>
-      <b class="dw-lt">${esc(e.disp || k)}</b><button class="dw-say" data-say="${esc(k)}" title="Озвучить слово" aria-label="Озвучить">🔊</button>
-      <span class="dw-badge" title="${DICT_BADGE_TITLE[e.stage]}">${DICT_BADGE[e.stage]}</span>
-      <span class="muted dv-n">${fmtNum(n)} ${plural(n, "фраза", "фразы", "фраз")}</span></div>
-    <div class="dv-ru muted">${esc(e.nt || "")}</div><div class="dv-list" id="dvList"></div>`;
+  $("#dictList").innerHTML = t("words.dict.slovaryu", {disp: esc(e.disp || k), k: esc(k), v: dictBadgeTitle(e.stage), v2: DICT_BADGE[e.stage], count: tn("words.dict.fraz", n, {n: fmtNum(n)}), nt: esc(e.nt || "")});
   $("#dvBack").onclick = dictViewClose;
   dictViewMore(e, 0);
   if (!shown){ const t = $("#tab-dict").getBoundingClientRect().top; if (t < 0) window.scrollBy(0, t - 8); }   // its top in sight
@@ -310,7 +309,7 @@ function dictViewMore(e, from){
   box.insertAdjacentHTML("beforeend", e.phrases.slice(from, dict.vShown).map(p => dictPhrase(p, e.k)).join(""));
   if (dict.obs) dict.obs.disconnect();
   if (dict.vShown < e.phrases.length){
-    box.insertAdjacentHTML("afterend", `<button class="btn ghost small dict-more" id="dvMoreBtn">Показать ещё (${fmtNum(e.phrases.length - dict.vShown)})</button>`);
+    box.insertAdjacentHTML("afterend", t("words.dict.pokazatEsche", {length: fmtNum(e.phrases.length - dict.vShown)}));
     const more = $("#dvMoreBtn"), next = () => { const f = dict.vShown; dict.vShown += DICT_VIEW_PAGE; dictViewMore(e, f); };
     more.onclick = next;
     if ("IntersectionObserver" in window){
@@ -350,13 +349,8 @@ $("#dictSort").querySelectorAll("button").forEach(b => b.onclick = () => {
   dict.sort = b.dataset.sort; store.set("ltq_dictsort", dict.sort);
   dictSort(dict.words); dictSortUI(); dictFilter();
 });
-const dictInPhrases = n => `${fmtNum(n)} ${plural(n, "фразе", "фразах", "фразах")}`;
-const dictRow = e => `<div class="dw" data-k="${esc(e.k)}">
-    <div class="dw-row" role="button" tabindex="0"><b class="dw-lt">${esc(e.disp || e.k)}</b>
-      <button class="dw-say" data-say="${esc(e.k)}" title="Озвучить слово" aria-label="Озвучить">🔊</button>
-      <span class="dw-ru${e.nt ? "" : " none"}">${esc(e.nt || "—")}</span>
-      <span class="dw-n" title="Встретилось в ${dictInPhrases(e.n)}">${fmtNum(e.n)} ${phrWord(e.n)}</span>
-      <span class="dw-badge b-${e.stage}" title="${DICT_BADGE_TITLE[e.stage]}">${DICT_BADGE[e.stage]}</span></div></div>`;
+const dictInPhrases = n => `${tn("words.dict.frazah", n, {n: fmtNum(n)})}`;
+const dictRow = e => t("words.dict.text", {k: esc(e.k), disp: esc(e.disp || e.k), nt: e.nt ? "" : " none", nt2: esc(e.nt || "—"), dictInPhrases: dictInPhrases(e.n), phrases: tn("words.dict.fraz", e.n, {n: fmtNum(e.n)}), stage: e.stage, v: dictBadgeTitle(e.stage), v2: DICT_BADGE[e.stage]});
 // draws the rows from `from` to dict.shown, then the «Показать ещё» sentinel if there is more
 function dictMore(from){
   const box = $("#dictList");
@@ -364,7 +358,7 @@ function dictMore(from){
   box.insertAdjacentHTML("beforeend", dict.list.slice(from, dict.shown).map(dictRow).join(""));
   if (dict.obs) dict.obs.disconnect();
   if (dict.shown < dict.list.length){
-    box.insertAdjacentHTML("beforeend", `<button class="btn ghost small dict-more" id="dictMoreBtn">Показать ещё (${fmtNum(dict.list.length - dict.shown)})</button>`);
+    box.insertAdjacentHTML("beforeend", t("words.dict.pokazatEsche2", {length: fmtNum(dict.list.length - dict.shown)}));
     const more = $("#dictMoreBtn");
     const next = () => { const f = dict.shown; dict.shown += DICT_PAGE; dictMore(f); };
     more.onclick = next;
@@ -381,9 +375,8 @@ function dictTrainUI(){
   const all = dict.words.filter(dictTrainable).length;
   const keys = dict.stage !== "all" || dict.q.trim() ? dict.list.filter(dictTrainable).map(e => e.k) : [];
   box.classList.toggle("hidden", !all);
-  box.innerHTML = all ? `<button class="btn small dict-train-btn" id="dictTrainAllBtn">🎯 Тренировать все слова (${fmtNum(all)})</button>${keys.length
-    ? ` <button class="btn small dict-train-btn" id="dictTrainBtn">🎯 Тренировать эти слова (${fmtNum(keys.length)})</button>` : ""}
-    <div class="dict-train-note">Сначала слова с ошибками, потом редкие и на сегодня, знакомые — в конце</div>` : "";
+  box.innerHTML = all ? t("words.dict.trenirovatVseSlovaSnachala", {all: fmtNum(all), length: keys.length
+    ? t("words.dict.trenirovatEtiSlova", {length: fmtNum(keys.length)}) : ""}) : "";
   if (!all) return;
   $("#dictTrainAllBtn").onclick = () => dictTrain(null);
   if (keys.length) $("#dictTrainBtn").onclick = () => dictTrain(keys);
@@ -398,21 +391,20 @@ function dictPhrase(p, k){
     if (key !== k && (!m || m.cls === "fresh")) return esc(w);
     const [, a, mid, z] = w.match(/^([„"«(]*)(.*?)([.,!?;:…"»“)]*)$/);   // punctuation stays outside the mark
     if (key === k) return `${esc(a)}<mark>${esc(mid)}</mark>${esc(z)}`;
-    return `${esc(a)}<span class="w ${m.cls}" title="${m.cls === "prob" ? "ошибка в этом слове" : "пора повторить"}">${esc(mid)}</span>${esc(z)}`;
+    return `${esc(a)}<span class="w ${m.cls}" title="${m.cls === "prob" ? t("words.dict.oshibkaEtomSlove") : t("words.dict.poraPovtorit")}">${esc(mid)}</span>${esc(z)}`;
   }).join("");
   const [first, ...rest] = p.refs;
-  return `<div class="dw-ph"><div class="dw-ph-lt">${tg} <button class="dw-say" data-say="${esc(p.tg)}" title="Озвучить фразу" aria-label="Озвучить фразу">🔊</button></div>
-    <div class="dw-ph-ru muted">${esc(p.nt || "—")}</div>${first ? `<div class="dw-ls">${dictLessonLine(first)}${rest.length
-      ? `<button class="dl-more" data-lsmore>+ ещё в ${rest.length} ${plural(rest.length, "уроке", "уроках", "уроках")}</button><div class="dl-rest hidden">${rest.map(dictLessonLine).join("")}</div>` : ""}</div>` : ""}</div>`;
+  return t("words.dict.text2", {tg, tg2: esc(p.tg), nt: esc(p.nt || "—"), first: first ? `<div class="dw-ls">${dictLessonLine(first)}${rest.length
+      ? t("words.dict.esche", {count: tn("words.dict.urokah", rest.length), join: rest.map(dictLessonLine).join("")}) : ""}</div>` : ""});
 }
 function dictLessonLine(ref){
   const L = dictLessonOf(ref);
   // a lesson that is gone: a grey line you can tap → what happened (js/gone.js)
-  if (L.gone) return `<button type="button" class="dl gone" data-gone="${esc(L.id)}" data-gone-title="${esc(L.label)}"><span class="dl-name">📚 ${esc(L.label)}</span><span class="dl-why">${L.why ? archText(L.id) : "урок недоступен"} ›</span></button>`;
+  if (L.gone) return `<button type="button" class="dl gone" data-gone="${esc(L.id)}" data-gone-title="${esc(L.label)}"><span class="dl-name">📚 ${esc(L.label)}</span><span class="dl-why">${L.why ? archText(L.id) : t("words.dict.urokNedostupen")} ›</span></button>`;
   const id = esc(L.l.id || ""), pack = esc(L.l.pack || "");
-  return `<div class="dl"><span class="dl-name" title="${esc(L.label)}">📚 ${esc(L.label)}</span><span class="dl-btns">${L.locked
-      ? `<span class="dl-lock" title="Сначала пройди Урок ${L.k - 1}">🔒</span>`
-      : `<button class="dl-btn" data-play="${id}" data-pack="${pack}" title="Начать урок" aria-label="Начать урок">▶</button>`}<button class="dl-btn" data-show="${id}" data-pack="${pack}">в списке</button></span></div>`;
+  return t("words.dict.spiske", {label: esc(L.label), locked: L.locked
+      ? t("words.dict.text3", {k: L.k - 1})
+      : t("words.dict.text4", {id, pack}), id, pack});
 }
 const dictFind = b => { const I = dict.idx, x = (b.dataset.play || b.dataset.show) && I.idx.get(b.dataset.play || b.dataset.show) || I.byPack.get(b.dataset.pack); return x ? x.l : null; };
 function dictToggle(row){
@@ -423,9 +415,9 @@ function dictToggle(row){
   if (was) return;
   const e = dict.list.find(x => x.k === k); if (!e) return;
   const ph = e.phrases.slice(0, 3), more = e.phrases.length - ph.length;
-  w.insertAdjacentHTML("beforeend", `<div class="dw-ctx"><div class="dw-meet muted">📖 Встретилось в ${dictInPhrases(e.n)}${dictTrainable(e)
-      ? ` <button class="btn small dict-train-btn" data-train="${esc(k)}">🎯 Тренировать слово</button>` : ""}</div><div class="dw-note muted">${dictNote(e)}</div>${ph.map(p => dictPhrase(p, k)).join("")}${more > 0
-    ? `<button class="btn ghost small dw-all" data-view="${esc(k)}">Все фразы (${fmtNum(e.phrases.length)}) →</button>` : ""}</div>`);
+  w.insertAdjacentHTML("beforeend", t("words.dict.vstretilos", {dictInPhrases: dictInPhrases(e.n), dictTrainable: dictTrainable(e)
+      ? t("words.dict.trenirovatSlovo", {k: esc(k)}) : "", dictNote: dictNote(e), join: ph.map(p => dictPhrase(p, k)).join(""), more: more > 0
+    ? t("words.dict.vseFrazy", {k: esc(k), length: fmtNum(e.phrases.length)}) : ""}));
   w.classList.add("open"); dict.open = k;
 }
 $("#dictList").onclick = e => {

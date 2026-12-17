@@ -17,6 +17,7 @@ async function addLesson(raw){
   const ex = lessons.find(x=>!x.remote && sentKey(x)===sentKey(raw));
   if (ex) return {lesson:ex, duplicate:true};
   const auto = assessLevel(raw.sentences), decl = String(raw.level||"").toUpperCase();
+  // i18n-ignore: author:"я" is the stored author of a guest lesson (data, compared by isMine / archMine), not a text
   const L = {...raw, id:"g"+Date.now().toString(36), author:"я", declaredLevel: raw.level||"", created:new Date().toISOString(), ...auto,
     level: raw.chLevel || (CEFR.includes(decl) ? decl : auto.level)};
   delete L.count; delete L.private;
@@ -64,7 +65,7 @@ async function playLesson(meta, fresh, box, btn){
   const sp = btn && btnSpin(btn);
   try {
     // the warm-up (review.js) is picked while the lesson loads; it never fails the lesson
-    const [L, warm] = await withLoader(box || $("#homeSave"), "открываю урок…", () => Promise.all([loadLesson(meta), pickWarmup(meta)]),
+    const [L, warm] = await withLoader(box || $("#homeSave"), t("words.lessons.otkryvayuUrok"), () => Promise.all([loadLesson(meta), pickWarmup(meta)]),
       sp ? {quiet: true, onTry: sp.on, onFail: sp.off} : {});
     if (sp) sp.off();
     if (!$("#play").classList.contains("hidden")) return;   // already playing something else meanwhile
@@ -73,6 +74,7 @@ async function playLesson(meta, fresh, box, btn){
   }
   catch(e){ if (sp) sp.off(); toast("⚠️ "+esc(e.message)); }
 }
+// i18n-ignore: "я" = the stored author of a guest lesson (data)
 const isMine = l => AUTH ? String(l.author||"").toLowerCase() === AUTH.nick.toLowerCase() : (l.author === "я" && !l.remote);
 // 👤 author of a lesson in the list: a chip; mouse over it or a tap shows who that is (one floating tip, #auTip).
 // ✓ LT Quest — a lesson of the site itself (built-in); 🛡 — the admin (the server marks byAdmin; my own lessons when I am
@@ -86,9 +88,9 @@ function authorRole(l){
 function authorChip(l){
   const role = authorRole(l), me = isMine(l) && role !== "site";
   const name = role === "site" ? "LT Quest" : String(l.author || "") || "?";
-  const tip = role === "site" ? "✓ Урок от самого сайта LT Quest"
-    : role === "admin" ? (me ? "🛡 Это ты · админ LT Quest, автор урока" : "🛡 Админ LT Quest · автор урока")
-    : me ? (CLOUD ? "👤 Это ты · автор урока" : "👤 Это ты · урок хранится в этом браузере") : "👤 Игрок · автор урока";
+  const tip = role === "site" ? t("words.lessons.urokOtSamogoSayta")
+    : role === "admin" ? (me ? t("words.lessons.etoTyAdminLt") : t("words.lessons.adminLtQuestAvtor"))
+    : me ? (CLOUD ? t("words.lessons.etoTyAvtorUroka") : t("words.lessons.etoTyUrokHranitsya")) : t("words.lessons.igrokAvtorUroka");
   const mark = role === "site" ? ` <i class="au-ck" aria-hidden="true">✓</i>` : "";
   return `<span class="au au-${role}" role="button" tabindex="0" data-tip="${esc(tip)}" aria-label="${esc(name + " — " + tip.replace(/^\S+ /, ""))}">${role === "admin" ? "🛡 " : ""}${esc(name)}${mark}</span>`;
 }
@@ -132,37 +134,37 @@ const canManage = l => CLOUD ? (isMine(l) || ADMIN) && !String(l.id||"").startsW
 async function deleteLesson(l){ return lessonsAccess([l], "delete", l.pack); }
 // 🌐 publish / 🔒 hide / 🗑 delete lessons (one lesson or a whole chapter: `name` is what the question shows)
 const ACCESS_ASK = {
-  publish: (name, n) => `Опубликовать ${n > 1 ? `главу «${name}» (${n} ${plural(n,"урок","урока","уроков")})` : `урок «${name}»`}?\nЕго увидят и смогут играть все игроки, даже гости.`,
-  hide: (name, n) => `Скрыть ${n > 1 ? `главу «${name}»` : `урок «${name}»`}?\n${n > 1 ? "Она станет личной" : "Он станет личным"}: в списке уроков ${n > 1 ? "её" : "его"} увидишь только ты. Кто уже ${n > 1 ? "её" : "его"} прошёл — увидит в «Пройдено ранее» с пометкой «скрыт автором»; кто начал — сможет доиграть. Повторения фраз у игроков останутся.`,
-  delete: (name, n) => `Удалить ${n > 1 ? `главу «${name}» (${n} ${plural(n,"урок","урока","уроков")})` : `урок «${name}»`}${CLOUD ? " из базы" : ""}?`
+  publish: (name, n) => t("words.lessons.opublikovatEgoUvidyatSmogut", {n: n > 1 ? t("words.lessons.glavu", {name, count: tn("words.lessons.urokov", n)}) : t("words.lessons.urok", {name})}),
+  hide: (name, n) => t("words.lessons.skrytSpiskeUrokovUvidish", {n: n > 1 ? t("words.lessons.glavu2", {name}) : t("words.lessons.urok", {name}), n2: n > 1 ? t("words.lessons.onaStanetLichnoy") : t("words.lessons.onStanetLichnym"), n3: n > 1 ? t("words.lessons.ee") : t("words.lessons.ego")}),
+  delete: (name, n) => t("words.lessons.udalit", {n: n > 1 ? t("words.lessons.glavu", {name, count: tn("words.lessons.urokov", n)}) : t("words.lessons.urok", {name}), CLOUD: CLOUD ? t("words.lessons.bazy") : ""})
 };
 // before 🔒 / 🗑 the server counts the OTHER players who have it (gas/Code.gs lessonsUsage_, sheet _use)
 const ADMIN_TG = "https://t.me/GreatGleb";
 function usageText(use, action, n, html){
   if (!use) return "";
-  const it = n > 1 ? "глава" : "урок", its = n > 1 ? "её" : "его", pl = k => `${k} ${plural(k,"игрока","игроков","игроков")}`;
-  const mark = action === "hide" ? "скрыт автором" : "удалён автором";
+  const it = n > 1 ? t("words.lessons.glava") : t("words.lessons.urok2"), its = n > 1 ? t("words.lessons.ee") : t("words.lessons.ego"), pl = k => `${tn("words.lessons.igrokov", k)}`;
+  const mark = action === "hide" ? t("words.lessons.skrytAvtorom") : t("words.lessons.udalenAvtorom");
   const lines = [];
-  if (use.attempts) lines.push(`У ${pl(use.attempts)} ${it} в незаконченных попытках — они смогут ${its} доиграть.`);
-  if (use.done) lines.push(`У ${pl(use.done)} ${it} останется в «Пройдено ранее» с пометкой «${mark}».`);
-  if (!lines.length) return html ? "" : `\n\nСейчас ${it} есть только у тебя.`;
+  if (use.attempts) lines.push(t("words.lessons.nezakonchennyhPopytkahOni", {pl: pl(use.attempts), it, its}));
+  if (use.done) lines.push(t("words.lessons.ostanetsyaProydenoRanee", {pl: pl(use.done), it, mark}));
+  if (!lines.length) return html ? "" : t("words.lessons.seychasEstTolkoTebya", {it});
   const tg = html ? `<a href="${ADMIN_TG}" target="_blank" rel="noopener">t.me/GreatGleb</a>` : "t.me/GreatGleb";
-  lines.push(`Убрать полностью — напиши админу в Telegram: ${tg}`);
+  lines.push(t("words.lessons.ubratPolnostyuNapishiAdminu", {tg}));
   return html ? lines.map(esc).join("<br>").replace(esc(tg), tg) : "\n\n" + lines.join("\n");
 }
 async function lessonsAccess(list, action, name){
   const ids = list.map(l=>l.id);
   let use = null;
   if (CLOUD && action !== "publish"){
-    try { use = await withLoader($("#homeSave"), "проверяю, у кого есть урок…", () => call("lessons-usage", {ids}), {wait:false}); }
+    try { use = await withLoader($("#homeSave"), t("words.lessons.proveryayuKogoEstUrok"), () => call("lessons-usage", {ids}), {wait:false}); }
     catch(e){ use = null; }                         // an old server / no connection → ask without the numbers
   }
   const foreignCont = action === "publish" && list.some(l => isContinuation(l) && chKeyOwner(l.chapter.base) !== (AUTH ? AUTH.nick.toLowerCase() : ""));
   if (!confirm(ACCESS_ASK[action](name, list.length) + usageText(use, action, list.length, false)
-    + (foreignCont ? "\n\nЭто продолжение чужой главы: владелец главы может удалить твой урок из своей главы." : ""))) return false;
+    + (foreignCont ? t("words.lessons.etoProdolzhenieChuzhoyGlavy") : ""))) return false;
   try {
     if (CLOUD){
-      const r = await withLoader($("#homeSave"), action === "delete" ? "удаляю…" : "меняю доступ…",
+      const r = await withLoader($("#homeSave"), action === "delete" ? t("words.lessons.udalyayu") : t("words.lessons.menyayuDostup"),
         () => call("lessons-access", {ids, action}));
       const done = new Set(r.done || []);
       if (action === "delete") lessons = lessons.filter(x=>!done.has(x.id));
@@ -170,8 +172,8 @@ async function lessonsAccess(list, action, name){
       done.forEach(id => delete lessonCache[id]);
       if (action === "delete") markArchived([...done], "deleted", Object.fromEntries(list.map(l => [l.id, {author: l.author, title: l.pack}])));   // my copy → «🗑 ты удалил урок»
       const info = usageText(use, action, list.length, true);
-      if ((r.errors||[]).length) toast("⚠️ " + esc(r.errors[0].error) + (r.errors.length > 1 ? ` (и ещё ${r.errors.length-1})` : ""));
-      else if (info) toast(`✅ ${action === "hide" ? "Скрыто" : action === "delete" ? "Удалено" : "Опубликовано"}.<br>${info}`);
+      if ((r.errors||[]).length) toast("⚠️ " + esc(r.errors[0].error) + (r.errors.length > 1 ? t("words.lessons.esche", {length: r.errors.length-1}) : ""));
+      else if (info) toast(`✅ ${action === "hide" ? t("words.lessons.skryto") : action === "delete" ? t("words.lessons.udaleno") : t("words.lessons.opublikovano")}.<br>${info}`);
     } else {
       const ids = new Set(list.map(l=>l.id));
       lessons = lessons.filter(x=>!ids.has(x.id));
@@ -189,22 +191,23 @@ async function lessonsAccess(list, action, name){
 // The answers are MERGED (several asks: state, the guest's lessons-status, the dictionary's unknown ids).
 // A guest's own deleted lessons (id g…) are kept in localStorage ltq_gone (the server never knew them).
 let ARCH = {};
-const ARCH_TEXT = {hidden: "🔒 скрыт автором", deleted: "🗑 удалён автором"};
-const ARCH_SELF = {hidden: "🔒 ты скрыл урок", deleted: "🗑 ты удалил урок"};
+const archTexts = () => ({hidden: t("words.lessons.archHidden"), deleted: t("words.lessons.archDeleted")});
+const archSelfTexts = () => ({hidden: t("words.lessons.archSelfHidden"), deleted: t("words.lessons.archSelfDeleted")});
 const archivedInfo = id => { const a = id && ARCH[id]; return !a ? null : typeof a === "string" ? {why: a} : a; };   // (an old plain "why" too)
 const archivedWhy = id => { const a = archivedInfo(id); return (a && a.why) || ""; };
+// i18n-ignore: "я" = the stored author of a guest lesson (data)
 const archMine = a => !!a && (a.author === "я" || (AUTH && String(a.author || "").toLowerCase() === AUTH.nick.toLowerCase()));
 // the same words everywhere (dictionary, «Пройдено ранее», attempts, results): who did it, if it was me
 // deleted not by its author: the owner of the chapter it continued (task 8) or the admin
-const ARCH_BY = {owner: "🗑 удалён владельцем главы", admin: "🗑 удалён админом"};
-const archText = id => { const a = archivedInfo(id); return !a ? "" : a.why === "deleted" && ARCH_BY[a.by] ? ARCH_BY[a.by] : (archMine(a) ? ARCH_SELF : ARCH_TEXT)[a.why]; };
+const archByTexts = () => ({owner: t("words.lessons.archByOwner"), admin: t("words.lessons.archByAdmin")});
+const archText = id => { const a = archivedInfo(id); return !a ? "" : a.why === "deleted" && archByTexts()[a.by] ? archByTexts()[a.by] : (archMine(a) ? archSelfTexts() : archTexts())[a.why]; };
 function setArchived(list){ (list || []).forEach(x => { if (x && x.id && !lessons.some(l => l.id === x.id))
   ARCH[x.id] = {why: x.why, ...(x.author ? {author: x.author, title: x.title || "", ...(x.by ? {by: x.by} : {})} : (ARCH[x.id] && ARCH[x.id].author ? {author: ARCH[x.id].author, title: ARCH[x.id].title} : {}))}; }); }
 function markArchived(ids, why, extra){ ids.forEach(id => { if (!lessons.some(l => l.id === id)) ARCH[id] = {why, ...(extra && extra[id] || {})}; }); }
 // a guest deleted an own lesson: remember it (its id g… is unknown to the server)
 function guestGone(list){
   const g = store.get(ckey("ltq_gone"), {});
-  list.forEach(l => { if (String(l.id || "").startsWith("g")) g[l.id] = {why: "deleted", author: "я", title: l.pack}; });
+  list.forEach(l => { if (String(l.id || "").startsWith("g")) g[l.id] = {why: "deleted", author: "я", title: l.pack}; });   // i18n-ignore: stored guest author (data)
   store.set(ckey("ltq_gone"), g); setArchived(Object.entries(g).map(([id, x]) => ({id, ...x})));
 }
 // ask the server what happened to these ids (guest and logged-in alike; one ask per id per visit)
@@ -258,14 +261,14 @@ function splitStory(text){
 async function gtranslate(lines){
   let r;
   try { r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + LANG.translateCode + "&tl=" + UI_LANG + "&dt=t&q=" + encodeURIComponent(lines.join("\n"))); }
-  catch(e){ throw new Error("нет связи с Google Translate"); }
-  if (!r.ok) throw new Error("Google Translate не ответил (" + r.status + ")");
+  catch(e){ throw new Error(t("words.lessons.netSvyaziGoogleTranslate")); }
+  if (!r.ok) throw new Error(t("words.lessons.googleTranslateOtvetil", {status: r.status}));
   const d = await r.json();
   return (d[0]||[]).map(x=>x[0]).join("").split("\n").map(s=>s.trim());
 }
 async function packFromText(text){
   const {title, sents, total} = splitStory(text);
-  if (sents.length < 2) throw new Error("нужно хотя бы 2 предложения");
+  if (sents.length < 2) throw new Error(t("words.lessons.nuzhnoHotyaBy2"));
   // up to CH_MAX_SENTS sentences: translated 20 at a time (one GET request must stay short)
   let nt = [];
   for (let i = 0; i < sents.length; i += 20){
@@ -291,11 +294,11 @@ async function packFromText(text){
 function parsePack(raw){
   let t = raw.trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
   const a = t.indexOf("{"), b = t.lastIndexOf("}");
-  if (a<0||b<0) throw new Error("Не вижу JSON в тексте");
+  if (a<0||b<0) throw new Error(I18N.t("words.lessons.vizhuJsonTekste"));
   const p = normPack(JSON.parse(t.slice(a,b+1)), {course: CURRENT_COURSE});   // Я2: lt/ru, tg/nt or <code> pairs
-  if (!Array.isArray(p.sentences) || !p.sentences.length) throw new Error("В уроке нет sentences");
+  if (!Array.isArray(p.sentences) || !p.sentences.length) throw new Error(I18N.t("words.lessons.urokeNetSentences"));
   p.sentences = p.sentences.filter(s=>s && s.tg && s.nt);
-  if (!p.sentences.length) throw new Error("Нет предложений с lt и ru");
-  if (!p.pack) p.pack = "Урок " + new Date().toLocaleDateString("ru");
+  if (!p.sentences.length) throw new Error(I18N.t("words.lessons.netPredlozheniyLtRu"));
+  if (!p.pack) p.pack = I18N.t("words.lessons.urok3", {date: fmtDate(new Date())});
   return p;
 }

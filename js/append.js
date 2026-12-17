@@ -27,15 +27,15 @@ function renderAppendTo(){
   const sel = $("#appendTo"); if (!sel) return;
   const cur = sel.value, ts = appendTargets();
   $("#appendRow").classList.toggle("hidden", !ts.length);
-  sel.innerHTML = `<option value="">Новый урок / новая глава</option>` + ts.map(g =>
-    `<option value="${esc(g.key)}">${g.single ? "➕ Продолжить урок: " + esc(g.title) : `➕ В главу: ${esc(g.title)} (${g.lessons.length} ${plural(g.lessons.length, "урок", "урока", "уроков")}${ownChapter(g) ? "" : " · " + esc(g.lessons[0].author || "")})`}</option>`).join("");
+  sel.innerHTML = t("words.append.novyyUrokNovayaGlava", {join: ts.map(g =>
+    `<option value="${esc(g.key)}">${g.single ? t("words.append.prodolzhitUrok", {title: esc(g.title)}) : t("words.append.glavu", {title: esc(g.title), count: tn("words.append.urokov", g.lessons.length), ownChapter: ownChapter(g) ? "" : " · " + esc(g.lessons[0].author || "")})}</option>`).join("")});
   if (ts.some(g => g.key === cur)) sel.value = cur;
 }
 // the import went to a chapter: packs (from chapterLessons of ONE chapter spec) → appended; returns the added results
 async function appendToChapter(key, chs, err){
   const g = appendTargets().find(x => x.key === key);
-  if (!g) throw new Error("Глава не найдена — выбери её ещё раз");
-  if (chs.length !== 1) throw new Error("В главу можно добавить одну историю за раз");
+  if (!g) throw new Error(t("words.append.glavaNaydenaVyberiEe"));
+  if (chs.length !== 1) throw new Error(t("words.append.glavuMozhnoDobavitOdnu"));
   const own = ownChapter(g), sents = chs[0].sentences, parts = splitParts(sents.slice(0, CH_MAX_SENTS)), m = parts.length;
   const n = own ? chOwn(g).length : g.lessons.length;     // own: its own lessons are renumbered; a continuation: after all
   const pub = CLOUD && $("#publishNow").checked;
@@ -51,19 +51,20 @@ async function appendToChapter(key, chs, err){
       saveGuestLessons(); return out;
     }
     let r;
-    try { r = await withLoader(err, m > 1 ? `добавляю ${m} ${plural(m, "урок", "урока", "уроков")} в главу…` : "добавляю урок в главу…",
+    try { r = await withLoader(err, m > 1 ? t("words.append.dobavlyayuGlavu", {count: tn("words.append.urokov", m)}) : t("words.append.dobavlyayuUrokGlavu"),
       () => call("append-lessons", {ids: chOwn(g).map(l => l.id), packs: parts.map((p, j) => mk(p, j, N))})); }
-    catch(e){ if (/unknown path|нужны уроки главы/.test(e.message || "")) throw new Error("Сервер игры ещё не обновлён — добавить урок в свою главу пока нельзя. Добавь его как новый урок."); throw e; }
+    // i18n-ignore: matches the Russian text of the (old) server answer
+  catch(e){ if (/unknown path|нужны уроки главы/.test(e.message || "")) throw new Error(t("words.append.serverIgryEscheObnovlen")); throw e; }
     (r.renamed || []).forEach(x => { const l = lessons.find(y => y.id === x.id); if (l){ l.pack = x.pack; l.chapter = x.chapter; } if (lessonCache[x.id]) Object.assign(lessonCache[x.id], {pack: x.pack, chapter: x.chapter}); });
     return (r.lessons || []).map(L => { lessonCache[L.id] = L; if (!lessons.some(x => x.id === L.id)) lessons.unshift(metaOf(L)); return {lesson: L, duplicate: false}; });
   }
   // someone else's chapter: continuations pointing to it
-  if (pub && !confirm(`Опубликовать продолжение чужой главы «${g.title}»?\nВладелец главы может удалить твой урок из своей главы.`)) $("#publishNow").checked = false;
+  if (pub && !confirm(t("words.append.opublikovatProdolzhenieChuzhoy", {title: g.title}))) $("#publishNow").checked = false;
   const pub2 = CLOUD && $("#publishNow").checked, N = n + m;
   // its own name (not «· Урок k/N» of the chapter: the owner may append a lesson with that very name later)
-  const who = AUTH ? AUTH.nick : "я";
+  const who = AUTH ? AUTH.nick : t("words.append.guestWho");
   const res = await addLessons(parts.map((p, j) => ({...mk(p, j, N, {base: g.key}), private: !pub2,
-    pack: fitText(`${g.title} · продолжение · ${who}${m > 1 ? " " + (j + 1) : ""}`, CH_NAME_MAX)})), err);
+    pack: fitText(t("words.append.prodolzhenie", {title: g.title, who, m: m > 1 ? " " + (j + 1) : ""}), CH_NAME_MAX)})), err);
   // an older server drops chapter.base → the lesson is a chapter of its own; say so
   if (CLOUD && res.some(x => !(x.lesson.chapter && x.lesson.chapter.base))) res.oldServer = true;
   return res;

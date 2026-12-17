@@ -138,15 +138,12 @@ const vocabGoal = learned => LANG.vocabLevels.find(([, t]) => learned < t) || nu
 // «Слов из пройденных уроков» (was «Уникальных», «В словаре», «Пройдено слов» — all unclear next to «Прочитано: 137»)
 // — different words of the lessons finished to the end (= the 📖 Словарь tab); «Прочитано всего» — every word read,
 // repeats included. Two parts that never break inside: on a phone the second one goes to its own line.
-const VOCAB_SUB_TIP = "Слов из пройденных уроков — разные слова из уроков, пройденных до конца (они же во вкладке «Словарь»). Прочитано всего — все прочитанные слова, с повторами, даже в незаконченных уроках.";
+const vocabSubTip = () => t("words.vocab.subTip");
 function vocabHTML(){
   const v = vocabCounts(), g = vocabGoal(v.learned);
-  const top = g ? `🎓 Цель ${g[0]} · Выучено ${fmtNum(v.learned)} / ${fmtNum(g[1])}` : `🎓 Уровень C2 · Выучено ${fmtNum(v.learned)}`;
+  const top = g ? t("words.vocab.celVyucheno", {v: g[0], learned: fmtNum(v.learned), v2: fmtNum(g[1])}) : t("words.vocab.urovenC2Vyucheno", {learned: fmtNum(v.learned)});
   const pct = g ? Math.floor(100 * v.learned / g[1]) : 100;
-  return `<div class="vocab" id="vocabBox">
-    <div class="vocab-line" id="vocabLine">${top}</div>
-    <div class="vocab-bar"><i style="width:${pct}%"></i></div>
-    <button class="vocab-sub" id="vocabSub" title="${esc(VOCAB_SUB_TIP)}"><span>Слов из пройденных уроков: ${fmtNum(v.uniq)}</span><span id="vocabRead">Прочитано всего: ${fmtNum(v.read)} <span class="vocab-i">ⓘ</span></span></button></div>`;
+  return t("words.vocab.slovProydennyhUrokovProchitano", {top, pct, VOCAB_SUB_TIP: esc(vocabSubTip()), uniq: fmtNum(v.uniq), read: fmtNum(v.read)});
 }
 // the whole block (easier to hit on a phone) → the A1–C2 sheet with what each number means (2026-12-13: it went to the
 // «📖 Словарь» tab, which looked like «nothing happens» when that tab was already open); the tab has the same sheet's button
@@ -156,18 +153,18 @@ function openVocab(){
   const v = vocabCounts(), g = vocabGoal(v.learned);
   $("#vocabScale").innerHTML = LANG.vocabLevels.map(([lv, t]) => {
     const done = v.learned >= t, cur = g && g[0] === lv;
-    return `<div class="vs-item${done ? " done" : ""}${cur ? " cur" : ""}"><b>${lv}</b><span>${fmtNum(t)} слов</span><span>${done ? "✓" : cur ? "◀ цель" : ""}</span></div>`;
+    return I18N.t("words.vocab.slov", {done: done ? " done" : "", cur: cur ? " cur" : "", lv, t: fmtNum(t), done2: done ? "✓" : cur ? I18N.t("words.vocab.cel") : ""});
   }).join("");
   const left = g ? g[1] - v.learned : 0;
-  $("#vocabLeft").textContent = g ? `До ${g[0]} осталось ${fmtNum(left)} ${plural(left, "слово", "слова", "слов")} · выучено ${fmtNum(v.learned)}`
-                                  : `Уровень C2 по словарю достигнут · выучено ${fmtNum(v.learned)}`;
+  $("#vocabLeft").textContent = g ? t("words.vocab.ostalosVyucheno", {v: g[0], count: tn("words.vocab.slov2", left, {n: fmtNum(left)}), learned: fmtNum(v.learned)})
+                                  : t("words.vocab.urovenC2SlovaryuDostignut", {learned: fmtNum(v.learned)});
   $("#vocabSheet").classList.remove("hidden");
 }
 // 📖 «Прочитано всего» sheet: the number, ≈ book pages (a page ≈ 250 words), what counts, why it matters
 function openRead(){
   const r = wordsState().read, pages = Math.round(r / 250);
-  $("#readNum").textContent = `${fmtNum(r)} ${plural(r, "слово", "слова", "слов")}`;
-  $("#readPages").textContent = pages >= 1 ? `≈ ${fmtNum(pages)} ${plural(pages, "страница", "страницы", "страниц")} книги (страница ≈ 250 слов)` : "меньше страницы книги (страница ≈ 250 слов)";
+  $("#readNum").textContent = `${tn("words.vocab.slov2", r, {n: fmtNum(r)})}`;
+  $("#readPages").textContent = pages >= 1 ? t("words.vocab.knigiStranica250Slov", {count: tn("words.vocab.stranic", pages, {n: fmtNum(pages)})}) : t("words.vocab.mensheStranicyKnigiStranica");
   $("#readSheet").classList.remove("hidden");
 }
 function closeRead(){ $("#readSheet").classList.add("hidden"); }
@@ -179,3 +176,6 @@ function closeVocab(){ $("#vocabSheet").classList.add("hidden"); }
 $("#vocabClose").onclick = closeVocab;
 $("#vocabSheet").onclick = e => { if (e.target.id === "vocabSheet") closeVocab(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#vocabSheet").classList.contains("hidden")) closeVocab(); });
+
+// the interface language changed: an open A1–C2 / «Прочитано всего» sheet is drawn again (the box on home: renderHome)
+onUiLang(() => { if (!$("#vocabSheet").classList.contains("hidden")) openVocab(); if (!$("#readSheet").classList.contains("hidden")) openRead(); });

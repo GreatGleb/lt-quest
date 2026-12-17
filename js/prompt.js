@@ -9,21 +9,21 @@
 // Chips and checkboxes are remembered (ltq_prompt_opts), the topic is not.
 // «📊 Скопировать промпт с моим отчётом» — the old way: the player prompt (prompts/<ui>/player.md = PLAYER_PROMPT.md) + the report of the lessons not sent yet
 // (js/report.js reportFor / unsentGroups); they are marked 📨 sent, as on the finish screen.
-const PROMPT_STYLES = [
-  ["daily", "💬 Повседневный диалог"],
-  ["humor", "😄 История с юмором"],
-  ["city", "🏙 Путешествие / город"],
-  ["detective", "🕵 Детектив / интрига"],
-  ["tale", "🧚 Сказка"],
+const promptStyles = () => [
+  ["daily", t("words.prompt.styleDaily")],
+  ["humor", t("words.prompt.styleHumor")],
+  ["city", t("words.prompt.styleCity")],
+  ["detective", t("words.prompt.styleDetective")],
+  ["tale", t("words.prompt.styleTale")],
 ];
-const PROMPT_SIZES = [
-  ["lesson", "📄 Короткий урок (~10 фраз)"],
-  ["chapter", "📖 Целая глава (~1 страница)"],
+const promptSizes = () => [
+  ["lesson", t("words.prompt.sizeLesson")],
+  ["chapter", t("words.prompt.sizeChapter")],
 ];
 const PROMPT_LEVELS = ["auto", "A1", "A2", "B1", "B2"];
 const PROMPT_WORDS_MAX = 8, PROMPT_OPTS_KEY = "ltq_prompt_opts";
 // what the prompt is for (one switch; task 8 adds «продолжить главу»): a new story / my own text (js/owntext.js)
-const PROMPT_MODES = [["new", "✨ Новая история"], ["own", "📝 Мой текст"], ["cont", "➕ Продолжить главу"]];
+const promptModes = () => [["new", t("words.prompt.modeNew")], ["own", t("words.prompt.modeOwn")], ["cont", t("words.prompt.modeCont")]];
 // «➕ Продолжить главу» (task 8): the chapter + its last phrases go into the prompt (ChatGPT writes on); copying the
 // prompt presets «Куда: ➕ В главу …» of the import (js/append.js). An own text for a chapter: «📝 Мой текст» + «Куда»
 // (the chapter is NOT given to ChatGPT then — the text stays strictly the player's).
@@ -66,8 +66,8 @@ function promptWords(max = PROMPT_WORDS_MAX){
 
 // ---------- the texts ----------
 function promptParts(o){
-  const style = PROMPT_STYLES.find(s => s[0] === o.style) || PROMPT_STYLES[0];
-  const size = PROMPT_SIZES.find(s => s[0] === o.size) || PROMPT_SIZES[0];
+  const style = promptStyles().find(s => s[0] === o.style) || promptStyles()[0];
+  const size = promptSizes().find(s => s[0] === o.size) || promptSizes()[0];
   const level = o.level === "auto" ? autoLevel() : o.level;
   return {style: promptFrag("style_" + style[0]), size: promptFrag("size_" + size[0]), level, topic: String(o.topic || "").trim(), words: o.weave ? promptWords() : []};
 }
@@ -90,15 +90,15 @@ function promptChips(id, list, cur){
   return `<div class="chips" id="${id}">${list.map(([v, label]) => `<button type="button" data-v="${v}" class="${v === cur ? "on" : ""}">${label}</button>`).join("")}</div>`;
 }
 function renderPromptSheet(){
-  $("#promptMode").innerHTML = PROMPT_MODES.map(([v, label]) => `<button type="button" data-mode="${v}" class="${v === promptMode ? "on" : ""}" aria-pressed="${v === promptMode}">${label}</button>`).join("");
+  $("#promptMode").innerHTML = promptModes().map(([v, label]) => `<button type="button" data-mode="${v}" class="${v === promptMode ? "on" : ""}" aria-pressed="${v === promptMode}">${label}</button>`).join("");
   $("#promptMode").querySelectorAll("button").forEach(b => b.onclick = () => { promptMode = b.dataset.mode; renderPromptSheet(); });
   $("#promptNewBox").classList.toggle("hidden", promptMode === "own");
   $("#promptContBox").classList.toggle("hidden", promptMode !== "cont");
   $("#promptLevelRow").classList.toggle("hidden", promptMode === "cont");    // the chapter's level
   if (promptMode === "cont"){
     const ts = appendTargets(), sel = $("#promptCh"), cur = promptCtx ? promptCtx.key : sel.value;
-    sel.innerHTML = ts.length ? ts.map(g => `<option value="${esc(g.key)}">${esc(g.title)} · ${g.single ? "отдельный урок" : g.lessons.length + " " + plural(g.lessons.length, "урок", "урока", "уроков")} · ${esc(g.level || "")}</option>`).join("")
-      : `<option value="">Пока нет своих уроков и глав</option>`;
+    sel.innerHTML = ts.length ? ts.map(g => `<option value="${esc(g.key)}">${esc(g.title)} · ${g.single ? t("words.prompt.otdelnyyUrok") : tn("words.prompt.urokov", g.lessons.length)} · ${esc(g.level || "")}</option>`).join("")
+      : t("words.prompt.pokaNetSvoihUrokov");
     if (ts.some(g => g.key === cur)) sel.value = cur;
     if (!promptCtx || promptCtx.key !== sel.value) loadPromptCtx(sel.value);
   }
@@ -106,13 +106,13 @@ function renderPromptSheet(){
   $("#promptReport").classList.toggle("hidden", promptMode !== "new");
   if (promptMode === "own"){ renderOwnBox(); return updatePromptText(); }
   const o = promptOpts(), words = promptWords();
-  const levels = PROMPT_LEVELS.map(v => [v, v === "auto" ? `Авто · ${autoLevel()}` : v]);
-  $("#promptStyle").outerHTML = promptChips("promptStyle", PROMPT_STYLES, o.style);
+  const levels = PROMPT_LEVELS.map(v => [v, v === "auto" ? t("words.prompt.avto", {autoLevel: autoLevel()}) : v]);
+  $("#promptStyle").outerHTML = promptChips("promptStyle", promptStyles(), o.style);
   $("#promptLevel").outerHTML = promptChips("promptLevel", levels, o.level);
-  $("#promptSize").outerHTML = promptChips("promptSize", PROMPT_SIZES, o.size);
+  $("#promptSize").outerHTML = promptChips("promptSize", promptSizes(), o.size);
   const weave = $("#promptWeave");
   weave.disabled = !words.length; weave.checked = !!words.length && o.weave;
-  $("#promptWeaveNote").textContent = words.length ? `(${words.length}: ${words.slice(0, 3).join(", ")}${words.length > 3 ? "…" : ""})` : "— пока нет: появятся после ошибок в уроках";
+  $("#promptWeaveNote").textContent = words.length ? `(${words.length}: ${words.slice(0, 3).join(", ")}${words.length > 3 ? "…" : ""})` : t("words.prompt.pokaNetPoyavyatsyaPosle");
   $("#promptFresh").checked = o.fresh;
   [["promptStyle", "style"], ["promptLevel", "level"], ["promptSize", "size"]].forEach(([id, k]) =>
     $("#" + id).querySelectorAll("button").forEach(b => b.onclick = () => savePromptOpt(k, b.dataset.v)));
@@ -128,11 +128,11 @@ function renderOwnBox(){
   if (!s){ info.textContent = ""; chips.classList.add("hidden"); return; }
   const n = s.parts.length, cnt = s.parts.reduce((a, p) => a + p.length, 0);
   if (promptPart > n) promptPart = 1;
-  info.innerHTML = cnt < 2 ? "Нужно хотя бы 2 предложения." : `${cnt} ${plural(cnt, "фраза", "фразы", "фраз")}${s.title ? ` · название «${esc(s.title)}»` : ""}`
-    + (n > 1 ? ` · ${n} части по ~${Math.ceil(cnt / n)} — по одному промпту на часть, глава появится после последней` : "")
-    + (s.total > cnt ? `<br>✂️ Текст длиннее ${CH_MAX_SENTS} фраз — взяли первые ${CH_MAX_SENTS}.` : "");
+  info.innerHTML = cnt < 2 ? t("words.prompt.nuzhnoHotyaBy2") : `${tn("words.prompt.fraz", cnt)}${s.title ? t("words.prompt.nazvanie", {title: esc(s.title)}) : ""}`
+    + (n > 1 ? t("words.prompt.chastiOdnomuPromptuChast", {n, ceil: Math.ceil(cnt / n)}) : "")
+    + (s.total > cnt ? t("words.prompt.tekstDlinneeFrazVzyali", {CH_MAX_SENTS}) : "");
   chips.classList.toggle("hidden", n < 2);
-  chips.innerHTML = n < 2 ? "" : s.parts.map((_, i) => `<button type="button" data-part="${i + 1}" class="${i + 1 === promptPart ? "on" : ""}">${s.got && s.got[i + 1] ? "✅ " : ""}Часть ${i + 1}</button>`).join("");
+  chips.innerHTML = n < 2 ? "" : s.parts.map((_, i) => t("words.prompt.chast", {i: i + 1, i2: i + 1 === promptPart ? "on" : "", got: s.got && s.got[i + 1] ? "✅ " : ""})).join("");
   chips.querySelectorAll("button").forEach(b => b.onclick = () => { promptPart = +b.dataset.part; renderOwnBox(); updatePromptText(); });
 }
 function currentPrompt(){
@@ -146,7 +146,7 @@ function openPrompt(mode, part){
   if (mode === "own" || mode === "new" || mode === "cont") promptMode = mode;
   if (mode === "own") promptPart = part || 1;
   { const s = ownState(); if (s && !$("#promptOwn").value.trim()) $("#promptOwn").value = s.text; }   // kept parts: the text is back
-  $("#promptCopy").textContent = "📋 Скопировать промпт";
+  $("#promptCopy").textContent = t("words.prompt.skopirovatPrompt");
   promptLoad().then(updatePromptText, () => {});
   renderPromptSheet();
   $("#promptSheet").classList.remove("hidden");
@@ -165,19 +165,22 @@ $("#promptTopic").oninput = updatePromptText;
 $("#promptOwn").oninput = () => { renderOwnBox(); updatePromptText(); };
 $("#promptCh").onchange = e => loadPromptCtx(e.target.value);
 $("#promptCopy").onclick = async e => {
-  try { await promptLoad(); } catch(_){ flash(e.target, "⚠️ не получилось загрузить промпт"); return; }
+  try { await promptLoad(); } catch(_){ flash(e.target, I18N.t("words.prompt.poluchilosZagruzitPrompt")); return; }
   const t = currentPrompt(); $("#promptBox").value = t;
-  if (!t){ flash(e.target, promptMode === "cont" ? "Сначала выбери главу" : "Сначала вставь свой текст"); return; }
+  if (!t){ flash(e.target, promptMode === "cont" ? I18N.t("words.prompt.snachalaVyberiGlavu") : I18N.t("words.prompt.snachalaVstavSvoyTekst")); return; }
   if (promptMode === "cont" && promptCtx){ renderAppendTo(); $("#appendTo").value = promptCtx.key; }   // the answer goes into that chapter
-  if (await copyText(t)) flash(e.target, "✅ Скопировано — вставь в ChatGPT");
-  else { $("#promptMore").open = true; $("#promptBox").select(); flash(e.target, "Выделено ниже — нажми Ctrl+C"); }
+  if (await copyText(t)) flash(e.target, I18N.t("words.prompt.skopirovanoVstavChatgpt"));
+  else { $("#promptMore").open = true; $("#promptBox").select(); flash(e.target, I18N.t("words.prompt.vydelenoNizheNazhmiCtrl")); }
 };
 $("#promptReport").onclick = async e => {
   const btn = e.target;
   try {
     await promptLoad();
     const groups = unsentGroups(), base = renderPrompt("player").trim();
-    if (!groups.length){ flash(btn, await copyText(base) ? "✅ Скопировано (новых отчётов нет)" : "⚠️ не скопировалось"); return; }
+    if (!groups.length){ flash(btn, await copyText(base) ? t("words.prompt.skopirovanoNovyhOtchetovNet") : t("words.prompt.skopirovalos")); return; }
     if (await copyAndMark(base + "\n\n" + reportFor(groups), groups, btn)) renderUnsent();
-  } catch(_){ flash(btn, "⚠️ не получилось загрузить промпт"); }
+  } catch(_){ flash(btn, t("words.prompt.poluchilosZagruzitPrompt")); }
 };
+
+// the interface language changed: an open prompt sheet is drawn again (the typed topic / text and the chosen chips stay)
+onUiLang(() => { if ($("#promptSheet").classList.contains("hidden")) return; delete $("#promptCopy").dataset.label; $("#promptCopy").textContent = t("words.prompt.skopirovatPrompt"); renderPromptSheet(); updatePromptText(); });

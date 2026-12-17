@@ -22,7 +22,7 @@ function ownSetText(text){
   const t = String(text || "").trim(), s = ownState();
   if (!t) return s;                                     // an empty box (after a reload…) never wipes the kept parts
   if (s && s.text === t) return s;
-  if (s && Object.keys(s.got || {}).length && !confirm(`Это другой текст. Забыть принятые части прежнего (${Object.keys(s.got).length} из ${s.parts.length})?`)){
+  if (s && Object.keys(s.got || {}).length && !confirm(I18N.t("words.owntext.etoDrugoyTekstZabyt", {length: Object.keys(s.got).length, length2: s.parts.length}))){
     $("#promptOwn").value = s.text; return s; }
   const {title, parts, total} = ownSplit(t);
   const ns = {text: t, title, parts, total, got: {}, at: Date.now()};
@@ -56,7 +56,7 @@ const ownNorm = t => String(t || "").replace(/[„“”«»"]/g, '"').replace(/
 // word-level differences (LCS), up to `max`: [{was, now}]
 function ownDiff(a, b, max = 5){
   const A = a.split(" "), B = b.split(" "), n = A.length, m = B.length;
-  if (n * m > 4e6) return [{was: "…", now: "текст сильно отличается"}];
+  if (n * m > 4e6) return [{was: "…", now: t("words.owntext.tekstSilnoOtlichaetsya")}];
   const D = Array.from({length: n + 1}, () => new Uint16Array(m + 1));
   for (let i = n - 1; i >= 0; i--) for (let j = m - 1; j >= 0; j--) D[i][j] = A[i] === B[j] ? D[i + 1][j + 1] + 1 : Math.max(D[i + 1][j], D[i][j + 1]);
   const out = []; let i = 0, j = 0, was = [], now = [];
@@ -67,7 +67,7 @@ function ownDiff(a, b, max = 5){
     else was.push(A[i++]);
   }
   flush();
-  return out.slice(0, max).concat(out.length > max ? [{was: "", now: `…и ещё ${out.length - max}`}] : []);
+  return out.slice(0, max).concat(out.length > max ? [{was: "", now: t("words.owntext.esche", {length: out.length - max})}] : []);
 }
 function ownCheckPart(src, d){
   let s = ownNorm(src);
@@ -86,25 +86,24 @@ function ownImport(raw, chs){
   const d = ownRaw(raw);
   if (!d || !Array.isArray(d.story) || !(Array.isArray(d.fixes) || d.part)) return {chs, fixes: []};   // not an own-text answer
   const s = ownState(), err = $("#loadErr"), fixes = (d.fixes || []).filter(f => f && (f.was || f.now));
-  if (!s && (+d.parts || 1) > 1){ err.innerHTML = `⚠️ Это часть ${+d.part || "?"} из ${+d.parts} длинного текста, а сам текст вставлен не в этом браузере. Открой «📋 Промпт для ChatGPT» → «📝 Мой текст» здесь, вставь текст и пришли части отсюда.`; return null; }
-  if (!s) return {chs, fixes, done(){}, note: "Исходного текста нет в этом браузере — сверку пропустили."};
+  if (!s && (+d.parts || 1) > 1){ err.innerHTML = t("words.owntext.etoChastDlinnogoTeksta", {part: +d.part || "?", parts: +d.parts}); return null; }
+  if (!s) return {chs, fixes, done(){}, note: t("words.owntext.ishodnogoTekstaNetEtom")};
   const n = s.parts.length, k = Math.max(1, Math.min(n, +d.part || 1));
-  if ((+d.parts || 1) !== n){ err.innerHTML = `⚠️ Это ответ на другой текст: в нём ${+d.parts || 1} ч., а в твоём тексте ${n}. Открой «📋 Промпт для ChatGPT» → «📝 Мой текст» и скопируй промпт заново.`; return null; }
+  if ((+d.parts || 1) !== n){ err.innerHTML = t("words.owntext.etoOtvetDrugoyTekst", {parts: +d.parts || 1, n}); return null; }
   const long = d.story.map(x => x && x.tg || "").filter(x => x.length > 200);
   const diff = ownForce ? [] : ownCheckPart(s.parts[k - 1].join(" "), d).concat(long.map(x => ({was: "", now: x.slice(0, 60) + "…", long: true})));
   ownForce = false;
   if (diff.length){
     const onlyLong = diff.every(x => x.long);
-    err.innerHTML = `⚠️ ${onlyLong ? "В ответе слишком длинная фраза" : "ChatGPT изменил твой текст — и не перечислил это в «fixes»"}${n > 1 ? ` (часть ${k} из ${n})` : ""}:<ul class="own-diff">${diff.map(x =>
-      `<li>${x.long ? `<b>${esc(x.now)}</b> <i>(фраза длиннее 200 знаков — игра её обрежет; попроси разбить)</i>` : `${x.was ? `<s>${esc(x.was)}</s>` : ""}${x.was && x.now ? " → " : ""}${x.now ? `<b>${esc(x.now)}</b>${x.was ? "" : " <i>(лишнее)</i>"}` : x.was ? " <i>(пропущено)</i>" : ""}`}</li>`).join("")}</ul>
-      <div class="row"><button class="btn small" id="ownAsIs" type="button">Добавить как есть</button><button class="btn ghost small" id="ownAsk" type="button">📋 Попросить ChatGPT вернуть мой текст</button></div>`;
+    err.innerHTML = t("words.owntext.dobavitKakEstPoprosit", {onlyLong: onlyLong ? t("words.owntext.otveteSlishkomDlinnayaFraza") : t("words.owntext.chatgptIzmenilTvoyTekst"), n: n > 1 ? t("words.owntext.chast", {k, n}) : "", join: diff.map(x =>
+      `<li>${x.long ? t("words.owntext.frazaDlinnee200Znakov", {now: esc(x.now)}) : `${x.was ? `<s>${esc(x.was)}</s>` : ""}${x.was && x.now ? " → " : ""}${x.now ? `<b>${esc(x.now)}</b>${x.was ? "" : t("words.owntext.lishnee")}` : x.was ? t("words.owntext.propuscheno") : ""}`}</li>`).join("")});
     err.scrollIntoView({block: "center", behavior: "smooth"});
     $("#ownAsIs").onclick = () => { ownForce = true; $("#loadBtn").click(); };
     $("#ownAsk").onclick = async e => {
       const ch = diff.filter(x => !x.long && (x.was || x.now)), lg = diff.filter(x => x.long);
-      try { await promptLoad(); } catch(_){ return flash(e.target, "⚠️ не получилось загрузить промпт"); }
+      try { await promptLoad(); } catch(_){ return flash(e.target, I18N.t("words.owntext.poluchilosZagruzitPrompt")); }
       const t = ownAskText(ch, lg, n, k);
-      flash(e.target, await copyText(t) ? "✅ Скопировано — вставь в ChatGPT" : "⚠️ не скопировалось");
+      flash(e.target, await copyText(t) ? I18N.t("words.owntext.skopirovanoVstavChatgpt") : I18N.t("words.owntext.skopirovalos"));
     };
     return null;
   }
@@ -115,7 +114,7 @@ function ownImport(raw, chs){
   if (have < n){
     const next = s.parts.findIndex((_, i) => !s.got[i + 1]) + 1;
     $("#packInput").value = ""; err.textContent = "";
-    toast(`✅ Часть ${k} из ${n} принята${fixes.length ? ownFixesLine(fixes) : ""}<br>Дальше — часть ${next}: «📋 Промпт для ChatGPT» → «📝 Мой текст» → «Часть ${next}».`);
+    toast(t("words.owntext.chastPrinyataDalsheChast", {k, n, length: fixes.length ? ownFixesLine(fixes) : "", next}));
     renderOwnCard(); return null;
   }
   // the last part: one chapter of all the parts, at once (answer 6а)
@@ -124,9 +123,9 @@ function ownImport(raw, chs){
   const first = s.got[1];
   // the source stays until the chapter is in (a day limit / no connection → paste the last part again: the server
   // skips the lessons already added and adds the rest)
-  return {chs: [{title: String(first.title || s.title || "Мой текст"), level: first.level || "", story: true, source: "", sentences: all}], fixes: allFixes, done};
+  return {chs: [{title: String(first.title || s.title || t("words.owntext.moyTekst")), level: first.level || "", story: true, source: "", sentences: all}], fixes: allFixes, done};
 }
-const ownFixesLine = fixes => `<br>✏️ ChatGPT исправил: ${fixes.slice(0, 6).map(f => `${esc(f.was || "")} → <b>${esc(f.now || "")}</b>${f.why ? ` (${esc(f.why)})` : ""}`).join("; ")}${fixes.length > 6 ? ` …и ещё ${fixes.length - 6}` : ""}`;
+const ownFixesLine = fixes => t("words.owntext.chatgptIspravil", {join: fixes.slice(0, 6).map(f => `${esc(f.was || "")} → <b>${esc(f.now || "")}</b>${f.why ? ` (${esc(f.why)})` : ""}`).join("; "), length: fixes.length > 6 ? t("words.owntext.esche2", {length: fixes.length - 6}) : ""});
 
 // ---------- home card: «📄 Твой текст: 1 из 3 — продолжить» ----------
 function renderOwnCard(){
@@ -136,14 +135,12 @@ function renderOwnCard(){
   if (!have) return;
   const n = s.parts.length, next = s.parts.findIndex((_, i) => !s.got[i + 1]) + 1;
   if (!next){                       // all parts are in, the chapter didn't go through (a day limit / no connection)
-    c.innerHTML = `<div class="row"><div style="flex:1 1 200px;min-width:0"><b>📄 Твой текст: все ${n} части приняты</b><br><span class="muted" style="font-size:13px">Глава не добавилась — вставь последнюю часть ещё раз (можно завтра, если упёрся в лимит)</span></div>
-      <span class="row" style="flex:none;gap:6px"><button class="btn small" id="ownGo" type="button">➕ Новый →</button><button class="btn ghost small" id="ownDrop" type="button" title="Забыть этот текст" aria-label="Забыть этот текст">✕</button></span></div>`;
+    c.innerHTML = t("words.owntext.tvoyTekstVseChasti", {n});
     $("#ownGo").onclick = () => { setTab("add"); $("#packInput").focus(); };
-    $("#ownDrop").onclick = () => { if (confirm("Забыть этот текст и принятые части?")){ store.set(ownKey(), null); renderOwnCard(); } };
+    $("#ownDrop").onclick = () => { if (confirm(t("words.owntext.zabytEtotTekstPrinyatye"))){ store.set(ownKey(), null); renderOwnCard(); } };
     return;
   }
-  c.innerHTML = `<div class="row"><div style="flex:1 1 200px;min-width:0"><b>📄 Твой текст: ${have} из ${n}</b><br><span class="muted" style="font-size:13px">${esc(s.title || s.parts[0][0])} · глава появится после части ${n}</span></div>
-    <span class="row" style="flex:none;gap:6px"><button class="btn small" id="ownGo" type="button">Часть ${next} →</button><button class="btn ghost small" id="ownDrop" type="button" title="Забыть этот текст" aria-label="Забыть этот текст">✕</button></span></div>`;
+  c.innerHTML = t("words.owntext.tvoyTekstGlavaPoyavitsya", {have, n, title: esc(s.title || s.parts[0][0]), next});
   $("#ownGo").onclick = () => openPrompt("own", next);
-  $("#ownDrop").onclick = () => { if (confirm("Забыть этот текст и принятые части?")){ store.set(ownKey(), null); renderOwnCard(); } };
+  $("#ownDrop").onclick = () => { if (confirm(t("words.owntext.zabytEtotTekstPrinyatye"))){ store.set(ownKey(), null); renderOwnCard(); } };
 }
