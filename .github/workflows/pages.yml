@@ -24,7 +24,7 @@ jobs:
       - name: Stamp version
         run: sh bump-version.sh "$(TZ=Europe/Vilnius date +%Y%m%d%H%M)-${GITHUB_SHA::7}"
       - name: Prepare site
-        run: rm -rf .git .github server gas   # server code (ПЛАН-РЕФАКТОР.md), not part of the site
+        run: rm -rf .git .github server gas firebase.json .firebaserc   # server code (ПЛАН-РЕФАКТОР.md), not part of the site
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
