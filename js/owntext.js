@@ -28,41 +28,25 @@ function ownSetText(text){
   const ns = {text: t, title, parts, total, got: {}, at: Date.now()};
   store.set(ownKey(), ns); return ns;
 }
+// the text itself: prompts/<ui>/own.md (js/prompts.js fills it)
 function buildOwnPrompt(s, k){
-  const n = s.parts.length, part = s.parts[k - 1] || [], L = [];
-  L.push("Ты помогаешь мне учить литовский в игре LT Quest (https://greatgleb.github.io/lt-quest/). Я даю СВОЙ литовский текст — сделай из него урок в формате JSON. Игра сначала даёт прочитать текст целиком, потом тренирует его по фразам.");
-  if (n > 1) L.push(k === 1 ? `Это часть 1 из ${n} моего текста. Остальные части я пришлю следующими сообщениями в этот же чат — на каждую отвечай отдельным JSON.`
-    : `Это часть ${k} из ${n} моего текста (предыдущие уже были). Правила те же — повторяю их полностью.`);
-  L.push("");
-  L.push("## Главное правило: текст мой — строго как есть");
-  L.push('- Каждое предложение моего текста — в "story", в том же порядке. Ничего не добавляй, не пропускай, не пересказывай, не упрощай, не меняй слова.');
-  L.push("- Можно только РАЗБИТЬ: предложение длиннее 180 знаков раздели по запятой (или перед «ir», «bet») на 2–3 фразы, слова не трогая. Знаки препинания и заглавные буквы не меняй: запятая остаётся в конце первой части, вторая начинается с той же (маленькой) буквы.");
-  L.push('- Опечатки и пропущенные литовские буквы (a вместо ą, s вместо š, e вместо ė…) — исправь, но КАЖДОЕ исправление перечисли в "fixes": {"was": "как было", "now": "как стало", "why": "коротко почему"}. Каждое исправленное место — отдельной записью; "was" — ровно как в моём тексте (лучше 2–3 слова вместе с соседними). Больше ничего не меняй. Нет исправлений — "fixes": [].');
-  L.push("- Не вплетай мои слабые слова и прошлые ошибки из других разговоров — только этот текст.");
-  L.push("");
-  L.push(`## Мой текст${n > 1 ? ` — часть ${k} из ${n}` : ""} (между строками <<<ТЕКСТ и ТЕКСТ>>>)`);
-  L.push("<<<ТЕКСТ");
-  L.push(part.join(" "));
-  L.push("ТЕКСТ>>>");
-  L.push("");
-  L.push("## Формат — ОДИН блок ```json, строго так:");
-  L.push("```json");
-  L.push(JSON.stringify({title: s.title ? "📖 " + s.title : "📖 Название по смыслу текста", level: "A2", part: k, parts: n,
-    fixes: [{was: "Labas rytas, as Jonas.", now: "Labas rytas, aš Jonas.", why: "буква š"}],
-    story: [{lt: "Labas rytas, aš Jonas.", ru: "Доброе утро, я Йонас.", scene: "home", emoji: ["👋", "🌅", "👨"],
-      words: {Labas: "добрый", rytas: "утро", "aš": "я", Jonas: "Йонас (имя)"}}]}, null, 2));
-  L.push("```");
-  L.push("");
-  L.push("## Правила");
-  L.push(`- "title" — ${s.title ? `«${s.title}» с эмодзи впереди (это первая строка моего текста — в "story" её не включай)` : "короткое название по смыслу текста, с эмодзи"}${n > 1 ? "; во всех частях одно и то же" : ""}. "level" — честная оценка A1–C2 по тексту. "part" / "parts" — ${k} / ${n}.`);
-  L.push('- "story" — фразы моего текста. Каждая: "lt", "ru" (естественный перевод), "scene", "emoji", "words", по желанию "note".');
-  L.push('- "scene" — строго одно из: cafe, forest, home, city, lake, shop, street, school, night, beach, work.');
-  L.push('- "emoji" — 2–4 эмодзи, которые вместе рисуют картинку к фразе.');
-  L.push('- "words" — КАЖДОЕ слово фразы ровно в той форме, как в "lt" (с той же заглавной буквой, без знаков препинания). Для падежных форм — падеж и начальная форма, для глаголов — инфинитив.');
-  L.push('- "note" — необязательно: одно короткое правило, если во фразе важная грамматика.');
-  L.push('- "practice": false — для длинных фоновых фраз выше моего уровня: их я только читаю, без упражнений. Не больше трети.');
-  L.push("- JSON валидный: двойные кавычки, без комментариев. Ответь только этим блоком.");
-  return L.join("\n");
+  const n = s.parts.length, part = s.parts[k - 1] || [], kn = {K: k, N: n};
+  const example = {title: "📖 " + (s.title || promptFrag("own_title_default")), level: "A2", part: k, parts: n,
+    fixes: [promptExample("ownFix")], story: [promptExample("ownStory")]};
+  return renderPrompt("own", {
+    PARTS_LINE: n > 1 ? promptFrag(k === 1 ? "own_parts_first" : "own_parts_next", kn) : "",
+    PART_SUFFIX: n > 1 ? promptFrag("own_part_suffix", kn) : "",
+    PART_TEXT: part.join(" "),
+    EXAMPLE_OWN_JSON: JSON.stringify(example, null, 2),
+    TITLE_RULE: s.title ? promptFrag("own_title_given", {TITLE: s.title}) : promptFrag("own_title_auto"),
+    TITLE_SAME: n > 1 ? promptFrag("own_title_same") : "", PART: k, PARTS: n});
+}
+// «📋 Попросить ChatGPT вернуть строго мой текст»: ch = [{was, now}] changed without «fixes», lg = [{now}] too long phrases
+function ownAskText(ch, lg, n, k){
+  return renderPrompt("own-fix", {
+    CHANGED: ch.length ? promptFrag("fix_changed", {LIST: ch.map(x => `«${x.was}» → «${x.now}»`).join("; ")}) : "",
+    LONG: lg.length ? promptFrag("fix_long", {LIST: lg.map(x => `«${x.now}»`).join("; ")}) : "",
+    PART_NOTE: n > 1 ? promptFrag("fix_part", {K: k, N: n}) : ""});
 }
 
 // ---------- the import check ----------
@@ -118,9 +102,8 @@ function ownImport(raw, chs){
     $("#ownAsIs").onclick = () => { ownForce = true; $("#loadBtn").click(); };
     $("#ownAsk").onclick = async e => {
       const ch = diff.filter(x => !x.long && (x.was || x.now)), lg = diff.filter(x => x.long);
-      const t = (ch.length ? `В JSON ты изменил мой текст, а в "fixes" этого нет: ${ch.map(x => `«${x.was}» → «${x.now}»`).join("; ")}. ` : "")
-        + (lg.length ? `Фразы длиннее 200 знаков раздели по запятой: ${lg.map(x => `«${x.now}»`).join("; ")}. ` : "")
-        + `Верни строго мой текст${n > 1 ? ` (часть ${k} из ${n})` : ""}: только разбивка длинных предложений и исправления, перечисленные в "fixes". Тот же формат JSON.`;
+      try { await promptLoad(); } catch(_){ return flash(e.target, "⚠️ не получилось загрузить промпт"); }
+      const t = ownAskText(ch, lg, n, k);
       flash(e.target, await copyText(t) ? "✅ Скопировано — вставь в ChatGPT" : "⚠️ не скопировалось");
     };
     return null;

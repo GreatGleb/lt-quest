@@ -108,5 +108,6 @@
 - `gas/Code.gs` — старый сервер (Apps Script). С 2026-12-17 в режиме `MOVED` (Script Properties `LTQ_MODE`): пересылает запросы
   старых вкладок в Firebase. Его триггер `pushTick` удалён. Откат — только из копии таблицы, сделанной перед переездом
   (зеркало переписало листы). Старое описание: [gas/SETUP.md](gas/SETUP.md), [gas/FIREBASE.md](gas/FIREBASE.md)
+- `prompts/ru/*.md` — шаблоны всех промптов для ChatGPT (подстановки `{{…}}`, язык — `js/langs/lt.js`, сборка — `js/prompts.js`); `PLAYER_PROMPT.md`, `CHATGPT_INSTRUCTIONS.md`, `BRIDGE_PROMPT.md` в корне генерируются из них: `node tools/build-prompts.js` (`--check` сверяет)
 - `PLAYER_PROMPT.md` — промпт для ChatGPT (его копирует кнопка в игре)
 - `BRIDGE_PROMPT.md` — мой личный промпт, связанный с моими чатами
