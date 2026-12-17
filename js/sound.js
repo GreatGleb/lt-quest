@@ -7,7 +7,8 @@
 // TTS_PAUSE_MS only the cached phrases play (no requests), then Google is tried again.
 const TTS_URL = window.LTQ_TTS_URL || "https://translate.google.com/translate_tts";   // tests: a local fake
 const TTS_PAUSE_MS = 20 * 1000, TTS_RETRY_MS = 1500;
-const ttsDown = () => t("play.sound.ozvuchkaSeychasNeOtvechaet");
+let TTS_DOWN = t("play.sound.ozvuchkaSeychasNeOtvechaet");     // the toast text; follows a language switch (below); e2e21 compares toasts with it
+onUiLang(() => { TTS_DOWN = t("play.sound.ozvuchkaSeychasNeOtvechaet"); });
 const ttsCache = new Map();          // text → <audio> of this page load
 let ttsAudio = null, gttsBrokenUntil = 0;
 let saySilent = false;               // the last piece was skipped: Google unavailable
@@ -103,7 +104,7 @@ function sayChunk(text, slow){
         if (a.error) ttsForget(key);                 // bad / empty answer: never kept
         if (!again){ retry = setTimeout(() => { if (!fin) play(true); }, TTS_RETRY_MS); return; }
         gttsBrokenUntil = Date.now() + TTS_PAUSE_MS; saySilent = true;
-        toast(ttsDown());
+        toast(TTS_DOWN);
         done();
       };
       a.onerror = fail;
