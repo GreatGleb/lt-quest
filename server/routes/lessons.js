@@ -36,7 +36,7 @@ const limitOf = id => Object.hasOwn(LESSONS_PER_DAY_FOR, id) ? LESSONS_PER_DAY_F
 // ---------- cleaning and level (verbatim from Code.gs) ----------
 function cleanPack(p) {
   p = N.normPack(p);
-  if (!p || !Array.isArray(p.sentences)) fail('в уроке нет sentences');
+  if (!p || !Array.isArray(p.sentences)) fail('в уроке нет sentences', 'lesson_no_sentences');
   const sentences = p.sentences.filter(x => x && x.tg && x.nt).slice(0, 30).map(x => {
     const words = {};
     if (x.words && typeof x.words === 'object') Object.keys(x.words).slice(0, 25).forEach(k => { words[str(k, 60)] = str(x.words[k], 150); });
@@ -51,7 +51,7 @@ function cleanPack(p) {
     if (x.drill === false) s.drill = false;
     return s;
   });
-  if (!sentences.length) fail('в уроке нет предложений с lt и ru');
+  if (!sentences.length) fail('в уроке нет предложений с lt и ru', 'lesson_no_pairs');
   const out = { pack: str(p.pack || 'Урок', 80), declaredLevel: str(p.level, 10), sentences };
   if (p.story === true) out.story = true;
   if (p.source === 'text') out.source = 'text';
@@ -168,7 +168,7 @@ async function insertLesson(t, idx, me, p, hash, ntLang) {
 async function takeLimit(t, me, count) {
   const key = me.id + ':' + new Date().toISOString().slice(0, 10), d = await t.get('lcount', key), cnt = d ? Number(d.n) || 0 : 0;
   const limit = limitOf(me.id);
-  if (cnt + count > limit) fail('лимит: не больше ' + limit + ' уроков в день');
+  if (cnt + count > limit) fail('лимит: не больше ' + limit + ' уроков в день', 'lesson_limit', { n: limit });
   await t.set('lcount', key, { n: cnt + count });
 }
 
@@ -179,7 +179,7 @@ async function lessons(s, me) {
 async function lesson(s, id, me) {
   id = str(id, 40);
   const d = id ? await s.get('lessons', id) : null;
-  if (!d || !canSee(d, me) || (d.course || 'lt') !== (s.course || 'lt')) fail('урок не найден');   // a lesson of another course = not found
+  if (!d || !canSee(d, me) || (d.course || 'lt') !== (s.course || 'lt')) fail('урок не найден', 'lesson_not_found');   // a lesson of another course = not found
   return parseLesson(d);
 }
 async function usesOf(s, pid) {
@@ -223,20 +223,20 @@ async function addLesson(t, me, raw) {
   return { duplicate: false, lesson: l };
 }
 async function appendLessons(t, me, ids, packs) {
-  if (!Array.isArray(ids) || !ids.length || ids.length > 200) fail('нужны уроки главы');
-  if (!Array.isArray(packs) || !packs.length || packs.length > 30) fail('нужны новые уроки');
+  if (!Array.isArray(ids) || !ids.length || ids.length > 200) fail('нужны уроки главы', 'chapter_lessons_needed');
+  if (!Array.isArray(packs) || !packs.length || packs.length > 30) fail('нужны новые уроки', 'new_lessons_needed');
   const idx = await loadIdx(t), rows = ids.map(id => idx.items.findIndex(e => e.id === String(id)));
-  if (rows.some(i => i < 0)) fail('урок главы не найден');
-  if (rows.some(i => idx.items[i].authorId !== me.id)) fail('дописать можно только в свою главу');
+  if (rows.some(i => i < 0)) fail('урок главы не найден', 'chapter_lesson_missing');
+  if (rows.some(i => idx.items[i].authorId !== me.id)) fail('дописать можно только в свою главу', 'chapter_own_only');
   let chs = rows.map(i => { const e = idx.items[i], kn = /^(\d+)\/(\d+)$/.exec(unq(e.kn || '')); return { title: unq(e.chTitle || ''), k: kn ? +kn[1] : 0, n: kn ? +kn[2] : 0 }; });
   if (ids.length === 1) {   // a single lesson (not a chapter, not a continuation of someone else's chapter)
     const e = idx.items[rows[0]];
-    if (chs[0].title || unq(e.base || '')) fail('это не отдельный урок');
+    if (chs[0].title || unq(e.base || '')) fail('это не отдельный урок', 'not_single_lesson');
     chs = [{ title: unq(e.pack).trim() || 'Глава', k: 1, n: 1 }];
   }
   const n = chs[0].n, ks = chs.map(c => c.k).sort((a, b) => a - b);
   if (!chs[0].title || chs.some(c => c.title !== chs[0].title || c.n !== n) || ks.join() !== Array.from({ length: n }, (_, i) => i + 1).join())
-    fail('это не целая глава');
+    fail('это не целая глава', 'not_whole_chapter');
   const clean = packs.map(cleanPack), N = n + clean.length;
   await takeLimit(t, me, clean.length);
   const title = chs[0].title, tail = ' · Урок ' + N + '/' + N;
@@ -261,18 +261,18 @@ async function appendLessons(t, me, ids, packs) {
   return { lessons: added, renamed };
 }
 async function lessonsAccess(t, me, ids, action) {
-  if (['publish', 'hide', 'delete'].indexOf(action) < 0) fail('неизвестное действие');
-  if (!Array.isArray(ids) || !ids.length) fail('нужен список уроков');
+  if (['publish', 'hide', 'delete'].indexOf(action) < 0) fail('неизвестное действие', 'action_unknown');
+  if (!Array.isArray(ids) || !ids.length) fail('нужен список уроков', 'lesson_list_needed');
   const res = { done: [], errors: [] }, idx = await loadIdx(t);
   let del = null;
   for (const raw of ids.slice(0, 200)) {
     const id = str(raw, 40), i = idx.items.findIndex(e => e.id === id);
-    if (i < 0 || !canSee(idx.items[i], me)) { res.errors.push({ id, error: 'урок не найден' }); continue; }
+    if (i < 0 || !canSee(idx.items[i], me)) { res.errors.push({ id, error: 'урок не найден', code: 'lesson_not_found' }); continue; }
     const e = idx.items[i];
     const baseOwner = unq(e.base || '').split('|')[1] || '';   // the owner of a chapter may delete someone's continuation of it
     if (action === 'delete' && baseOwner && baseOwner === me.id) { /* allowed */ }
     else if (e.authorId !== me.id && !A.isAdmin(me)) {
-      res.errors.push({ id, error: action === 'delete' ? 'удалить урок может только его автор' : 'менять доступ может только автор' }); continue;
+      res.errors.push(action === 'delete' ? { id, error: 'удалить урок может только его автор', code: 'delete_author_only' } : { id, error: 'менять доступ может только автор', code: 'access_author_only' }); continue;
     }
     if (action === 'delete') {
       del = del || await loadDel(t);
@@ -292,13 +292,13 @@ async function lessonsAccess(t, me, ids, action) {
 }
 async function deleteLesson(t, me, id) {
   const r = await lessonsAccess(t, me, [id], 'delete');
-  if (r.errors.length) fail(r.errors[0].error);
+  if (r.errors.length) fail(r.errors[0].error, r.errors[0].code);
   return { ok: true };
 }
 // admin: many lessons at once; found by id → name → hash: updated (id, author, plays, access, created kept), else added
 async function adminImport(t, me, list, publishNew) {
-  if (!A.isAdmin(me)) fail('только для админа');
-  if (!Array.isArray(list) || !list.length) fail('нужен список уроков');
+  if (!A.isAdmin(me)) fail('только для админа', 'admin_only');
+  if (!Array.isArray(list) || !list.length) fail('нужен список уроков', 'lesson_list_needed');
   const res = { added: [], updated: [], unchanged: [], errors: [] }, idx = await loadIdx(t);
   for (const raw of list.slice(0, 100)) {
     const name = str(raw && raw.pack || '?', 80);
@@ -319,7 +319,7 @@ async function adminImport(t, me, list, publishNew) {
       await t.set('lessons', e.id, lessonDoc(e, lesson, idx.chunkId(e)));
       res.updated.push(p.pack);
     } catch (err) {
-      res.errors.push({ pack: name, error: String(err && err.message || err) });
+      res.errors.push(Object.assign({ pack: name, error: String(err && err.message || err) }, err && err.ltq));
     }
   }
   await saveIdx(t, idx);
@@ -327,12 +327,12 @@ async function adminImport(t, me, list, publishNew) {
 }
 // how many OTHER players have these lessons in unfinished attempts / finished (a player counts once)
 async function lessonsUsage(s, me, ids) {
-  if (!Array.isArray(ids) || !ids.length) fail('нужен список уроков');
+  if (!Array.isArray(ids) || !ids.length) fail('нужен список уроков', 'lesson_list_needed');
   const idx = await loadIdx(s), skip = new Set([me.id]), want = [];
   for (const x of ids.slice(0, 200)) {
     const id = str(x, 40), e = byId(idx, id);
     if (!e || !canSee(e, me)) continue;
-    if (e.authorId !== me.id && !A.isAdmin(me)) fail('это может только автор урока');
+    if (e.authorId !== me.id && !A.isAdmin(me)) fail('это может только автор урока', 'author_only');
     skip.add(e.authorId); want.push(id);
   }
   let attempts = 0, done = 0;

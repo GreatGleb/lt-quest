@@ -12,12 +12,12 @@ const SCOPED = new Set(['progress', 'play', 'srs', 'phrases', 'use', 'dayreports
 const empty = v => v == null || v === '';
 function courseOf(b) {
   const c = empty(b.course) ? DEFAULT_COURSE : b.course;
-  if (typeof c !== 'string' || !COURSE_RE.test(c)) fail('неизвестный курс');
+  if (typeof c !== 'string' || !COURSE_RE.test(c)) fail('неизвестный курс', 'course_unknown');
   return c;
 }
 function ntLangOf(b) {   // the language of the lesson's translation (a lesson property, not a course's)
   const n = empty(b.ntLang) ? DEFAULT_NT : b.ntLang;
-  if (typeof n !== 'string' || !COURSE_RE.test(n)) fail('неизвестный язык перевода');
+  if (typeof n !== 'string' || !COURSE_RE.test(n)) fail('неизвестный язык перевода', 'ntlang_unknown');
   return n;
 }
 const collOf = (coll, course) => course === DEFAULT_COURSE || !SCOPED.has(coll) ? coll : coll + '-' + course;

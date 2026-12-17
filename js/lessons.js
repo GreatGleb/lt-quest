@@ -172,7 +172,7 @@ async function lessonsAccess(list, action, name){
       done.forEach(id => delete lessonCache[id]);
       if (action === "delete") markArchived([...done], "deleted", Object.fromEntries(list.map(l => [l.id, {author: l.author, title: l.pack}])));   // my copy → «🗑 ты удалил урок»
       const info = usageText(use, action, list.length, true);
-      if ((r.errors||[]).length) toast("⚠️ " + esc(r.errors[0].error) + (r.errors.length > 1 ? t("words.lessons.esche", {length: r.errors.length-1}) : ""));
+      if ((r.errors||[]).length) toast("⚠️ " + esc(serverMsg(r.errors[0])) + (r.errors.length > 1 ? t("words.lessons.esche", {length: r.errors.length-1}) : ""));
       else if (info) toast(`✅ ${action === "hide" ? t("words.lessons.skryto") : action === "delete" ? t("words.lessons.udaleno") : t("words.lessons.opublikovano")}.<br>${info}`);
     } else {
       const ids = new Set(list.map(l=>l.id));

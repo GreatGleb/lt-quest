@@ -54,7 +54,7 @@ async function appendToChapter(key, chs, err){
     try { r = await withLoader(err, m > 1 ? t("words.append.dobavlyayuGlavu", {count: tn("words.append.urokov", m)}) : t("words.append.dobavlyayuUrokGlavu"),
       () => call("append-lessons", {ids: chOwn(g).map(l => l.id), packs: parts.map((p, j) => mk(p, j, N))})); }
     // i18n-ignore: matches the Russian text of the (old) server answer
-  catch(e){ if (/unknown path|нужны уроки главы/.test(e.message || "")) throw new Error(t("words.append.serverIgryEscheObnovlen")); throw e; }
+  catch(e){ if (e.code === "chapter_lessons_needed" || /unknown path|нужны уроки главы/.test(e.message || "")) throw new Error(t("words.append.serverIgryEscheObnovlen")); throw e; }
     (r.renamed || []).forEach(x => { const l = lessons.find(y => y.id === x.id); if (l){ l.pack = x.pack; l.chapter = x.chapter; } if (lessonCache[x.id]) Object.assign(lessonCache[x.id], {pack: x.pack, chapter: x.chapter}); });
     return (r.lessons || []).map(L => { lessonCache[L.id] = L; if (!lessons.some(x => x.id === L.id)) lessons.unshift(metaOf(L)); return {lesson: L, duplicate: false}; });
   }

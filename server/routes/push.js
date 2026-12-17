@@ -11,6 +11,7 @@
 const { fail } = require('../util');
 const P = require('../push');
 
+const hasUi = b => typeof b.ui === 'string' && b.ui !== '';
 async function pushInfo(s, me, b) {
   const out = { ok: true, freqs: P.PUSH_FREQ, mine: null, acct: null };
   if (b && P.PUSH_RE.test(String(b.fcm || ''))) {
@@ -30,7 +31,7 @@ async function newLimit(t, now) {
   const km = 'pushnew:m:' + Math.floor(now / 60000), kh = 'pushnew:h:' + Math.floor(now / 21600000);
   const [dm, dh] = [await t.get('quota', km), await t.get('quota', kh)];
   const m = dm ? Number(dm.n) || 0 : 0, h = dh ? Number(dh.n) || 0 : 0;
-  if (m >= P.PUSH_NEW_PER_MIN || h >= P.PUSH_NEW_PER_6H) fail('Сейчас слишком много новых подписок — попробуй ' + (m >= P.PUSH_NEW_PER_MIN ? 'через минуту' : 'позже'));
+  if (m >= P.PUSH_NEW_PER_MIN || h >= P.PUSH_NEW_PER_6H) fail('Сейчас слишком много новых подписок — попробуй ' + (m >= P.PUSH_NEW_PER_MIN ? 'через минуту' : 'позже'), m >= P.PUSH_NEW_PER_MIN ? 'push_busy_min' : 'push_busy_later');
   await t.set('quota', km, { n: m + 1 }); await t.set('quota', kh, { n: h + 1 });
 }
 // push-subscribe {fcm, freq, hour, tz, snap, old}: on / change; old = the previous token of this device (it changed)
@@ -51,8 +52,10 @@ async function pushSubscribe(t, me, b, limit) {
   const anchor = same ? (prev.anchor || now) : now, sent = prev ? prev.sent : 0;
   const next = P.pushNext(freq, hour, tz, now, sent, '', anchor);
   const created = prev && prev.created ? prev.created : now;
-  await t.set('push', fcm, { nick: me ? me.nick : '', freq, hour, tz, snap, created, updated: now, sent, next, anchor,
-    rowAt: cur ? Number(cur.rowAt) || created : now });
+  // Я4d: `ui` = the interface language of the device (the push text is made in it); not sent = what it was (new: none = ru)
+  const ui = hasUi(b) ? P.uiOf(b.ui) : (prev && prev.ui !== 'ru' ? prev.ui : undefined);
+  await t.set('push', fcm, Object.assign({ nick: me ? me.nick : '', freq, hour, tz, snap, created, updated: now, sent, next, anchor,
+    rowAt: cur ? Number(cur.rowAt) || created : now }, ui ? { ui } : {}));
   return { ok: true, next, freq, hour };
 }
 // push-state {fcm, snap}: a fresh snapshot (at login / after a lesson); nick = by login (logged out → erased)
@@ -61,7 +64,7 @@ async function pushState(t, me, b) {
   if (!d) return { ok: false, missing: true };
   const p = P.pushParse(fcm, d), snap = P.pushSnap(b.snap), tz = P.pushTz(b.snap && b.snap.tz || p.tz), now = Date.now();
   const next = P.pushNext(p.freq, p.hour, tz, now, p.sent, '', p.anchor);
-  await t.set('push', fcm, Object.assign({}, d, { nick: me ? me.nick : '', tz, snap, updated: now, next }));
+  await t.set('push', fcm, Object.assign({}, d, { nick: me ? me.nick : '', tz, snap, updated: now, next }, hasUi(b) ? { ui: P.uiOf(b.ui) } : {}));
   return { ok: true, next, freq: p.freq, hour: p.hour };
 }
 async function pushOff(t, b) { await t.del('push', P.pushToken(b.fcm)); return { ok: true }; }
