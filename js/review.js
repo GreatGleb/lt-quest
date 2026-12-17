@@ -25,7 +25,7 @@ const reviewLessons = {};          // lesson_id → lesson | null (deleted / not
 const reviewSkip = new Set();      // lt of due phrases that can't be shown (no translation anywhere)
 let reviewBusy = false;
 
-const phrasesWord = n => n%10===1&&n%100!==11 ? "фраза" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "фразы" : "фраз";
+const phrasesWord = n => tn("play.review.frazy", n);
 const reviewedToday = () => ((progress.reviews || {})[todayKey()]) || 0;
 const reviewDue = () => SRS.due(SRS.deck).filter(c => !reviewSkip.has(c.tg));
 // "problem" phrase: had mistakes AND the last answer was not clean (wrong / hint / no diacritics).
@@ -42,13 +42,13 @@ function problemGap(tg){
   return ks.sort((a, b) => wsGet(b)[1] - wsGet(a)[1] || b.length - a.length)[0] || "";
 }
 const REVIEW_MODES = {
-  review:   { title: "🔁 Повторение", loading: "собираю фразы для повтора…", empty: "ℹ️ Сейчас нечего повторять.",
-              cards: () => reviewDue(), allDone: "Готово, на сегодня всё!", badLeft: "вернётся завтра|вернутся завтра" },
-  problems: { title: "⚠️ Проблемные", loading: "собираю проблемные фразы…", empty: "ℹ️ Проблемных фраз нет.",
-              cards: () => problemCards().filter(c => !problemsShown.has(c.tg)), allDone: "Готово, проблемные прогнаны!",
-              badLeft: "осталась в проблемных|остались в проблемных" },
-  words:    { title: "🎯 Слова", loading: "подбираю фразы под слова…", empty: "ℹ️ Нет фраз с этими словами.",
-              cards: () => wordsRound(), allDone: "Готово, слова прогнаны!", badLeft: "вернётся завтра|вернутся завтра" }
+  review:   { get title(){ return t("play.review.povtorenie"); }, get loading(){ return t("play.review.sobirayuFrazyDlyaPovtora"); }, get empty(){ return t("play.review.nechegoPovtoryat"); },
+              cards: () => reviewDue(), get allDone(){ return t("play.review.gotovoNaSegodnyaVse"); }, get badLeft(){ return t("play.review.vernetsyaZavtra"); } },
+  problems: { get title(){ return t("play.review.problemnye"); }, get loading(){ return t("play.review.sobirayuProblemnyeFrazy"); }, get empty(){ return t("play.review.problemnyhFrazNet"); },
+              cards: () => problemCards().filter(c => !problemsShown.has(c.tg)), get allDone(){ return t("play.review.gotovoProblemnyePrognany"); },
+              get badLeft(){ return t("play.review.ostalasVProblemnyh"); } },
+  words:    { get title(){ return t("play.review.slova"); }, get loading(){ return t("play.review.podbirayuFrazyPodSlova"); }, get empty(){ return t("play.review.netFrazSEtimiSlovami"); },
+              cards: () => wordsRound(), get allDone(){ return t("play.review.gotovoSlovaPrognany"); }, get badLeft(){ return t("play.review.vernetsyaZavtra"); } }
 };
 
 // ---------- 🎯 words (step 4.7; B6 — the dictionary's separate word training) ----------
@@ -224,7 +224,7 @@ async function pickReview(mode = "review"){
     await Promise.all([...new Set(pull.map(c => c.lesson_id).filter(Boolean))].map(reviewLesson));
     pull.forEach(c => { const r = reviewSentence(c); if (r){ r.s.focus = c.focus; items.push(r); } });
   }
-  if (!items.length && netMissed) throw netError("нет связи с сервером — проверь интернет");   // empty only because of the network → retry
+  if (!items.length && netMissed) throw netError(t("play.review.netSvyaziServeromProver"));   // empty only because of the network → retry
   // a card still without a translation takes it from its lesson (saved with the next save)
   const ntOf = {}; items.forEach(it => { ntOf[it.s.tg] = it.s.nt; });
   SRS.fillNt(tg => ntOf[tg]);
@@ -339,16 +339,7 @@ function finishReview(){
   // R2: active time of THIS заход (G is new for every round): presses + ≤ 1 min after each (js/activetime.js)
   actPing();
   const secs = Math.max(0, Math.round((G.elapsedMs || 0)/1000));
-  $("#stage").innerHTML = `<div class="review-done">
-    <div style="font-size:56px">${left ? "✅" : "🎉"}</div>
-    <h2 style="margin:6px 0">${left ? "Заход пройден" : M.allDone}</h2>
-    <div class="muted">${n ? `Верно ${good} из ${n} · +${gained} XP` : "Ни одной фразы не отвечено"}</div>
-    ${bad ? `<div class="muted" style="margin-top:4px">❌ ${bad} ${phrasesWord(bad)} с ошибкой — ${bad%10===1&&bad%100!==11 ? left1 : leftN}</div>` : ""}
-    <div class="review-count">🔁 Повторено сегодня: <b>${today}</b> ${phrasesWord(today)}</div>
-    <div class="muted" style="margin-top:4px">⏱ Время этого захода: ${fmtDur(secs)}</div>
-    <div class="row" style="justify-content:center;margin-top:16px">
-      ${left ? `<button class="btn" id="revMoreBtn">Ещё ${left} → продолжить</button>` : ""}
-      <button class="btn${left ? " ghost" : ""}" id="revHomeBtn">На главную</button></div></div>`;
+  $("#stage").innerHTML = t("play.review.povtorenoSegodnyaVremyaEtogo", {left: left ? "✅" : "🎉", left2: left ? t("play.review.zahodProyden") : M.allDone, n: n ? t("play.review.vernoXp", {good, n, gained}) : t("play.review.niOdnoyFrazyOtvecheno"), bad: bad ? t("play.review.oshibkoy", {bad, phrasesWord: phrasesWord(bad), bad2: bad%10===1&&bad%100!==11 ? left1 : leftN}) : "", today, phrasesWord: phrasesWord(today), fmtDur: fmtDur(secs), left3: left ? t("play.review.escheProdolzhit", {left}) : "", left4: left ? " ghost" : ""});
   if (left) $("#revMoreBtn").onclick = () => startReview(true, G.reviewMode);
   $("#revHomeBtn").onclick = exitReview;
   ($("#revMoreBtn") || $("#revHomeBtn")).focus();
@@ -424,7 +415,7 @@ async function pickWarmup(pack){
 }
 /** Start a full lesson with its warm-up (box: where to show the loader; null = none). */
 async function startLesson(pack, box){
-  const warm = await withLoader(box, "готовлю разминку…", () => pickWarmup(pack)).catch(() => []);
+  const warm = await withLoader(box, t("play.review.gotovlyuRazminku"), () => pickWarmup(pack)).catch(() => []);
   startGame(pack, null, warm);
 }
 const warmCount = () => (G && G.warm || []).length;
@@ -444,9 +435,9 @@ function warmChip(step, i = G.pos){
   if (step.warm){
     const k = i + 1;                         // warm-up steps come first in the queue
     $("#stage").insertAdjacentHTML("afterbegin", k === 1
-      ? `<div class="warm-chip">🔁 Разминка: ${n} ${phrasesWord(n)}<span>освежим то, что пора повторить</span></div>`
-      : `<div class="warm-chip">🔁 Разминка · фраза ${k} из ${n}</div>`);
-  } else if (i === n) $("#stage").insertAdjacentHTML("afterbegin", `<div class="warm-chip lesson">📘 Урок</div>`);
+      ? t("play.review.razminkaOsvezhimToChto", {n, phrasesWord: phrasesWord(n)})
+      : t("play.review.razminkaFraza", {k, n}));
+  } else if (i === n) $("#stage").insertAdjacentHTML("afterbegin", t("play.review.urok"));
 }
 // one answer in the warm-up (called by grade): the first answer of a phrase → SRS + "повторено сегодня";
 // all phrases answered → its XP (warmPay) and the SRS cards are saved (also on exit, if something is not saved yet)

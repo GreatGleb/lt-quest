@@ -7,7 +7,8 @@
 // TTS_PAUSE_MS only the cached phrases play (no requests), then Google is tried again.
 const TTS_URL = window.LTQ_TTS_URL || "https://translate.google.com/translate_tts";   // tests: a local fake
 const TTS_PAUSE_MS = 20 * 1000, TTS_RETRY_MS = 1500;
-const TTS_DOWN = "🔇 Озвучка сейчас не отвечает — попробую снова через 20 секунд";
+let TTS_DOWN = t("play.sound.ozvuchkaSeychasNeOtvechaet");     // the toast text; follows a language switch (below); e2e21 compares toasts with it
+onUiLang(() => { TTS_DOWN = t("play.sound.ozvuchkaSeychasNeOtvechaet"); });
 const ttsCache = new Map();          // text → <audio> of this page load
 let ttsAudio = null, gttsBrokenUntil = 0;
 let saySilent = false;               // the last piece was skipped: Google unavailable
@@ -17,15 +18,16 @@ function stopSound(){ sayRun++; try { if (ttsAudio) ttsAudio.pause(); } catch(e)
 function applySoundUI(){
   const sc = $("#soundCtl");
   sc.textContent = {normal:"🔊", slow:"🐢", off:"🔇"}[soundMode];
-  sc.title = {normal:"Звук: обычный — нажми для медленного", slow:"Звук: медленно — нажми, чтобы выключить", off:"Без звука — нажми, чтобы включить"}[soundMode];
+  sc.title = {normal:t("play.sound.zvukObychnyyNazhmiDlya"), slow:t("play.sound.zvukMedlennoNazhmiChtoby"), off:t("play.sound.bezZvukaNazhmiChtoby")}[soundMode];
   sc.classList.toggle("off", soundMode==="off");
   document.querySelectorAll(".sndbtn").forEach(b=>b.classList.toggle("hidden", soundMode==="off"));
   const slowBtn = $("#slowBtn"); if (slowBtn) slowBtn.classList.toggle("hidden", soundMode!=="normal");
 }
+onUiLang(applySoundUI);
 function setSound(m){
   soundMode = m; store.set("ltq_sound", m); applySoundUI();
   const c = $("#combo");
-  c.textContent = {normal:"🔊 Звук: обычная скорость", slow:"🐢 Медленно — везде", off:"🔇 Без звука"}[m];
+  c.textContent = {normal:t("play.sound.zvukObychnayaSkorost"), slow:t("play.sound.medlennoVezde"), off:t("play.sound.bezZvuka")}[m];
   c.classList.add("show"); clearTimeout(setSound.t); setSound.t = setTimeout(()=>c.classList.remove("show"), 1100);
   if (m === "off"){ stopStory(); stopSound();
     const st = G && G.queue[G.pos];

@@ -190,6 +190,7 @@ const SRS = (() => {
    * A sentence already in the deck → a normal review via answer().
    */
   const LESSON_STEPS = { build: 1, type: 1, translate: 1, match: 1, listen: 1 };
+  // i18n-ignore: matches the stored error text of grade()
   const HINT_RE = /с подсказкой$/;          // grade() writes "…: ответил «…» с подсказкой" for hinted answers
   function lessonResults(queue, answers){
     const by = {};

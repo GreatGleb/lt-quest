@@ -61,23 +61,24 @@ function focusMarks(tg, dw){
 function wordMark(s, w, marks){ return marks ? marks.get(norm(w)) || null : null; }
 // the gloss line under the text
 function dueGloss(el){
-  if (el.classList.contains("prob")) return ` · ⚠️ ошибка в этом слове${+el.dataset.err > 1 ? ` (${el.dataset.err} раза)` : ""}`;
-  if (el.classList.contains("due")) return ` · 🔁 на повторе: «${el.dataset.due}»`;
-  if (el.classList.contains("fresh")) return " · ✓ освежено сегодня";
+  if (el.classList.contains("prob")) return t("play.duewords.oshibkaEtomSlove", {err: +el.dataset.err > 1 ? t("play.duewords.raza", {err: el.dataset.err}) : ""});
+  if (el.classList.contains("due")) return t("play.duewords.povtore", {due: el.dataset.due});
+  if (el.classList.contains("fresh")) return t("play.duewords.osvezhenoSegodnya");
   return "";
 }
 // the legend above the text, only when something is marked: «⚠️ 1 с ошибкой» · «● 2 слова пора повторить» · «✓ 1 освежено сегодня»
-const wordsWord = n => n%10===1&&n%100!==11 ? "слово" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "слова" : "слов";
+const wordsWord = n => tn("play.duewords.slova", n);
 function fillDueLegend(){
   const box = $("#dueLegend"); if (!box) return;
   const count = cls => new Set([...document.querySelectorAll(`#stage .w.${cls}`)].map(e => norm(e.dataset.w))).size;
   const p = count("prob"), n = count("due"), f = count("fresh");
-  box.innerHTML = (p ? `<span class="dl-prob">⚠️ <span><b>${p}</b> с ошибкой</span></span>` : "") + (n ? `<span class="dl-due"><i class="dl-dot"></i><span><b>${n} ${wordsWord(n)}</b> пора повторить</span></span>` : "") +
-                  (f ? `<span class="dl-fresh">✓ ${f} освежено сегодня</span>` : "");
+  box.innerHTML = (p ? t("play.duewords.oshibkoy", {p}) : "") + (n ? t("play.duewords.poraPovtorit", {n, wordsWord: wordsWord(n)}) : "") +
+                  (f ? t("play.duewords.osvezhenoSegodnya2", {f}) : "");
   box.classList.toggle("hidden", !p && !n && !f);
   if (n) showDueTip();
 }
 // once per device: a bubble under the first teal word explains it. Closed by «Понятно» or by tapping any word.
+onUiLang(() => { if ($("#dueLegend") && !$("#dueLegend").classList.contains("hidden")) fillDueLegend(); });
 const DUE_TIP_KEY = "ltq_tip_due";
 function showDueTip(){
   if (store.get(DUE_TIP_KEY, false) || $("#dueTip")) return;
@@ -85,8 +86,7 @@ function showDueTip(){
   if (!w || !card) return;
   const tip = document.createElement("div");
   tip.id = "dueTip"; tip.className = "due-tip";
-  tip.innerHTML = `<b>🔁 Пора повторить</b><span>Бирюзовым — слова, которые пора освежить, оранжевой волной — слова с недавней ошибкой. Нажми на слово — услышишь его.</span>
-    <button class="btn small" id="dueTipOk">Понятно</button>`;
+  tip.innerHTML = t("play.duewords.poraPovtoritBiryuzovymSlova");
   $("#stage").appendChild(tip);                       // inside #stage: gone with the step; positioned in .stage-card
   const cr = card.getBoundingClientRect(), wr = w.getBoundingClientRect(), tw = tip.offsetWidth;
   const center = wr.left - cr.left + wr.width / 2;
