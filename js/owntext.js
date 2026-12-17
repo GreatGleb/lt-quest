@@ -7,7 +7,8 @@
 // (spaces / quotes / dashes ignored) after its listed fixes; otherwise the differences are shown: «Добавить как есть»
 // or copy a «верни строго мой текст» message. Source + parts: localStorage ltq_owntext (guest and logged-in alike).
 const OWN_KEY = "ltq_owntext", OWN_PART = 40;
-const ownState = () => store.get(OWN_KEY, null);
+const ownKey = () => ckey(OWN_KEY);
+const ownState = () => store.get(ownKey(), null);
 // the text → {title, sents, total, parts:[[sentence…]…]}; ≤ CH_MAX_SENTS phrases, parts of ~40 on sentence boundaries
 function ownSplit(text){
   const {title, sents, total} = splitStory(text);
@@ -24,7 +25,7 @@ function ownSetText(text){
     $("#promptOwn").value = s.text; return s; }
   const {title, parts, total} = ownSplit(t);
   const ns = {text: t, title, parts, total, got: {}, at: Date.now()};
-  store.set(OWN_KEY, ns); return ns;
+  store.set(ownKey(), ns); return ns;
 }
 function buildOwnPrompt(s, k){
   const n = s.parts.length, part = s.parts[k - 1] || [], L = [];
@@ -123,9 +124,9 @@ function ownImport(raw, chs){
     };
     return null;
   }
-  const done = () => { store.set(OWN_KEY, null); renderOwnCard(); };
+  const done = () => { store.set(ownKey(), null); renderOwnCard(); };
   if (n === 1) return {chs, fixes, done};
-  s.got[k] = {title: d.title, level: d.level, story: d.story, fixes}; store.set(OWN_KEY, s);
+  s.got[k] = {title: d.title, level: d.level, story: d.story, fixes}; store.set(ownKey(), s);
   const have = Object.keys(s.got).length;
   if (have < n){
     const next = s.parts.findIndex((_, i) => !s.got[i + 1]) + 1;
@@ -154,11 +155,11 @@ function renderOwnCard(){
     c.innerHTML = `<div class="row"><div style="flex:1 1 200px;min-width:0"><b>📄 Твой текст: все ${n} части приняты</b><br><span class="muted" style="font-size:13px">Глава не добавилась — вставь последнюю часть ещё раз (можно завтра, если упёрся в лимит)</span></div>
       <span class="row" style="flex:none;gap:6px"><button class="btn small" id="ownGo" type="button">➕ Новый →</button><button class="btn ghost small" id="ownDrop" type="button" title="Забыть этот текст" aria-label="Забыть этот текст">✕</button></span></div>`;
     $("#ownGo").onclick = () => { setTab("add"); $("#packInput").focus(); };
-    $("#ownDrop").onclick = () => { if (confirm("Забыть этот текст и принятые части?")){ store.set(OWN_KEY, null); renderOwnCard(); } };
+    $("#ownDrop").onclick = () => { if (confirm("Забыть этот текст и принятые части?")){ store.set(ownKey(), null); renderOwnCard(); } };
     return;
   }
   c.innerHTML = `<div class="row"><div style="flex:1 1 200px;min-width:0"><b>📄 Твой текст: ${have} из ${n}</b><br><span class="muted" style="font-size:13px">${esc(s.title || s.parts[0][0])} · глава появится после части ${n}</span></div>
     <span class="row" style="flex:none;gap:6px"><button class="btn small" id="ownGo" type="button">Часть ${next} →</button><button class="btn ghost small" id="ownDrop" type="button" title="Забыть этот текст" aria-label="Забыть этот текст">✕</button></span></div>`;
   $("#ownGo").onclick = () => openPrompt("own", next);
-  $("#ownDrop").onclick = () => { if (confirm("Забыть этот текст и принятые части?")){ store.set(OWN_KEY, null); renderOwnCard(); } };
+  $("#ownDrop").onclick = () => { if (confirm("Забыть этот текст и принятые части?")){ store.set(ownKey(), null); renderOwnCard(); } };
 }

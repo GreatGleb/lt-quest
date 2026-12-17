@@ -54,7 +54,7 @@ function closeIntro(){
 }
 // by itself: first visit in this browser and nothing finished yet
 function introMaybe(){
-  const local = store.get("ltq_progress", null);   // a guest's progress in this browser (also an old guest who just signed up)
+  const local = store.get(ckey("ltq_progress"), null);   // a guest's progress in this browser (also an old guest who just signed up)
   if (window.LTQ_QUIET_POPUPS || store.get(INTRO_KEY, 0) || (progress.sessions || []).length || (local && (local.sessions || []).length)) return;
   if (document.querySelector(".sheet:not(.hidden)")) return;
   openIntro(0);

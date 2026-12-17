@@ -133,7 +133,7 @@ const SRS = (() => {
   const dirty = new Set();       // lt of cards changed since the last successful cloud save
   const FIELDS = ["lt","lesson_id","ru","next_review","interval","ease","last_result","error_count","review_count","added","last_review","active_ok","hint_count"];
   const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-  const changed = lt => { dirty.add(lt); if (typeof CLOUD !== "undefined" && !CLOUD) store.set("ltq_srs", deck); };
+  const changed = lt => { dirty.add(lt); if (typeof CLOUD !== "undefined" && !CLOUD) store.set(ckey("ltq_srs"), deck); };
 
   /** Replace the deck with cards from the server (rows of sheet «SRS») or from localStorage. */
   function load(cards){

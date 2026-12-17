@@ -57,14 +57,14 @@ function wstat(){
   if (!progress.wstat) progress.wstat = wstatBackfill();
   if (CLOUD && AUTH && wsMergedFor !== AUTH.nick){          // once per player: a lesson left before its save
     wsMergedFor = AUTH.nick;
-    const m = store.get("ltq_wstat_" + AUTH.nick, null);
+    const m = store.get(ckey("ltq_wstat_" + AUTH.nick), null);
     if (m && wsTotal(m) > wsTotal(progress.wstat)) progress.wstat = m;
   }
   return progress.wstat;
 }
 const wsGet = k => { const v = wstat()[k]; return v == null ? [0, 0, 0] : typeof v === "number" ? [v, 0, 0] : [...v]; };
 const wsSet = (k, a) => { wstat()[k] = a[1] || a[2] ? a : a[0]; };
-const wsMirror = () => { if (CLOUD && AUTH) store.set("ltq_wstat_" + AUTH.nick, wstat()); };
+const wsMirror = () => { if (CLOUD && AUTH) store.set(ckey("ltq_wstat_" + AUTH.nick), wstat()); };
 const wsOld = a => a.length < 4;                          // no r: its mistakes may belong to other words of the phrase
 const wsStreak = a => wsOld(a) ? (a[1] && !a[2] ? 1 : 0) : a[3] || 0;   // old and not ⚠️ = answered right at least once since
 const wsUnproven = a => !wsOld(a) && a[1] > 0 && !a[3];   // a mistake with no right answer since but the retry of the same round

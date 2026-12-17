@@ -24,15 +24,15 @@ async function init(){
       toast("⚠️ Не удалось загрузить: "+esc(e.message));
     }
   } else {
-    lessons = store.get("ltq_packs", []).filter(l => !l.remote).map(l => l.id ? l : {...l, id:"g"+Math.random().toString(36).slice(2,9), author:"я", ...assessLevel(l.sentences)});
+    lessons = store.get(ckey("ltq_packs"), []).filter(l => !l.remote).map(l => l.id ? l : {...l, id:"g"+Math.random().toString(36).slice(2,9), author:"я", ...assessLevel(l.sentences)});
     // 🌐 published lessons of the shared base (no account needed); offline → only the own ones, no error
     if (CLOUD_URL){
       show("home"); $("#packList").innerHTML = `<span class="ld"><i class="spin"></i>загружаю общие уроки…</span>`;
       try { lessons.push(...((await call("lessons", {}, 8000)).lessons || []).map(l => ({...l, remote: true}))); } catch(e){}
     }
-    progress = {...progress, ...store.get("ltq_progress", {})};
-    SRS.load(store.get("ltq_srs", {})); srsServer = true;
-    lastInput = store.get("ltq_last", ""); AT = loadAttempts(store.get("ltq_session", null));
+    progress = {...progress, ...store.get(ckey("ltq_progress"), {})};
+    SRS.load(store.get(ckey("ltq_srs"), {})); srsServer = true;
+    lastInput = store.get(ckey("ltq_last"), ""); AT = loadAttempts(store.get(ckey("ltq_session"), null));
     if (CLOUD_URL) await guestArchived();
     banner(CLOUD_URL ? `👤 Ты играешь как гость — прогресс хранится только в этом браузере. <a href="#" id="toLogin" style="color:var(--blue)">Войти или создать аккаунт</a>`
                      : "💾 Прогресс хранится только в этом браузере.");
@@ -109,10 +109,10 @@ async function logout(){
 }
 // progress made as a guest → move into the account once
 async function offerGuestTransfer(){
-  const gp = store.get("ltq_progress", null), gl = store.get("ltq_packs", []);
+  const gp = store.get(ckey("ltq_progress"), null), gl = store.get(ckey("ltq_packs"), []);
   const games = gp && gp.sessions ? gp.sessions.length : 0;
   if (!CLOUD || (!games && !gl.length) || progress.sessions.length) return;
   if (!confirm(`Перенести в аккаунт то, что ты делал как гость? (${games} игр, ${gp ? gp.xp||0 : 0} XP, ${gl.length} уроков)`)) return;
   await importData({packs: gl, progress: gp});
-  ["ltq_progress","ltq_packs","ltq_session","ltq_last"].forEach(k=>store.set(k, null));
+  ["ltq_progress","ltq_packs","ltq_session","ltq_last"].forEach(k=>store.set(ckey(k), null));
 }

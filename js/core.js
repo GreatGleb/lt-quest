@@ -12,6 +12,9 @@ const store = {
   get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
+// Ключ localStorage с данными игрока: у курса lt — как был (старые браузеры ничего не теряют), у других — с суффиксом «~курс».
+// Ключи интерфейса (тема, Aa, звук, ltq_intro, ltq_save…) идут без ckey.
+const ckey = name => CURRENT_COURSE === "lt" ? name : name + "~" + CURRENT_COURSE;
 const $ = s => document.querySelector(s);
 
 // ---------- focus after a window / screen closes ----------
@@ -175,7 +178,7 @@ async function call(path, body, timeout = REQ_TIMEOUT){
   try {
     try {
       r = await fetch(CLOUD_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal: ctl.signal,
-        body: JSON.stringify({path, token: AUTH && AUTH.token, body: body || {}})});
+        body: JSON.stringify({path, token: AUTH && AUTH.token, body: {course: CURRENT_COURSE, ...(body || {})}})});
     } catch(e){ throw netError(e.name === "AbortError" ? "сервер не ответил за 15 секунд" : "нет связи с сервером — проверь интернет"); }
     try { j = await r.json(); }
     catch(e){ throw netError(e.name === "AbortError" ? "сервер не ответил за 15 секунд" : "сервер ответил непонятно — попробуй ещё раз"); }
@@ -259,6 +262,6 @@ function saveProgress(opt){
   const replace = !!(opt && opt.replace);
   if (CLOUD) return withLoader(saveBox(), "сохраняю прогресс…", () => pushProgress(replace), {fail:"Не удалось сохранить, попробуй ещё раз", wait:false})
     .catch(e=>{ if (!e.net) toast("⚠️ Прогресс не сохранился: "+esc(e.message)); });
-  store.set("ltq_progress", progress);
+  store.set(ckey("ltq_progress"), progress);
   return Promise.resolve();
 }

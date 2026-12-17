@@ -11,7 +11,9 @@
 //        An add reads all chunks and writes the last one → two adds with the same text conflict, the second reruns and sees
 //        the first (dup). A chunk is also a unit of conflicts: changes of lessons in the same chunk serialize.
 //        The hash is NOT unique (a private lesson of another author may have it), so no separate hash collection.
-//   lessons/<id>      {authorId, access, chunk, course:'lt', ntLang:'ru', data: JSON STRING of the lesson as `lesson` answers it}
+//   (course: lessonIdx / deleted / use are per course — «lessonIdx-pl/c0001» for course pl, see ../course.js; `lessons/<id>` and
+//   `lcount` are shared: the id is global, the doc says its course; a lesson of another course answers «урок не найден»)
+//   lessons/<id>      {authorId, access, chunk, course, ntLang (from the request; lt / ru by default), data: JSON STRING of the lesson as `lesson` answers it}
 //   lcount/<id>:<UTC day>  {n}  lessons added today by that player (Code.gs: a script-cache counter lc:<id>:<day>)
 //   deleted/d0001…    {items: {<lesson id>: {author, title, when ISO, by}}}  (the sheet _deleted) in chunks of ≤ 700 KB,
 //        all read at once (a constant few reads whatever the number of ids asked in lessons-status)
@@ -132,14 +134,14 @@ function toIndex(e) {   // lessonIndex_ of Code.gs: what the client gets (no has
   return o;
 }
 // the row of the sheet for a lesson `p` (cleanPack result with .private already set)
-function entryOf(p, lv, hash, author, created, plays) {
+function entryOf(p, lv, hash, author, created, plays, course, ntLang) {
   const c = p.chapter;
   return { emoji: cell((p.sentences[0].emoji || [])[0] || '📘'), pack: cell(p.pack), level: lv.level, score: lv.score, author,
     authorId: author.toLowerCase(), count: p.sentences.length, created, plays, story: !!p.story, access: p.private ? 'private' : 'public',
     chTitle: c ? cell(c.title) : '', kn: c ? c.k + '/' + c.n : '', declared: str(p.declaredLevel, 10), base: c && c.base ? cell(c.base) : '',
-    hash, course: 'lt', ntLang: 'ru' };
+    hash, course, ntLang };
 }
-const lessonDoc = (e, lesson, chunk) => ({ authorId: e.authorId, access: e.access, chunk, course: 'lt', ntLang: 'ru', data: JSON.stringify(lesson) });
+const lessonDoc = (e, lesson, chunk) => ({ authorId: e.authorId, access: e.access, chunk, course: e.course, ntLang: e.ntLang, data: JSON.stringify(lesson) });
 function newId(idx) {
   for (;;) {
     const id = 'L' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
@@ -147,11 +149,11 @@ function newId(idx) {
   }
 }
 // insertLesson_: p is already clean; adds to idx (in memory) and writes the lesson doc
-async function insertLesson(t, idx, me, p, hash) {
+async function insertLesson(t, idx, me, p, hash, ntLang) {
   const lv = lessonLevel(p), id = newId(idx), created = new Date().toISOString();
   const lesson = Object.assign(p, { id, level: lv.level, score: lv.score, author: me.nick, created });
   if (!lesson.private) delete lesson.private;
-  const e = Object.assign({ id }, entryOf(p, lv, hash, me.nick, created, 0));
+  const e = Object.assign({ id }, entryOf(p, lv, hash, me.nick, created, 0, t.course, ntLang || t.ntLang));
   e.access = lesson.private ? 'private' : 'public';
   idx.push(e);
   await t.set('lessons', id, lessonDoc(e, lesson, idx.chunkId(e)));
@@ -172,7 +174,7 @@ async function lessons(s, me) {
 async function lesson(s, id, me) {
   id = str(id, 40);
   const d = id ? await s.get('lessons', id) : null;
-  if (!d || !canSee(d, me)) fail('урок не найден');
+  if (!d || !canSee(d, me) || (d.course || 'lt') !== (s.course || 'lt')) fail('урок не найден');   // a lesson of another course = not found
   return JSON.parse(d.data);
 }
 async function usesOf(s, pid) {
@@ -248,7 +250,7 @@ async function appendLessons(t, me, ids, packs) {
     p.pack = nameTitle + ' · Урок ' + (n + j + 1) + '/' + N;
     p.chapter = { title, k: n + j + 1, n: N };
     p.private = packs[j] && packs[j].private === false ? false : priv;
-    added.push(await insertLesson(t, idx, me, p, lessonHash(p)));
+    added.push(await insertLesson(t, idx, me, p, lessonHash(p), idx.items[rows[0]].ntLang));
   }
   await saveIdx(t, idx);
   return { lessons: added, renamed };
@@ -307,7 +309,7 @@ async function adminImport(t, me, list, publishNew) {
       const lv = lessonLevel(p);
       const lesson = Object.assign(p, { id: e.id, level: lv.level, score: lv.score, author: old.author || e.author, created: old.created || '', updated: new Date().toISOString() });
       if (!lesson.private) delete lesson.private;
-      Object.assign(e, entryOf(p, lv, hash, lesson.author, e.created, e.plays));
+      Object.assign(e, entryOf(p, lv, hash, lesson.author, e.created, e.plays, t.course, e.ntLang || t.ntLang));
       e.access = lesson.private ? 'private' : 'public'; idx.touch(e);
       await t.set('lessons', e.id, lessonDoc(e, lesson, idx.chunkId(e)));
       res.updated.push(p.pack);

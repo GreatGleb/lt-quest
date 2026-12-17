@@ -79,12 +79,12 @@ function goalTick(){
 }
 // guest: the whole progress in localStorage; cloud: a mirror of goal + streak (server gets them with the next save)
 function goalStore(){
-  if (!CLOUD){ progress.xp = xp; store.set("ltq_progress", progress); return; }
-  if (AUTH) store.set("ltq_goal_" + AUTH.nick, {dayGoal: progress.dayGoal, streak: progress.streak, words: progress.words});
+  if (!CLOUD){ progress.xp = xp; store.set(ckey("ltq_progress"), progress); return; }
+  if (AUTH) store.set(ckey("ltq_goal_" + AUTH.nick), {dayGoal: progress.dayGoal, streak: progress.streak, words: progress.words});
 }
 // cloud start (auth.js init): take the mirror where it is newer than what the server has
 function goalMergeLocal(){
-  const m = AUTH && store.get("ltq_goal_" + AUTH.nick, null);
+  const m = AUTH && store.get(ckey("ltq_goal_" + AUTH.nick), null);
   if (!m) return;
   const g = progress.dayGoal, lg = m.dayGoal, s = progress.streak, ls = m.streak;
   if (lg && (!g || lg.day > g.day || (lg.day === g.day && (lg.done || 0) > (g.done || 0)))) progress.dayGoal = lg;

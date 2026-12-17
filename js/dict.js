@@ -333,7 +333,7 @@ function dictShowLesson(l){
   dictLeave();
   filt.level = "all"; filt.q = ""; filt.sort = "new"; $("#lessonSearch").value = "";
   const g = lessonGroups(allLessons()).find(x => x.lessons.some(y => y === l || (l.id && y.id === l.id)));
-  if (g && g.chapter){ const m = store.get("ltq_chopen", {}); m[g.key] = true; if (g.bookKey) m[g.bookKey] = true; store.set("ltq_chopen", m); }
+  if (g && g.chapter){ const m = store.get(ckey("ltq_chopen"), {}); m[g.key] = true; if (g.bookKey) m[g.bookKey] = true; store.set(ckey("ltq_chopen"), m); }
   setTab("lessons");
   dict.back = true; $("#dictBackBtn").classList.remove("hidden");
   const row = l.id ? $(`#packList .pk[data-lid="${CSS.escape(l.id)}"]`) : null;

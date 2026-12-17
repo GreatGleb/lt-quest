@@ -6,6 +6,7 @@
 //   rids/<id>        {list: [last 50 rids of the player]} — a repeated rid writes nothing («duplicate»)
 //   dayreports/<id>:<day>  the sheet «Отчёты за день» {key «id|day», day, nick, userId, lessons, pct (fraction), mins, xp,
 //        sent 'да'|'нет', text ≤ 45000, created (first write), at (last write)} — ONE per player × day, overwritten
+// (games / reports / dayreports are per course: «games-pl» etc., see ../course.js; rids shared)
 // «сыграно» +1 (report with lessonId) goes through lessons.addPlay in the same transaction.
 const { str, fail, seqId } = require('../util');
 const L = require('./lessons');

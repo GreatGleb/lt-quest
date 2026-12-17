@@ -50,7 +50,7 @@ function persistAttempts(aid){   // aid: the attempt being saved — its row on 
   if (CLOUD) saveChain = saveChain.then(()=>withLoader(saveBox(aid), "сохраняю…",
       () => call("session", {session: AT.attempts.length ? AT : null, xp}), {fail:"Шаг не сохранился, попробуй ещё раз", wait:false}))
     .catch(e=>{ if (!e.net) toast("⚠️ Шаг не сохранился: "+esc(e.message)); });
-  else store.set("ltq_session", data);
+  else store.set(ckey("ltq_session"), data);
 }
 // keep at most N per lesson (and overall): drop the ones with the fewest answers, never the current one
 function pruneAttempts(keepAid){
@@ -116,5 +116,5 @@ function openAttempts(l){
 function closeAttempts(){ $("#attemptsSheet").classList.add("hidden"); }
 function saveLastInput(text){
   lastInput = text;
-  if (CLOUD) call("last-input", {text}).catch(()=>{}); else store.set("ltq_last", text);
+  if (CLOUD) call("last-input", {text}).catch(()=>{}); else store.set(ckey("ltq_last"), text);
 }

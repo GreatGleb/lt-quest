@@ -16,6 +16,7 @@
 const { fail } = require('../util');
 const { mergeProgress } = require('../merge');
 const A = require('./auth'), L = require('./lessons'), S = require('./srs');
+const { countersColl } = require('../course');
 const MAX_BLOB = 900000;
 const blob = (v, what) => {
   const j = JSON.stringify(v);
@@ -25,7 +26,7 @@ const blob = (v, what) => {
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
 async function state(s, me) {
-  const [pd, play, u] = await Promise.all([s.get('progress', me.id), s.get('play', me.id), s.get('users', me.id)]);
+  const [pd, play, u] = await Promise.all([s.get('progress', me.id), s.get('play', me.id), s.get(countersColl(s), me.id)]);
   const progress = pd ? JSON.parse(pd.json) : null, xp = u ? Number(u.xp) || 0 : 0;
   if (progress && xp > (progress.xp || 0)) progress.xp = xp;
   const session = play && play.session ? JSON.parse(play.session) : null;
@@ -52,8 +53,8 @@ async function saveSession(t, me, session, xp) {
   await setPlay(t, me.id, { session: session ? blob(session, 'сессия') : null });
   await L.setUse(t, me.id, 'attempts', L.useIds(null, session));
   if (typeof xp === 'number' && xp >= 0) {
-    const u = await t.get('users', me.id), x = Math.floor(xp);
-    if (u && u.xp !== x) { u.xp = x; await t.set('users', me.id, u); }
+    const uc = countersColl(t), u = await t.get(uc, me.id) || (uc === 'users' ? null : {}), x = Math.floor(xp);   // other courses: no `users` doc to keep
+    if (u && u.xp !== x) { u.xp = x; await t.set(uc, me.id, u); }
   }
   return { ok: true };
 }
@@ -76,12 +77,12 @@ async function saveProgress(t, me, p, replace, cards) {
   const mastered = Object.keys(sents).filter(k => sents[k] && sents[k].lastResult === 'ок').length;
   const acc = sessions.length ? sessions.reduce((a, s) => a + (Number(s.pct) || 0), 0) / sessions.length / 100 : null;
   const lastDate = sessions.length ? new Date(sessions[sessions.length - 1].date) : null;
-  const u = await t.get('users', me.id);
+  const uc = countersColl(t), u = await t.get(uc, me.id) || (uc === 'users' ? null : {});
   if (u) {
     const prevGames = Number(u.games) || 0;
     Object.assign(u, { xp: Math.floor(Number(p.xp) || 0), games: sessions.length, acc, mastered,
       last: lastDate && !isNaN(lastDate) ? lastDate.toISOString() : '' });
-    await t.set('users', me.id, u);
+    await t.set(uc, me.id, u);
     if (sessions.length !== prevGames) {
       const rows = Object.keys(sents).map(lt => {
         const x = sents[lt] || {};

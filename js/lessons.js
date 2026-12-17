@@ -4,7 +4,7 @@
 function metaOf(L){ return {id:L.id, emoji:lessonEmoji(L), pack:L.pack, level:L.level, score:L.score, author:L.author, count:L.sentences.length, created:L.created||"", plays:0, story:!!L.story,
   access: L.private ? "private" : "public", ...(L.chapter ? {chapter: {...L.chapter}} : {}), ...(L.chLevel ? {chLevel: L.chLevel} : {})}; }
 // guest: only the guest's own lessons stay in this browser (🌐 published ones come from the server at every start)
-const saveGuestLessons = () => store.set("ltq_packs", lessons.filter(l => !l.remote).slice(0, 100));
+const saveGuestLessons = () => store.set(ckey("ltq_packs"), lessons.filter(l => !l.remote).slice(0, 100));
 // A new lesson is 🔒 private (only its author sees it) unless raw.private === false (✅ «сразу опубликовать»).
 // Level: the chapter's (chLevel) → the declared A1–C2 → automatic; the score is always automatic.
 async function addLesson(raw){
@@ -203,9 +203,9 @@ function setArchived(list){ (list || []).forEach(x => { if (x && x.id && !lesson
 function markArchived(ids, why, extra){ ids.forEach(id => { if (!lessons.some(l => l.id === id)) ARCH[id] = {why, ...(extra && extra[id] || {})}; }); }
 // a guest deleted an own lesson: remember it (its id g… is unknown to the server)
 function guestGone(list){
-  const g = store.get("ltq_gone", {});
+  const g = store.get(ckey("ltq_gone"), {});
   list.forEach(l => { if (String(l.id || "").startsWith("g")) g[l.id] = {why: "deleted", author: "я", title: l.pack}; });
-  store.set("ltq_gone", g); setArchived(Object.entries(g).map(([id, x]) => ({id, ...x})));
+  store.set(ckey("ltq_gone"), g); setArchived(Object.entries(g).map(([id, x]) => ({id, ...x})));
 }
 // ask the server what happened to these ids (guest and logged-in alike; one ask per id per visit)
 const archAsked = new Set();

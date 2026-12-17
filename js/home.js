@@ -98,7 +98,7 @@ function renderLessons(){
   if (filt.sort==="todo") groups = groups.filter(g=>!g.finished);
   if (filt.sort==="popular") groups.sort((a,b)=>b.lessons.reduce((n,l)=>n+(l.plays||0),0)-a.lessons.reduce((n,l)=>n+(l.plays||0),0));
   else if (!compact) groups = baseSort(groups);
-  const chOpen = store.get("ltq_chopen", {});
+  const chOpen = store.get(ckey("ltq_chopen"), {});
   const rows = [], chs = [];             // data-i → lesson, data-ch* → chapter group
   // 🔒 личный / 🌐 общий — shown on lessons I may manage (mine; the admin: all)
   const accBadge = ls => !CLOUD || !ls.some(canManage) ? ""
@@ -199,8 +199,8 @@ function renderLessons(){
   box.querySelectorAll("[data-chdel]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); closeMore(); const g = chs[+b.dataset.chdel]; lessonsAccess(chList(g), "delete", g.title); });
   const key = (el, fn) => { el.onclick = fn; el.onkeydown = e => { if (e.target === el && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); fn(); } }; };
   box.querySelectorAll(".ch-head").forEach(h=>key(h, ()=>{
-    const c = h.parentElement, open = c.classList.toggle("open"), m = store.get("ltq_chopen", {});
-    m[c.dataset.ch] = open; store.set("ltq_chopen", m);
+    const c = h.parentElement, open = c.classList.toggle("open"), m = store.get(ckey("ltq_chopen"), {});
+    m[c.dataset.ch] = open; store.set(ckey("ltq_chopen"), m);
   }));
   box.querySelectorAll(".pk.arch").forEach(r=>key(r, ()=>openGone(r.dataset.arch.split(","), r.dataset.archTitle)));
   box.querySelectorAll(".fold-head").forEach(h=>key(h, ()=>{ const f = h.parentElement; foldOpen[f.dataset.fold] = f.classList.toggle("open"); }));

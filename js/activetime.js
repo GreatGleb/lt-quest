@@ -48,7 +48,7 @@ function actCredit(ms, now){
 // the time is saved with the progress, and in a lesson that happens only after the warm-up and at the finish — a reload /
 // a phone that unloads the page in the middle lost it (the lesson's own time lives in the attempt, so «⏱ урок» was more
 // than the day). So this browser also keeps its tabs' time (localStorage, per account); init takes it back (actRestore).
-const actStoreKey = () => "ltq_timedev_" + (AUTH && AUTH.nick ? AUTH.nick : "guest");
+const actStoreKey = () => ckey("ltq_timedev_" + (AUTH && AUTH.nick ? AUTH.nick : "guest"));
 function actKeep(){
   try {
     const all = store.get(actStoreKey(), {}) || {};

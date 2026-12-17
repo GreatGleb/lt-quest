@@ -2,13 +2,15 @@
 // checks as gas/Code.gs (doPost + route_); see CONTRACT.md. index.js (Cloud Functions) and tests/fakefb.js wrap it.
 const A = require('./routes/auth'), L = require('./routes/lessons'), P = require('./routes/players'), G = require('./routes/progress'),
   R = require('./routes/reports'), U = require('./routes/push'), K = require('./routes/asks'), S = require('./routes/srs');
+const { courseOf, ntLangOf, scope } = require('./course');
 const MAX_REQUEST = 400000;
 
 // opts.pushLimit = false switches the limit of NEW push subscriptions off (tests that create many; fakegas /__pushlimit does it too)
 function makeApp(store, opts) {
   opts = Object.assign({ pushLimit: true }, opts);
   async function route(path, b, token) {
-    const s = store;
+    // the course (default lt) scopes progress / SRS / lessons / reports; account, requests and push are shared (course.js)
+    const course = courseOf(b), s = scope(store, course, ntLangOf(b));
     // without login (a guest sees only public lessons; with a token — his private ones too)
     const open = {
       'register': () => s.tx(t => A.register(t, b.nick, b.password)),
