@@ -48,9 +48,9 @@ function persistAttempts(aid){   // aid: the attempt being saved — its row on 
   Object.keys(AT.packs).forEach(k=>{ if (!used.has(k)) delete AT.packs[k]; });
   const data = AT.attempts.length ? AT : null;
   // the retry button re-sends the current state (AT), so it never brings back stale data
-  if (CLOUD) saveChain = saveChain.then(()=>withLoader(saveBox(aid), "сохраняю…",
-      () => call("session", {session: AT.attempts.length ? AT : null, xp}), {fail:"Шаг не сохранился, попробуй ещё раз", wait:false}))
-    .catch(e=>{ if (!e.net) toast("⚠️ Шаг не сохранился: "+esc(e.message)); });
+  if (CLOUD) saveChain = saveChain.then(()=>withLoader(saveBox(aid), t("play.attempts.sohranyayu"),
+      () => call("session", {session: AT.attempts.length ? AT : null, xp}), {fail:t("play.attempts.shagSohranilsyaPoprobuyEsche"), wait:false}))
+    .catch(e=>{ if (!e.net) toast(t("play.attempts.shagSohranilsya", {message: esc(e.message)})); });
   else store.set(ckey("ltq_session"), data);
 }
 // keep at most N per lesson (and overall): drop the ones with the fewest answers, never the current one
@@ -89,7 +89,7 @@ function clearSession(){ if (G) dropAttempt(G.aid); }
 function attemptsFor(l){ const k = lessonKey(l); return AT.attempts.filter(a=>a.key === k).sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt))); }
 function resumeAttempt(aid){
   const a = AT.attempts.find(x=>x.aid === aid);
-  if (!a || !AT.packs[a.key]) return toast("⚠️ Попытка не найдена");
+  if (!a || !AT.packs[a.key]) return toast(t("play.attempts.popytkaNaydena"));
   closeAttempts();
   G = expandAttempt(a); G.segStart = Date.now();
   G.visits = (a.visits||1) + 1;                                // B12: заходы for the end screen (old attempts: 1)
@@ -97,23 +97,23 @@ function resumeAttempt(aid){
   trimStaleWarm();                                             // review.js: an old / already-reviewed-today warm-up goes
   show("play"); next();
 }
-const attemptLine = a => `${Math.min(a.pos+1, a.queue.length)}/${a.queue.length} · ${a.correct}/${a.answered} верно${a.onlyMistakes?" · 🎯 ошибки":""}`;
-const attemptDate = a => { if (!a.savedAt) return ""; const d = dayOf(a.savedAt); return (d===todayKey()?"сегодня":d===dayOf(Date.now()-86400000)?"вчера":new Date(a.savedAt).toLocaleDateString("ru",{day:"numeric",month:"short"})) + " " + new Date(a.savedAt).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"}); };
+const attemptLine = a => t("play.attempts.verno", {min: Math.min(a.pos+1, a.queue.length), length: a.queue.length, correct: a.correct, answered: a.answered, onlyMistakes: a.onlyMistakes?t("play.attempts.oshibki"):""});
+const attemptDate = a => { if (!a.savedAt) return ""; const d = dayOf(a.savedAt); return (d===todayKey()?t("play.attempts.segodnya"):d===dayOf(Date.now()-86400000)?t("play.attempts.vchera"):fmtDate(new Date(a.savedAt),{day:"numeric",month:"short"})) + " " + fmtTime(new Date(a.savedAt),{hour:"2-digit",minute:"2-digit"}); };
+let attemptsOf = null;
 function openAttempts(l){
+  attemptsOf = l;
   const list = attemptsFor(l);
   $("#attemptsTitle").textContent = l.pack;
-  $("#attemptsList").innerHTML = list.map(a=>`<div class="step-item" style="cursor:default">
-      <div class="si-t"><b>▶ ${esc(attemptLine(a))}</b><br><span class="muted" style="font-size:13px">${esc(attemptDate(a))}</span></div>
-      <button class="btn small" data-res="${a.aid}">Продолжить</button>
-      <button class="btn ghost small" data-delat="${a.aid}" title="Удалить попытку">✕</button></div>`).join("");
+  $("#attemptsList").innerHTML = list.map(a=>t("play.attempts.prodolzhit", {attemptLine: esc(attemptLine(a)), attemptDate: esc(attemptDate(a)), aid: a.aid})).join("");
   $("#attemptsList").querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>resumeAttempt(b.dataset.res));
   $("#attemptsList").querySelectorAll("[data-delat]").forEach(b=>b.onclick=()=>{
-    if (!confirm("Удалить эту попытку?")) return;
+    if (!confirm(t("play.attempts.udalitEtuPopytku"))) return;
     dropAttempt(b.dataset.delat); if (attemptsFor(l).length) openAttempts(l); else closeAttempts(); renderHome();
   });
   $("#attemptsNew").onclick = () => playLesson(l, true, statusBox($("#attemptsSheet .sheet-card")), $("#attemptsNew"));
   $("#attemptsSheet").classList.remove("hidden");
 }
+onUiLang(() => { if (attemptsOf && !$("#attemptsSheet").classList.contains("hidden")) openAttempts(attemptsOf); });
 function closeAttempts(){ $("#attemptsSheet").classList.add("hidden"); }
 function saveLastInput(text){
   lastInput = text;

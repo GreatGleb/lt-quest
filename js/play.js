@@ -203,7 +203,8 @@ const EXERCISE = {match:1, build:1, type:1, listen:1, translate:1};
 const lessonFinished = p => { const ps = progress.packs || {}; return !!((p.id && ps[p.id]) || ps[p.pack]); };
 const noXP = () => !!G && !G.review && lessonFinished(G.pack);
 const STEP_ICON = {read:"📖", learn:"🆕", match:"🔗", build:"🧩", type:"⌨️", listen:"🎧", translate:"✍️"};
-const STEP_NAME = {read:"Чтение истории", learn:"Новая фраза", match:"Пары", build:"Собери", type:"Впиши слово", listen:"На слух", translate:"Перевод"};
+const STEP_NAME = {get read(){ return t("play.play.chtenieIstorii"); }, get learn(){ return t("play.play.novayaFraza"); }, get match(){ return t("play.play.pary"); },
+  get build(){ return t("play.play.soberi"); }, get type(){ return t("play.play.vpishiSlovo"); }, get listen(){ return t("play.play.naSluh"); }, get translate(){ return t("play.play.perevod"); }};
 function next(){
   if (G.pos >= G.queue.length) return tryFinish();
   G.answers = G.answers || {}; G.seen = G.seen || {};
@@ -218,7 +219,7 @@ function next(){
   drawStep(step, G.pos);
   const prev = G.answers[G.pos];
   if (prev && EXERCISE[step.type]){
-    $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit">↩ Ты уже отвечал здесь: ${prev.res==="ok"?"✅ верно":prev.res==="meh"?"🟡 почти":"❌ ошибка"}. Можно ответить ещё раз — засчитается новый ответ (без XP).</div>`);
+    $("#stage").insertAdjacentHTML("afterbegin", t("play.play.tyUzheOtvechalZdes", {res: prev.res==="ok"?t("play.play.verno"):prev.res==="meh"?t("play.play.pochti"):t("play.play.oshibka")}));
   }
   settleStage();
 }
@@ -230,7 +231,7 @@ function drawStep(step, i){
   pinStageBottom(step.type);
   if (EXERCISE[step.type] && listenOffHTML()){ $("#stage").insertAdjacentHTML("afterbegin", listenOffHTML()); wireListenOff($("#stage")); }
   warmChip(step, i);                         // warm-up: "🔁 Разминка · фраза k из n" / "📘 Урок"
-  if (i === warmCount() && noXP()) $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit" id="noXpNote">🔁 Повторное прохождение — без XP</div>`);
+  if (i === warmCount() && noXP()) $("#stage").insertAdjacentHTML("afterbegin", t("play.play.povtornoeProhozhdenieBezXp"));
 }
 // The card keeps the height of the tallest card of this lesson / round, so the navbar right under it stays in one
 // place from step to step. Every step except the story read-through (a whole text: the card scrolls, the navbar sticks
@@ -238,7 +239,7 @@ function drawStep(step, i){
 // before the check with 💡 hints and the layout tip open, and after it (controls gone, the longest feedback with the
 // marked word and the rule). Measured again when the width, the steps (a 🔇 fallback, a retry) or the 🎧-off bar change.
 // Random tiles / decoys may still come out a line taller for real: settleStage() then grows the card, never shrinks it.
-const FIT_LONG_MSG = "Почти! Проверь буквы с хвостиками 😉";
+const fitLongMsg = () => t("play.play.pochtiProverBukvyHvostikami");
 function fitStage(){
   const card = $(".stage-card"), w = card.clientWidth;
   const key = [w, G.queue.map(q => q.type).join(), !!listenOffHTML(), warmCount(), noXP()].join("|");
@@ -276,10 +277,9 @@ function fitStage(){
       if (!fb) return;
       // after the check: controls gone, the longest feedback (marked word + rule)
       ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#letters","#typeHint","#noListenBtn"].forEach(s => { const e = q(s); if (e) e.remove(); });
-      const note = q("#mLeftNote"); if (note) note.textContent = "Все пары найдены · зачёркнутые — лишние";
+      const note = q("#mLeftNote"); if (note) note.textContent = t("play.play.vseParyNaydenyZacherknutye");
       const marks = blank ? [tokens(st.s.tg).findIndex(t => t.length === blank.textContent.length)] : null;
-      fb.innerHTML = `<div class="feedback meh">${FIT_LONG_MSG}<div class="sol"><b>${markedTg(st.s.tg, marks)}</b> — ${esc(st.s.nt)}</div>${st.s.note ? `<div class="sol">💡 ${esc(st.s.note)}</div>` : ""}</div>
-        <div class="row" style="margin-top:12px"><button class="btn ghost">🔊 Ещё раз</button><button class="btn ghost">🐢 Медленно</button><button class="btn">Дальше →</button></div>`;
+      fb.innerHTML = t("play.play.escheRazMedlennoDalshe", {FIT_LONG_MSG: fitLongMsg(), markedTg: markedTg(st.s.tg, marks), nt: esc(st.s.nt), note: st.s.note ? `<div class="sol">💡 ${esc(st.s.note)}</div>` : ""});
       grow();
     });
   } finally {
@@ -340,11 +340,13 @@ function stepStatus(i){
 function renderPlaybar(){
   const n = G.queue.length;
   const cur = G.queue[G.pos] || {};
-  $("#pbTitle").textContent = cur.warm ? `🔁 Разминка · ${G.pos+1}/${warmCount()}` : G.pack.pack + (noXP() ? " · без XP" : "");
+  $("#pbTitle").textContent = cur.warm ? t("play.play.razminka", {pos: G.pos+1, warmCount: warmCount()}) : G.pack.pack + (noXP() ? t("play.play.bezXp") : "");
   $("#stepsBtn").textContent = `${Math.min(G.pos+1, n)}/${n} ▾`;
   $("#prevStepBtn").disabled = G.pos <= 0;
-  $("#segs").innerHTML = G.queue.map((s,i)=>`<div class="seg ${stepStatus(i)}${i===G.pos?" cur":""}${s.warm?" warm":""}${s.warm&&!(G.queue[i+1]||{}).warm?" warm-end":""}" data-i="${i}" title="${i+1}. ${s.warm?"Разминка · ":""}${STEP_NAME[s.type]}"></div>`).join("");
+  $("#segs").innerHTML = G.queue.map((s,i)=>`<div class="seg ${stepStatus(i)}${i===G.pos?" cur":""}${s.warm?" warm":""}${s.warm&&!(G.queue[i+1]||{}).warm?" warm-end":""}" data-i="${i}" title="${i+1}. ${s.warm?t("play.play.razminka2"):""}${STEP_NAME[s.type]}"></div>`).join("");
 }
+// Я4: the language switched — the bar of the open lesson is drawn again (the exercise itself changes from the next step)
+onUiLang(() => { if (document.body.dataset.screen === "play" && G && G.queue){ renderPlaybar(); if (!$("#stepsSheet").classList.contains("hidden")) openSteps(); } });
 $("#segs").onclick = e => {
   const r = $("#segs").getBoundingClientRect();
   goTo(Math.floor((e.clientX - r.left) / r.width * G.queue.length));
@@ -359,7 +361,7 @@ function exitGame(){
   stopStory(); stopSound(); closeSteps(); saveSession();
   const unsaved = !AT.attempts.some(a=>a.aid === G.aid);
   renderHome(); focusBack();                   // ✕ / Enter on ✕ was focused and is gone → the active tab (js/core.js)
-  if (unsaved) toast("ℹ️ Ты не ответил ни на одно задание — эта попытка не сохранена.");   // on home: bottom, full time
+  if (unsaved) toast(t("play.play.tyOtvetilNiOdno"));   // on home: bottom, full time
 }
 function openSteps(){
   $("#stepsList").innerHTML = G.queue.map((s,i)=>{
@@ -384,7 +386,7 @@ $("#finishNowBtn").onclick = () => { closeSteps(); tryFinish(); };
 function tryFinish(){
   if (G.review) return finishReview();        // review mode: its own end screen, never finish()
   const skipped = G.queue.map((s,i)=>i).filter(i=>EXERCISE[G.queue[i].type] && !G.answers[i]);
-  if (skipped.length && !confirm(`Пропущено заданий: ${skipped.length}. Закончить урок всё равно?\n(Отмена — перейти к первому пропущенному)`)){
+  if (skipped.length && !confirm(t("play.play.propuschenoZadaniyZakonchit", {length: skipped.length}))){
     G.pos = skipped[0]; return next();
   }
   stopStory(); closeSteps();
@@ -420,7 +422,7 @@ function markedTg(tg, marks, bad){
     const isMark = !isBad && marks && marks.includes(k);
     if (!isBad && !isMark) return esc(part);
     const m = /^([„"«(]*)(.*?)([.,!?;:…"»“)]*)$/.exec(part);
-    const why = isBad ? "в этом слове ошибка" : "это слово спрашивалось";
+    const why = isBad ? t("play.play.etomSloveOshibka") : t("play.play.etoSlovoSprashivalos");
     return `${esc(m[1])}<span class="${isBad ? "sol-bad" : "sol-mark"}" data-why="${why}">${esc(m[2])}</span>${esc(m[3])}`;
   }).join("");
 }
@@ -483,8 +485,10 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
   }
   // a re-answer of an earlier step gives no XP and leaves the combo alone (no inflation, no restore, no reset)
   let err = null, okd = true, gain = 0, combo = G.combo;
+  // i18n-ignore: stored in the attempt (errors / grade kind), HINT_RE in srs.js reads it
   if (hints){ res = "meh"; combo = 0; gain = 4; err = `${kind}: ответил «${got}» с подсказкой`; }
   else if (res==="ok"){ combo++; gain = 10 + Math.min(combo,5)*2; }
+  // i18n-ignore: stored in the attempt (errors / grade kind), HINT_RE in srs.js reads it
   else if (res==="meh"){ combo = 0; gain = 5; err = `${kind}: «${got}» — забыл диакритику`; }
   else {
     okd = false; combo = 0; err = `${kind}: «${got}»`;
@@ -511,12 +515,8 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
   if (W) warmAnswered(s, res, hints, prev);             // warm-up: the same, inside the lesson
   renderPlaybar();
   G.pendingAdvance = true; saveSession();  // answer counted → on resume go to the next step
-  const msg = {ok:["Teisingai! ✅","Puiku! 🎉","Šaunu! 💪","Labai gerai! ⭐"][Math.random()*4|0], meh: hints ? "Есть, с подсказкой 👍" : "Почти! Проверь буквы с хвостиками 😉", bad:"Ne visai… 😅"}[res];
-  $("#fb").innerHTML = `<div class="feedback ${res}">${msg}<div class="sol"><b>${markedTg(s.tg, marks, bad)}</b> — ${esc(s.nt)}</div>${s.note&&res!=="ok"?`<div class="sol">💡 ${esc(s.note)}</div>`:""}</div>
-    <div class="row" style="margin-top:12px">
-      <button class="btn ghost sndbtn" id="sayBtn">🔊 Ещё раз</button>
-      <button class="btn ghost sndbtn" id="slowBtn">🐢 Медленно</button>
-      <button class="btn" id="contBtn">Дальше →</button></div>`;
+  const msg = {ok:["Teisingai! ✅","Puiku! 🎉","Šaunu! 💪","Labai gerai! ⭐"][Math.random()*4|0], meh: hints ? t("play.play.estPodskazkoy") : t("play.play.pochtiProverBukvyHvostikami"), bad:"Ne visai… 😅"}[res];
+  $("#fb").innerHTML = t("play.play.escheRazMedlennoDalshe2", {res, msg, markedTg: markedTg(s.tg, marks, bad), nt: esc(s.nt), note: s.note&&res!=="ok"?`<div class="sol">💡 ${esc(s.note)}</div>`:""});
   // sound buttons appear only after the answer — before it, hearing the phrase would give the answer away
   $("#sayBtn").onclick = () => say(s.tg);
   $("#slowBtn").onclick = () => say(s.tg, true);
@@ -531,5 +531,5 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
 }
 
 function addXP(n){ xp+=n; $("#xp").textContent=xp; if (!CLOUD){ progress.xp=xp; store.set(ckey("ltq_progress"), progress); } } // cloud: XP goes with the step save
-function comboFlash(n){ const c=$("#combo"); c.textContent=`🔥 Комбо ×${n}`; c.classList.add("show"); setTimeout(()=>c.classList.remove("show"),900); }
+function comboFlash(n){ const c=$("#combo"); c.textContent=t("play.play.kombo", {n}); c.classList.add("show"); setTimeout(()=>c.classList.remove("show"),900); }
 function confetti(){ const e=["🎉","⭐","🇱🇹","✨","🥳","☕"]; for(let i=0;i<40;i++){ const d=document.createElement("div"); d.className="confetti"; d.textContent=e[i%e.length]; d.style.left=Math.random()*100+"vw"; d.style.animationDelay=Math.random()*.6+"s"; document.body.appendChild(d); setTimeout(()=>d.remove(),2400);} }

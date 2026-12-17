@@ -8,7 +8,8 @@
 const GOAL_MIN = 12, GOAL_MAX = 20, GOAL_ALL_DONE = 15;
 let goalHold = false;                 // init(): until the SRS cards are loaded / seeded the goal is not computed
 
-const plural = (n, one, few, many) => n%10===1&&n%100!==11 ? one : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? few : many;
+// DEPRECATED (Я4): kept so the files of the other groups work until they switch to tn(); new code: tn("key", n)
+const plural = (n, one, few, many) => n%10===1&&n%100!==11 ? one : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? few : many;   // i18n-ignore: Russian forms given by the caller
 const yesterdayKey = () => SRS.addDays(todayKey(), -1);
 
 // ---------- streak ----------
@@ -101,20 +102,12 @@ function renderGoal(){
   const lit = s.last === t, full = g.done >= g.target;
   const pct = Math.min(100, Math.round(100 * g.done / g.target));
   const k = Math.min(g.items || g.target, g.target), rest = g.target - k;
-  const plus = rest ? ` + ${rest} ${plural(rest, "задание", "задания", "заданий")} в уроке` : "";
-  const what = g.kind === "review" ? `🔁 повтори ${k} ${plural(k, "фразу", "фразы", "фраз")}${plus}`
-    : g.kind === "problems" ? `⚠️ прогони ${k} ${plural(k, "проблемную фразу", "проблемные фразы", "проблемных фраз")}${plus}`
-    : `📘 ${g.target} ${plural(g.target, "задание", "задания", "заданий")}${g.lesson ? ` · «${esc(g.lesson)}»` : ""}`;
+  const plus = rest ? I18N.t("play.streak.uroke", {count: tn("play.streak.zadaniy", rest)}) : "";
+  const what = g.kind === "review" ? I18N.t("play.streak.povtori", {count: tn("play.streak.fraz", k), plus})
+    : g.kind === "problems" ? I18N.t("play.streak.progoni", {count: tn("play.streak.problemnyhFraz", k), plus})
+    : `📘 ${tn("play.streak.zadaniy", g.target)}${g.lesson ? ` · «${esc(g.lesson)}»` : ""}`;
   // B7: 🔥 and 🎯 open DIFFERENT pop-overs (one card, two parts; statPop shows the part of its chip — css .stat-pop[data-kind])
-  el.innerHTML = `<div class="sp-streak"><div class="streak-line ${lit ? "lit" : n ? "dim" : "off"}" id="streakLine">` +
-      (n ? `🔥 <b>${n}</b> ${plural(n, "день", "дня", "дней")} подряд` : "🔥 Начни серию сегодня") +
-      (s.best ? `<span class="streak-best"> · рекорд ${s.best}</span>` : "") + `</div>` +
-    (!lit && n ? `<div class="streak-hint">сделай занятие сегодня, чтобы не потерять серию</div>` : "") +
-    weekHTML(n, lit) +
-    `<div class="streak-rule">${lit ? "✓ Сегодня засчитан." : `День засчитывается, когда выполнена 🎯 Цель дня (${Math.min(g.done, g.target)} / ${g.target}).`}</div></div>` +
-    `<div class="sp-goal"><div class="goal-line" id="goalLine">🎯 Цель дня · ${full ? "✓ Цель дня выполнена!" : what}</div>
-    <div class="goal-bar${full ? " full" : ""}"><i style="width:${pct}%"></i><span id="goalNum">${Math.min(g.done, g.target)} / ${g.target}</span></div>` +
-    vocabHTML() + `</div>`;                    // 🎓 Выучено / Слов из пройденных уроков / Прочитано (js/vocab.js)
+  el.innerHTML = I18N.t("play.streak.celDnya", {lit: lit ? "lit" : n ? "dim" : "off", n: n ? I18N.t("play.streak.podryad", {n, count: tn("play.streak.dney", n)}) : I18N.t("play.streak.nachniSeriyuSegodnya"), best: s.best ? I18N.t("play.streak.rekord", {best: s.best}) : "", lit2: !lit && n ? I18N.t("play.streak.sdelayZanyatieSegodnyaChtoby") : "", weekHTML: weekHTML(n, lit), lit3: lit ? I18N.t("play.streak.segodnyaZaschitan") : I18N.t("play.streak.denZaschityvaetsyaKogda", {min: Math.min(g.done, g.target), target: g.target}), full: full ? I18N.t("play.streak.celDnyaVypolnena") : what, full2: full ? " full" : "", pct, min: Math.min(g.done, g.target), target: g.target, vocabHTML: vocabHTML()});                    // 🎓 Выучено / Слов из пройденных уроков / Прочитано (js/vocab.js)
   wireVocab();
   el.classList.remove("hidden");
   renderChips(n, lit, g, full, pct);
@@ -122,7 +115,7 @@ function renderGoal(){
 
 // the last 7 days, today on the right: 🔥 = a day of the streak (the streak's days run back from its last day)
 function weekHTML(n, lit){
-  const t = todayKey(), last = lit ? t : yesterdayKey(), WD = ["Вс", "Пн", "Вт", "Ср", "Чт", "Пт", "Сб"];
+  const t = todayKey(), last = lit ? t : yesterdayKey(), WD = [I18N.t("play.streak.vs"), I18N.t("play.streak.pn"), I18N.t("play.streak.vt"), I18N.t("play.streak.sr"), I18N.t("play.streak.cht"), I18N.t("play.streak.pt"), I18N.t("play.streak.sb")];
   const days = new Set(Array.from({length: Math.min(n, 7)}, (_, j) => SRS.addDays(last, -j)));
   let h = "";
   for (let k = 6; k >= 0; k--){
@@ -138,11 +131,11 @@ function renderChips(n, lit, g, full, pct){
   const sc = $("#streakChip"), gc = $("#goalChip"), done = Math.min(g.done, g.target);
   sc.className = "sc fire " + (lit ? "lit" : n ? "dim" : "off");
   sc.innerHTML = `🔥<b>${n}</b>`;
-  sc.title = n ? `Серия: ${n} ${plural(n, "день", "дня", "дней")} подряд${lit ? "" : " — сделай занятие сегодня"}` : "Серия: начни сегодня";
+  sc.title = n ? t("play.streak.seriyaPodryad", {count: tn("play.streak.dney2", n), lit: lit ? "" : t("play.streak.sdelayZanyatieSegodnya")}) : t("play.streak.seriyaNachniSegodnya");
   sc.setAttribute("aria-label", sc.title);
   gc.className = "sc goal" + (full ? " full" : "");
   gc.innerHTML = `<span class="ring" style="--p:${pct}" aria-hidden="true"></span><b>${done}/${g.target}</b>`;
-  gc.title = `Цель дня: ${done} из ${g.target}${full ? " — выполнена!" : ""}`;
+  gc.title = t("play.streak.celDnya2", {done, target: g.target, full: full ? t("play.streak.vypolnena") : ""});
   gc.setAttribute("aria-label", gc.title);
 }
 function statPop(open, from){
@@ -150,7 +143,7 @@ function statPop(open, from){
   if (open === undefined) open = p.classList.contains("hidden");
   p.classList.toggle("hidden", !open); scr.classList.toggle("hidden", !open);
   if (open){ const goal = from === $("#goalChip");    // B7: each chip — its own pop-over
-    p.dataset.kind = goal ? "goal" : "streak"; p.setAttribute("aria-label", goal ? "Цель дня" : "Серия"); }
+    p.dataset.kind = goal ? "goal" : "streak"; p.setAttribute("aria-label", goal ? t("play.streak.celDnya3") : t("play.streak.seriya")); }
   ["#streakChip", "#goalChip"].forEach(id => { const b = $(id), on = open && b === from;
     b.classList.toggle("on", on); b.setAttribute("aria-expanded", String(on)); });
   if (open){
@@ -165,6 +158,11 @@ function statPop(open, from){
   }
   return open;
 }
+onUiLang(() => {
+  try { renderGoal(); } catch(e){}
+  const p = $("#statPop");      // applyStatic gave an open pop-over the general label back: the part's own again
+  if (p.dataset.kind && !p.classList.contains("hidden")) p.setAttribute("aria-label", p.dataset.kind === "goal" ? t("play.streak.celDnya3") : t("play.streak.seriya"));
+});   // Я4: the card / chips / titles are made by JS
 const statPopOpen = () => !$("#statPop").classList.contains("hidden");
 $("#streakChip").onclick = e => statPop(!(statPopOpen() && e.currentTarget.classList.contains("on")), e.currentTarget);
 $("#goalChip").onclick = e => statPop(!(statPopOpen() && e.currentTarget.classList.contains("on")), e.currentTarget);
