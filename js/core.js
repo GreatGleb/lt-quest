@@ -5,7 +5,9 @@
 // Every other lesson is a player's (🔒 личный or 🌐 общий, stage 4.3). The tests add «☕ Café Quest» here
 // (tests/fixtures/starter.js via tests/mksite.sh); STARTER is that fixture (null on the site).
 var STARTER = null;
+// Я2: every lesson pushed here (builtin.js, the test fixture) goes through the normaliser — an old `lt`/`ru` one too (js/norm.js)
 const BUILTIN = [];
+BUILTIN.push = (...a) => Array.prototype.push.call(BUILTIN, ...a.map(p => normPack(p)));
 
 // ---------- storage (best-effort) ----------
 const store = {
@@ -56,17 +58,17 @@ function assessLevel(sentences){
   const SUB = "kad kuris kuri kurie kurios kurį kurią kurio kuriame nes jeigu jei kai nors todėl kadangi tačiau lyg kol".split(" ");
   let words=0, letters=0, long=0, sub=0, commas=0;
   sentences.forEach(s=>{
-    const w = s.lt.split(/\s+/).map(x=>x.replace(/[^\p{L}]/gu,"")).filter(Boolean);
+    const w = s.tg.split(/\s+/).map(x=>x.replace(/[^\p{L}]/gu,"")).filter(Boolean);
     words += w.length; letters += w.reduce((a,x)=>a+x.length,0);
     if (w.length>7) long++;
     if (w.some(x=>SUB.includes(x.toLowerCase()))) sub++;
-    commas += (s.lt.match(/,/g)||[]).length;
+    commas += (s.tg.match(/,/g)||[]).length;
   });
   const n = sentences.length||1, W = words/n, L = letters/Math.max(words,1);
   const score = 0.45*(W-3) + 0.5*(L-5.5) + 2*(long/n) + 2*(sub/n) + 0.6*(commas/n);
   return { level: score<1?"A1":score<2.5?"A2":score<6.5?"B1":"B2", score: Math.round(score*100)/100 };
 }
-const sentKey = l => (l.sentences||[]).map(s=>s.lt.toLowerCase()).sort().join("|");
+const sentKey = l => (l.sentences||[]).map(s=>s.tg.toLowerCase()).sort().join("|");
 const lessonEmoji = l => l.emoji || (((l.sentences||[])[0]||{}).emoji||[])[0] || "📘";
 const lessonCount = l => l.count != null ? l.count : (l.sentences||[]).length;
 const levelBadge = lv => `<span class="lv lv-${esc(lv||"")}">${esc(lv||"?")}</span>`;
@@ -167,6 +169,8 @@ let AT = {v:2, packs:{}, attempts:[]};
 let G = null;
 
 // ---------- server ----------
+// Я2: the body carries `fmt: 2` = «answer me with the phrase fields tg / nt»; a server (or an old tab's request) without it speaks lt / ru.
+// Whatever comes back goes through normMsg (js/norm.js) anyway, so an answer in the old format is harmless.
 const REQ_TIMEOUT = 15000, LOADER_DELAY = 300;
 // connection problems / timeouts are marked .net — the UI offers a retry for them
 const netError = m => Object.assign(new Error(m), {net:true});
@@ -178,14 +182,14 @@ async function call(path, body, timeout = REQ_TIMEOUT){
   try {
     try {
       r = await fetch(CLOUD_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal: ctl.signal,
-        body: JSON.stringify({path, token: AUTH && AUTH.token, body: {course: CURRENT_COURSE, ...(body || {})}})});
+        body: JSON.stringify({path, token: AUTH && AUTH.token, body: {course: CURRENT_COURSE, ...(body || {}), fmt: 2}})});
     } catch(e){ throw netError(e.name === "AbortError" ? "сервер не ответил за 15 секунд" : "нет связи с сервером — проверь интернет"); }
     try { j = await r.json(); }
     catch(e){ throw netError(e.name === "AbortError" ? "сервер не ответил за 15 секунд" : "сервер ответил непонятно — попробуй ещё раз"); }
   } finally { clearTimeout(timer); CALLS--; }
   if (j.error === "auth"){ AUTH = null; CLOUD = false; store.set("ltq_auth", null); throw new Error("нужно войти заново"); }
   if (j.error) throw new Error(j.error);
-  return j;
+  return normMsg(j, {course: CURRENT_COURSE});   // Я2: an answer in the old format (an older server) is turned into tg/nt; `fmt: 2` asks for the new one
 }
 
 // Runs fn() — a Google Sheets request — and shows its state inside `box` only (never over the whole page):

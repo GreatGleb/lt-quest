@@ -24,13 +24,13 @@ async function init(){
       toast("⚠️ Не удалось загрузить: "+esc(e.message));
     }
   } else {
-    lessons = store.get(ckey("ltq_packs"), []).filter(l => !l.remote).map(l => l.id ? l : {...l, id:"g"+Math.random().toString(36).slice(2,9), author:"я", ...assessLevel(l.sentences)});
+    lessons = store.get(ckey("ltq_packs"), []).map(l => normPack(l, {course: CURRENT_COURSE})).filter(l => !l.remote).map(l => l.id ? l : {...l, id:"g"+Math.random().toString(36).slice(2,9), author:"я", ...assessLevel(l.sentences)});
     // 🌐 published lessons of the shared base (no account needed); offline → only the own ones, no error
     if (CLOUD_URL){
       show("home"); $("#packList").innerHTML = `<span class="ld"><i class="spin"></i>загружаю общие уроки…</span>`;
       try { lessons.push(...((await call("lessons", {}, 8000)).lessons || []).map(l => ({...l, remote: true}))); } catch(e){}
     }
-    progress = {...progress, ...store.get(ckey("ltq_progress"), {})};
+    progress = {...progress, ...normProgress(store.get(ckey("ltq_progress"), {}))};
     SRS.load(store.get(ckey("ltq_srs"), {})); srsServer = true;
     lastInput = store.get(ckey("ltq_last"), ""); AT = loadAttempts(store.get(ckey("ltq_session"), null));
     if (CLOUD_URL) await guestArchived();
@@ -46,7 +46,7 @@ async function init(){
   // SRS: one-time cards for phrases already learned (only when the server keeps the «SRS» sheet);
   // cards without a translation copy it from progress.sentences (read only) — for phrases whose lesson is gone
   const seeded = srsServer && SRS.seed(progress);
-  const filled = srsServer && SRS.fillRu(lt => ((progress.sentences || {})[lt] || {}).ru);
+  const filled = srsServer && SRS.fillNt(tg => ((progress.sentences || {})[tg] || {}).nt);
   if (seeded) renderDue();
   goalHold = false; renderGoal();
   if ((seeded || filled) && CLOUD) saveProgress();

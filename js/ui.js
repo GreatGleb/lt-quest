@@ -77,8 +77,8 @@ applyRead();
 // ---------- word pop-up (📖 story reading: lesson read step + «Читать всю главу») ----------
 // #gloss keeps exactly its old text («слово — перевод · пометка», the tests read it); the pop-up wraps it and adds the
 // word's status (⚠️ / 🔁 / ✓ / 🎓 / 🌱 / 🆕), the phrase with the word marked + its translation, and 🔊 / 🐢 / 🔊 фраза.
-function markWordIn(lt, k){
-  return lt.split(/(\s+)/).map(part => {
+function markWordIn(tg, k){
+  return tg.split(/(\s+)/).map(part => {
     const w = part.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, "");
     return w && norm(w) === k ? esc(part).replace(esc(w), `<mark>${esc(w)}</mark>`) : esc(part);
   }).join("");
@@ -89,7 +89,7 @@ function wordTags(el, k){
   if (el.classList.contains("due")) t.push(["due", "🔁 пора повторить"]);
   if (el.classList.contains("fresh")) t.push(["fresh", "✓ освежено сегодня"]);
   let learned = false;
-  try { learned = Object.values(SRS.deck || {}).some(c => SRS.isMastered(c) && tokens(c.lt).some(x => norm(x) === k)); } catch(e){}
+  try { learned = Object.values(SRS.deck || {}).some(c => SRS.isMastered(c) && tokens(c.tg).some(x => norm(x) === k)); } catch(e){}
   const seen = typeof wsGet === "function" ? +(wsGet(k) || [0])[0] || 0 : 0;
   t.push(learned ? ["learned", "🎓 выучено"] : seen ? ["", `🌱 встречено ${seen} ${plural(seen, "раз", "раза", "раз")}`] : ["", "🆕 новое слово"]);
   return t;
@@ -106,13 +106,13 @@ function wordPop(gloss, s, el){
   }
   pop.querySelector(".wp-more").innerHTML =
     `<div class="wp-tags">${wordTags(el, k).map(([c, t]) => `<span class="wp-tag ${c}">${t}</span>`).join("")}</div>
-     <div class="wp-ex"><div>${markWordIn(s.lt, k)}</div><div class="muted">${esc(s.ru || "")}</div></div>
+     <div class="wp-ex"><div>${markWordIn(s.tg, k)}</div><div class="muted">${esc(s.nt || "")}</div></div>
      <div class="wp-act"><button class="btn ghost small sndbtn" data-wp="say">🔊 Слово</button><button class="btn ghost small sndbtn" data-wp="slow">🐢 Медленно</button>
        <button class="btn ghost small sndbtn" data-wp="phrase">🔊 Фраза</button></div>`;
   pop.querySelectorAll("[data-wp]").forEach(b => b.onclick = () => {
-    if (b.dataset.wp === "phrase") say(s.lt); else say(w, b.dataset.wp === "slow"); });
+    if (b.dataset.wp === "phrase") say(s.tg); else say(w, b.dataset.wp === "slow"); });
   pop.classList.add("open");
-  document.querySelectorAll(".lt .w[aria-expanded=true]").forEach(x => x.setAttribute("aria-expanded", "false"));
+  document.querySelectorAll(".tg .w[aria-expanded=true]").forEach(x => x.setAttribute("aria-expanded", "false"));
   if (el.hasAttribute("aria-haspopup")) el.setAttribute("aria-expanded", "true");
   popAt = popScrollY();
 }
@@ -124,9 +124,9 @@ window.addEventListener("scroll", popScrolled, {passive: true});
 document.addEventListener("scroll", e => { if (e.target.classList && e.target.classList.contains("sheet-card")) popScrolled(); }, {passive: true, capture: true});
 function closeWordPop(){
   const pop = document.querySelector(".wpop.open"); if (!pop) return false;
-  const on = document.querySelector(".lt .w.on");
+  const on = document.querySelector(".tg .w.on");
   if (on && pop.contains(document.activeElement)) on.focus({preventScroll: true});   // ✕ / Esc from inside the card → back to its word
-  document.querySelectorAll(".lt .w[aria-expanded=true]").forEach(x => x.setAttribute("aria-expanded", "false"));
+  document.querySelectorAll(".tg .w[aria-expanded=true]").forEach(x => x.setAttribute("aria-expanded", "false"));
   popByKey = null;
   pop.classList.remove("open");
   document.querySelectorAll(".w.on").forEach(x => x.classList.remove("on"));
@@ -142,9 +142,9 @@ function closeWordPop(){
 // «Читать всю главу», the sheet stays) and gives the focus back to the word.
 let wordKbd = false;
 addEventListener("pointerdown", () => { popByKey = null; wordKbd = false; }, true);
-const kbWord = t => t && t.matches && t.matches(".lt .w[role=button]") ? t : null;
+const kbWord = t => t && t.matches && t.matches(".tg .w[role=button]") ? t : null;
 document.addEventListener("click", e => {             // a tap / click on a word: the word does not keep the focus
-  const w = e.target.closest && e.target.closest(".lt .w[role=button]");
+  const w = e.target.closest && e.target.closest(".tg .w[role=button]");
   if (w && !wordKbd && document.activeElement === w) w.blur();
 }, true);
 const popKeys = pop => [...pop.querySelectorAll("[data-wp]"), pop.querySelector(".wp-x")].filter(Boolean);
@@ -177,7 +177,7 @@ window.addEventListener("keydown", e => {
   const d = {ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity}[e.key];
   if (!d || !wordKbd) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  const ws = [...w.closest(".lt").querySelectorAll(".w[role=button]")], i = ws.indexOf(w);
+  const ws = [...w.closest(".tg").querySelectorAll(".w[role=button]")], i = ws.indexOf(w);
   const to = ws[Math.max(0, Math.min(ws.length - 1, isFinite(d) ? i + d : (d < 0 ? 0 : ws.length - 1)))];
   if (to === w) return;
   ws.forEach(x => x.tabIndex = x === to ? 0 : -1);

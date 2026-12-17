@@ -72,10 +72,10 @@ function dictLessonOf(ref){
 // «labas» a name; a quoted name («kavinėje „Saulė“») keeps its capital only through the «(название)» mark.
 const DICT_SENT_END = /[:.!?…]$/, DICT_END_QUOTES = /[“”"»]+$/;
 const DICT_OPEN = /^[„"«]/, DICT_NAME_MARK = /\((имя|название)[\s,;:)]/i;   // the mark = the first word in brackets: «(имя, муж.)», «(название; …)»
-function dictWordShows(lt){
+function dictWordShows(tg){
   const out = [];
   let start = true;
-  for (const w of String(lt || "").split(/\s+/)){
+  for (const w of String(tg || "").split(/\s+/)){
     const raw = w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, "");   // same stripping as tokens() (js/core.js)
     if (!raw) continue;
     out.push({raw, initial: DICT_OPEN.test(w) || start});
@@ -95,7 +95,7 @@ function dictWordShows(lt){
 const dictMemo = {key: "", m: new Map()};
 function dictPlan(c){
   if (!c || !c.next_review || SRS.isMastered(c)) return null;
-  const today = SRS.dayKey(), n = tokens(c.lt).length, base = n < 2 ? "type" : "build";
+  const today = SRS.dayKey(), n = tokens(c.tg).length, base = n < 2 ? "type" : "build";
   const young = [...(n >= 3 ? ["match"] : []), ...(typeof listenOn === "function" && listenOn() ? ["listen"] : []), base];
   if (dictMemo.key !== today){ dictMemo.key = today; dictMemo.m.clear(); }
   const best = (card, depth) => {                         // → {lo, loDate} from this card, or null (no path within reach)
@@ -116,7 +116,7 @@ function dictPlan(c){
     dictMemo.m.set(key, r);
     return r;
   };
-  const r = best({...c, lt: "x"}, 0);
+  const r = best({...c, tg: "x"}, 0);
   return r && {...r, next: c.next_review < today ? today : c.next_review};
 }
 // B5 note of a word (HTML). The word is learned with its FIRST learned phrase: «не раньше» = the earliest loDate over
@@ -136,11 +136,11 @@ function dictNote(e){
 }
 function dictBuild(){
   const phrases = new Map();                                     // lt → {lt, ru, card}
-  Object.values(SRS.deck).forEach(c => phrases.set(c.lt, {lt: c.lt, ru: c.ru || "", card: c}));
-  Object.entries(progress.sentences || {}).forEach(([lt, r]) => {
-    const p = phrases.get(lt);
-    if (p){ if (!p.ru) p.ru = (r && r.ru) || ""; }
-    else phrases.set(lt, {lt, ru: (r && r.ru) || "", card: null});
+  Object.values(SRS.deck).forEach(c => phrases.set(c.tg, {tg: c.tg, nt: c.nt || "", card: c}));
+  Object.entries(progress.sentences || {}).forEach(([tg, r]) => {
+    const p = phrases.get(tg);
+    if (p){ if (!p.nt) p.nt = (r && r.nt) || ""; }
+    else phrases.set(tg, {tg, nt: (r && r.nt) || "", card: null});
   });
   // lesson sentences already in the browser: their word glosses and phrase translations
   const pools = [...lessons, ...Object.values(lessonCache), ...Object.values(AT.packs),
@@ -148,21 +148,21 @@ function dictBuild(){
   const sentOf = new Map(), anyGloss = new Map();
   const named = new Map();                                       // key → capital form of a word glossed «(имя)» / «(название)»
   pools.forEach(P => (P && P.sentences || []).forEach(s => {
-    if (!s || !s.lt) return;
-    if (!sentOf.has(s.lt)) sentOf.set(s.lt, s);
+    if (!s || !s.tg) return;
+    if (!sentOf.has(s.tg)) sentOf.set(s.tg, s);
     Object.entries(s.words || {}).forEach(([w, tr]) => {
       const k = norm(w); if (!k || !tr) return;
       if (!anyGloss.has(k)) anyGloss.set(k, String(tr));
       if (named.has(k) || !DICT_NAME_MARK.test(String(tr))) return;
-      const raw = String(w).trim().replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, ""), inText = /^\p{Lu}/u.test(raw) ? "" : tokens(s.lt).find(t => norm(t) === k && /^\p{Lu}/u.test(t));
+      const raw = String(w).trim().replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, ""), inText = /^\p{Lu}/u.test(raw) ? "" : tokens(s.tg).find(t => norm(t) === k && /^\p{Lu}/u.test(t));
       named.set(k, /^\p{Lu}/u.test(raw) ? raw : inText || k.charAt(0).toUpperCase() + k.slice(1));
     });
   }));
   const dw = dict.dw = dueWords();
   // lt → {lesson key → {id, pack, when}}: from the finished lesson sessions, then the lesson of the SRS card
-  const met = new Map(), meet = (lt, id, pack, when) => {
-    if (!phrases.has(lt) || (!id && !pack)) return;
-    let m = met.get(lt); if (!m) met.set(lt, m = new Map());
+  const met = new Map(), meet = (tg, id, pack, when) => {
+    if (!phrases.has(tg) || (!id && !pack)) return;
+    let m = met.get(tg); if (!m) met.set(tg, m = new Map());
     const key = id || "p:" + pack, o = m.get(key);
     if (!o) m.set(key, {id, pack, when: when || ""}); else { if (String(when) > String(o.when)) o.when = when; if (!o.pack) o.pack = pack; }
   };
@@ -170,11 +170,11 @@ function dictBuild(){
   const first = new Map(), p4 = n => String(n).padStart(4, "0");
   (progress.sessions || []).forEach(x => (x.results || []).forEach((r, i) => {
     if (!r) return;
-    meet(r.lt, x.lessonId || "", x.pack || "", x.date || "");
+    meet(r.tg, x.lessonId || "", x.pack || "", x.date || "");
     const key = x.date ? String(x.date) + "#" + p4(i) : "";
-    if (key && phrases.has(r.lt) && (!first.has(r.lt) || key < first.get(r.lt))) first.set(r.lt, key);
+    if (key && phrases.has(r.tg) && (!first.has(r.tg) || key < first.get(r.tg))) first.set(r.tg, key);
   }));
-  Object.values(SRS.deck).forEach(c => meet(c.lt, c.lesson_id || "", "", c.added || ""));
+  Object.values(SRS.deck).forEach(c => meet(c.tg, c.lesson_id || "", "", c.added || ""));
   dict.idx = dictLessonIndex();
   // ids of lessons that are not in my list and the server didn't say why (e.g. the lesson of an SRS card) → ask it once
   const unknown = [...met.values()].flatMap(m => [...m.values()].map(r => r.id)).filter(id => id && !dict.idx.idx.has(id) && !archivedWhy(id));
@@ -187,34 +187,34 @@ function dictBuild(){
   const words = new Map();
   const shows = new Map();                                      // key → first capitalized form in a non-initial place (proper noun)
   phrases.forEach(p => {
-    const c = p.card, s = sentOf.get(p.lt), r = (progress.sentences || {})[p.lt];
-    if (!p.ru && s && s.ru) p.ru = s.ru;
-    p.refs = [...(met.get(p.lt) || new Map()).values()].sort((a, b) => String(b.when).localeCompare(String(a.when)));
-    p.added = first.get(p.lt) || (c && c.added ? String(c.added) : "");   // no lesson session → the SRS card day
+    const c = p.card, s = sentOf.get(p.tg), r = (progress.sentences || {})[p.tg];
+    if (!p.nt && s && s.nt) p.nt = s.nt;
+    p.refs = [...(met.get(p.tg) || new Map()).values()].sort((a, b) => String(b.when).localeCompare(String(a.when)));
+    p.added = first.get(p.tg) || (c && c.added ? String(c.added) : "");   // no lesson session → the SRS card day
     p.when = [c && c.last_review, c && c.added, r && r.last, p.refs[0] && p.refs[0].when].filter(Boolean).map(String).sort().pop() || "";
     const mastered = !!c && SRS.isMastered(c);
-    dictWordShows(p.lt).forEach(({raw, initial}) => {
+    dictWordShows(p.tg).forEach(({raw, initial}) => {
       const k = norm(raw); if (!/\p{L}/u.test(k)) return;
       let sh = shows.get(k); if (!sh) shows.set(k, sh = {cap: ""});
       if (!initial && /^\p{Lu}/u.test(raw) && !sh.cap) sh.cap = raw;
     });
-    wordKeys(p.lt).forEach((k, i) => {
+    wordKeys(p.tg).forEach((k, i) => {
       let e = words.get(k);
-      if (!e) words.set(k, e = {k, phrases: [], learned: false, due: dw.due.has(k), card: false, ru: "", added: ""});
-      const ak = !p.added ? "" : first.has(p.lt) ? p.added + "#" + p4(i) : p.added;   // in a lesson: the word's own place breaks the tie
+      if (!e) words.set(k, e = {k, phrases: [], learned: false, due: dw.due.has(k), card: false, nt: "", added: ""});
+      const ak = !p.added ? "" : first.has(p.tg) ? p.added + "#" + p4(i) : p.added;   // in a lesson: the word's own place breaks the tie
       if (ak && (!e.added || ak < e.added)) e.added = ak;
       if (!e.phrases.includes(p)) e.phrases.push(p);
       e.learned = e.learned || mastered; e.card = e.card || !!c;
-      if (!e.ru && s) { const g = glossFor(s, tokens(p.lt).find(w => norm(w) === k) || k); if (g) e.ru = String(g); }
+      if (!e.nt && s) { const g = glossFor(s, tokens(p.tg).find(w => norm(w) === k) || k); if (g) e.nt = String(g); }
     });
   });
   const out = [...words.values()];
   out.forEach(e => {
-    if (!e.ru) e.ru = anyGloss.get(e.k) || "";
+    if (!e.nt) e.nt = anyGloss.get(e.k) || "";
     e.phrases.sort((a, b) => String(b.when).localeCompare(String(a.when)));
     e.when = e.phrases[0].when; e.n = e.phrases.length; e.problem = wsProblem(e.k);
     e.stage = e.problem ? "problem" : e.due ? "due" : e.learned ? "learned" : "learning";
-    e.plain = plain(e.k); e.ruLow = e.ru.toLowerCase();
+    e.plain = plain(e.k); e.ntLow = e.nt.toLowerCase();
     const sh = shows.get(e.k); e.disp = named.get(e.k) || (sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
   });
   return out;
@@ -232,7 +232,7 @@ function dictCounts(words){
 function dictMatch(e, q){
   if (!q) return true;
   const ql = q.toLowerCase(), qp = plain(q);
-  return e.k.includes(ql) || (qp && e.plain.includes(qp)) || e.ruLow.includes(ql);
+  return e.k.includes(ql) || (qp && e.plain.includes(qp)) || e.ntLow.includes(ql);
 }
 
 // ---------- drawing ----------
@@ -300,7 +300,7 @@ function dictView(k, shown){
       <b class="dw-lt">${esc(e.disp || k)}</b><button class="dw-say" data-say="${esc(k)}" title="Озвучить слово" aria-label="Озвучить">🔊</button>
       <span class="dw-badge" title="${DICT_BADGE_TITLE[e.stage]}">${DICT_BADGE[e.stage]}</span>
       <span class="muted dv-n">${fmtNum(n)} ${plural(n, "фраза", "фразы", "фраз")}</span></div>
-    <div class="dv-ru muted">${esc(e.ru || "")}</div><div class="dv-list" id="dvList"></div>`;
+    <div class="dv-ru muted">${esc(e.nt || "")}</div><div class="dv-list" id="dvList"></div>`;
   $("#dvBack").onclick = dictViewClose;
   dictViewMore(e, 0);
   if (!shown){ const t = $("#tab-dict").getBoundingClientRect().top; if (t < 0) window.scrollBy(0, t - 8); }   // its top in sight
@@ -354,7 +354,7 @@ const dictInPhrases = n => `${fmtNum(n)} ${plural(n, "фразе", "фразах
 const dictRow = e => `<div class="dw" data-k="${esc(e.k)}">
     <div class="dw-row" role="button" tabindex="0"><b class="dw-lt">${esc(e.disp || e.k)}</b>
       <button class="dw-say" data-say="${esc(e.k)}" title="Озвучить слово" aria-label="Озвучить">🔊</button>
-      <span class="dw-ru${e.ru ? "" : " none"}">${esc(e.ru || "—")}</span>
+      <span class="dw-ru${e.nt ? "" : " none"}">${esc(e.nt || "—")}</span>
       <span class="dw-n" title="Встретилось в ${dictInPhrases(e.n)}">${fmtNum(e.n)} ${phrWord(e.n)}</span>
       <span class="dw-badge b-${e.stage}" title="${DICT_BADGE_TITLE[e.stage]}">${DICT_BADGE[e.stage]}</span></div></div>`;
 // draws the rows from `from` to dict.shown, then the «Показать ещё» sentinel if there is more
@@ -391,8 +391,8 @@ function dictTrainUI(){
 function dictTrain(keys){ dictLeave(); startWordsReview(keys); }
 // the phrase with the word marked (<mark>) and its other ⚠️ / 🔁 words (no «освежено» here)
 function dictPhrase(p, k){
-  const marks = focusMarks(p.lt, dict.dw);
-  const lt = p.lt.split(/(\s+)/).map(w => {
+  const marks = focusMarks(p.tg, dict.dw);
+  const tg = p.tg.split(/(\s+)/).map(w => {
     if (!/\S/.test(w)) return esc(w);
     const key = norm(w), m = marks.get(key);
     if (key !== k && (!m || m.cls === "fresh")) return esc(w);
@@ -401,8 +401,8 @@ function dictPhrase(p, k){
     return `${esc(a)}<span class="w ${m.cls}" title="${m.cls === "prob" ? "ошибка в этом слове" : "пора повторить"}">${esc(mid)}</span>${esc(z)}`;
   }).join("");
   const [first, ...rest] = p.refs;
-  return `<div class="dw-ph"><div class="dw-ph-lt">${lt} <button class="dw-say" data-say="${esc(p.lt)}" title="Озвучить фразу" aria-label="Озвучить фразу">🔊</button></div>
-    <div class="dw-ph-ru muted">${esc(p.ru || "—")}</div>${first ? `<div class="dw-ls">${dictLessonLine(first)}${rest.length
+  return `<div class="dw-ph"><div class="dw-ph-lt">${tg} <button class="dw-say" data-say="${esc(p.tg)}" title="Озвучить фразу" aria-label="Озвучить фразу">🔊</button></div>
+    <div class="dw-ph-ru muted">${esc(p.nt || "—")}</div>${first ? `<div class="dw-ls">${dictLessonLine(first)}${rest.length
       ? `<button class="dl-more" data-lsmore>+ ещё в ${rest.length} ${plural(rest.length, "уроке", "уроках", "уроках")}</button><div class="dl-rest hidden">${rest.map(dictLessonLine).join("")}</div>` : ""}</div>` : ""}</div>`;
 }
 function dictLessonLine(ref){

@@ -42,7 +42,7 @@ function titleHTML(t){
 
 // ---------- split ----------
 // exercises of a sentence, as startGame builds them: ⌨️/🎧 always, 🧩 for 2+ words, 🔗 when matchable
-const sentEx = (s, all) => 1 + (tokens(s.lt).length > 1 ? 1 : 0) + (matchable(s, all) ? 1 : 0);
+const sentEx = (s, all) => 1 + (tokens(s.tg).length > 1 ? 1 : 0) + (matchable(s, all) ? 1 : 0);
 // ≤ 12 sentences → one lesson; more → n contiguous parts, balanced by exercises, each about 12–20 (≥ 2 sentences)
 function splitParts(sents){
   if (sents.length <= CH_SPLIT_OVER) return [sents];
@@ -84,12 +84,13 @@ function parseImport(raw){
   const t = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
   const a = t.indexOf("{"), b = t.lastIndexOf("}");
   if (a < 0 || b < 0) throw new Error("Не вижу JSON в тексте");
-  const d = JSON.parse(t.slice(a, b + 1));
+  const d = normPack(JSON.parse(t.slice(a, b + 1)), {course: CURRENT_COURSE});   // Я2: lt/ru, tg/nt or <code> pairs
   const one = c => {
     if (!c || typeof c !== "object") throw new Error("в главе нет предложений");
+    c = normPack(c, {course: CURRENT_COURSE});
     const arr = Array.isArray(c.story) ? c.story : c.sentences;
     if (!Array.isArray(arr) || !arr.length) throw new Error(c.title || c.pack ? `В «${c.title || c.pack}» нет sentences` : "В уроке нет sentences");
-    const sentences = arr.filter(s => s && s.lt && s.ru);
+    const sentences = arr.filter(s => s && s.tg && s.nt);
     if (!sentences.length) throw new Error("Нет предложений с lt и ru");
     const title = String(c.title || c.pack || "Урок " + new Date().toLocaleDateString("ru"));
     const old = !c.title && !Array.isArray(c.story);

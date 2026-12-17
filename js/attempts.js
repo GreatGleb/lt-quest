@@ -16,7 +16,7 @@ function compactAttempt(g){
     elapsedMs:g.elapsedMs||0, startedAt:g.startedAt, savedAt:g.savedAt, xpStart:g.xpStart, xpPending:g.xpPending||0, warmXp:g.warmXp||0, warmPaid:!!g.warmPaid, onlyMistakes:!!g.onlyMistakes, pendingAdvance:!!g.pendingAdvance, visits:g.visits||1};
 }
 // "pick" (choose the translation) is gone: a step of an attempt saved before → 🔗 match if the sentence has it, else build / type
-const pickToNew = (s, sents) => !s ? "type" : matchable(s, sents) ? "match" : tokens(s.lt).length > 1 ? "build" : "type";
+const pickToNew = (s, sents) => !s ? "type" : matchable(s, sents) ? "match" : tokens(s.tg).length > 1 ? "build" : "type";
 function expandAttempt(a){
   const pack = AT.packs[a.key];
   const sents = pack.sentences.map((s,i)=>({...s, i}));
@@ -31,6 +31,7 @@ function expandAttempt(a){
 }
 // old single-session format → attempts
 function loadAttempts(raw){
+  raw = normSession(raw, {course: CURRENT_COURSE});   // Я2: a session saved before (lt / ru) → tg / nt
   if (raw && raw.v === 2) return {v:2, packs:raw.packs||{}, attempts:raw.attempts||[]};
   const out = {v:2, packs:{}, attempts:[]};
   if (raw && raw.queue && raw.pack && raw.pos < raw.queue.length){

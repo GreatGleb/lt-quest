@@ -29,10 +29,10 @@ function dueWords(){
   const today = SRS.dayKey(), due = new Map(), fresh = new Map(), secure = new Set();
   Object.values(SRS.deck).forEach(c => {
     const isDue = c.next_review <= today;
-    if (!isDue && c.interval >= FOCUS_SECURE_DAYS) tokens(c.lt).forEach(w => secure.add(norm(w)));
+    if (!isDue && c.interval >= FOCUS_SECURE_DAYS) tokens(c.tg).forEach(w => secure.add(norm(w)));
     if (!isDue && !(c.last_review === today && c.review_count > 0)) return;   // a card new from a lesson is not "refreshed"
     const m = isDue ? due : fresh;
-    tokens(c.lt).forEach(w => { const k = dueKey(w); if (k && !m.has(k)) m.set(k, c.lt); });
+    tokens(c.tg).forEach(w => { const k = dueKey(w); if (k && !m.has(k)) m.set(k, c.tg); });
   });
   secure.forEach(k => due.delete(k));
   return {due, fresh, secure};
@@ -42,15 +42,15 @@ function wordFocus(k, dw){
   if (!k || !dw || !/\p{L}/u.test(k)) return null;
   if (wsProblem(k)) return {cls: "prob", err: wsGet(k)[1]};
   if (!dueKey(k)) return null;
-  if (dw.due.has(k)) return {cls: "due", lt: dw.due.get(k)};
-  if (dw.fresh.has(k)) return {cls: "fresh", lt: dw.fresh.get(k)};
+  if (dw.due.has(k)) return {cls: "due", tg: dw.due.get(k)};
+  if (dw.fresh.has(k)) return {cls: "fresh", tg: dw.fresh.get(k)};
   return null;
 }
 /** form key → mark for ONE sentence: ≤ FOCUS_MAX words (⚠️ first, then 🔁); «освежено» only when nothing else is marked. */
-function focusMarks(lt, dw){
+function focusMarks(tg, dw){
   const out = new Map();
   if (!dw) return out;
-  const all = [...new Set(tokens(String(lt || "")).map(norm))].map(k => ({k, m: wordFocus(k, dw)})).filter(x => x.m);
+  const all = [...new Set(tokens(String(tg || "")).map(norm))].map(k => ({k, m: wordFocus(k, dw)})).filter(x => x.m);
   const rank = x => x.m.cls === "prob" ? 1000 + x.m.err : x.k.length;
   let pick = all.filter(x => x.m.cls !== "fresh");
   if (!pick.length) pick = all;

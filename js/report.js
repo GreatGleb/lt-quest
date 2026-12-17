@@ -30,17 +30,17 @@ function sessionsByDay(){
 // most ACT_MAX entries (it is saved with the progress: usually ~130 chars an entry ≈ 80 000 of the server's 400 000; 100+ answers a day → ~5 days kept).
 // `s` is set by a copy → what is done after it is «не отправлено».
 const ACT_DAYS = 30, ACT_MAX = 600;
-const actRu = lt => (SRS.deck[lt] || {}).ru || ((progress.sentences || {})[lt] || {}).ru || "";
+const actNt = tg => (SRS.deck[tg] || {}).nt || ((progress.sentences || {})[tg] || {}).nt || "";
 const ACT_KINDS = [["warm", "🔥 Разминка перед уроками"], ["review", "🔁 Повторение"],
                    ["problems", "⚠️ Ошибки (проблемные)"], ["words", "🎯 Тренировки слов"]];
 // called by srsReviewed (js/review.js) from grade(): G.queue[G.pos] is the answered step, G.answers[G.pos] its answer
-function logAct(lt, kind, r){
+function logAct(tg, kind, r){
   if (!kind) return;
   const q = G && G.queue && G.queue[G.pos], a = G && G.answers && G.answers[G.pos];
-  const e = {t: new Date().toISOString(), d: todayKey(), k: kind, lt: String(lt).slice(0, 160), r};
+  const e = {t: new Date().toISOString(), d: todayKey(), k: kind, tg: String(tg).slice(0, 160), r};
   if (r !== "ok"){
-    const ru = q && q.s && q.s.lt === lt ? q.s.ru : "";
-    if (ru && !actRu(lt)) e.ru = String(ru).slice(0, 100);
+    const nt = q && q.s && q.s.tg === tg ? q.s.nt : "";
+    if (nt && !actNt(tg)) e.nt = String(nt).slice(0, 100);
     if (a && a.err) e.e = String(a.err).slice(0, 120);
   }
   const L = progress.acts = Array.isArray(progress.acts) ? progress.acts : [];
@@ -96,9 +96,9 @@ function summarize(sess){
   const correct = sum("correct"), answered = sum("answered");
   const by = new Map();
   sess.forEach(s=>(s.results||[]).forEach(r=>{
-    const e = by.get(r.lt) || {lt:r.lt, ru:r.ru, hist:[], errors:[]};
+    const e = by.get(r.tg) || {tg:r.tg, nt:r.nt, hist:[], errors:[]};
     e.hist.push(r.st); (r.errors||[]).forEach(x=>{ if (!e.errors.includes(x)) e.errors.push(x); });
-    by.set(r.lt, e);
+    by.set(r.tg, e);
   }));
   const cat = {mastered:[], fixed:[], shaky:[], weak:[]};
   by.forEach(e=>{
@@ -110,21 +110,21 @@ function summarize(sess){
   });
   return {correct, answered, pct: answered ? Math.round(100*correct/answered) : 0, mins: sum("mins"), xp: sum("xpGained"), ...cat};
 }
-const errLine = e => `- ${e.lt}${e.ru?" ("+e.ru+")":""}${e.errors.length?" — "+e.errors.slice(0,4).join("; "):""}`;
+const errLine = e => `- ${e.tg}${e.nt?" ("+e.nt+")":""}${e.errors.length?" — "+e.errors.slice(0,4).join("; "):""}`;
 // one kind of answers outside lessons: «верно k из n», the right phrases in short, the mistakes in full
 function actLines(label, acts, secs){
   const by = new Map();
   acts.forEach(x=>{
-    const e = by.get(x.lt) || {lt:x.lt, ru:actRu(x.lt), rs:[], errors:[]};
-    e.rs.push(x.r); if (x.ru) e.ru = x.ru; if (x.e && !e.errors.includes(x.e)) e.errors.push(x.e);
-    by.set(x.lt, e);
+    const e = by.get(x.tg) || {tg:x.tg, nt:actNt(x.tg), rs:[], errors:[]};
+    e.rs.push(x.r); if (x.nt) e.nt = x.nt; if (x.e && !e.errors.includes(x.e)) e.errors.push(x.e);
+    by.set(x.tg, e);
   });
   // counted by PHRASE (a phrase answered in two rounds is one): верно = without a wrong answer = ✅ + 🟡
   const es = [...by.values()];
   const bad = es.filter(e=>e.rs.includes("bad")), meh = es.filter(e=>!e.rs.includes("bad") && e.rs.some(r=>r!=="ok")),
         okd = es.filter(e=>e.rs.every(r=>r==="ok")), n = es.length;
   const L = [`${label}: ${n} ${phrWord(n)} · верно ${n - bad.length} из ${n}${secs > 0 ? ` · ⏱ ${durShort(secs)}` : ""}`];
-  if (okd.length) L.push(`✅ Верно (${okd.length}): ${okd.map(e=>e.lt).join(" · ")}`);
+  if (okd.length) L.push(`✅ Верно (${okd.length}): ${okd.map(e=>e.tg).join(" · ")}`);
   if (meh.length){ L.push(`🟡 Почти (диакритика / подсказка) (${meh.length}):`); meh.forEach(e=>L.push(errLine(e))); }
   if (bad.length){ L.push(`❌ Ошибки (${bad.length}):`); bad.forEach(e=>L.push(errLine(e))); }
   return L;
@@ -139,7 +139,7 @@ function attemptLines(a){
   Object.keys(a.stats || {}).forEach(i=>{
     const st = a.stats[i], s = sents[i];
     if (!s || !(st.errors || []).length) return;
-    L.push(`  ${st.bad ? "❌" : "🟡"} ${s.lt}${s.ru?" ("+s.ru+")":""} — ${st.errors.slice(0,4).join("; ")}`);
+    L.push(`  ${st.bad ? "❌" : "🟡"} ${s.tg}${s.nt?" ("+s.nt+")":""} — ${st.errors.slice(0,4).join("; ")}`);
   });
   return L;
 }
@@ -190,7 +190,7 @@ function reportFor(groups){
   }
   if (all.length){
     L.push("");
-    L.push(`✅ Освоено (${sm.mastered.length}):`); sm.mastered.forEach(e=>L.push(`- ${e.lt}`));
+    L.push(`✅ Освоено (${sm.mastered.length}):`); sm.mastered.forEach(e=>L.push(`- ${e.tg}`));
     if (sm.fixed.length){ L.push(""); L.push(`🔁 Были ошибки, но исправил (${sm.fixed.length}):`); sm.fixed.forEach(e=>L.push(errLine(e))); }
     if (sm.shaky.length){ L.push(""); L.push(`🟡 Почти (диакритика / подсказка) (${sm.shaky.length}):`); sm.shaky.forEach(e=>L.push(errLine(e))); }
     if (sm.weak.length){ L.push(""); L.push(`❌ Ошибки (${sm.weak.length}):`); sm.weak.forEach(e=>L.push(errLine(e))); }
@@ -315,7 +315,7 @@ function renderHistory(){
           <details><summary class="muted" style="cursor:pointer;font-size:13px">показать отчёт</summary><pre class="report">${esc(lessonReport(s))}</pre></details>`).join("")}
       </details>` : ""}
       ${kinds.length ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Повторы (${kinds.length})</summary>
-        ${kinds.map(x=>{ const n = new Set(x.acts.map(e=>e.lt)).size, bad = new Set(x.acts.filter(e=>e.r==="bad").map(e=>e.lt)).size,
+        ${kinds.map(x=>{ const n = new Set(x.acts.map(e=>e.tg)).size, bad = new Set(x.acts.filter(e=>e.r==="bad").map(e=>e.tg)).size,
                              sent = x.acts.every(e=>e.s), some = x.acts.some(e=>e.s);
           return `<div class="pk" style="margin-top:8px"><div><b>${esc(x.label)}</b><br>
             <span class="muted" style="font-size:13px">${n} ${phrWord(n)}${bad ? ` · ❌ ${bad} с ошибкой` : ""}${x.secs ? ` · ⏱ ${fmtDur(x.secs)}` : ""}${sent ? " · 📨 отправлен" : ""}</span></div>
@@ -398,26 +398,26 @@ function finish(){
   lines.push(`Точность: ${G.correct}/${G.answered} (${pct}%)`);
   lines.push("");
   lines.push(`✅ Без ошибок (${mastered.length}):`);
-  mastered.forEach(x=>lines.push(`- ${x.s.lt}`));
-  if (shaky.length){ lines.push(""); lines.push(`🟡 Почти (диакритика или с подсказкой) (${shaky.length}):`); shaky.forEach(x=>lines.push(`- ${x.s.lt} — ${x.errors.join("; ")}`)); }
-  if (weak.length){ lines.push(""); lines.push(`❌ Ошибки (${weak.length}):`); weak.forEach(x=>lines.push(`- ${x.s.lt} (${x.s.ru}) — ${x.errors.join("; ")}`)); }
+  mastered.forEach(x=>lines.push(`- ${x.s.tg}`));
+  if (shaky.length){ lines.push(""); lines.push(`🟡 Почти (диакритика или с подсказкой) (${shaky.length}):`); shaky.forEach(x=>lines.push(`- ${x.s.tg} — ${x.errors.join("; ")}`)); }
+  if (weak.length){ lines.push(""); lines.push(`❌ Ошибки (${weak.length}):`); weak.forEach(x=>lines.push(`- ${x.s.tg} (${x.s.nt}) — ${x.errors.join("; ")}`)); }
   // read-only phrases (lessonPlan, play.js): read, not drilled — no stats, not in progress.sentences / SRS from here
   const readOnly = G.onlyMistakes ? [] : G.pack.sentences.filter((s,i)=>!G.stats[i]);
-  if (readOnly.length){ lines.push(""); lines.push(`📖 только чтение (${readOnly.length}):`); readOnly.forEach(s=>lines.push(`- ${s.lt}`)); }
+  if (readOnly.length){ lines.push(""); lines.push(`📖 только чтение (${readOnly.length}):`); readOnly.forEach(s=>lines.push(`- ${s.tg}`)); }
   const report = lines.join("\n");
 
   // ---- persist progress ----
   stats.forEach(x=>{
-    const r = progress.sentences[x.s.lt] || {ru:x.s.ru, ok:0, bad:0, seen:0};
-    r.ru = x.s.ru; r.ok += x.ok; r.bad += x.bad; r.seen++; r.last = day;
+    const r = progress.sentences[x.s.tg] || {nt:x.s.nt, ok:0, bad:0, seen:0};
+    r.nt = x.s.nt; r.ok += x.ok; r.bad += x.bad; r.seen++; r.last = day;
     r.lastResult = x.bad ? "ошибка" : x.errors.length ? "почти" : "ок";
-    progress.sentences[x.s.lt] = r;
+    progress.sentences[x.s.tg] = r;
   });
   progress.sessions.push({date:now.toISOString(), day, pack:G.pack.pack, lessonId:G.pack.id||"", level:G.pack.level||"",
     started: G.startedAt ? new Date(G.startedAt).toISOString() : "",
     correct:G.correct, answered:G.answered, pct, mins, secs, xpGained, mistakesOnly:!!G.onlyMistakes,
-    weak: weak.map(x=>x.s.lt),
-    results: stats.map(x=>({lt:x.s.lt, ru:x.s.ru, st: x.bad ? "bad" : x.errors.length ? "meh" : "ok", errors:x.errors.slice(0,6)})),
+    weak: weak.map(x=>x.s.tg),
+    results: stats.map(x=>({tg:x.s.tg, nt:x.s.nt, st: x.bad ? "bad" : x.errors.length ? "meh" : "ok", errors:x.errors.slice(0,6)})),
     report});
   G.sessIndex = progress.sessions.length - 1;
   const key = G.pack.id || G.pack.pack;
@@ -431,7 +431,7 @@ function finish(){
   try { SRS.recordLesson(G.queue.map(q=>q.warm ? null : q), G.answers, G.pack.id || ""); } catch(e){ console.error("SRS", e); }
   // rid = id of this result: a retried save carries the same rid, so the server writes it only once
   const reportBody = {rid: G.aid + "-" + now.getTime().toString(36), lessonId:G.pack.id||"", pack:G.pack.pack, level:G.pack.level||"", text:report,
-    game:{pct, correct:G.correct, answered:G.answered, mins, weak:weak.map(x=>x.s.lt)}};
+    game:{pct, correct:G.correct, answered:G.answered, mins, weak:weak.map(x=>x.s.tg)}};
 
   $("#doneEmoji").textContent = pct>=90?"🏆":pct>=70?"🎉":"💪";
   $("#doneTitle").textContent = pct>=90?"Puiku!":pct>=70?"Gerai!":"Dar kartą!";

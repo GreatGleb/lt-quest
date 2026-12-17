@@ -36,7 +36,7 @@ async function openChapterReader(g, box){
     $("#readerSheet").classList.remove("hidden");
     $("#readerSheet .sheet-card").scrollTop = 0;
     applySoundUI();
-    wordsRead(sents.map(s => s.lt));
+    wordsRead(sents.map(s => s.tg));
   } catch(e){ toast("⚠️ " + esc(e.message)); }
 }
 function closeReader(){

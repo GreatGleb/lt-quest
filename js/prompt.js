@@ -33,7 +33,7 @@ async function loadPromptCtx(key){
   if (!g){ promptCtx = null; return updatePromptText(); }
   promptCtx = {key, title: g.title, level: g.level, last: []};
   updatePromptText();
-  try { const L = await loadLesson(g.lessons[g.lessons.length - 1]); if (promptCtx && promptCtx.key === key){ promptCtx.last = L.sentences.slice(-8).map(s => s.lt); updatePromptText(); } } catch(e){}
+  try { const L = await loadLesson(g.lessons[g.lessons.length - 1]); if (promptCtx && promptCtx.key === key){ promptCtx.last = L.sentences.slice(-8).map(s => s.tg); updatePromptText(); } } catch(e){}
 }
 let promptMode = "new", promptPart = 1;
 
@@ -56,9 +56,9 @@ function promptWords(max = PROMPT_WORDS_MAX){
   const out = [], seen = new Set();
   const put = (item, key) => { if (out.length < max && !seen.has(key)){ seen.add(key); out.push(item); } };
   [...probs, ...due].forEach(c => {
-    const ws = tokens(c.lt).filter(w => /\p{L}/u.test(w));
+    const ws = tokens(c.tg).filter(w => /\p{L}/u.test(w));
     if (!ws.length) return;
-    if (ws.length <= 4) put(c.lt.trim().replace(/[.!?…]+$/, ""), norm(c.lt));
+    if (ws.length <= 4) put(c.tg.trim().replace(/[.!?…]+$/, ""), norm(c.tg));
     else ws.forEach(w => { const k = dueKey(w); if (k) put(k, k); });
   });
   return out;

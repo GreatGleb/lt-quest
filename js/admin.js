@@ -6,7 +6,7 @@ function parseLessonList(text){
   const d = JSON.parse(t);
   const list = Array.isArray(d) ? d : Array.isArray(d.lessons) ? d.lessons : Array.isArray(d.packs) ? d.packs : (d && d.sentences ? [d] : null);
   if (!list) throw new Error("не нашёл в файле список уроков");
-  const ok = list.filter(p=>p && Array.isArray(p.sentences) && p.sentences.length);
+  const ok = list.map(p => normPack(p, {course: CURRENT_COURSE})).filter(p=>p && Array.isArray(p.sentences) && p.sentences.length);   // Я2: old files (lt/ru) too
   if (!ok.length) throw new Error("в файле нет уроков с sentences");
   return ok;
 }
@@ -64,9 +64,9 @@ $("#exportBtn").onclick = () => {
 async function importData(d){
   toast("⏳ Переношу…");
   let added = 0;
-  for (const p of (d.packs||[])) { try { await addLesson(p); added++; } catch(e){} }
+  for (const p of (d.packs||[])) { try { await addLesson(normPack(p, {course: CURRENT_COURSE})); added++; } catch(e){} }   // Я2: a backup file of the old format (lt/ru) too
   if (d.progress){
-    progress = {...emptyProgress(), ...d.progress}; xp = progress.xp||0; $("#xp").textContent = xp;
+    progress = {...emptyProgress(), ...normProgress(d.progress)}; xp = progress.xp||0; $("#xp").textContent = xp;
     await saveProgress({replace: true});          // as in the file, not merged with what the server has (js/merge.js)
   }
   toast(`✅ Перенесено: ${added} уроков, ${progress.sessions.length} игр, ${xp} XP`);

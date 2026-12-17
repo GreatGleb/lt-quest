@@ -8,7 +8,8 @@
 // or copy a «верни строго мой текст» message. Source + parts: localStorage ltq_owntext (guest and logged-in alike).
 const OWN_KEY = "ltq_owntext", OWN_PART = 40;
 const ownKey = () => ckey(OWN_KEY);
-const ownState = () => store.get(ownKey(), null);
+// Я2: parts kept before (lt / ru) are read as tg / nt
+const ownState = () => { const s = store.get(ownKey(), null); if (s && s.got) Object.keys(s.got).forEach(k => { s.got[k] = normPack(s.got[k], {course: CURRENT_COURSE}); }); return s; };
 // the text → {title, sents, total, parts:[[sentence…]…]}; ≤ CH_MAX_SENTS phrases, parts of ~40 on sentence boundaries
 function ownSplit(text){
   const {title, sents, total} = splitStory(text);
@@ -91,10 +92,10 @@ function ownCheckPart(src, d){
   (d.fixes || []).forEach(f => { const w = ownNorm(f && f.was), n = ownNorm(f && f.now);
     // no look-behind (Safari < 16.4): the char before is captured and put back
     if (w) s = s.replace(new RegExp("(^|[^\\p{L}\\p{N}])" + esc_(w) + "(?![\\p{L}\\p{N}])", "gu"), (_, pre) => pre + n); });
-  const got = ownNorm((d.story || []).map(x => x && x.lt).filter(Boolean).join(" "));
+  const got = ownNorm((d.story || []).map(x => x && x.tg).filter(Boolean).join(" "));
   return got === s ? [] : ownDiff(s, got);
 }
-const ownRaw = raw => { try { const t = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/, ""), a = t.indexOf("{"), b = t.lastIndexOf("}"); return JSON.parse(t.slice(a, b + 1)); } catch(e){ return null; } };
+const ownRaw = raw => { try { const t = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/, ""), a = t.indexOf("{"), b = t.lastIndexOf("}"); return normPack(JSON.parse(t.slice(a, b + 1)), {course: CURRENT_COURSE}); } catch(e){ return null; } };
 let ownForce = false;
 // called by «▶ Добавить и играть» (js/home.js) with the parsed chapters: {chs, fixes, note} to go on, or null = stop here
 function ownImport(raw, chs){
@@ -105,7 +106,7 @@ function ownImport(raw, chs){
   if (!s) return {chs, fixes, done(){}, note: "Исходного текста нет в этом браузере — сверку пропустили."};
   const n = s.parts.length, k = Math.max(1, Math.min(n, +d.part || 1));
   if ((+d.parts || 1) !== n){ err.innerHTML = `⚠️ Это ответ на другой текст: в нём ${+d.parts || 1} ч., а в твоём тексте ${n}. Открой «📋 Промпт для ChatGPT» → «📝 Мой текст» и скопируй промпт заново.`; return null; }
-  const long = d.story.map(x => x && x.lt || "").filter(x => x.length > 200);
+  const long = d.story.map(x => x && x.tg || "").filter(x => x.length > 200);
   const diff = ownForce ? [] : ownCheckPart(s.parts[k - 1].join(" "), d).concat(long.map(x => ({was: "", now: x.slice(0, 60) + "…", long: true})));
   ownForce = false;
   if (diff.length){
@@ -136,7 +137,7 @@ function ownImport(raw, chs){
   }
   // the last part: one chapter of all the parts, at once (answer 6а)
   const all = [], allFixes = [];
-  for (let i = 1; i <= n; i++){ all.push(...s.got[i].story.filter(x => x && x.lt && x.ru)); allFixes.push(...(s.got[i].fixes || [])); }
+  for (let i = 1; i <= n; i++){ all.push(...s.got[i].story.filter(x => x && x.tg && x.nt)); allFixes.push(...(s.got[i].fixes || [])); }
   const first = s.got[1];
   // the source stays until the chapter is in (a day limit / no connection → paste the last part again: the server
   // skips the lessons already added and adds the rest)

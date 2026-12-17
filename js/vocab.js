@@ -9,14 +9,14 @@
 // - Слов из пройденных уроков (= «Уникальных» of the plan) / Выучено: NOT stored, worked out from SRS.deck ∪ progress.sentences every time the card is drawn.
 const VOCAB_LEVELS = [["A1", 500], ["A2", 1000], ["B1", 2000], ["B2", 4000], ["C1", 8000], ["C2", 15000]];
 
-const wordKeys = lt => tokens(String(lt || "")).map(norm).filter(k => /\p{L}/u.test(k));
+const wordKeys = tg => tokens(String(tg || "")).map(norm).filter(k => /\p{L}/u.test(k));
 const fmtNum = n => Number(n || 0).toLocaleString("ru");
 
 // ---------- Прочитано ----------
 function wordsBackfill(){
   let n = 0;
-  Object.entries(progress.sentences || {}).forEach(([lt, r]) => { n += ((r.ok || 0) + (r.bad || 0) + (r.seen || 0)) * wordKeys(lt).length; });
-  Object.values(SRS.deck).forEach(c => { n += (c.review_count || 0) * wordKeys(c.lt).length; });
+  Object.entries(progress.sentences || {}).forEach(([tg, r]) => { n += ((r.ok || 0) + (r.bad || 0) + (r.seen || 0)) * wordKeys(tg).length; });
+  Object.values(SRS.deck).forEach(c => { n += (c.review_count || 0) * wordKeys(c.tg).length; });
   return {read: n};
 }
 const wordsState = () => progress.words || (progress.words = wordsBackfill());
@@ -30,8 +30,8 @@ function wordsRead(lts){
 }
 // play.js next(): first view of a reading screen of this attempt
 function wordsSeen(step){
-  if (step.type === "learn") wordsRead(step.s.lt);
-  else if (step.type === "read") wordsRead(G.pack.sentences.map(s => s.lt));
+  if (step.type === "learn") wordsRead(step.s.tg);
+  else if (step.type === "read") wordsRead(G.pack.sentences.map(s => s.tg));
 }
 
 // ---------- per word: meetings and mistakes (step 4.5.1, «📖 Словарь») ----------
@@ -46,9 +46,9 @@ function wordsSeen(step){
 // Old players: meetings estimated once from progress.sentences + SRS review_count (as «Прочитано»), no old mistakes
 // (phrase-level errors can't tell which word was wrong). Cloud: also mirrored in ltq_wstat_<nick> (more meetings wins).
 function wstatBackfill(){
-  const m = {}, add = (lt, n) => { if (n > 0) wordKeys(lt).forEach(k => m[k] = (m[k] || 0) + n); };
-  Object.entries(progress.sentences || {}).forEach(([lt, r]) => add(lt, (r.ok || 0) + (r.bad || 0) + (r.seen || 0)));
-  Object.values(SRS.deck).forEach(c => add(c.lt, c.review_count || 0));
+  const m = {}, add = (tg, n) => { if (n > 0) wordKeys(tg).forEach(k => m[k] = (m[k] || 0) + n); };
+  Object.entries(progress.sentences || {}).forEach(([tg, r]) => add(tg, (r.ok || 0) + (r.bad || 0) + (r.seen || 0)));
+  Object.values(SRS.deck).forEach(c => add(c.tg, c.review_count || 0));
   return m;
 }
 const wsTotal = m => Object.values(m || {}).reduce((a, v) => a + (typeof v === "number" ? v : (v && v[0]) || 0), 0);
@@ -90,7 +90,7 @@ function wordStats(){
   const m = new Map();
   Object.values(SRS.deck).forEach(c => {
     const good = c.last_result === "ok" && c.active_ok > 0, mastered = SRS.isMastered(c);
-    new Set(wordKeys(c.lt)).forEach(k => {
+    new Set(wordKeys(c.tg)).forEach(k => {
       let x = m.get(k); if (!x) m.set(k, x = {ph: 0, done: 0, ok: 0, days: new Set(), learned: false, last: "", fresh: ""});
       x.ph++; if (c.last_result) x.done++;
       if (good){ x.ok++; [c.added, c.last_review].forEach(d => { if (d) x.days.add(String(d)); }); }
@@ -103,20 +103,20 @@ function wordStats(){
   return m;
 }
 // 🧩 build / ✍️ translate: the whole phrase is the answer (got = what was built / typed)
-function phraseWordRes(lt, res, got){
+function phraseWordRes(tg, res, got){
   const out = {};
-  if (res === "ok") wordKeys(lt).forEach(k => out[k] = "ok");
+  if (res === "ok") wordKeys(tg).forEach(k => out[k] = "ok");
   else if (res === "bad"){
-    const r = typedWordRes(got, lt), none = Object.values(r).every(x => x === "bad"), st = none ? wordStats() : null;
-    tokens(lt).forEach(w => { const k = dueKey(w); if (k && r[k] === "bad" && !(none && (st.get(k) || {}).known)) out[k] = "bad"; });
+    const r = typedWordRes(got, tg), none = Object.values(r).every(x => x === "bad"), st = none ? wordStats() : null;
+    tokens(tg).forEach(w => { const k = dueKey(w); if (k && r[k] === "bad" && !(none && (st.get(k) || {}).known)) out[k] = "bad"; });
   }
   return out;
 }
 // 🎧 a short phrase typed whole: each word of the phrase against the answer (its place first, then anywhere — a lost
 // or an extra word must not shift the rest); same form = ok, only diacritics differ = meh, else bad
-function typedWordRes(typed, lt){
+function typedWordRes(typed, tg){
   const got = tokens(String(typed || "")), out = {};
-  tokens(lt).forEach((w, i) => {
+  tokens(tg).forEach((w, i) => {
     const k = norm(w); if (!/\p{L}/u.test(k)) return;
     const r = (got[i] && norm(got[i]) === k) || got.some(g => norm(g) === k) ? "ok"
             : got.some(g => plain(g) === plain(w)) ? "meh" : "bad";
@@ -128,9 +128,9 @@ function typedWordRes(typed, lt){
 // ---------- Уникальных / Выучено ----------
 function vocabCounts(){
   const uniq = new Set(), learned = new Set();
-  const add = (set, lt) => wordKeys(lt).forEach(k => set.add(k));
-  Object.values(SRS.deck).forEach(c => { add(uniq, c.lt); if (SRS.isMastered(c)) add(learned, c.lt); });
-  Object.keys(progress.sentences || {}).forEach(lt => add(uniq, lt));
+  const add = (set, tg) => wordKeys(tg).forEach(k => set.add(k));
+  Object.values(SRS.deck).forEach(c => { add(uniq, c.tg); if (SRS.isMastered(c)) add(learned, c.tg); });
+  Object.keys(progress.sentences || {}).forEach(tg => add(uniq, tg));
   return {uniq: uniq.size, learned: learned.size, read: wordsState().read};
 }
 // the level being aimed at: the first threshold not reached yet; null = C2 reached

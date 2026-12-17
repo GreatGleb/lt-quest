@@ -267,12 +267,12 @@ async function packFromText(text){
   const {title, sents, total} = splitStory(text);
   if (sents.length < 2) throw new Error("нужно хотя бы 2 предложения");
   // up to CH_MAX_SENTS sentences: translated 20 at a time (one GET request must stay short)
-  let ru = [];
+  let nt = [];
   for (let i = 0; i < sents.length; i += 20){
     const part = sents.slice(i, i+20);
     let tr = await gtranslate(part);
     if (tr.length !== part.length) tr = await Promise.all(part.map(s=>gtranslate([s]).then(x=>x.join(" "))));
-    ru.push(...tr);
+    nt.push(...tr);
   }
   const uniq = [...new Set(sents.flatMap(s=>tokens(s)))];
   const gloss = {};
@@ -280,10 +280,10 @@ async function packFromText(text){
     const batch = uniq.slice(i, i+60);
     try { const tr = await gtranslate(batch); if (tr.length === batch.length) batch.forEach((w,j)=>{ gloss[w.toLowerCase()] = tr[j]; }); } catch(e){}
   }
-  const sentences = sents.map((lt,k)=>{
+  const sentences = sents.map((tg,k)=>{
     const words = {};
-    tokens(lt).forEach(w=>{ const g = gloss[w.toLowerCase()]; if (g) words[w] = g; });
-    return {lt, ru: ru[k] || "", words};
+    tokens(tg).forEach(w=>{ const g = gloss[w.toLowerCase()]; if (g) words[w] = g; });
+    return {tg, nt: nt[k] || "", words};
   });
   return { pack: "📖 " + (title || sents[0].split(/\s+/).slice(0,4).join(" ") + "…"), story: true, source: "text", sentences, total };
 }
@@ -292,9 +292,9 @@ function parsePack(raw){
   let t = raw.trim().replace(/^```(?:json)?/i,"").replace(/```$/,"").trim();
   const a = t.indexOf("{"), b = t.lastIndexOf("}");
   if (a<0||b<0) throw new Error("Не вижу JSON в тексте");
-  const p = JSON.parse(t.slice(a,b+1));
+  const p = normPack(JSON.parse(t.slice(a,b+1)), {course: CURRENT_COURSE});   // Я2: lt/ru, tg/nt or <code> pairs
   if (!Array.isArray(p.sentences) || !p.sentences.length) throw new Error("В уроке нет sentences");
-  p.sentences = p.sentences.filter(s=>s && s.lt && s.ru);
+  p.sentences = p.sentences.filter(s=>s && s.tg && s.nt);
   if (!p.sentences.length) throw new Error("Нет предложений с lt и ru");
   if (!p.pack) p.pack = "Урок " + new Date().toLocaleDateString("ru");
   return p;
