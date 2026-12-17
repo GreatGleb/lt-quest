@@ -108,9 +108,10 @@ async function buildSheets(s, opts) {
 // columns shown as a percentage (Code.gs setNumberFormat('0%')): sheet → 0-based column
 const PERCENT = { 'Игроки': 3, 'Игры': 4, 'Отчёты за день': 3 };
 const CHUNK_ROWS = 2000, CHUNK_BYTES = 1500000;   // one values.update ≤ 2000 rows and ≈ 1.5 MB (the API likes requests under 2 MB)
+const colName = n => String.fromCharCode(64 + Math.min(n, 26));   // 1 → A (data is never wider than Z)
 const q = name => "'" + name.replace(/'/g, "''") + "'";
 // api = {sheets(id) → [{title, sheetId}], batchUpdate(id, requests), clear(id, range), update(id, range, values)}; a sheet that is not
-// there is created. Per sheet: clear → write (in chunks) → freeze + bold header (+ percent). A failed sheet does not stop the others;
+// there is created. Per sheet: write (in chunks) → clear the old tail → freeze + bold header (+ percent). A failed sheet does not stop the others;
 // the first error is thrown at the end (the logs of the function show it and the next night writes again)
 async function writeSheets(api, id, sheets, opts) {
   const names = Object.keys(sheets), withNote = !opts || opts.note !== false;
@@ -124,13 +125,17 @@ async function writeSheets(api, id, sheets, opts) {
   for (const name of names) {
     try {
       const rows = sheets[name];
-      await api.clear(id, q(name));
       for (let i = 0; i < rows.length;) {
         let j = i, bytes = 0;
         while (j < rows.length && j - i < CHUNK_ROWS && (j === i || bytes + JSON.stringify(rows[j]).length <= CHUNK_BYTES)) bytes += JSON.stringify(rows[j++]).length;
         await api.update(id, q(name) + '!A' + (i + 1), rows.slice(i, j));
         i = j;
       }
+      // values first, THEN only the leftovers of the previous night are cleared (rows below the new data, columns to its right):
+      // a failed write leaves the old values in place instead of an empty sheet. Open-ended ranges: the grid clamps them
+      const w = Math.max(1, ...rows.map(r => r.length));
+      await api.clear(id, q(name) + '!A' + (rows.length + 1) + ':Z');
+      await api.clear(id, q(name) + '!' + colName(w + 1) + '1:Z');
       const sid = have.get(name), head = 1, note = withNote ? 1 : 0;   // the row after the note is the header (of a summary sheet: its own)
       fmt.push({ updateSheetProperties: { properties: { sheetId: sid, gridProperties: { frozenRowCount: head + note } }, fields: 'gridProperties.frozenRowCount' } });
       if (note) fmt.push({ repeatCell: { range: { sheetId: sid, startRowIndex: 0, endRowIndex: 1 }, cell: { userEnteredFormat: { textFormat: { italic: true } } }, fields: 'userEnteredFormat.textFormat.italic' } });

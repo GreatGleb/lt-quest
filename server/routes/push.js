@@ -86,8 +86,10 @@ async function pushTickAt(store, now, send, log) {
         const p = P.pushParse(id, doc);
         if (!p.fcm || p.next > now) return null;
         const d = P.pushDecide(p, now);
-        if (d.msg) return d;
-        await t.set('push', id, Object.assign({}, doc, { next: d.next }));
+        // a doc to SEND is CLAIMED at once: next = now + 50 min (= the retry time of a failed send), so a second tick running at the
+        // same time (Scheduler delivers at least once, «Run now», two instances) finds next > now and skips it. Phase 3 replaces the
+        // claim by the real result; a crash in between → the same as a failed send: tried again after 50 min
+        await t.set('push', id, Object.assign({}, doc, { next: d.msg ? now + P.PUSH_RETRY : d.next }));
         return d;
       });
       if (!d) continue;
