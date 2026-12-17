@@ -1,12 +1,12 @@
 // The server without Firebase: makeApp(store).handle(rawBody) → answer object. Same protocol and the same order of
 // checks as gas/Code.gs (doPost + route_); see CONTRACT.md. index.js (Cloud Functions) and tests/fakefb.js wrap it.
 const A = require('./routes/auth'), L = require('./routes/lessons'), P = require('./routes/players'), G = require('./routes/progress'),
-  R = require('./routes/reports'), K = require('./routes/asks'), S = require('./routes/srs');
+  R = require('./routes/reports'), U = require('./routes/push'), K = require('./routes/asks'), S = require('./routes/srs');
 const MAX_REQUEST = 400000;
 
-function makeApp(store) {
-  // paths not ported yet answer this (tests/difftest.js counts them as «not done»)
-  const todo = path => { throw new Error('not implemented ' + path); };
+// opts.pushLimit = false switches the limit of NEW push subscriptions off (tests that create many; fakegas /__pushlimit does it too)
+function makeApp(store, opts) {
+  opts = Object.assign({ pushLimit: true }, opts);
   async function route(path, b, token) {
     const s = store;
     // without login (a guest sees only public lessons; with a token — his private ones too)
@@ -20,8 +20,11 @@ function makeApp(store) {
       'request': async () => { const me = await A.optAuth(s, token); return s.tx(t => K.saveRequest(t, me, b)); },
       'decline': async () => { const me = await A.optAuth(s, token); return s.tx(t => K.saveDecline(t, me, b)); },
       'my-requests': async () => ({ requests: await K.myRequests(s, await A.optAuth(s, token), b.guest) }),
-      'push-info': () => todo(path),
-      'push-subscribe': () => todo(path), 'push-state': () => todo(path), 'push-off': () => todo(path)
+      // reminders (js/push.js): the key is the FCM token; the nick comes only from the login token
+      'push-info': async () => U.pushInfo(s, await A.optAuth(s, token), b),
+      'push-subscribe': async () => { const me = await A.optAuth(s, token); return s.tx(t => U.pushSubscribe(t, me, b, opts.pushLimit)); },
+      'push-state': async () => { const me = await A.optAuth(s, token); return s.tx(t => U.pushState(t, me, b)); },
+      'push-off': () => s.tx(t => U.pushOff(t, b))
     };
     if (Object.hasOwn(open, path)) return open[path]();
     // logged in only
@@ -55,6 +58,6 @@ function makeApp(store) {
       return { error: String(err && err.message || err) };
     }
   }
-  return { handle, route };
+  return { handle, route, opts };
 }
 module.exports = { makeApp };

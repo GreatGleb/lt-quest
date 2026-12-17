@@ -50,4 +50,14 @@ function txStore(get0, all0) {
   };
   return { s, writes: () => [...buf].flatMap(([coll, m]) => [...m].map(([e, v]) => [coll, e, v])) };
 }
-module.exports = { encId, decId, sub, checkColl, cleanDoc, txStore, byId };
+// query(coll, field, op, value, limit): documents whose top-level `field` has the type of `value` (number | string) and satisfies
+// op (< <= == >= >), ordered by that field and then by id (Firestore: orderBy(field) + the document name; an equality query is
+// ordered by id only). Same on both stores; a single-field query needs no composite index.
+const QUERY_OPS = { '<': (a, b) => a < b, '<=': (a, b) => a <= b, '==': (a, b) => a === b, '>=': (a, b) => a >= b, '>': (a, b) => a > b };
+function checkQuery(field, op, value, limit) {
+  if (!Object.hasOwn(QUERY_OPS, op)) throw new Error('store: bad operator ' + op);
+  if (!field || /[.\/]/.test(field)) throw new Error('store: bad field ' + field);
+  if (typeof value !== 'number' && typeof value !== 'string') throw new Error('store: bad query value');
+  if (!(limit >= 1 && limit <= 10000)) throw new Error('store: bad limit');
+}
+module.exports = { QUERY_OPS, checkQuery, encId, decId, sub, checkColl, cleanDoc, txStore, byId };
