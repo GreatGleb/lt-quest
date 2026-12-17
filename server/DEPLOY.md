@@ -23,3 +23,8 @@ tokens, FCM tokens and private data — keep it out of the repository, never pas
   Code.gs runner of the test folder; without `--gas` only the counts (a) and the mirror comparison (c) run). Prints OK / DIFF lines with paths, no values.
 - Tokens get `expires` (= created + 90 days) as a Firestore Timestamp: turn the TTL policy on once:
   `gcloud firestore fields ttls update expires --collection-group=tokens --enable-ttl --project lt-quest-9489c`
+
+## Порядок выкладки Я2 (поля tg/nt)
+
+Сначала сервер (`firebase deploy --only functions`), потом клиент (push в Pages). Клиент, попавший раньше сервера, шлёт старый формат, пока не увидит
+маркер `fmt: 2` в ответе, и ничего не теряет. Откат сервера на версию до Я2 после записей Я2 нельзя без обратной миграции. `tools/migrate-tg.js --write` — в тихий час.

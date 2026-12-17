@@ -174,6 +174,9 @@ let G = null;
 const REQ_TIMEOUT = 15000, LOADER_DELAY = 300;
 // connection problems / timeouts are marked .net — the UI offers a retry for them
 const netError = m => Object.assign(new Error(m), {net:true});
+// Я2: until an answer carries the marker `fmt: 2` (only a server that knows tg/nt sends it) the bodies go in the OLD format (lt/ru) —
+// a pre-Я2 server would drop tg/nt phrases silently. Remembered for the tab (sessionStorage) so a reload does not start over.
+let WIRE_NEW = (() => { try { return sessionStorage.getItem("ltq_wire") === "2"; } catch(e){ return false; } })();
 let CALLS = 0;   // requests on their way (js/version.js waits for them before a reload)
 async function call(path, body, timeout = REQ_TIMEOUT){
   const ctl = new AbortController(), timer = setTimeout(()=>ctl.abort(), timeout);
@@ -182,11 +185,12 @@ async function call(path, body, timeout = REQ_TIMEOUT){
   try {
     try {
       r = await fetch(CLOUD_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal: ctl.signal,
-        body: JSON.stringify({path, token: AUTH && AUTH.token, body: {course: CURRENT_COURSE, ...(body || {}), fmt: 2}})});
+        body: JSON.stringify({path, token: AUTH && AUTH.token, body: {course: CURRENT_COURSE, ...(WIRE_NEW ? (body || {}) : oldMsg(body || {})), fmt: 2}})});
     } catch(e){ throw netError(e.name === "AbortError" ? "сервер не ответил за 15 секунд" : "нет связи с сервером — проверь интернет"); }
     try { j = await r.json(); }
     catch(e){ throw netError(e.name === "AbortError" ? "сервер не ответил за 15 секунд" : "сервер ответил непонятно — попробуй ещё раз"); }
   } finally { clearTimeout(timer); CALLS--; }
+  if (j && j.fmt === 2 && !WIRE_NEW){ WIRE_NEW = true; try { sessionStorage.setItem("ltq_wire", "2"); } catch(e){} }
   if (j.error === "auth"){ AUTH = null; CLOUD = false; store.set("ltq_auth", null); throw new Error("нужно войти заново"); }
   if (j.error) throw new Error(j.error);
   return normMsg(j, {course: CURRENT_COURSE});   // Я2: an answer in the old format (an older server) is turned into tg/nt; `fmt: 2` asks for the new one
@@ -250,7 +254,7 @@ const pushProgress = async (replace) => {
   const body = srs.length ? {progress, srs} : {progress};
   if (replace === true) body.replace = true;
   const r = await call("progress", body);
-  if (srs.length && r && r.srs != null) SRS.savedCards(srs);
+  if (srs.length && r && r.srs > 0) SRS.savedCards(srs);   // srs: 0 for a sent deck = an older server took nothing: keep them pending
   if (r && r.progress && typeof r.progress === "object") progressTakeIn(r.progress);
   return r;
 };

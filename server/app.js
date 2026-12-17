@@ -53,17 +53,21 @@ function makeApp(store, opts) {
     throw new Error('unknown path ' + path);
   }
   async function handle(raw) {
+    let fmt2 = false;
     try {
       raw = String(raw || '');
       if (raw.length > MAX_REQUEST) return { error: 'слишком большой запрос' };
       const req = JSON.parse(raw);
-      const body = req.body && typeof req.body === 'object' ? req.body : {}, ans = await route(String(req.path || ''), body, req.token);
-      return body.fmt === 2 ? ans : N.oldMsg(ans);
+      const body = req.body && typeof req.body === 'object' ? req.body : {};
+      fmt2 = body.fmt === 2;
+      const ans = await route(String(req.path || ''), body, req.token);
+      // fmt 2 answers carry the marker `fmt: 2`: a client that sent old-format bodies (it cannot know the server is new) switches to tg/nt after seeing it
+      return body.fmt === 2 ? (ans && typeof ans === 'object' && !Array.isArray(ans) ? Object.assign({}, ans, { fmt: 2 }) : ans) : N.oldMsg(ans);
     } catch (err) {
       // a numeric code = Firestore itself failed (gRPC: conflict, unavailable…), not an answer for the player → the
       // caller answers non-JSON, the client takes it for a network error and keeps the unsaved progress
       if (typeof (err && err.code) === 'number') throw err;
-      return { error: String(err && err.message || err) };
+      return fmt2 ? { error: String(err && err.message || err), fmt: 2 } : { error: String(err && err.message || err) };
     }
   }
   return { handle, route, opts };

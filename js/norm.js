@@ -14,6 +14,8 @@
 (function (root) {
   const NEW = [['lt', 'tg'], ['ru', 'nt']], OLD = [['tg', 'lt'], ['nt', 'ru']];
   const isObj = x => !!x && typeof x === 'object' && !Array.isArray(x);
+  // a `<code>` pair is taken only for a known language code or the course / ntLang hint: an unrelated short key (id, ex, k, n…) is never renamed
+  const LANGS = new Set('es en de fr pl pt uk be cs sk lv et fi sv da nl ro bg sr hr sl hu tr el ar hi vi th fa ka hy az kk uz lb ga cy mt sq mk bs ca eu gl nb nn zh ja ko'.split(' '));
   const CODE = /^[a-z]{2,3}$/;
   // copy of o with the keys of `pairs` renamed in place; if both names exist the TARGET name wins (the other one is dropped)
   function ren(o, pairs) {
@@ -36,7 +38,7 @@
     let o = ren(s, NEW);
     if (o.tg === undefined || o.nt === undefined) {       // a pair of language codes: {es: "…", ru: "…"} / {pl: "…", en: "…"}
       opts = opts || {};
-      const codes = Object.keys(o).filter(k => CODE.test(k) && k !== 'tg' && k !== 'nt' && typeof o[k] === 'string' && o[k] !== '');
+      const codes = Object.keys(o).filter(k => CODE.test(k) && k !== 'tg' && k !== 'nt' && typeof o[k] === 'string' && o[k] !== '' && (LANGS.has(k) || k === opts.course || k === opts.ntLang));
       let tgK = null, ntK = null, pool = codes;
       const grab = k => { pool = pool.filter(x => x !== k); return k; };
       if (o.tg === undefined && o.nt === undefined) {

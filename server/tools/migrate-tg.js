@@ -7,6 +7,7 @@
 // - --write: rewrites exactly those documents (batches ≤ 400). IDEMPOTENT: the second run finds 0 documents (a document is «old» only
 //   if normalising it changes it). Run it with the dry run first; a document is rewritten in place, every other field is kept.
 // - --target firestore needs --project <id> explicitly (no default) and credentials (`gcloud auth application-default login`);
+// - --write runs each document in its own transaction (read, normalise, write): saves made while it runs are kept. Still run it at a quiet hour.
 //   --target mem (default) is an in-memory store (only for tests; --mem-file keeps it between runs, secrets inside).
 // Collections (per course: progress / play / srs get «-<course>» for a course other than lt, ../course.js; lessons are shared):
 //   lessons/<id>    {data: JSON string of the lesson}      sentences[].lt/.ru
@@ -68,7 +69,13 @@ async function run(opts, target, log) {
   log('collection'.padEnd(14) + 'documents'.padStart(10) + 'old names'.padStart(11));
   Object.entries(per).forEach(([c, p]) => log(c.padEnd(14) + String(p.docs).padStart(10) + String(p.old).padStart(11)));
   const wrote = { set: 0 };
-  if (opts.write && ops.length) { await target.write(ops); wrote.set = ops.length; log('written: ' + ops.length + ' documents'); }
+  if (opts.write && ops.length) {   // per document: read → normalise → write in ONE transaction (a save made meanwhile is never overwritten; a new-format doc is skipped)
+    for (const o of ops) {
+      const base = o.coll.replace(/-[a-z]{2,3}$/, '');
+      if (await target.store.tx(async t => { const d = await t.get(o.coll, o.id), n = d && CONV[base](d); if (n) await t.set(o.coll, o.id, n); return !!n; })) wrote.set++;
+    }
+    log('written: ' + wrote.set + ' documents (of ' + ops.length + ' planned; the rest were already new when their turn came)');
+  }
   else if (ops.length) log('dry run: nothing written (add --write to rewrite ' + ops.length + ' documents)');
   else log('nothing to do: no document holds old names');
   return { per, wrote, ops: ops.length };
