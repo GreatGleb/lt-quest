@@ -65,4 +65,4 @@ async function saveSrs(t, me, cards) {
   for (let k = parts.length + 1; k <= docs.length; k++) await t.del('srs', key(me.id, k));
   return n;
 }
-module.exports = { loadSrs, saveSrs, SRS_MAX };
+module.exports = { loadSrs, saveSrs, SRS_MAX, split };   // split: also for tools/convert.js (the same shards as a save makes)

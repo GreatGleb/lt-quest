@@ -31,6 +31,11 @@ function cleanDoc(obj) {
   })(out, false);
   return out;
 }
+// Fields that Firestore must hold as a Timestamp (the TTL policy of tokens looks at `expires`): the store interface keeps ISO strings
+// (cleanDoc is JSON), the Firestore store converts at the border: toWire(doc) → a Date for the SDK, fromWire(doc) → back to ISO.
+const TS_FIELDS = ['expires'];
+const toWire = doc => { const o = Object.assign({}, doc); TS_FIELDS.forEach(f => { if (typeof o[f] === 'string' && !isNaN(Date.parse(o[f]))) o[f] = new Date(o[f]); }); return o; };
+const fromWire = doc => { const o = Object.assign({}, doc); TS_FIELDS.forEach(f => { const v = o[f]; if (v && typeof v.toDate === 'function') o[f] = v.toDate().toISOString(); else if (v instanceof Date) o[f] = v.toISOString(); }); return o; };
 const byId = (a, b) => Buffer.compare(Buffer.from(a[0]), Buffer.from(b[0]));   // Firestore's order of all()
 // The store handed to a transaction: writes wait in a buffer (Firestore wants all reads first; a throw = nothing is
 // written), reads see them. get0(coll, id) / all0(coll) read the base; ids in the buffer are encoded.
@@ -60,4 +65,4 @@ function checkQuery(field, op, value, limit) {
   if (typeof value !== 'number' && typeof value !== 'string') throw new Error('store: bad query value');
   if (!(limit >= 1 && limit <= 10000)) throw new Error('store: bad limit');
 }
-module.exports = { QUERY_OPS, checkQuery, encId, decId, sub, checkColl, cleanDoc, txStore, byId };
+module.exports = { toWire, fromWire, TS_FIELDS, QUERY_OPS, checkQuery, encId, decId, sub, checkColl, cleanDoc, txStore, byId };

@@ -1,7 +1,11 @@
 // Accounts: register / login / logout / token check — 1:1 with gas/Code.gs («accounts»). Passwords and tokens move over
 // from the sheet as they are (same hash), so nobody has to log in again.
 //   users/<id>  {nick, salt, hash, created, fails, lockUntil, xp, games, acc, mastered, last}   id = nick in lower case
-//   tokens/<64 hex>  {id, nick, created ISO}
+//   tokens/<64 hex>  {id, nick, created ISO, expires ISO (= created + 90 days)}
+//        `expires` is for the Firestore TTL policy (gcloud firestore fields ttls update expires --collection-group=tokens): the
+//        store keeps every document as JSON, so the value is an ISO string here; store/firestore.js turns the field `expires`
+//        into a real Timestamp on write (a TTL policy only looks at Timestamps) and back into the ISO string on read
+//        (store/common.js: toWire / fromWire). auth() still checks `created`, so documents without `expires` keep working.
 const { str, sha, uuid, fail } = require('../util');
 const NICK_RE = /^[\p{L}\p{N}_\-]{3,20}$/u;
 const TOKEN_DAYS = 90, MAX_FAILS = 8, LOCK_MIN = 15;
@@ -14,8 +18,8 @@ function hashPass(salt, pass) {
   return h;
 }
 async function newToken(s, id, nick) {
-  const t = (uuid() + uuid()).replace(/-/g, '');
-  await s.set('tokens', t, { id, nick, created: new Date().toISOString() });
+  const t = (uuid() + uuid()).replace(/-/g, ''), now = Date.now();
+  await s.set('tokens', t, { id, nick, created: new Date(now).toISOString(), expires: new Date(now + TOKEN_DAYS * 86400000).toISOString() });
   return t;
 }
 // «created» is what orders the leaderboard on equal xp (= the row order of the sheet): strictly growing inside a process, so
@@ -64,4 +68,4 @@ async function optAuth(s, token) {
 }
 async function logout(s, token) { await s.del('tokens', token); return { ok: true }; }
 
-module.exports = { register, login, logout, auth, optAuth, isAdmin, hashPass, ADMINS };
+module.exports = { TOKEN_DAYS, register, login, logout, auth, optAuth, isAdmin, hashPass, ADMINS };
