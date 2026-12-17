@@ -11,7 +11,7 @@ const RULES = [
   ['css', /(?<![\w\])\]-])\.(lt|ru)(?![\w-])/g, m => ({ lt: 'tg', ru: 'nt' })[m[1]], 1],
   // JS object keys inside evaluate strings: {lt: …, ru: …} / {t:q.type, lt:q.s.tg}; Python lines in SKIP are Python data, left alone
   ['key', /(?<=[{,(]\s*|\s)(lt|ru)(?=\s*:)/g, m => ({ lt: 'tg', ru: 'nt' })[m[1]], 0],
-  ['shorthand', /\{(\s*)lt(?=\s*[,}])/g, m => `{${m[1]}tg: lt`, 0],        // {lt, … → {tg: lt, …   (a JS object literal; Python tuples / sets have no «{lt»)
+  ['shorthand', /\{(\s*)lt(?=\s*,)/g, m => `{${m[1]}tg: lt`, 0],        // {lt, … → {tg: lt, …   (a JS object literal; Python tuples / sets have no «{lt»)
   ['shorthand2', /(\{\s*tg: lt\s*,\s*)ru(?=\s*[,}])/g, m => `${m[1]}nt: ru`, 0],
   ['shorthand3', /\{\s*ru\s*\}/g, () => '{nt: ru}', 0],
   ['camel', new RegExp('\\b(' + Object.keys(CAMEL).join('|') + ')\\b', 'g'), m => CAMEL[m[1]], 0],
