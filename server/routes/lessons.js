@@ -142,15 +142,16 @@ function entryOf(p, lv, hash, author, created, plays, course, ntLang) {
     hash, course, ntLang };
 }
 const lessonDoc = (e, lesson, chunk) => ({ authorId: e.authorId, access: e.access, chunk, course: e.course, ntLang: e.ntLang, data: JSON.stringify(lesson) });
-function newId(idx) {
+async function newId(t, idx) {
   for (;;) {
     const id = 'L' + Date.now().toString(36) + Math.floor(Math.random() * 1296).toString(36);
-    if (!byId(idx, id)) return id;   // several lessons in one ms (append-lessons) must not collide
+    // several lessons in one ms (append-lessons) must not collide; lessons/<id> is shared by all courses (Я1) → check it too
+    if (!byId(idx, id) && !(await t.get('lessons', id))) return id;
   }
 }
 // insertLesson_: p is already clean; adds to idx (in memory) and writes the lesson doc
 async function insertLesson(t, idx, me, p, hash, ntLang) {
-  const lv = lessonLevel(p), id = newId(idx), created = new Date().toISOString();
+  const lv = lessonLevel(p), id = await newId(t, idx), created = new Date().toISOString();
   const lesson = Object.assign(p, { id, level: lv.level, score: lv.score, author: me.nick, created });
   if (!lesson.private) delete lesson.private;
   const e = Object.assign({ id }, entryOf(p, lv, hash, me.nick, created, 0, t.course, ntLang || t.ntLang));
