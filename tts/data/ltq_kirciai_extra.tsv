@@ -1,0 +1,40 @@
+# LT Quest stress overrides, appended to the voice's lt_kirciai.tsv (same format: word<TAB>vowel group index on letters<TAB>mark).
+# Marks: ˈ = acute (tvirtapradė), ˌ = circumflex (tvirtagalė), ˋ = short (trumpinė). Group = adjacent vowel letters, counted from 0.
+# These words are in LT Quest stories but NOT in the voice's dictionary, so espeak-ng guessed the stress.
+# STATUS: proposed by Claude 2026-12-17 from Lithuanian accent paradigms - MUST be checked by a native speaker
+# or kirčiuoklis (kalbu.vdu.lt) before production. "espeak said" = what the voice says without this line.
+lagamine	3	ˋ
+# lagaminè (loc. sg., paradigm 2); espeak said lagamìne
+dažnai	1	ˌ
+# dažnaĩ; espeak said dãžnai
+paslaptis	2	ˋ
+# paslaptìs (3b); espeak said paslãptis
+žinoma	0	ˋ
+# žìnoma "of course" (homograph: žinomà "known"); espeak said žinõma
+apie	1	ˌ
+# apiẽ; espeak said ãpie
+linai	1	ˌ
+# linaĩ; espeak said lìnai
+lipkime	0	ˋ
+# lìpkime; espeak said lipkìme
+senus	1	ˋ
+# senùs; espeak said sénus
+tikra	1	ˋ
+# tikrà; espeak said tìkra
+tokios	1	ˌ
+# tokiõs; espeak said tókios
+sveika	1	ˋ
+# sveikà (Sveika!); espeak said svéika
+laba	1	ˋ
+# labà (Labà dienà); espeak said lába
+nematavau	3	ˌ
+# nematavaũ; espeak said nematãvau
+paskambinkime	1	ˌ
+# paskam̃binkime; espeak said paskambinkìme
+kartų	1	ˌ
+# kartų̃; espeak said kártų
+lygiosios	0	ˈ
+# lýgiosios; espeak said lygiõsios
+ana	0	ˋ
+# Ãna - the heroine's name in every story. The voice dictionary has ana = anà (pronoun "that"), and lookup ignores case,
+# so the name was read as the pronoun in every sentence. Trade-off: the rare pronoun anà now gets the name's stress.

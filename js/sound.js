@@ -1,11 +1,20 @@
-// LT Quest — sound: Google voice (retry, then silence — no browser voice), sound mode
+// LT Quest — sound: own voice Ingutė, then Google voice (retry, then silence — no browser voice), sound mode
 
 // ---------- TTS ----------
-// Only the Google Translate voice (unofficial endpoint; needs no Referer → <meta name="referrer" content="no-referrer">).
+// First our own voice: Ingutė (Piper, our server tts/ — js/config.js TTS_OWN_URL; same URL contract as Google's).
+// It fails → the same piece at once from Google, and for TTS_OWN_PAUSE_MS every piece goes straight to Google.
+// Then the Google Translate voice (unofficial endpoint; needs no Referer → <meta name="referrer" content="no-referrer">).
 // The browser's own voice is NOT used: for Lithuanian it is mostly another language reading the letters — worse than
 // silence. Google fails → one more try after TTS_RETRY_MS; fails again → this piece stays silent, one toast, and for
 // TTS_PAUSE_MS only the cached phrases play (no requests), then Google is tried again.
 const TTS_URL = window.LTQ_TTS_URL || "https://translate.google.com/translate_tts";   // tests: a local fake
+// tests: LTQ_TTS_URL alone = the fake is the only voice (as before); LTQ_TTS_OWN = a fake own voice
+const TTS_OWN = window.LTQ_TTS_OWN !== undefined ? window.LTQ_TTS_OWN
+  : window.LTQ_TTS_URL ? "" : (typeof TTS_OWN_URL === "string" ? TTS_OWN_URL : "");
+const TTS_OWN_VOICE = "ingute", TTS_OWN_PAUSE_MS = 60 * 1000;
+let ownDownUntil = 0;
+// the cache key carries the voice: a sound of Google never stands in for Ingutė's (and old Google sounds don't stay)
+const ttsKeyFor = (own, text) => ttsKey(own ? "lt@" + TTS_OWN_VOICE : "lt", text);
 const TTS_PAUSE_MS = 20 * 1000, TTS_RETRY_MS = 1500;
 const TTS_DOWN = "🔇 Озвучка сейчас не отвечает — попробую снова через 20 секунд";
 const ttsCache = new Map();          // text → <audio> of this page load
@@ -82,14 +91,20 @@ function sayChunk(text, slow){
     const done = () => { if (fin) return; fin = true; clearTimeout(t); clearTimeout(retry); if (chunkDone === done) chunkDone = null; resolve(); };
     chunkDone = done;
     const t = setTimeout(done, 40000);   // a piece that never reports its end (≤200 characters, slow: ~25 s)
-    const key = ttsKey("lt", text);
+    const keyOwn = TTS_OWN ? ttsKeyFor(true, text) : null, keyG = ttsKeyFor(false, text);
+    // own voice: when it is up, or when this piece is already in the voice cache (plays offline too)
+    const useOwn = !!TTS_OWN && (Date.now() >= ownDownUntil || ttsKnown.has(keyOwn));
     // Google paused after an error: only what is in the voice cache still plays from it (also offline), the rest is silent
-    saySilent = Date.now() < gttsBrokenUntil && !ttsKnown.has(key);
+    saySilent = !useOwn && Date.now() < gttsBrokenUntil && !ttsKnown.has(keyG);
     if (saySilent) return done();
-    const play = again => {
-      let a = again ? null : ttsCache.get(text);
+    // the attempts in order: [own] → Google → Google again after TTS_RETRY_MS
+    const steps = (useOwn ? [{own: true}] : []).concat([{own: false}, {own: false, again: true}]);
+    const play = n => {
+      const st = steps[n], own = st.own, again = !!st.again, key = own ? keyOwn : keyG;
+      let a = n ? null : ttsCache.get(text);
       if (!a){   // the retry: a fresh URL, so no HTTP cache gives the failed answer back (the voice-cache key is the same)
-        a = new Audio(TTS_URL + "?ie=UTF-8&tl=lt&client=tw-ob&q=" + encodeURIComponent(text) + (again ? "&r=" + Date.now() : ""));
+        a = new Audio(own ? TTS_OWN + "?tl=lt&v=" + TTS_OWN_VOICE + "&q=" + encodeURIComponent(text)
+          : TTS_URL + "?ie=UTF-8&tl=lt&client=tw-ob&q=" + encodeURIComponent(text) + (again ? "&r=" + Date.now() : ""));
         a.preload = "auto";
         ttsCache.set(text, a);
       }
@@ -100,7 +115,8 @@ function sayChunk(text, slow){
       const fail = () => {
         if (failed || fin) return; failed = true; ttsCache.delete(text);
         if (a.error) ttsForget(key);                 // bad / empty answer: never kept
-        if (!again){ retry = setTimeout(() => { if (!fin) play(true); }, TTS_RETRY_MS); return; }
+        if (own){ ownDownUntil = Date.now() + TTS_OWN_PAUSE_MS; return play(n + 1); }   // → Google at once
+        if (!again){ retry = setTimeout(() => { if (!fin) play(n + 1); }, TTS_RETRY_MS); return; }
         gttsBrokenUntil = Date.now() + TTS_PAUSE_MS; saySilent = true;
         toast(TTS_DOWN);
         done();
@@ -113,7 +129,7 @@ function sayChunk(text, slow){
         else if (e.name !== "AbortError") fail();
       });
     };
-    play(false);
+    play(0);
   });
 }
 

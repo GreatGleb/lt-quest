@@ -1,5 +1,6 @@
 {
   "functions": [
-    { "source": "server", "codebase": "default", "ignore": ["node_modules", "tools", ".env*", "*.md", ".git"] }
+    { "source": "server", "codebase": "default", "ignore": ["node_modules", "tools", ".env*", "*.md", ".git"] },
+    { "source": "tts", "codebase": "tts", "runtime": "python312", "ignore": ["venv", "tools", "__pycache__", "*.md", ".git*"] }
   ]
 }

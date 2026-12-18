@@ -334,6 +334,10 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 .readset .rs-lbl{font-size:13px;font-weight:800;color:var(--muted)}
 .readset .rs-val{min-width:44px;text-align:center;font-weight:800}
 .readset .rs-sample{margin-top:12px;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2);font-size:var(--read-fs);line-height:var(--read-lh);font-weight:700}
+.readset .rs-voice{margin-top:10px;font-size:12px;color:var(--muted);line-height:1.4}
+.readset .rs-voice summary{cursor:pointer;font-weight:700;list-style-position:inside}
+.readset .rs-voice p{margin:6px 0 0}
+.readset .rs-voice a{color:inherit;text-decoration:underline}
 @keyframes popIn{from{opacity:0;transform:translateY(6px) scale(.97)}to{opacity:1;transform:none}}
 /* word pop-up (js/ui.js wordPop): word · translation · status · the phrase · 🔊 — over the text, above the steps bar */
 #stage > .gloss.sticky,#readerBody > .gloss.sticky{display:none}

@@ -1,0 +1,140 @@
+# LT Quest — own Lithuanian voice: Ingutė (Piper, lt_LT-ingute-medium) behind the same URL contract as Google's
+# translate_tts, so js/sound.js and sw.js keep working:  GET …/translate_tts?tl=lt&q=<text>&v=ingute  →  audio/mpeg.
+#
+# text → the voice author's recipe (synth_reginute.py: cleanup, numbers written out by skaiciu_pletiklis.py, stress
+# dictionary of the voice + our overrides data/ltq_kirciai_extra.tsv, pauses, no clipping) → MP3 48 kbit/s mono.
+# Every sound is made once for everybody: kept in Firestore (ttsCache/<sha1>), the answer is cached for a year
+# (the text never changes its sound; a new dictionary → a new key).
+import hashlib, os, threading
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+VOICE = "ingute"
+MODEL = HERE / "models" / "lt_LT-ingute-medium.onnx"
+CONFIG = HERE / "data" / "lt_LT-ingute-medium.onnx.json"
+EXTRA = HERE / "data" / "ltq_kirciai_extra.tsv"
+DICT_VER = hashlib.sha1(EXTRA.read_bytes()).hexdigest()[:8]
+MAX_LEN = 220          # js/sound.js sends pieces ≤200 characters
+BITRATE = 48
+CACHE_HDR = "public, max-age=31536000, immutable"
+
+
+def norm(text):
+    return " ".join(str(text or "").split())
+
+
+def cache_id(text):
+    return hashlib.sha1(f"{VOICE}|{DICT_VER}|{norm(text).lower()}".encode("utf-8")).hexdigest()
+
+
+# ---------- synthesis (loaded on the first request: ~1 s; the import of main.py stays light for the deploy) ----------
+_lock = threading.Lock()
+_synth = None
+
+
+def _load():
+    global _synth
+    if _synth is not None:
+        return _synth
+    import json, sys, tempfile
+    import onnxruntime
+    from piper_tts import PiperVoice
+    from piper_tts.config import PiperConfig
+    from piper_tts.phonemize_espeak import ESPEAK_DATA_DIR
+    from piper_tts.phonemize_lithuanian import LithuanianPhonemizer, DEFAULT_DICTIONARY_PATH
+    sys.path.insert(0, str(HERE))
+    from skaiciu_pletiklis import isplesk
+    from synth_reginute import ReginuteSynth
+
+    so = onnxruntime.SessionOptions()
+    so.intra_op_num_threads = max(1, min(2, os.cpu_count() or 1)); so.inter_op_num_threads = 1
+    sess = onnxruntime.InferenceSession(str(MODEL), sess_options=so, providers=["CPUExecutionProvider"])
+    voice = PiperVoice(config=PiperConfig.from_dict(json.loads(CONFIG.read_text(encoding="utf-8"))), session=sess,
+                       espeak_data_dir=Path(ESPEAK_DATA_DIR), download_dir=Path(tempfile.gettempdir()))
+    # the voice's dictionary + our lines after it (a later line wins)
+    merged = Path(tempfile.gettempdir()) / f"lt_kirciai_ltq_{DICT_VER}.tsv"
+    if not merged.exists():
+        merged.write_text(Path(DEFAULT_DICTIONARY_PATH).read_text(encoding="utf-8") + "\n" + EXTRA.read_text(encoding="utf-8"),
+                          encoding="utf-8")
+    ph = LithuanianPhonemizer(dictionary_path=merged, expand_text=isplesk)
+    _synth = ReginuteSynth(voice, ph, length_scale=voice.config.length_scale, expand_text=isplesk)
+    return _synth
+
+
+def synth_mp3(text):
+    import lameenc
+    from synth_reginute import i_int16
+    with _lock:                       # one model run at a time per instance (CPU bound anyway)
+        s = _load()
+        audio = s.synthesize(text)
+    enc = lameenc.Encoder()
+    enc.set_bit_rate(BITRATE); enc.set_in_sample_rate(s.sr); enc.set_channels(1); enc.set_quality(2)
+    return bytes(enc.encode(i_int16(audio)) + enc.flush())
+
+
+# ---------- store: Firestore in the cloud, a dict in tests (TTS_STORE=memory) ----------
+class MemoryStore:
+    def __init__(self): self.d = {}
+    def get(self, k): return self.d.get(k)
+    def put(self, k, text, mp3): self.d[k] = mp3
+
+
+class FirestoreStore:
+    COLL = "ttsCache"
+    def __init__(self):
+        import firebase_admin
+        from firebase_admin import firestore
+        if not firebase_admin._apps:
+            firebase_admin.initialize_app()
+        self.db, self.fs = firestore.client(), firestore
+    def get(self, k):
+        d = self.db.collection(self.COLL).document(k).get()
+        return d.get("mp3") if d.exists else None
+    def put(self, k, text, mp3):
+        self.db.collection(self.COLL).document(k).set(
+            {"v": VOICE, "dict": DICT_VER, "t": norm(text)[:MAX_LEN], "mp3": mp3, "n": len(mp3), "at": self.fs.SERVER_TIMESTAMP})
+
+
+_store = None
+
+
+def store():
+    global _store
+    if _store is None:
+        _store = MemoryStore() if os.environ.get("TTS_STORE") == "memory" else FirestoreStore()
+    return _store
+
+
+# ---------- HTTP ----------
+def _resp(body, status=200, ctype="text/plain; charset=utf-8", cache="no-store"):
+    from flask import Response
+    r = Response(body, status=status, content_type=ctype)
+    r.headers["Access-Control-Allow-Origin"] = "*"
+    r.headers["Cache-Control"] = cache
+    return r
+
+
+def handle(req):
+    if req.method == "OPTIONS":
+        r = _resp(b"", 204); r.headers["Access-Control-Allow-Methods"] = "GET"; r.headers["Access-Control-Max-Age"] = "86400"
+        return r
+    if req.method != "GET":
+        return _resp("GET only", 405)
+    a = req.args
+    text = norm(a.get("q"))
+    if (a.get("tl") or "lt") != "lt" or (a.get("v") or VOICE) != VOICE:
+        return _resp("only tl=lt, v=ingute", 400)
+    if not text or len(text) > MAX_LEN or not any(ch.isalnum() for ch in text):
+        return _resp("q: 1–%d characters with letters" % MAX_LEN, 400)
+    k = cache_id(text)
+    try:
+        mp3 = store().get(k)
+    except Exception as e:            # store down → still speak, just don't keep it
+        print("tts store get", k, repr(e)); mp3 = None
+    if mp3 is None:
+        mp3 = synth_mp3(text)
+        try:
+            store().put(k, text, mp3)
+        except Exception as e:
+            print("tts store put", k, repr(e))
+    return _resp(mp3, 200, "audio/mpeg", CACHE_HDR)

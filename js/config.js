@@ -6,3 +6,5 @@ const FIREBASE = {apiKey: "AIzaSyDaycFHXoYLaVdFZAXRK-G811krcBsJlgA", projectId: 
 const FCM_VAPID = "BNHG4kxTOpQWP17Nj7ux0U5ZPgqtoN0uvmO1ju4O0CPvLT_iIzG7ewMLiFRVNcuo5aCGXWZCjkfRNUUYERaune4";
 // URL веб-приложения Apps Script (…/exec). Пусто → игра работает только в гостевом режиме.
 const CLOUD_URL = "https://europe-central2-lt-quest-9489c.cloudfunctions.net/api";
+// Свой голос — Ingutė (Piper) на Firebase (tts/, codebase "tts"). Пусто → только голос Google.
+const TTS_OWN_URL = "https://europe-central2-lt-quest-9489c.cloudfunctions.net/tts/translate_tts";
