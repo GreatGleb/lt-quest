@@ -1,7 +1,7 @@
 // LT Quest — core: built-in lessons (none), storage, helpers, global state, server calls, saving progress
 
 // ---------- built-in lessons ----------
-// The site's own lessons (✓ LT Quest) are pushed here by js/builtin.js: the starter chapter «🧳 Svetimas lagaminas».
+// The site's own lessons (✓ LT Quest) are pushed here by content/<course>/<ntLang>/builtin.js (js/content.js loads the one of the current course + interface language): the starter chapter «🧳 Svetimas lagaminas».
 // Every other lesson is a player's (🔒 личный or 🌐 общий, stage 4.3). The tests add «☕ Café Quest» here
 // (tests/fixtures/starter.js via tests/mksite.sh); STARTER is that fixture (null on the site).
 var STARTER = null;
@@ -18,7 +18,12 @@ const store = {
 // Ключи интерфейса (тема, Aa, звук, ltq_intro, ltq_save…) идут без ckey.
 const ckey = name => CURRENT_COURSE === "lt" ? name : name + "~" + CURRENT_COURSE;
 // Я3: the config of the learned language (js/langs/<code>.js): the one accessor of everything language-specific
-const LANG = window.LANGS[CURRENT_COURSE] || window.LANGS.lt;
+// Я6: a course is a config with `available: true`; a saved one that is gone / not available (a config removed, a draft) → lt.
+// `let`: setCourse() (js/langpick.js) switches the course on the fly.
+const courseAvailable = c => !!(window.LANGS[c] && window.LANGS[c].available);
+const courseList = () => Object.values(window.LANGS).filter(c => c.available);
+if (!courseAvailable(CURRENT_COURSE)) CURRENT_COURSE = "lt";
+let LANG = window.LANGS[CURRENT_COURSE];
 const $ = s => document.querySelector(s);
 
 // ---------- focus after a window / screen closes ----------
@@ -187,7 +192,7 @@ async function call(path, body, timeout = REQ_TIMEOUT){
   try {
     try {
       r = await fetch(CLOUD_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal: ctl.signal,
-        body: JSON.stringify({path, token: AUTH && AUTH.token, body: {course: CURRENT_COURSE, ...(WIRE_NEW ? (body || {}) : oldMsg(body || {})), fmt: 2}})});
+        body: JSON.stringify({path, token: AUTH && AUTH.token, body: {course: CURRENT_COURSE, ntLang: uiNtLang(), ...(WIRE_NEW ? (body || {}) : oldMsg(body || {})), fmt: 2}})});
     } catch(e){ throw netError(e.name === "AbortError" ? t("core.core.serverOtvetil15Sekund") : t("core.core.netSvyaziServeromProver")); }
     try { j = await r.json(); }
     catch(e){ throw netError(e.name === "AbortError" ? t("core.core.serverOtvetil15Sekund") : t("core.core.serverOtvetilNeponyatno")); }

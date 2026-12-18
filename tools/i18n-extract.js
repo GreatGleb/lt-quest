@@ -43,7 +43,7 @@ for (let i = 0; i < args.length; i++) {
 function die(m) { console.error("i18n-extract: " + m); process.exit(2); }
 if (!opt.files.length && !opt.keys) die("no files. usage: node tools/i18n-extract.js --group core [--write|--check] js/home.js index.html");
 if (!opt.check && !opt.keys && !/^[a-z][a-z0-9]*$/.test(opt.group)) die("--group <name> is needed (core, play, words, extras)");
-const NEVER = [/^js\/builtin\.js$/, /^js\/norm\.js$/, /^js\/prompts\.js$/, /^js\/langs\//, /^js\/i18n\//, /^js\/i18n\.js$/];   // data / templates / dictionaries
+const NEVER = [/^js\/builtin\.js$/, /^content\//, /^js\/norm\.js$/, /^js\/prompts\.js$/, /^js\/langs\//, /^js\/i18n\//, /^js\/i18n\.js$/];   // data / templates / dictionaries
 
 // ---------------------------------------------------------------- helpers
 const TR = {а: "a", б: "b", в: "v", г: "g", д: "d", е: "e", ё: "e", ж: "zh", з: "z", и: "i", й: "y", к: "k", л: "l", м: "m", н: "n", о: "o", п: "p", р: "r", с: "s", т: "t", у: "u", ф: "f", х: "h", ц: "c", ч: "ch", ш: "sh", щ: "sch", ъ: "", ы: "y", ь: "", э: "e", ю: "yu", я: "ya"};

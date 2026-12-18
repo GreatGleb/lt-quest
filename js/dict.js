@@ -46,7 +46,7 @@ let dict = {stage: "all", q: "", sort: store.get("ltq_dictsort", "new"), shown: 
 // id → {l, g} for the lessons I can play now (chapter groups give k / n and the lock)
 function dictLessonIndex(){
   const idx = new Map(), byPack = new Map();
-  lessonGroups(allLessons()).forEach(g => g.lessons.forEach(l => {
+  lessonGroups(allLessons(false, true)).forEach(g => g.lessons.forEach(l => {
     const x = {l, g};
     if (l.id) idx.set(l.id, x);
     if (!byPack.has(l.pack)) byPack.set(l.pack, x);
@@ -65,7 +65,7 @@ function dictLessonOf(ref){
 // A word is shown by its "display" form, not by the normalized key; ordinary words stay lower case. A word keeps its
 // capital (proper noun) when:
 //  - in some lesson known to the browser its translation (s.words) is marked «(имя…» / «(название…» (first word in brackets: «(имя, муж.)», «(название; …)») — the mark the
-//    prompts ask ChatGPT for (js/prompt.js, js/owntext.js, js/builtin.js); this works even when the name only ever
+//    prompts ask ChatGPT for (js/prompt.js, js/owntext.js, content/*/*/builtin.js); this works even when the name only ever
 //    stands first in a sentence («Ana gyvena Vilniuje.»). The capital form: the s.words key (stripped like tokens()), or the form in the
 //    phrase, or the key with its first letter raised;
 //  - or it is written with a capital in a non-sentence-initial place («gyvena Vilniuje»).
@@ -331,7 +331,7 @@ function dictPlay(l, btn){ dictLeave(); playLesson(l, false, null, btn); }
 function dictShowLesson(l){
   dictLeave();
   filt.level = "all"; filt.q = ""; filt.sort = "new"; $("#lessonSearch").value = "";
-  const g = lessonGroups(allLessons()).find(x => x.lessons.some(y => y === l || (l.id && y.id === l.id)));
+  const g = lessonGroups(allLessons(false, true)).find(x => x.lessons.some(y => y === l || (l.id && y.id === l.id)));
   if (g && g.chapter){ const m = store.get(ckey("ltq_chopen"), {}); m[g.key] = true; if (g.bookKey) m[g.bookKey] = true; store.set(ckey("ltq_chopen"), m); }
   setTab("lessons");
   dict.back = true; $("#dictBackBtn").classList.remove("hidden");

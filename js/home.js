@@ -5,7 +5,8 @@ let filt = {level:"all", q:"", sort:"new"}, activeTab = "lessons";
 function show(id){ actScreen(id);   // ⏱ active time (js/activetime.js)
   if (id !== "home" && activeTab === "dict") dictLeave(); if (typeof closeMore === "function") closeMore();
   if (typeof statPop === "function") statPop(false);   // 🔥 / 🎯 pop-over (js/streak.js)   // 📖 the place in the dictionary is kept (js/dict.js)
-  ["auth","home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); document.body.dataset.screen = id; window.scrollTo(0,0) }
+  ["auth","home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); document.body.dataset.screen = id; window.scrollTo(0,0);
+  if (id === "home" && typeof fitTabs === "function") fitTabs(); }   // js/langpick.js: a long language shrinks the tab labels
 function setTab(t){
   if (activeTab === "dict" && t !== "dict") dictLeave();   // 📖 keep the place in the dictionary (js/dict.js)
   if (t !== "lessons") dict.back = false;                   // «← В словарь» only right after «в списке»
@@ -80,7 +81,12 @@ function renderDue(){
 const foldOpen = {earlier: false, advanced: false};
 function renderLessons(){
   $("#levelChips").innerHTML = ["all","A1","A2","B1","B2"].map(l=>`<button data-l="${l}" class="${filt.level===l?"on":""}">${l==="all"?t("core.home.vseUrovni"):l}</button>`).join("");
-  $("#levelChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{ filt.level=b.dataset.l; renderLessons(); });
+  $("#levelChips").querySelectorAll("button[data-l]").forEach(b=>b.onclick=()=>{ filt.level=b.dataset.l; renderLessons(); });
+  // Я6: lessons with a translation in another language than the interface's exist → «🌐 Все языки перевода» (otherwise no such key)
+  if (hasOtherNt() || ntShowAll()){
+    $("#levelChips").insertAdjacentHTML("beforeend", `<button data-ntall="1" class="${ntShowAll() ? "on" : ""}" aria-pressed="${ntShowAll()}">${t("core.home.vseYazykiPerevoda")}</button>`);
+    $("#levelChips").querySelector("[data-ntall]").onclick = () => { store.set("ltq_ntall", !ntShowAll()); renderLessons(); };
+  }
   // admin: «все (админ)» also lists the 🔒 private lessons of other players (to hide / delete them)
   const sel = $("#lessonSort"), adm = sel.querySelector('option[value="all"]');
   if (CLOUD && ADMIN && !adm) sel.insertAdjacentHTML("beforeend", t("core.home.vseAdmin"));
@@ -258,6 +264,7 @@ function renderProfile(){
     const b = $("#toAuthBtn"); if (b) b.onclick = () => { store.set("ltq_guest", false); showAuth(); };
   }
   $("#introBtn").onclick = () => openIntro(0);
+  renderLangCard();                 // js/langpick.js: «🌐 Языки» (the interface language, the course), only when there is a choice
   saveProfileBtn();                 // js/savesite.js: «📲 Установить приложение» / «📲 Сохранить сайт», hidden when installed
   if (typeof pushProfileBtn === "function") pushProfileBtn();   // js/push.js: «🔔 Напоминания», hidden when not offered
 }

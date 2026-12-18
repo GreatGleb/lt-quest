@@ -21,7 +21,8 @@ const promptSizes = () => [
   ["chapter", t("words.prompt.sizeChapter")],
 ];
 const PROMPT_LEVELS = ["auto", "A1", "A2", "B1", "B2"];
-const PROMPT_WORDS_MAX = 8, PROMPT_OPTS_KEY = "ltq_prompt_opts";
+const PROMPT_WORDS_MAX = 8, PROMPT_OPTS_NAME = "ltq_prompt_opts";
+const promptOptsKey = () => ckey(PROMPT_OPTS_NAME);      // Я6: the chips of a course (a level, a style) are the course's own
 // what the prompt is for (one switch; task 8 adds «продолжить главу»): a new story / my own text (js/owntext.js)
 const promptModes = () => [["new", t("words.prompt.modeNew")], ["own", t("words.prompt.modeOwn")], ["cont", t("words.prompt.modeCont")]];
 // «➕ Продолжить главу» (task 8): the chapter + its last phrases go into the prompt (ChatGPT writes on); copying the
@@ -37,7 +38,7 @@ async function loadPromptCtx(key){
 }
 let promptMode = "new", promptPart = 1;
 
-const promptOpts = () => ({style: "daily", level: "auto", size: "lesson", weave: true, fresh: true, ...store.get(PROMPT_OPTS_KEY, {})});
+const promptOpts = () => ({style: "daily", level: "auto", size: "lesson", weave: true, fresh: true, ...store.get(promptOptsKey(), {})});
 
 // ---------- «Авто» level ----------
 function autoLevel(){
@@ -119,7 +120,7 @@ function renderPromptSheet(){
   updatePromptText();
 }
 function savePromptOpt(k, v){
-  store.set(PROMPT_OPTS_KEY, {...store.get(PROMPT_OPTS_KEY, {}), [k]: v});
+  store.set(promptOptsKey(), {...store.get(promptOptsKey(), {}), [k]: v});
   renderPromptSheet();
 }
 // «📝 Мой текст»: how many phrases / parts, the part chips (a part already accepted gets ✅)
@@ -159,8 +160,8 @@ function flash(btn, text){
 $("#promptClose").onclick = closePrompt;
 $("#promptSheet").onclick = e => { if (e.target.id === "promptSheet") closePrompt(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#promptSheet").classList.contains("hidden")) closePrompt(); });
-$("#promptWeave").onchange = e => { store.set(PROMPT_OPTS_KEY, {...store.get(PROMPT_OPTS_KEY, {}), weave: e.target.checked}); updatePromptText(); };
-$("#promptFresh").onchange = e => { store.set(PROMPT_OPTS_KEY, {...store.get(PROMPT_OPTS_KEY, {}), fresh: e.target.checked}); updatePromptText(); };
+$("#promptWeave").onchange = e => { store.set(promptOptsKey(), {...store.get(promptOptsKey(), {}), weave: e.target.checked}); updatePromptText(); };
+$("#promptFresh").onchange = e => { store.set(promptOptsKey(), {...store.get(promptOptsKey(), {}), fresh: e.target.checked}); updatePromptText(); };
 $("#promptTopic").oninput = updatePromptText;
 $("#promptOwn").oninput = () => { renderOwnBox(); updatePromptText(); };
 $("#promptCh").onchange = e => loadPromptCtx(e.target.value);

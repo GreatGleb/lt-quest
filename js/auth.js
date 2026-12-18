@@ -12,6 +12,7 @@ async function init(){
   goalHold = true;                     // day goal: only once the SRS cards are loaded / seeded (below)
   if (CLOUD_URL && !AUTH && !store.get("ltq_guest", false)) return showAuth();
   CLOUD = !!(CLOUD_URL && AUTH);
+  await contentSync();                 // Я6: the site's own lessons of this course + interface language (js/content.js)
   $("#mePill").classList.toggle("hidden", !AUTH);
   $("#meNick").textContent = AUTH ? AUTH.nick : "";
   progress = emptyProgress(); AT = loadAttempts(null); lastInput = ""; lessons = []; ADMIN = false; ARCH = {};
@@ -55,6 +56,8 @@ async function init(){
   if (seeded) renderDue();
   goalHold = false; renderGoal();
   if ((seeded || filled) && CLOUD) saveProgress();
+  if (typeof renderCourseFlag === "function") renderCourseFlag();    // Я6: the logo flag = the course (only with more than one course)
+  if (typeof courseAsk === "function") courseAsk();                  // Я6: first visit with several courses: «Какой язык учишь?»
   if (typeof introMaybe === "function") introMaybe();      // 🎓 the first visit: how to play (js/intro.js)
   if (typeof saveSiteStart === "function") saveSiteStart(); // 📲 back after leaving in the middle of a lesson (js/savesite.js)
   if (typeof pushStart === "function") pushStart();         // 🔔 server knows reminders? token + snapshot (js/push.js)

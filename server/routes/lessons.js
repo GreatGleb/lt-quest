@@ -124,10 +124,11 @@ async function loadDel(s) {
 }
 const saveDel = async (t, del) => { for (const c of del.dirty) await t.set('deleted', c.id, { items: c.items }); };
 const isPriv = e => e.access === 'private';
+const sameNt = (e, t) => (e.ntLang || 'ru') === t.ntLang;   // Я6: a lesson of the index without ntLang is a Russian one
 // who sees a lesson: public — everybody; private — its author and the admin
 const canSee = (e, me) => !isPriv(e) || (!!me && (e.authorId === me.id || A.isAdmin(me)));
 const byId = (idx, id) => idx.items.find(e => e.id === id);
-function toIndex(e) {   // lessonIndex_ of Code.gs: what the client gets (no hash / authorId / course)
+function toIndex(e) {   // lessonIndex_ of Code.gs: what the client gets (no hash / authorId / course; ntLang only when it is not ru)
   const o = { id: e.id, emoji: unq(e.emoji), pack: unq(e.pack), level: String(e.level), score: Number(e.score), author: e.author,
     count: Number(e.count), created: e.created || '', plays: Number(e.plays) || 0, story: !!e.story, access: isPriv(e) ? 'private' : 'public' };
   if (A.ADMINS.includes(e.authorId)) o.byAdmin = true;
@@ -135,6 +136,7 @@ function toIndex(e) {   // lessonIndex_ of Code.gs: what the client gets (no has
   if (e.chTitle && kn) { o.chapter = { title: unq(e.chTitle), k: +kn[1], n: +kn[2] }; o.chLevel = o.level; }
   if (o.chapter && e.base) o.chapter.base = unq(e.base);
   if (e.declared) o.declaredLevel = String(e.declared);
+  if (e.ntLang && e.ntLang !== 'ru') o.ntLang = e.ntLang;   // Я6: the translation language (absent = ru, as every lesson before; Code.gs never had it)
   return o;
 }
 // the row of the sheet for a lesson `p` (cleanPack result with .private already set)
@@ -215,7 +217,7 @@ async function addLesson(t, me, raw) {
   const p = cleanPack(raw);
   p.private = !!(raw && raw.private === true);
   const hash = lessonHash(p), idx = await loadIdx(t);
-  const dup = idx.items.find(e => e.hash === hash && (!isPriv(e) || e.authorId === me.id));   // another's private one must not shine through
+  const dup = idx.items.find(e => e.hash === hash && sameNt(e, t) && (!isPriv(e) || e.authorId === me.id));   // Я6: the same phrases with another translation language are another lesson; another's private one must not shine through
   if (dup) return { duplicate: true, lesson: await lesson(t, dup.id, me) };
   await takeLimit(t, me, 1);
   const l = await insertLesson(t, idx, me, p, hash);
@@ -306,7 +308,7 @@ async function adminImport(t, me, list, publishNew) {
       const p = cleanPack(raw), hash = lessonHash(p);
       let e = raw.id ? idx.items.find(x => x.id === String(raw.id)) : null;
       if (!e) e = idx.items.find(x => unq(x.pack) === p.pack);
-      if (!e) e = idx.items.find(x => x.hash === hash);
+      if (!e) e = idx.items.find(x => x.hash === hash && sameNt(x, t));
       if (!e) { p.private = raw.private === true || (raw.private !== false && !publishNew); await insertLesson(t, idx, me, p, hash); res.added.push(p.pack); continue; }
       const d = await t.get('lessons', e.id), old = d ? parseLesson(d) : {};
       p.private = typeof raw.private === 'boolean' ? raw.private : isPriv(e);

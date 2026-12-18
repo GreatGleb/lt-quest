@@ -8,6 +8,8 @@
 //   translation language (lt / ru), as in the lesson JSON.
 window.LANGS = window.LANGS || {};
 // Я3 keys (the logic reads them through LANG, js/core.js — never a literal "lt"):
+//   available     — Я6: a course the player can choose («Какой язык учишь»); content of a course: content/<code>/<ntLang>/builtin.js
+//   content       — Я6: the translation languages that have content/<code>/<ntLang>/builtin.js (js/content.js)
 //   code / name / flag — the course code (= the key of LANGS), the name in its own language, the flag
 //   tts           — the voice language for Google translate_tts (tl=) and the voice-cache key prefix (sound.js, sw.js)
 //   translateCode — «sl» of Google Translate (the text in this language → the interface language)
@@ -17,6 +19,8 @@ window.LANGS = window.LANGS || {};
 //   vocabLevels   — [[CEFR level, words known by a native-like reader at the level]…] (js/vocab.js)
 //   subWords      — subordinating words of the level estimate (assessLevel, js/core.js; the server has its own copy in server/langs.js)
 window.LANGS.lt = {
+  available: true,     // Я6: the course can be chosen (a language with a config but without `available` is a draft)
+  content: ["ru"],     // Я6: translation languages with built-in lessons: content/lt/<ntLang>/builtin.js
   code: "lt",
   name: "Lietuvių",
   flag: "🇱🇹",

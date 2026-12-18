@@ -14,6 +14,7 @@
 //   serverMsg(r)         the text of a server answer: t("server."+r.code, r.vars) when the answer has a `code` and the dictionary
 //                        has that key, else r.error (the server still answers Russian `error` texts)
 //   uiPromptLang()       the language of prompts/<ui>/ (js/prompts.js): UI_LANG if it has prompts, else ru
+//   uiNtLang()           Я6: the same, as «the translation language of lessons» (ntLang of a new lesson, the lessons list, js/content.js)
 //   I18N                 the registry: I18N.add(code, {key: text}) (dictionary files call it), I18N.langs (what languages exist),
 //                        I18N.t / I18N.tn (the same functions — for a scope where a local variable hides t), I18N.missing
 //                        (keys asked for and not found), I18N.checkStatic() (test: data-i18n elements match the ru dictionary)
@@ -48,6 +49,21 @@ try {
   try { s = JSON.parse(s); } catch(e){}
   if (typeof s === "string" && I18N.langs[s]) uiLangSaved = s;
 } catch(e){}
+// Я6: the first visit (nothing saved): the language of the browser when its dictionary exists (navigator.languages, «en-GB» → «en»),
+// else Russian. Not saved — only a choice made in «👤 Я» is (ltq_ui); tests of the old interface switch it off (window.LTQ_UI_AUTO = false).
+const i18nPickable = () => Object.keys(I18N.langs).filter(c => !I18N.langs[c].pseudo && !I18N.langs[c].test || i18nDebug());
+const i18nDebug = () => { try { return !!window.LTQ_DEBUG_LANGS || localStorage.getItem("ltq_debug_langs") === "1"; } catch(e){ return false; } };
+function i18nBrowserLang(){
+  if (window.LTQ_UI_AUTO === false) return null;
+  if (typeof navigator === "undefined") return null;
+  const pick = i18nPickable();
+  for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""])){
+    const c = String(l).toLowerCase().split("-")[0];
+    if (pick.includes(c)) return c;
+  }
+  return null;
+}
+if (!uiLangSaved){ const b = i18nBrowserLang(); if (b && b !== "ru") uiLangSaved = b; }
 // a pseudo-locale needs no files: it is there at once. A real one loads (below, after the page is built) — until then Russian shows.
 if (uiLangSaved && I18N.langs[uiLangSaved].pseudo) UI_LANG = uiLangSaved;
 
@@ -101,6 +117,9 @@ function serverMsg(r){
   return r && r.error != null ? String(r.error) : "";
 }
 const uiPromptLang = () => (I18N.langs[UI_LANG] || {}).prompts ? UI_LANG : "ru";
+// Я6: the language the lessons' translations are in = the language ChatGPT writes them in = the one of prompts/<ui>/ (a language with a
+// dictionary but no prompts yet works on Russian lessons; a pseudo-locale too). The lessons list, the site's own lessons and a new lesson (ntLang) use it.
+const uiNtLang = uiPromptLang;
 
 // ---------- static HTML ----------
 function applyStatic(root = document){
