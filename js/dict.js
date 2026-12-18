@@ -74,7 +74,7 @@ function dictLessonOf(ref){
 // «labas» a name; a quoted name («kavinėje „Saulė“») keeps its capital only through the «(название)» mark.
 const DICT_SENT_END = /[:.!?…]$/, DICT_END_QUOTES = /[“”"»]+$/;
 // i18n-ignore: matches the Russian glosses of the lesson content (data)
-const DICT_OPEN = /^[„"«]/, DICT_NAME_MARK = /\((имя|название)[\s,;:)]/i;   // the mark = the first word in brackets: «(имя, муж.)», «(название; …)»
+const DICT_OPEN = /^[„"«]/, DICT_NAME_MARK = /\((имя|название|name|title)[\s,;:)]/i;   // the mark = the first word in brackets: «(имя, муж.)», «(название; …)»; English glosses: «(name)», «(title; …)»
 function dictWordShows(tg){
   const out = [];
   let start = true;
