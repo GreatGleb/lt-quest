@@ -283,4 +283,11 @@ I18N.add("en", {
   "core.intro.card3Body": "<ol><li>The «➕ New» tab → «📋 Prompt for ChatGPT».</li>\n      <li>Pick a style and write what the story is about — for example, «buying a ticket» → «📋 Copy prompt».</li>\n      <li>Paste the prompt into ChatGPT — it sends you a lesson (JSON).</li>\n      <li>Paste the answer into the field on the «➕ New» tab and press «▶ Add and play».</li></ol>\n      <p class=\"muted\">{note}</p>",
   "core.intro.card4Title": "🎯 A little every day",
   "core.intro.card4Body": "<p>The daily goal and the streak 🔥 are on the home screen. When phrases are due for review, a\n      «🔁 Review today» button appears there. All your words are in the «📖 Dictionary».</p><p class=\"muted\">You can always open this guide again: «👤 Me» → «🎓 How to play».</p>",
+  "core.home.vseYazykiPerevoda": "🌐 All translation languages",
+  "core.langpick.snachalaSohranenie": "Wait until your progress is saved, then switch the language.",
+  "core.langpick.zagruzhayuKurs": "Loading the «{name}» course…",
+  "core.langpick.yazykInterfeysa": "Interface language",
+  "core.langpick.kakoyYazykUchish": "Which language are you learning",
+  "core.langpick.dannyeKursaSvoi": "Each course has its own progress, lessons and dictionary",
+  "core.langpick.kakoyYazykUchish2": "Which language are you learning?",
 });
