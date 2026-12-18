@@ -29,6 +29,7 @@ window.LANGS.lt = {
   subWords: "kad kuris kuri kurie kurios kurį kurią kurio kuriame nes jeigu jei kai nors todėl kadangi tačiau lyg kol".split(" "),
   promptNames: {
     ru: {nom: "литовский", gen: "литовского", nomCap: "Литовский"},
+    en: {nom: "Lithuanian", gen: "Lithuanian", nomCap: "Lithuanian"},
   },
   promptRules: {
     ru: {
@@ -36,6 +37,12 @@ window.LANGS.lt = {
       lettersParen: "Литовские буквы (ą č ę ė į š ų ū ž) — всегда правильно.",
       typos: "Опечатки и пропущенные литовские буквы (a вместо ą, s вместо š, e вместо ė…)",
       split: "по запятой (или перед «ir», «bet»)",
+    },
+    en: {
+      letters: "The Lithuanian letters ą č ę ė į š ų ū ž are always correct.",
+      lettersParen: "The Lithuanian letters (ą č ę ė į š ų ū ž) are always correct.",
+      typos: "Typos and missing Lithuanian letters (a instead of ą, s instead of š, e instead of ė…)",
+      split: "at a comma (or before «ir», «bet»)",
     },
   },
   promptExamples: {
@@ -102,6 +109,71 @@ window.LANGS.lt = {
         "name": "доме — местный падеж (namas)"
       },
       "note": "местный падеж: kur? — name, mieste, kavinėje"
+    }
+  ]
+}`,
+    },
+    en: {
+      // the same examples with English translations (the keys of a phrase are the course code and the translation language: lt / en)
+      story: {
+        title: "📖 Raktai po kilimėliu",
+        level: "A2",
+        story: [
+          {lt: "Jonas grįžta namo vėlai vakare.", en: "Jonas comes home late in the evening.", scene: "night", emoji: ["👨", "🌙", "🏠"],
+           words: {Jonas: "Jonas (a name)", "grįžta": "comes back (grįžti)", namo: "home", "vėlai": "late", vakare: "in the evening — locative (vakaras)"}},
+          {lt: "Kur mano raktai?", en: "Where are my keys?", scene: "home", emoji: ["🤔", "🔑"],
+           words: {Kur: "where", mano: "my", raktai: "keys — nominative plural (raktas)"}, note: "kur? — where?"},
+          {lt: "Kaimynė žiūri pro langą.", en: "The neighbor is looking out of the window.", scene: "home", emoji: ["👵", "🪟"], practice: false,
+           words: {"Kaimynė": "neighbor (f.)", "žiūri": "looks (žiūrėti)", pro: "through (+ accusative)", "langą": "window — accusative (langas)"}}
+        ]
+      },
+      ownFix: {was: "Labas rytas, as Jonas.", now: "Labas rytas, aš Jonas.", why: "the letter š"},
+      ownStory: {lt: "Labas rytas, aš Jonas.", en: "Good morning, I am Jonas.", scene: "home", emoji: ["👋", "🌅", "👨"],
+        words: {Labas: "good", rytas: "morning", "aš": "I", Jonas: "Jonas (a name)"}},
+      bridgeTitle: "📖 Jonas ir katinas",
+      playerStory: `{
+  "title": "📖 Raktai po kilimėliu",
+  "level": "A2",
+  "story": [
+    { "lt": "Jonas grįžta namo vėlai vakare.", "en": "Jonas comes home late in the evening.", "scene": "night", "emoji": ["👨", "🌙", "🏠"],
+      "words": { "Jonas": "Jonas (a name)", "grįžta": "comes back (grįžti)", "namo": "home", "vėlai": "late", "vakare": "in the evening — locative (vakaras)" } },
+    { "lt": "Kur mano raktai?", "en": "Where are my keys?", "scene": "home", "emoji": ["🤔", "🔑"],
+      "words": { "Kur": "where", "mano": "my", "raktai": "keys — nominative plural (raktas)" }, "note": "kur? — where?" },
+    { "lt": "Kaimynė žiūri pro langą.", "en": "The neighbor is looking out of the window.", "scene": "home", "emoji": ["👵", "🪟"], "practice": false,
+      "words": { "Kaimynė": "neighbor (f.)", "žiūri": "looks (žiūrėti)", "pro": "through (+ accusative)", "langą": "window — accusative (langas)" } }
+  ]
+}`,
+      pack: `{
+  "pack": "☕ Café Quest #2",
+  "level": "A1",
+  "sentences": [
+    {
+      "lt": "Norėčiau kavos su pienu.",
+      "en": "I would like coffee with milk.",
+      "scene": "cafe",
+      "emoji": ["🙋‍♂️", "☕", "🥛"],
+      "words": { "Norėčiau": "I would like", "kavos": "coffee — genitive (kava)", "su": "with (+ instrumental)", "pienu": "milk — instrumental (pienas)" },
+      "note": "su + the instrumental case"
+    }
+  ]
+}`,
+      bridge: `{
+  "pack": "📖 Jonas ir katinas",
+  "level": "A1",
+  "story": true,
+  "sentences": [
+    {
+      "lt": "Jonas gyvena mažame name.",
+      "en": "Jonas lives in a small house.",
+      "scene": "home",
+      "emoji": ["👦", "🏠"],
+      "words": {
+        "Jonas": "Jonas (a name)",
+        "gyvena": "lives (gyventi)",
+        "mažame": "small — locative (mažas)",
+        "name": "house — locative (namas)"
+      },
+      "note": "the locative case: kur? — name, mieste, kavinėje"
     }
   ]
 }`,

@@ -31,7 +31,7 @@ const I18N = {
   // fallback = where a missing key is looked up next; pseudo = made from the fallback on the fly; prompts = has prompts/<code>/
   langs: {
     ru: {name: "Русский", flag: "🇷🇺", locale: "ru", html: "ru", groups: ["core", "play", "words", "extras"], prompts: true},
-    en: {name: "English", flag: "🇬🇧", locale: "en", html: "en", groups: ["core"], fallback: "ru", test: true},   // a few keys, to see the switch work (Я7 fills it in)
+    en: {name: "English", flag: "🇬🇧", locale: "en", html: "en", groups: ["core", "play", "words", "extras"], fallback: "ru", prompts: true},
     qps: {name: "Pseudo", flag: "🧪", locale: "ru", html: "ru", pseudo: true, fallback: "ru", test: true},
   },
   missing: new Set(),
