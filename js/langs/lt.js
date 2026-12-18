@@ -20,7 +20,7 @@ window.LANGS = window.LANGS || {};
 //   subWords      — subordinating words of the level estimate (assessLevel, js/core.js; the server has its own copy in server/langs.js)
 window.LANGS.lt = {
   available: true,     // Я6: the course can be chosen (a language with a config but without `available` is a draft)
-  content: ["ru"],     // Я6: translation languages with built-in lessons: content/lt/<ntLang>/builtin.js
+  content: ["ru", "en"],     // Я6: translation languages with built-in lessons: content/lt/<ntLang>/builtin.js
   code: "lt",
   name: "Lietuvių",
   flag: "🇱🇹",
