@@ -58,4 +58,29 @@ $("#tzTheme").onclick = () => $("#themeBtn").click();          // the same switc
 document.addEventListener("keydown", e => {
   if (e.key === "Escape" && document.body.dataset.screen === "auth" && $("#auth").classList.contains("sheet-open")) teaserSheet(false);
 });
+// Я8: language button from the very first screen (start screen + sign-in sheet). Two languages → one chip with the OTHER one
+// («🇬🇧 English» in ru, «🇷🇺 Русский» in en), a tap switches; more → the chip shows the current one and opens a short list.
+// i18nPickable() decides what is offered; setUiLang applies it at once and saves ltq_ui. Names are written in their own language.
+function tzLangDraw(){
+  const list = i18nPickable().map(c => ({code: c, ...I18N.langs[c]}));
+  document.querySelectorAll("[data-tzlang]").forEach(w => {
+    w.innerHTML = "";
+    if (list.length < 2) return;
+    const one = list.length === 2, cur = list.find(x => x.code === UI_LANG) || list[0];
+    const to = one ? list.find(x => x.code !== cur.code) : cur;
+    const b = document.createElement("button");
+    b.type = "button"; b.className = "tz-lang"; b.setAttribute("aria-label", "Language / Язык"); b.title = "Language / Язык";
+    b.innerHTML = `<span aria-hidden="true">${esc(to.flag)}</span> ${esc(to.name)}`;
+    w.appendChild(b);
+    if (one){ b.onclick = () => setUiLang(to.code); return; }
+    b.setAttribute("aria-haspopup", "true"); b.setAttribute("aria-expanded", "false");
+    const m = document.createElement("div"); m.className = "tz-lang-menu hidden";
+    m.innerHTML = list.map(x => `<button type="button" data-l="${esc(x.code)}" class="${x.code === cur.code ? "on" : ""}">${esc(x.flag)} ${esc(x.name)}</button>`).join("");
+    w.appendChild(m);
+    b.onclick = e => { e.stopPropagation(); const o = m.classList.toggle("hidden"); b.setAttribute("aria-expanded", String(!o)); };
+    m.querySelectorAll("[data-l]").forEach(x => x.onclick = () => setUiLang(x.dataset.l));
+  });
+}
+document.addEventListener("click", () => document.querySelectorAll(".tz-lang-menu").forEach(m => m.classList.add("hidden")));
+tzLangDraw(); onUiLang(tzLangDraw);
 $("#auth").classList.add("tz-ready");          // every handler is bound → the start screen may hide the form (fail-open, above)

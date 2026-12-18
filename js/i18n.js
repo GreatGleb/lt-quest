@@ -49,12 +49,13 @@ try {
   try { s = JSON.parse(s); } catch(e){}
   if (typeof s === "string" && I18N.langs[s]) uiLangSaved = s;
 } catch(e){}
-// Я6: the first visit (nothing saved): the language of the browser when its dictionary exists (navigator.languages, «en-GB» → «en»),
-// else Russian. Not saved — only a choice made in «👤 Я» is (ltq_ui); tests of the old interface switch it off (window.LTQ_UI_AUTO = false).
+// Я8 (decision of 2026-12-18): NO automatic language — the default is always Russian until the player chooses (ltq_ui: the button on the
+// start screen / sign-in sheet or «👤 Я → 🌐 Языки»). The browser-language pick (navigator.languages) stays in code but is OFF:
+// it works only with window.LTQ_UI_AUTO === true (a test flag).
 const i18nPickable = () => Object.keys(I18N.langs).filter(c => !I18N.langs[c].pseudo && !I18N.langs[c].test || i18nDebug());
 const i18nDebug = () => { try { return !!window.LTQ_DEBUG_LANGS || localStorage.getItem("ltq_debug_langs") === "1"; } catch(e){ return false; } };
 function i18nBrowserLang(){
-  if (window.LTQ_UI_AUTO === false) return null;
+  if (window.LTQ_UI_AUTO !== true) return null;
   if (typeof navigator === "undefined") return null;
   const pick = i18nPickable();
   for (const l of (navigator.languages && navigator.languages.length ? navigator.languages : [navigator.language || ""])){
