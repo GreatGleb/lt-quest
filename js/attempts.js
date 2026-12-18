@@ -49,8 +49,8 @@ function persistAttempts(aid){   // aid: the attempt being saved — its row on 
   const data = AT.attempts.length ? AT : null;
   // the retry button re-sends the current state (AT), so it never brings back stale data
   if (CLOUD) saveChain = saveChain.then(()=>withLoader(saveBox(aid), t("play.attempts.sohranyayu"),
-      () => call("session", {session: AT.attempts.length ? AT : null, xp}), {fail:t("play.attempts.shagSohranilsyaPoprobuyEsche"), wait:false}))
-    .catch(e=>{ if (!e.net) toast(t("play.attempts.shagSohranilsya", {message: esc(e.message)})); });
+      () => call("session", {session: AT.attempts.length ? AT : null, xp}), {fail:t("play.attempts.shagSohranilsyaPoprobuyEsche"), wait:false, course: CURRENT_COURSE}))
+    .catch(e=>{ if (!e.net && !staleQuiet(e)) toast(t("play.attempts.shagSohranilsya", {message: esc(e.message)})); });
   else store.set(ckey("ltq_session"), data);
 }
 // keep at most N per lesson (and overall): drop the ones with the fewest answers, never the current one

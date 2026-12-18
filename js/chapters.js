@@ -35,13 +35,19 @@ function chapterOf(l){
 
 // display only (the stored name stays): the « · Урок k/n» tail stays with the last word of the title (never a «·» at the
 // start of a line), and a title cut in the middle of a short word ends on a whole word («… kurio n…» → «… kurio…»)
-function titleHTML(t){
-  t = String(t == null ? "" : t).replace(/\s+[^\s…]{1,4}…/, "…");
+function titleHTML(str){
+  let t0 = String(str == null ? "" : str).replace(/\s+[^\s…]{1,4}…/, "…");
   // i18n-ignore: stored name tail (data)
-  const m = / · (Урок \d+\/\d+)$/.exec(t);
-  if (!m) return esc(t);
-  const head = t.slice(0, m.index), sp = head.lastIndexOf(" ");
-  return esc(head.slice(0, sp + 1)) + `<span class="nw">${esc(head.slice(sp + 1))} · ${m[1]}</span>`;
+  const m = / · Урок (\d+)\/(\d+)$/.exec(t0);
+  if (!m) return esc(t0);
+  const head = t0.slice(0, m.index), sp = head.lastIndexOf(" ");
+  return esc(head.slice(0, sp + 1)) + `<span class="nw">${esc(head.slice(sp + 1))} · ${esc(I18N.t("words.chapters.urokKN", {k: m[1], n: m[2]}))}</span>`;
+}
+// Я8 (N2): the same for a plain-text title (the lesson bar): the stored tail « · Урок k/n» is drawn in the interface language
+function titleText(s){
+  s = String(s == null ? "" : s);
+  // i18n-ignore: stored name tail (data)
+  return s.replace(/ · Урок (\d+)\/(\d+)$/, (m0, k, n) => " · " + t("words.chapters.urokKN", {k, n}));
 }
 
 // ---------- split ----------

@@ -7,20 +7,34 @@ function metaOf(L){ return {id:L.id, emoji:lessonEmoji(L), pack:L.pack, level:L.
 const saveGuestLessons = () => store.set(ckey("ltq_packs"), lessons.filter(l => !l.remote).slice(0, 100));
 // A new lesson is 🔒 private (only its author sees it) unless raw.private === false (✅ «сразу опубликовать»).
 // Level: the chapter's (chLevel) → the declared A1–C2 → automatic; the score is always automatic.
+// Я8 (N5): the translation language of a new lesson. When the lesson says it itself it wins: an explicit `ntLang`, or the shape of its
+// phrases ({ru} → ru; a pair with an interface-language code («en») → that code). Otherwise (tg/nt, which names no language) — the interface language, as before.
+function packNtLang(raw){
+  const ok = c => typeof c === "string" && /^[a-z]{2,3}$/.test(c);
+  if (raw && ok(raw.ntLang)) return raw.ntLang;
+  const s = raw && Array.isArray(raw.sentences) && raw.sentences.find(x => x && typeof x === "object");
+  if (s && s.nt === undefined){
+    if (typeof s.ru === "string" && s.ru !== "") return "ru";
+        const c = Object.keys(s).find(k => ok(k) && k !== "tg" && k !== "nt" && k !== CURRENT_COURSE && typeof s[k] === "string" && s[k] !== "" && (typeof I18N !== "undefined" && I18N.langs[k]));
+    if (c) return c;
+  }
+  return null;
+}
 async function addLesson(raw){
+  const nt = packNtLang(raw) || uiNtLang();
   if (CLOUD){
-    const r = await call("add-lesson", {pack: {...raw, private: raw.private !== false}});
+    const r = await call("add-lesson", {pack: {...raw, private: raw.private !== false}, ntLang: nt});
     const L = r.lesson; lessonCache[L.id] = L;
-    if (!lessons.some(x=>x.id===L.id)) lessons.unshift({...metaOf(L), ...(uiNtLang() !== "ru" ? {ntLang: uiNtLang()} : {})});   // Я6: the server knows ntLang from the request
+    if (!lessons.some(x=>x.id===L.id)) lessons.unshift({...metaOf(L), ...(nt !== "ru" ? {ntLang: nt} : {})});   // Я6: the server knows ntLang from the request
     return {lesson:L, duplicate:r.duplicate};
   }
-  const ex = lessons.find(x=>!x.remote && sentKey(x)===sentKey(raw) && lessonNt(x) === uiNtLang());
+  const ex = lessons.find(x=>!x.remote && sentKey(x)===sentKey(raw) && lessonNt(x) === nt);
   if (ex) return {lesson:ex, duplicate:true};
   const auto = assessLevel(raw.sentences), decl = String(raw.level||"").toUpperCase();
   // i18n-ignore: author:"я" is the stored author of a guest lesson (data, compared by isMine / archMine), not a text
   const L = {...raw, id:"g"+Date.now().toString(36), author:"я", declaredLevel: raw.level||"", created:new Date().toISOString(), ...auto,
     level: raw.chLevel || (CEFR.includes(decl) ? decl : auto.level),
-    ...(uiNtLang() !== "ru" ? {ntLang: uiNtLang()} : {})};   // Я6: the translation language of the lesson (no key = ru)
+    ...(nt !== "ru" ? {ntLang: nt} : {})};   // Я6: the translation language of the lesson (no key = ru)
   delete L.count; delete L.private;
   lessons.unshift(L); saveGuestLessons();
   return {lesson:L, duplicate:false};

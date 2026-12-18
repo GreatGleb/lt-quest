@@ -91,6 +91,7 @@ I18N.add("en", {
   "words.lessons.netPredlozheniyLtRu": "No sentences with lt and ru",
   "words.lessons.urok3": "Lesson {date}",
   "words.chapters.glava": "Chapter",
+  "words.chapters.urokKN": "Lesson {k}/{n}",
   "words.chapters.vizhuJsonTekste": "I can't see any JSON in the text",
   "words.chapters.glaveNetPredlozheniy": "the chapter has no sentences",
   "words.chapters.netSentences": "«{title}» has no sentences",

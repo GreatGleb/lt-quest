@@ -185,22 +185,28 @@ const netError = m => Object.assign(new Error(m), {net:true});
 // a pre-Я2 server would drop tg/nt phrases silently. Remembered for the tab (sessionStorage) so a reload does not start over.
 let WIRE_NEW = (() => { try { return sessionStorage.getItem("ltq_wire") === "2"; } catch(e){ return false; } })();
 let CALLS = 0;   // requests on their way (js/version.js waits for them before a reload)
+// Я8 (B1): the answer to a request of a course that is no longer the current one is never used for the new course (it would merge
+// the old course's progress into the new one): such an answer is dropped with a `stale` error (no message shown, see staleQuiet).
+const COURSE_PATHS = new Set(["progress", "session", "srs", "state", "lessons", "lesson", "add-lesson", "append-lessons", "lessons-status", "lessons-usage", "lessons-access", "admin-import"]);
+const staleQuiet = e => !!(e && e.stale);
 async function call(path, body, timeout = REQ_TIMEOUT){
+  const course = CURRENT_COURSE;
   const ctl = new AbortController(), timer = setTimeout(()=>ctl.abort(), timeout);
   let r, j;
   CALLS++;
   try {
     try {
       r = await fetch(CLOUD_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal: ctl.signal,
-        body: JSON.stringify({path, token: AUTH && AUTH.token, body: {course: CURRENT_COURSE, ntLang: uiNtLang(), ...(WIRE_NEW ? (body || {}) : oldMsg(body || {})), fmt: 2}})});
+        body: JSON.stringify({path, token: AUTH && AUTH.token, body: {course, ntLang: uiNtLang(), ...(WIRE_NEW ? (body || {}) : oldMsg(body || {})), fmt: 2}})});
     } catch(e){ throw netError(e.name === "AbortError" ? t("core.core.serverOtvetil15Sekund") : t("core.core.netSvyaziServeromProver")); }
     try { j = await r.json(); }
     catch(e){ throw netError(e.name === "AbortError" ? t("core.core.serverOtvetil15Sekund") : t("core.core.serverOtvetilNeponyatno")); }
   } finally { clearTimeout(timer); CALLS--; }
   if (j && j.fmt === 2 && !WIRE_NEW){ WIRE_NEW = true; try { sessionStorage.setItem("ltq_wire", "2"); } catch(e){} }
+  if (course !== CURRENT_COURSE && COURSE_PATHS.has(path)) throw Object.assign(new Error("the course changed while the request was on its way"), {stale: true});
   if (j.error === "auth"){ AUTH = null; CLOUD = false; store.set("ltq_auth", null); throw new Error(t("core.core.nuzhnoVoytiZanovo")); }
   if (j.error) throw Object.assign(new Error(serverMsg(j)), j.code ? {code: j.code, vars: j.vars} : {});   // Я4: an answer with a `code` is shown in the interface language (js/i18n.js)
-  return normMsg(j, {course: CURRENT_COURSE});   // Я2: an answer in the old format (an older server) is turned into tg/nt; `fmt: 2` asks for the new one
+  return normMsg(j, {course});   // Я2: an answer in the old format (an older server) is turned into tg/nt; `fmt: 2` asks for the new one
 }
 
 // Runs fn() — a Google Sheets request — and shows its state inside `box` only (never over the whole page):
@@ -211,10 +217,19 @@ async function call(path, body, timeout = REQ_TIMEOUT){
 // them (the «↻» in the page can be redrawn away, this set can't).
 // quiet=true: no spinner in the box (the pressed button spins itself, see btnSpin); onTry / onFail: each try starts / fails.
 const UNSAVED = new Set();
-function withLoader(box, text, fn, {fail = t("core.core.udalosZagruzitPoprobuyEsche"), wait = true, okText = "", quiet = false, onTry, onFail} = {}){
+// course: the save belongs to this course (Я8). If another course is current when it runs: the first try is dropped (the data of the old
+// course must not go out under the new one), a retry stays pending (it stays in UNSAVED until the player is back in that course).
+function withLoader(box, text, fn, {fail = t("core.core.udalosZagruzitPoprobuyEsche"), wait = true, okText = "", quiet = false, onTry, onFail, course} = {}){
   return new Promise((resolve, reject) => {
-    let settled = false;
+    let settled = false, tried = false;
     const run = () => {
+      if (course && course !== CURRENT_COURSE){
+        if (!tried){ UNSAVED.delete(run); settled = true; resolve(); return Promise.resolve(); }
+        if (box) box.innerHTML = `<span class="ld err">⚠️ ${esc(fail)}</span> <button class="btn ghost small ld-retry">${I18N.t("core.core.retry")}</button>`;
+        if (box && box.querySelector(".ld-retry")) box.querySelector(".ld-retry").onclick = run;
+        UNSAVED.add(run); return Promise.resolve();
+      }
+      tried = true;
       if (onTry) onTry();
       if (!box) return Promise.resolve().then(fn).then(v=>{ UNSAVED.delete(run); settled = true; resolve(v); },
         e=>{ if (!wait && e.net) UNSAVED.add(run); if (onFail) onFail(); reject(e); });
@@ -260,7 +275,8 @@ const pushProgress = async (replace) => {
   const srs = typeof SRS !== "undefined" ? SRS.pending() : [];
   const body = srs.length ? {progress, srs} : {progress};
   if (replace === true) body.replace = true;
-  const r = await call("progress", body);
+  let r;
+  try { r = await call("progress", body); } catch(e){ if (staleQuiet(e)) return null; throw e; }   // the course changed meanwhile: nothing of it is taken in
   if (srs.length && r && r.srs > 0) SRS.savedCards(srs);   // srs: 0 for a sent deck = an older server took nothing: keep them pending
   if (r && r.progress && typeof r.progress === "object") progressTakeIn(r.progress);
   return r;
@@ -275,8 +291,8 @@ function saveProgress(opt){
   progress.xp = xp;
   if (typeof actSaved === "function") actSaved();   // ⏱ the day's active time goes with this save (js/activetime.js)
   const replace = !!(opt && opt.replace);
-  if (CLOUD) return withLoader(saveBox(), t("core.core.sohranyayuProgress"), () => pushProgress(replace), {fail:t("core.core.udalosSohranitPoprobuyEsche"), wait:false})
-    .catch(e=>{ if (!e.net) toast(t("core.core.progressSohranilsya", {message: esc(e.message)})); });
+  if (CLOUD) return withLoader(saveBox(), t("core.core.sohranyayuProgress"), () => pushProgress(replace), {fail:t("core.core.udalosSohranitPoprobuyEsche"), wait:false, course: CURRENT_COURSE})
+    .catch(e=>{ if (!e.net && !staleQuiet(e)) toast(t("core.core.progressSohranilsya", {message: esc(e.message)})); });
   store.set(ckey("ltq_progress"), progress);
   return Promise.resolve();
 }

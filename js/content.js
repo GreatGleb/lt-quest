@@ -6,7 +6,13 @@
 // contentExtra(pack, course, nt): the test fixture «☕ Café Quest» (tests/fixtures/starter.js) — a built-in lesson that
 // belongs to one course + translation language too, and stays there when the others are shown.
 const CONTENT = {key: "", run: null, extra: []};
-const contentKey = () => CURRENT_COURSE + "/" + uiNtLang();
+// Я8 (N4): the file that is actually used for this course + interface language (its translation, else the Russian one, else none) —
+// the key is course + that file, so a switch between two languages that use the same file changes nothing (no reload of BUILTIN).
+function contentUse(){
+  const nt = uiNtLang(), have = (LANG && LANG.content) || [];
+  return have.includes(nt) ? nt : have.includes("ru") ? "ru" : null;
+}
+const contentKey = () => CURRENT_COURSE + "/" + (contentUse() || "-");
 function contentExtra(pack, course, nt){
   BUILTIN.push(pack);
   CONTENT.extra.push({course, nt, pack: BUILTIN[BUILTIN.length - 1]});
@@ -24,13 +30,14 @@ function contentSync(){
   if (CONTENT.run) return CONTENT.run.then(() => contentSync());
   const key = contentKey();
   if (CONTENT.key === key) return Promise.resolve(false);
-  const course = CURRENT_COURSE, nt = uiNtLang(), have = (LANG && LANG.content) || [];
-  const use = have.includes(nt) ? nt : have.includes("ru") ? "ru" : null;
+  const course = CURRENT_COURSE, use = contentUse();
   BUILTIN.length = 0;
   return CONTENT.run = (use ? contentScript(`content/${course}/${use}/builtin.js`) : Promise.resolve(false)).then(ok => {
     if (!ok) BUILTIN.length = 0;
     CONTENT.extra.filter(e => e.course === course && e.nt === (use || "ru")).forEach(e => Array.prototype.push.call(BUILTIN, e.pack));
-    CONTENT.key = key; CONTENT.run = null;
+    // Я8 (N3): a file that failed to load is not «done»: the key stays unset → the next sync / init() tries again (the chapters are not lost until a reload)
+    if (ok || !use) CONTENT.key = key;
+    CONTENT.run = null;
     return true;
   });
 }

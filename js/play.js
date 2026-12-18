@@ -340,7 +340,7 @@ function stepStatus(i){
 function renderPlaybar(){
   const n = G.queue.length;
   const cur = G.queue[G.pos] || {};
-  $("#pbTitle").textContent = cur.warm ? t("play.play.razminka", {pos: G.pos+1, warmCount: warmCount()}) : G.pack.pack + (noXP() ? t("play.play.bezXp") : "");
+  $("#pbTitle").textContent = cur.warm ? t("play.play.razminka", {pos: G.pos+1, warmCount: warmCount()}) : titleText(G.pack.pack) + (noXP() ? t("play.play.bezXp") : "");
   $("#stepsBtn").textContent = `${Math.min(G.pos+1, n)}/${n} ▾`;
   $("#prevStepBtn").disabled = G.pos <= 0;
   $("#segs").innerHTML = G.queue.map((s,i)=>`<div class="seg ${stepStatus(i)}${i===G.pos?" cur":""}${s.warm?" warm":""}${s.warm&&!(G.queue[i+1]||{}).warm?" warm-end":""}" data-i="${i}" title="${i+1}. ${s.warm?t("play.play.razminka2"):""}${STEP_NAME[s.type]}"></div>`).join("");

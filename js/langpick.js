@@ -34,7 +34,8 @@ async function setCourse(code){
   courseBusy = true;
   try {
     for (let i = 0; i < 50 && CALLS > 0; i++) await sleep(100);       // a save on its way goes to the course it was made in
-    if (UNSAVED.size){ toast(t("core.langpick.snachalaSohranenie")); return false; }
+    // Я8 (B1): still on its way after 5 s → no switch (its answer would land in the new course)
+    if (CALLS > 0 || UNSAVED.size){ toast(t("core.langpick.snachalaSohranenie")); return false; }
     if (CLOUD && typeof actDirty !== "undefined" && actDirty) await saveProgress();
     CURRENT_COURSE = code; LANG = window.LANGS[code]; store.set("ltq_course", code);
     courseReset();

@@ -92,6 +92,7 @@ I18N.add("ru", {
   "words.lessons.netPredlozheniyLtRu": "Нет предложений с lt и ru",
   "words.lessons.urok3": "Урок {date}",
   "words.chapters.glava": "Глава",
+  "words.chapters.urokKN": "Урок {k}/{n}",
   "words.chapters.vizhuJsonTekste": "Не вижу JSON в тексте",
   "words.chapters.glaveNetPredlozheniy": "в главе нет предложений",
   "words.chapters.netSentences": "В «{title}» нет sentences",
