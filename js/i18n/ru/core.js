@@ -277,4 +277,12 @@ I18N.add("ru", {
   "core.intro.card3Body": "<ol><li>Вкладка «➕ Новый» → «📋 Промпт для ChatGPT».</li>\n      <li>Выбери стиль и напиши, о чём история — например, «покупка билета» → «📋 Скопировать промпт».</li>\n      <li>Вставь промпт в ChatGPT — он пришлёт урок (JSON).</li>\n      <li>Вставь ответ в поле на вкладке «➕ Новый» и нажми «▶ Добавить и играть».</li></ol>\n      <p class=\"muted\">{note}</p>",
   "core.intro.card4Title": "🎯 Каждый день понемногу",
   "core.intro.card4Body": "<p>Цель дня и серия 🔥 — на главной. Когда фразы пора повторить, там появится\n      «🔁 Повторить сегодня». Все твои слова — в «📖 Словаре».</p><p class=\"muted\">Это обучение всегда можно открыть снова: «👤 Я» → «🎓 Как играть».</p>",
+  // Я6: language choice (js/langpick.js) and the lessons list by translation language (js/home.js)
+  "core.home.vseYazykiPerevoda": "🌐 Все языки перевода",
+  "core.langpick.snachalaSohranenie": "Сначала дождись сохранения — потом смени язык.",
+  "core.langpick.zagruzhayuKurs": "Загружаю курс «{name}»…",
+  "core.langpick.yazykInterfeysa": "Язык интерфейса",
+  "core.langpick.kakoyYazykUchish": "Какой язык учишь",
+  "core.langpick.dannyeKursaSvoi": "У каждого курса свой прогресс, уроки и словарь",
+  "core.langpick.kakoyYazykUchish2": "Какой язык учишь?",
 });

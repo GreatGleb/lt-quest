@@ -2,7 +2,7 @@
 
 // ---------- lessons ----------
 function metaOf(L){ return {id:L.id, emoji:lessonEmoji(L), pack:L.pack, level:L.level, score:L.score, author:L.author, count:L.sentences.length, created:L.created||"", plays:0, story:!!L.story,
-  access: L.private ? "private" : "public", ...(L.chapter ? {chapter: {...L.chapter}} : {}), ...(L.chLevel ? {chLevel: L.chLevel} : {})}; }
+  access: L.private ? "private" : "public", ...(L.ntLang ? {ntLang: L.ntLang} : {}), ...(L.chapter ? {chapter: {...L.chapter}} : {}), ...(L.chLevel ? {chLevel: L.chLevel} : {})}; }
 // guest: only the guest's own lessons stay in this browser (🌐 published ones come from the server at every start)
 const saveGuestLessons = () => store.set(ckey("ltq_packs"), lessons.filter(l => !l.remote).slice(0, 100));
 // A new lesson is 🔒 private (only its author sees it) unless raw.private === false (✅ «сразу опубликовать»).
@@ -11,22 +11,23 @@ async function addLesson(raw){
   if (CLOUD){
     const r = await call("add-lesson", {pack: {...raw, private: raw.private !== false}});
     const L = r.lesson; lessonCache[L.id] = L;
-    if (!lessons.some(x=>x.id===L.id)) lessons.unshift(metaOf(L));
+    if (!lessons.some(x=>x.id===L.id)) lessons.unshift({...metaOf(L), ...(uiNtLang() !== "ru" ? {ntLang: uiNtLang()} : {})});   // Я6: the server knows ntLang from the request
     return {lesson:L, duplicate:r.duplicate};
   }
-  const ex = lessons.find(x=>!x.remote && sentKey(x)===sentKey(raw));
+  const ex = lessons.find(x=>!x.remote && sentKey(x)===sentKey(raw) && lessonNt(x) === uiNtLang());
   if (ex) return {lesson:ex, duplicate:true};
   const auto = assessLevel(raw.sentences), decl = String(raw.level||"").toUpperCase();
   // i18n-ignore: author:"я" is the stored author of a guest lesson (data, compared by isMine / archMine), not a text
   const L = {...raw, id:"g"+Date.now().toString(36), author:"я", declaredLevel: raw.level||"", created:new Date().toISOString(), ...auto,
-    level: raw.chLevel || (CEFR.includes(decl) ? decl : auto.level)};
+    level: raw.chLevel || (CEFR.includes(decl) ? decl : auto.level),
+    ...(uiNtLang() !== "ru" ? {ntLang: uiNtLang()} : {})};   // Я6: the translation language of the lesson (no key = ru)
   delete L.count; delete L.private;
   lessons.unshift(L); saveGuestLessons();
   return {lesson:L, duplicate:false};
 }
 async function loadLesson(meta){
   if (meta.sentences) return meta;
-  const B = BUILTIN.find(b => b.id === meta.id);    // a lesson of the site itself (js/builtin.js): never on the server
+  const B = BUILTIN.find(b => b.id === meta.id);    // a lesson of the site itself (content/<course>/<ntLang>/builtin.js): never on the server
   if (B) return B;
   if (lessonCache[meta.id]) return lessonCache[meta.id];
   const r = await call("lesson", {id: meta.id});
