@@ -11,7 +11,7 @@ const TTS_URL = window.LTQ_TTS_URL || "https://translate.google.com/translate_tt
 // tests: LTQ_TTS_URL alone = the fake is the only voice (as before); LTQ_TTS_OWN = a fake own voice
 const TTS_OWN = window.LTQ_TTS_OWN !== undefined ? window.LTQ_TTS_OWN
   : window.LTQ_TTS_URL ? "" : (typeof TTS_OWN_URL === "string" ? TTS_OWN_URL : "");
-const TTS_OWN_VOICE = "ingute", TTS_OWN_PAUSE_MS = 60 * 1000;
+const TTS_OWN_VOICE = LANG.ttsOwn || "", TTS_OWN_PAUSE_MS = 60 * 1000;
 let ownDownUntil = 0;
 // the cache key carries the voice: a sound of Google never stands in for Ingutė's (and old Google sounds don't stay)
 const ttsKeyFor = (own, text) => ttsKey(own ? LANG.tts + "@" + TTS_OWN_VOICE : LANG.tts, text);
@@ -93,7 +93,7 @@ function sayChunk(text, slow){
     const done = () => { if (fin) return; fin = true; clearTimeout(t); clearTimeout(retry); if (chunkDone === done) chunkDone = null; resolve(); };
     chunkDone = done;
     const t = setTimeout(done, 40000);   // a piece that never reports its end (≤200 characters, slow: ~25 s)
-    const ownOk = !!TTS_OWN && LANG.tts === "lt";   // Ingutė speaks only Lithuanian; other courses: Google only
+    const ownOk = !!TTS_OWN && !!TTS_OWN_VOICE;   // own voice only where the course has one (Ingutė: lt); others: Google only
     const keyOwn = ownOk ? ttsKeyFor(true, text) : null, keyG = ttsKeyFor(false, text);
     // own voice: when it is up, or when this piece is already in the voice cache (plays offline too)
     const useOwn = ownOk && (Date.now() >= ownDownUntil || ttsKnown.has(keyOwn));

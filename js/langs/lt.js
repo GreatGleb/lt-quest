@@ -12,6 +12,7 @@ window.LANGS = window.LANGS || {};
 //   content       — Я6: the translation languages that have content/<code>/<ntLang>/builtin.js (js/content.js)
 //   code / name / flag — the course code (= the key of LANGS), the name in its own language, the flag
 //   tts           — the voice language for Google translate_tts (tl=) and the voice-cache key prefix (sound.js, sw.js)
+//   ttsOwn        — our own voice on the tts/ server for this language ("" / absent = Google only); key prefix tts@ttsOwn
 //   translateCode — «sl» of Google Translate (the text in this language → the interface language)
 //   sortLocale    — localeCompare locale of the dictionary (А–Я order)
 //   letters       — the letter buttons under the typing fields (letters a Latin keyboard lacks)
@@ -25,6 +26,7 @@ window.LANGS.lt = {
   name: "Lietuvių",
   flag: "🇱🇹",
   tts: "lt",
+  ttsOwn: "ingute",
   translateCode: "lt",
   sortLocale: "lt",
   letters: "ąčęėįšųūž",
