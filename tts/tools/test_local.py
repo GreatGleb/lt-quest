@@ -19,6 +19,8 @@ for i, q in enumerate(["lagamine", "Bet lagamine ne jos daiktai!", "Ana Vilniuje
 t = time.perf_counter(); r = c.get("/translate_tts", query_string={"tl": "lt", "q": "  bet LAGAMINE ne jos   daiktai! "}); dt = time.perf_counter() - t
 check(f"cache hit (case/spaces) {dt*1000:.0f} ms", r.status_code == 200 and dt < 0.05 and "immutable" in r.headers["Cache-Control"] and r.headers["Access-Control-Allow-Origin"] == "*")
 check("tl=en → 400", c.get("/translate_tts", query_string={"tl": "en", "q": "hi"}).status_code == 400)
+r1 = c.get("/translate_tts", query_string={"tl": "lt", "q": "Labas rytas", "v": "ingute"}); r2 = c.get("/translate_tts", query_string={"tl": "lt", "q": "Labas rytas", "v": "ingute-x2"})
+check(f"ingute-x2 longer than ingute: {len(r2.data)} > {len(r1.data)} B", r2.status_code == 200 and len(r2.data) > len(r1.data) * 1.4)
 check("v=reginute → 400", c.get("/translate_tts", query_string={"tl": "lt", "q": "labas", "v": "reginute"}).status_code == 400)
 check("empty → 400", c.get("/translate_tts", query_string={"tl": "lt", "q": " "}).status_code == 400)
 check("only punctuation → 400", c.get("/translate_tts", query_string={"tl": "lt", "q": "?!"}).status_code == 400)

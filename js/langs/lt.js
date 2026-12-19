@@ -26,7 +26,7 @@ window.LANGS.lt = {
   name: "Lietuvių",
   flag: "🇱🇹",
   tts: "lt",
-  ttsOwn: "ingute",
+  ttsOwn: "ingute-x2",   // Ingutė, 2× slower (tts/engine.py VOICES)
   translateCode: "lt",
   sortLocale: "lt",
   letters: "ąčęėįšųūž",

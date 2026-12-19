@@ -155,6 +155,7 @@ class ReginuteSynth:
         self.santrumpu_letumas = santrumpu_letumas
         self.length_scale = length_scale
         self.lyginti_greiti = lyginti_greiti
+        self.ls_ribos = (0.6, 2.0)      # LT Quest: levelling bounds of length_scale (engine.py scales them for slow variants)
         self.tikslinis_ms = (MS_UZ_TEMPO_VIENETA * length_scale
                              if lyginti_greiti else TIKSLINIS_MS)
         self._etalonas = []
@@ -208,7 +209,7 @@ class ReginuteSynth:
                 ms = 1000 * len(a) / self.sr / len(fonemos)
                 if abs(ms - tikslas) < tikslas * LYGINIMO_PAKLAIDA:
                     break
-                ls = max(0.6, min(2.0, ls * tikslas / ms))
+                ls = max(self.ls_ribos[0], min(self.ls_ribos[1], ls * tikslas / ms))   # LT Quest: bounds × tempo factor
                 a = self._sintezuok(fonemos, ls)
             if len(a):
                 self.zurnalas.append((frag, len(a) / self.sr,
