@@ -26,15 +26,15 @@ function planStage(pack){
   const r = ch.k / ch.n;
   return r <= 0.34 ? 1 : r <= 0.67 ? 2 : 3;
 }
-const meaningfulForms = lt => tokens(lt).filter(w => { const p = plain(w); return p.length >= 3 && !DUE_STOP.has(p); }).map(norm);
+const meaningfulForms = tg => tokens(tg).filter(w => { const p = plain(w); return p.length >= 3 && !DUE_STOP.has(p); }).map(norm);
 /** Why a phrase is only read ("" = it is drilled). deck: SRS deck; seen: lt → true for phrases met before. */
 function readOnlyWhy(s, deck, masteredForms, seen){
   if (s.practice === false || s.drill === false) return "author";
-  const card = deck[s.lt];
+  const card = deck[s.tg];
   if (card && SRS.isMastered(card)) return "mastered";
-  const m = meaningfulForms(s.lt);
-  if (m.length && m.every(f => (masteredForms.get(f) || []).some(lt => lt !== s.lt))) return "words";
-  if (!m.length && tokens(s.lt).length <= 2 && (card || seen[s.lt])) return "easy";
+  const m = meaningfulForms(s.tg);
+  if (m.length && m.every(f => (masteredForms.get(f) || []).some(tg => tg !== s.tg))) return "words";
+  if (!m.length && tokens(s.tg).length <= 2 && (card || seen[s.tg])) return "easy";
   return "";
 }
 /** pack → {drill: Set of sentence indexes, readOnly: [indexes], stage, steps: the queue without the warm-up}.
@@ -48,17 +48,17 @@ function lessonPlan(pack, opts = {}){
   const stage = planStage(pack);
   // forms of mastered cards → the phrases they come from
   const masteredForms = new Map();
-  if (!only) Object.values(deck).forEach(c => { if (c && c.lt && SRS.isMastered(c))
-    meaningfulForms(c.lt).forEach(f => { const l = masteredForms.get(f) || []; l.push(c.lt); masteredForms.set(f, l); }); });
+  if (!only) Object.values(deck).forEach(c => { if (c && c.tg && SRS.isMastered(c))
+    meaningfulForms(c.tg).forEach(f => { const l = masteredForms.get(f) || []; l.push(c.tg); masteredForms.set(f, l); }); });
   const drill = new Set(sents.filter(s => only || !readOnlyWhy(s, deck, masteredForms, seen)).map(s => s.i));
   // 🎧 replaces ⌨️ for every second sentence of 2+ words (sound on, listening not paused)
   let multi = 0;
-  const listenNext = s => tokens(s.lt).length > 1 && multi++ % 2 === 1 && listenOn();
+  const listenNext = s => tokens(s.tg).length > 1 && multi++ % 2 === 1 && listenOn();
   // ⌨️ or 🎧 is decided when the phrase's exercises are final (after easyFirst below)
   const typeOrListen = s => ({type: "tol", s});
   const resolveTol = out => out.map(st => st.type === "tol" ? {type: listenNext(st.s) ? "listen" : "type", s: st.s} : st);
   const exOf = s => {
-    const n = tokens(s.lt).length, out = [];
+    const n = tokens(s.tg).length, out = [];
     if (stage === 0){
       if (matchable(s, all)) out.push({type:"match", s});   // 🔗 pairs: only with ≥ 3 translated words
       if (n > 1) out.push({type:"build", s});
@@ -72,7 +72,7 @@ function lessonPlan(pack, opts = {}){
       out.push(typeOrListen(s));
     } else {
       // ✍️ translate is the hardest (no Lithuanian on screen): the easier ⌨️/🎧 first, then it.
-      if (n <= 4 && s.ru){
+      if (n <= 4 && s.nt){
         out.push(typeOrListen(s));
         out.push({type:"translate", s});
       } else {
@@ -87,7 +87,7 @@ function lessonPlan(pack, opts = {}){
   // else 🧩 build with no decoy tiles and lower-case tiles (step.easy; one word: pick it among 2 decoys). Nothing of the
   // stage is dropped (+1 step per new phrase); a phrase whose usual first step already is 🔗 gets nothing more.
   // The easy 🧩 counts in SRS like 🔗 (passive, srs.js lessonResults).
-  const isNew = s => !only && !deck[s.lt] && !seen[s.lt];
+  const isNew = s => !only && !deck[s.tg] && !seen[s.tg];
   const easyFirst = (out, s) => {
     if (!isNew(s) || !out.length || out[0].type === "match") return out;
     return [matchable(s, all) ? {type:"match", s} : {type:"build", s, easy:true}, ...out];
@@ -96,11 +96,11 @@ function lessonPlan(pack, opts = {}){
   sents.forEach(s => { if (drill.has(s.i)) exFor[s.i] = resolveTol(easyFirst(exOf(s), s)); });
   // safety: too few exercises → the longest read-only phrases come back with one active step each
   const count = () => Object.values(exFor).reduce((a, e) => a + e.length, 0);
-  const back = sents.filter(s => !drill.has(s.i)).sort((a, b) => b.lt.length - a.lt.length);
+  const back = sents.filter(s => !drill.has(s.i)).sort((a, b) => b.tg.length - a.tg.length);
   while (count() < PLAN_MIN_STEPS && back.length){
     const s = back.shift();
     drill.add(s.i);
-    exFor[s.i] = easyFirst([{type: tokens(s.lt).length > 1 ? "build" : "type", s}], s);
+    exFor[s.i] = easyFirst([{type: tokens(s.tg).length > 1 ? "build" : "type", s}], s);
   }
   const steps = [];
   // A new phrase is drilled easy → hard: 🔗 match, then 🧩 build, then ⌨️/🎧, then ✍️ translate — exFor[] is built in
@@ -146,7 +146,7 @@ function lessonPlan(pack, opts = {}){
 
 // B1: two steps in a row are never about the same phrase (🆕 card → its exercise, exercise → exercise) while the list
 // has another phrase to put between them — the same phrase twice is a free hint and checks less.
-const stepKey = st => st && st.s ? st.s.lt : null;
+const stepKey = st => st && st.s ? st.s.tg : null;
 const sameNext = (a, b) => !!a && !!b && stepKey(a) != null && stepKey(a) === stepKey(b);
 /** In place: every pair of neighbours about one phrase is split by moving another step between them. Only moves that
  *  keep the rules: an exercise stays after its phrase's 🆕 card and keeps its place among the phrase's own exercises
@@ -186,9 +186,9 @@ function startGame(pack, onlyIdx, warm){
   const sents = pack.sentences.map((s,i)=>({...s, i})).filter(s=>!onlyIdx||onlyIdx.includes(s.i));
   const plan = lessonPlan(pack, {only: onlyIdx});
   const queue = plan.steps;
-  const own = new Set(pack.sentences.map(s=>s.lt));
-  const W = onlyIdx ? [] : (warm || []).filter(s=>!own.has(s.lt));
-  queue.unshift(...W.map(s=>({type: s.ex || (tokens(s.lt).length>1 ? "build" : "type"), s, warm:true})));
+  const own = new Set(pack.sentences.map(s=>s.tg));
+  const W = onlyIdx ? [] : (warm || []).filter(s=>!own.has(s.tg));
+  queue.unshift(...W.map(s=>({type: s.ex || (tokens(s.tg).length>1 ? "build" : "type"), s, warm:true})));
   G = { aid:"a"+Date.now().toString(36)+Math.random().toString(36).slice(2,5), pack, queue, pos:0, total:queue.length, stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now(), xpStart:xp, xpPending:0, onlyMistakes:!!onlyIdx,
         warm:W, warmStats:{}, warmResults:{} };
   sents.forEach(s=>{ if (plan.drill.has(s.i)) G.stats[s.i]={s, ok:0, bad:0, errors:[]}; });   // read-only phrases: no stats
@@ -203,7 +203,8 @@ const EXERCISE = {match:1, build:1, type:1, listen:1, translate:1};
 const lessonFinished = p => { const ps = progress.packs || {}; return !!((p.id && ps[p.id]) || ps[p.pack]); };
 const noXP = () => !!G && !G.review && lessonFinished(G.pack);
 const STEP_ICON = {read:"📖", learn:"🆕", match:"🔗", build:"🧩", type:"⌨️", listen:"🎧", translate:"✍️"};
-const STEP_NAME = {read:"Чтение истории", learn:"Новая фраза", match:"Пары", build:"Собери", type:"Впиши слово", listen:"На слух", translate:"Перевод"};
+const STEP_NAME = {get read(){ return t("play.play.chtenieIstorii"); }, get learn(){ return t("play.play.novayaFraza"); }, get match(){ return t("play.play.pary"); },
+  get build(){ return t("play.play.soberi"); }, get type(){ return t("play.play.vpishiSlovo"); }, get listen(){ return t("play.play.naSluh"); }, get translate(){ return t("play.play.perevod"); }};
 function next(){
   if (G.pos >= G.queue.length) return tryFinish();
   G.answers = G.answers || {}; G.seen = G.seen || {};
@@ -218,7 +219,7 @@ function next(){
   drawStep(step, G.pos);
   const prev = G.answers[G.pos];
   if (prev && EXERCISE[step.type]){
-    $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit">↩ Ты уже отвечал здесь: ${prev.res==="ok"?"✅ верно":prev.res==="meh"?"🟡 почти":"❌ ошибка"}. Можно ответить ещё раз — засчитается новый ответ (без XP).</div>`);
+    $("#stage").insertAdjacentHTML("afterbegin", t("play.play.tyUzheOtvechalZdes", {res: prev.res==="ok"?t("play.play.verno"):prev.res==="meh"?t("play.play.pochti"):t("play.play.oshibka")}));
   }
   settleStage();
 }
@@ -230,7 +231,7 @@ function drawStep(step, i){
   pinStageBottom(step.type);
   if (EXERCISE[step.type] && listenOffHTML()){ $("#stage").insertAdjacentHTML("afterbegin", listenOffHTML()); wireListenOff($("#stage")); }
   warmChip(step, i);                         // warm-up: "🔁 Разминка · фраза k из n" / "📘 Урок"
-  if (i === warmCount() && noXP()) $("#stage").insertAdjacentHTML("afterbegin", `<div class="revisit" id="noXpNote">🔁 Повторное прохождение — без XP</div>`);
+  if (i === warmCount() && noXP()) $("#stage").insertAdjacentHTML("afterbegin", t("play.play.povtornoeProhozhdenieBezXp"));
 }
 // The card keeps the height of the tallest card of this lesson / round, so the navbar right under it stays in one
 // place from step to step. Every step except the story read-through (a whole text: the card scrolls, the navbar sticks
@@ -238,7 +239,7 @@ function drawStep(step, i){
 // before the check with 💡 hints and the layout tip open, and after it (controls gone, the longest feedback with the
 // marked word and the rule). Measured again when the width, the steps (a 🔇 fallback, a retry) or the 🎧-off bar change.
 // Random tiles / decoys may still come out a line taller for real: settleStage() then grows the card, never shrinks it.
-const FIT_LONG_MSG = "Почти! Проверь буквы с хвостиками 😉";
+const fitLongMsg = () => t("play.play.pochtiProverBukvyHvostikami");
 function fitStage(){
   const card = $(".stage-card"), w = card.clientWidth;
   const key = [w, G.queue.map(q => q.type).join(), !!listenOffHTML(), warmCount(), noXP()].join("|");
@@ -257,7 +258,7 @@ function fitStage(){
     G.queue.forEach((st, i) => {
       if (st.type === "read") return;
       if (st.type === "listen" && !listenOn() && !(G.answers || {})[i]){ st = {...st}; listenFallback(st); }   // as next() will draw it
-      const id = [st.type, st.s.lt, st.easy ? "e" : "", st.warm ? "w" : "", i === 0 || i === n ? i : ""].join("|");
+      const id = [st.type, st.s.tg, st.easy ? "e" : "", st.warm ? "w" : "", i === 0 || i === n ? i : ""].join("|");
       if (done.has(id)) return;
       done.add(id);
       drawStep(st, i);
@@ -268,18 +269,17 @@ function fitStage(){
       const blank = q("#blank"), letters = q("#letters");
       if (blank && letters){ letters.innerHTML = [...blank.textContent].map(() => `<button class="tile">ž</button>`).join(""); show(letters); }
       const trHint = q("#trHint");
-      if (trHint){ trHint.textContent = translateSkeleton(st.s.lt, 1); show(trHint); }
+      if (trHint){ trHint.textContent = translateSkeleton(st.s.tg, 1); show(trHint); }
       const ans = q("#ans");                   // build: the whole phrase laid out in the answer area (may take 2 lines)
-      if (ans) ans.innerHTML = tokens(st.s.lt).map(w => `<button class="tile">${esc(w)}</button>`).join("");
+      if (ans) ans.innerHTML = tokens(st.s.tg).map(w => `<button class="tile">${esc(w)}</button>`).join("");
       grow();
       const fb = q("#fb");
       if (!fb) return;
       // after the check: controls gone, the longest feedback (marked word + rule)
       ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#letters","#typeHint","#noListenBtn"].forEach(s => { const e = q(s); if (e) e.remove(); });
-      const note = q("#mLeftNote"); if (note) note.textContent = "Все пары найдены · зачёркнутые — лишние";
-      const marks = blank ? [tokens(st.s.lt).findIndex(t => t.length === blank.textContent.length)] : null;
-      fb.innerHTML = `<div class="feedback meh">${FIT_LONG_MSG}<div class="sol"><b>${markedLt(st.s.lt, marks)}</b> — ${esc(st.s.ru)}</div>${st.s.note ? `<div class="sol">💡 ${esc(st.s.note)}</div>` : ""}</div>
-        <div class="row" style="margin-top:12px"><button class="btn ghost">🔊 Ещё раз</button><button class="btn ghost">🐢 Медленно</button><button class="btn">Дальше →</button></div>`;
+      const note = q("#mLeftNote"); if (note) note.textContent = t("play.play.vseParyNaydenyZacherknutye");
+      const marks = blank ? [tokens(st.s.tg).findIndex(t => t.length === blank.textContent.length)] : null;
+      fb.innerHTML = t("play.play.escheRazMedlennoDalshe", {FIT_LONG_MSG: fitLongMsg(), markedTg: markedTg(st.s.tg, marks), nt: esc(st.s.nt), note: st.s.note ? `<div class="sol">💡 ${esc(st.s.note)}</div>` : ""});
       grow();
     });
   } finally {
@@ -340,11 +340,13 @@ function stepStatus(i){
 function renderPlaybar(){
   const n = G.queue.length;
   const cur = G.queue[G.pos] || {};
-  $("#pbTitle").textContent = cur.warm ? `🔁 Разминка · ${G.pos+1}/${warmCount()}` : G.pack.pack + (noXP() ? " · без XP" : "");
+  $("#pbTitle").textContent = cur.warm ? t("play.play.razminka", {pos: G.pos+1, warmCount: warmCount()}) : titleText(G.pack.pack) + (noXP() ? t("play.play.bezXp") : "");
   $("#stepsBtn").textContent = `${Math.min(G.pos+1, n)}/${n} ▾`;
   $("#prevStepBtn").disabled = G.pos <= 0;
-  $("#segs").innerHTML = G.queue.map((s,i)=>`<div class="seg ${stepStatus(i)}${i===G.pos?" cur":""}${s.warm?" warm":""}${s.warm&&!(G.queue[i+1]||{}).warm?" warm-end":""}" data-i="${i}" title="${i+1}. ${s.warm?"Разминка · ":""}${STEP_NAME[s.type]}"></div>`).join("");
+  $("#segs").innerHTML = G.queue.map((s,i)=>`<div class="seg ${stepStatus(i)}${i===G.pos?" cur":""}${s.warm?" warm":""}${s.warm&&!(G.queue[i+1]||{}).warm?" warm-end":""}" data-i="${i}" title="${i+1}. ${s.warm?t("play.play.razminka2"):""}${STEP_NAME[s.type]}"></div>`).join("");
 }
+// Я4: the language switched — the bar of the open lesson is drawn again (the exercise itself changes from the next step)
+onUiLang(() => { if (document.body.dataset.screen === "play" && G && G.queue){ renderPlaybar(); if (!$("#stepsSheet").classList.contains("hidden")) openSteps(); } });
 $("#segs").onclick = e => {
   const r = $("#segs").getBoundingClientRect();
   goTo(Math.floor((e.clientX - r.left) / r.width * G.queue.length));
@@ -359,14 +361,14 @@ function exitGame(){
   stopStory(); stopSound(); closeSteps(); saveSession();
   const unsaved = !AT.attempts.some(a=>a.aid === G.aid);
   renderHome(); focusBack();                   // ✕ / Enter on ✕ was focused and is gone → the active tab (js/core.js)
-  if (unsaved) toast("ℹ️ Ты не ответил ни на одно задание — эта попытка не сохранена.");   // on home: bottom, full time
+  if (unsaved) toast(t("play.play.tyOtvetilNiOdno"));   // on home: bottom, full time
 }
 function openSteps(){
   $("#stepsList").innerHTML = G.queue.map((s,i)=>{
     const st = stepStatus(i);
     const mark = {ok:"✅", meh:"🟡", bad:"❌", seen:"👁"}[st] || "";
     // exercises show the Russian side only — the Lithuanian text would give the answer away
-    const label = s.type==="read" ? STEP_NAME.read : s.type==="learn" ? `${STEP_NAME.learn}: ${s.s.lt}` : `${STEP_NAME[s.type]}: ${s.s.ru}`;
+    const label = s.type==="read" ? STEP_NAME.read : s.type==="learn" ? `${STEP_NAME.learn}: ${s.s.tg}` : `${STEP_NAME[s.type]}: ${s.s.nt}`;
     return `<button class="step-item${i===G.pos?" cur":""}" data-i="${i}"><span class="si-n">${i+1}</span><span>${STEP_ICON[s.type]}</span><span class="si-t">${s.warm?"🔁 ":""}${esc(label)}${s.retry?" 🔁":""}</span><span>${mark}</span></button>`;
   }).join("");
   $("#stepsList").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>goTo(+b.dataset.i));
@@ -384,7 +386,7 @@ $("#finishNowBtn").onclick = () => { closeSteps(); tryFinish(); };
 function tryFinish(){
   if (G.review) return finishReview();        // review mode: its own end screen, never finish()
   const skipped = G.queue.map((s,i)=>i).filter(i=>EXERCISE[G.queue[i].type] && !G.answers[i]);
-  if (skipped.length && !confirm(`Пропущено заданий: ${skipped.length}. Закончить урок всё равно?\n(Отмена — перейти к первому пропущенному)`)){
+  if (skipped.length && !confirm(t("play.play.propuschenoZadaniyZakonchit", {length: skipped.length}))){
     G.pos = skipped[0]; return next();
   }
   stopStory(); closeSteps();
@@ -409,10 +411,10 @@ document.addEventListener("keydown", e => {
 
 // the Lithuanian phrase as HTML with the words number `marks` (indexes in tokens()) marked — the word(s) the exercise
 // asked for; `bad` — the words answered wrong now (red wavy, priority over `marks`); punctuation stays outside the mark
-function markedLt(lt, marks, bad){
-  if (!(marks && marks.length) && !(bad && bad.length)) return esc(lt);
+function markedTg(tg, marks, bad){
+  if (!(marks && marks.length) && !(bad && bad.length)) return esc(tg);
   let k = -1;
-  return lt.split(/(\s+)/).map(part => {
+  return tg.split(/(\s+)/).map(part => {
     if (/^\s+$/.test(part)) return part;
     if (!isWordPart(part)) return esc(part);   // a lone dash / quote is not a word (tokens() skips it)
     k++;
@@ -420,7 +422,7 @@ function markedLt(lt, marks, bad){
     const isMark = !isBad && marks && marks.includes(k);
     if (!isBad && !isMark) return esc(part);
     const m = /^([„"«(]*)(.*?)([.,!?;:…"»“)]*)$/.exec(part);
-    const why = isBad ? "в этом слове ошибка" : "это слово спрашивалось";
+    const why = isBad ? t("play.play.etomSloveOshibka") : t("play.play.etoSlovoSprashivalos");
     return `${esc(m[1])}<span class="${isBad ? "sol-bad" : "sol-mark"}" data-why="${why}">${esc(m[2])}</span>${esc(m[3])}`;
   }).join("");
 }
@@ -483,8 +485,10 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
   }
   // a re-answer of an earlier step gives no XP and leaves the combo alone (no inflation, no restore, no reset)
   let err = null, okd = true, gain = 0, combo = G.combo;
+  // i18n-ignore: stored in the attempt (errors / grade kind), HINT_RE in srs.js reads it
   if (hints){ res = "meh"; combo = 0; gain = 4; err = `${kind}: ответил «${got}» с подсказкой`; }
   else if (res==="ok"){ combo++; gain = 10 + Math.min(combo,5)*2; }
+  // i18n-ignore: stored in the attempt (errors / grade kind), HINT_RE in srs.js reads it
   else if (res==="meh"){ combo = 0; gain = 5; err = `${kind}: «${got}» — забыл диакритику`; }
   else {
     okd = false; combo = 0; err = `${kind}: «${got}»`;
@@ -503,7 +507,7 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
     if (gain){ if (W) G.warmXp = (G.warmXp||0) + gain; else G.xpPending = (G.xpPending||0) + gain; }
     goalTick();                                 // 🎯 day goal: one more exercise done today (js/streak.js)
     wordsAnswered(ws, !!G.queue[G.pos].retry);                          // 📖 Словарь: mistakes on the asked words only (js/vocab.js)
-    wordsRead(s.lt);                            // 📖 «Прочитано» + meetings: words of this phrase (js/vocab.js)
+    wordsRead(s.tg);                            // 📖 «Прочитано» + meetings: words of this phrase (js/vocab.js)
     if (res==="ok" && !hints && combo>=3) comboFlash(combo);
   }
   G.answers[G.pos] = {res, okd, err};
@@ -511,15 +515,11 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
   if (W) warmAnswered(s, res, hints, prev);             // warm-up: the same, inside the lesson
   renderPlaybar();
   G.pendingAdvance = true; saveSession();  // answer counted → on resume go to the next step
-  const msg = {ok:["Teisingai! ✅","Puiku! 🎉","Šaunu! 💪","Labai gerai! ⭐"][Math.random()*4|0], meh: hints ? "Есть, с подсказкой 👍" : "Почти! Проверь буквы с хвостиками 😉", bad:"Ne visai… 😅"}[res];
-  $("#fb").innerHTML = `<div class="feedback ${res}">${msg}<div class="sol"><b>${markedLt(s.lt, marks, bad)}</b> — ${esc(s.ru)}</div>${s.note&&res!=="ok"?`<div class="sol">💡 ${esc(s.note)}</div>`:""}</div>
-    <div class="row" style="margin-top:12px">
-      <button class="btn ghost sndbtn" id="sayBtn">🔊 Ещё раз</button>
-      <button class="btn ghost sndbtn" id="slowBtn">🐢 Медленно</button>
-      <button class="btn" id="contBtn">Дальше →</button></div>`;
+  const msg = {ok:["Teisingai! ✅","Puiku! 🎉","Šaunu! 💪","Labai gerai! ⭐"][Math.random()*4|0], meh: hints ? t("play.play.estPodskazkoy") : t("play.play.pochtiProverBukvyHvostikami"), bad:"Ne visai… 😅"}[res];
+  $("#fb").innerHTML = t("play.play.escheRazMedlennoDalshe2", {res, msg, markedTg: markedTg(s.tg, marks, bad), nt: esc(s.nt), note: s.note&&res!=="ok"?`<div class="sol">💡 ${esc(s.note)}</div>`:""});
   // sound buttons appear only after the answer — before it, hearing the phrase would give the answer away
-  $("#sayBtn").onclick = () => say(s.lt);
-  $("#slowBtn").onclick = () => say(s.lt, true);
+  $("#sayBtn").onclick = () => say(s.tg);
+  $("#slowBtn").onclick = () => say(s.tg, true);
   $("#fb").onclick = e => { const w = e.target.closest("[data-why]"); if (w) solWhy(w); };
   applySoundUI();
   // the result stays on screen until "Дальше" / a second Enter; a keyboard press arriving together with
@@ -530,6 +530,6 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
   settleStage();                               // the feedback is in: the card may only grow, the navbar stays put
 }
 
-function addXP(n){ xp+=n; $("#xp").textContent=xp; if (!CLOUD){ progress.xp=xp; store.set("ltq_progress", progress); } } // cloud: XP goes with the step save
-function comboFlash(n){ const c=$("#combo"); c.textContent=`🔥 Комбо ×${n}`; c.classList.add("show"); setTimeout(()=>c.classList.remove("show"),900); }
+function addXP(n){ xp+=n; $("#xp").textContent=xp; if (!CLOUD){ progress.xp=xp; store.set(ckey("ltq_progress"), progress); } } // cloud: XP goes with the step save
+function comboFlash(n){ const c=$("#combo"); c.textContent=t("play.play.kombo", {n}); c.classList.add("show"); setTimeout(()=>c.classList.remove("show"),900); }
 function confetti(){ const e=["🎉","⭐","🇱🇹","✨","🥳","☕"]; for(let i=0;i<40;i++){ const d=document.createElement("div"); d.className="confetti"; d.textContent=e[i%e.length]; d.style.left=Math.random()*100+"vw"; d.style.animationDelay=Math.random()*.6+"s"; document.body.appendChild(d); setTimeout(()=>d.remove(),2400);} }

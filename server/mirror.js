@@ -13,6 +13,7 @@
 // 46 lessons, ~300 cards, ~50 games/reports, ~60 day reports, ~20 requests/declines, ~10 devices) ≈ 7 + 2 + 46 + 20 + 50 + 50 + 60 + 7 + 7 + 10
 // ≈ 260 reads a day (≈ 8 000 a month; the free quota is 50 000 a DAY), 1 run a night.
 const { sha } = require('./util');
+const N = require('./norm');
 const NOTE = d => 'Только копия. Данные — в Firebase; правки здесь ни на что не влияют. Обновлено ' + d;
 // gas/Code.gs HEAD, the human-facing sheets (keep in step with it)
 const HEAD = {
@@ -63,7 +64,7 @@ async function buildSheets(s, opts) {
   const lessonDocs = new Map(await s.all('lessons'));
   put('Уроки', HEAD['Уроки'], idx.map(e => {
     let preview = '';
-    try { const l = JSON.parse(lessonDocs.get(e.id).data); preview = cell(l.sentences.map(x => x.lt + ' — ' + x.ru).join('\n')); } catch (x) { }
+    try { const l = N.normPack(JSON.parse(lessonDocs.get(e.id).data)); preview = cell(l.sentences.map(x => x.tg + ' — ' + x.nt).join('\n')); } catch (x) { }
     return [e.id, e.emoji, e.pack, e.level, e.score, cell(e.author), e.count, e.created || '', num(e.plays), preview, e.hash || '', e.story ? 'история' : '',
       e.access === 'private' ? 'личный' : 'общий', e.chTitle || '', e.kn ? "'" + e.kn : '', e.declared || '', e.base || ''];
   }));
@@ -98,8 +99,8 @@ async function buildSheets(s, opts) {
   put('Прогресс', HEAD['Прогресс'], (await docs(s, 'phrases')).sort(byPlayer).flatMap(([, d]) => (JSON.parse(d.json || '[]')).map(r => [cell(d.nick), cell(r[0]), cell(r[1]), r[2], r[3], r[4], r[5], r[6]])));
   const srs = (await docs(s, 'srs')).map(([id, d]) => { const i = id.lastIndexOf(':'); return [id.slice(0, i), Number(id.slice(i + 1)), d]; })
     .sort((a, b) => byPlayer(a, b) || a[1] - b[1]);
-  put('SRS', HEAD['SRS'], srs.flatMap(([, , d]) => JSON.parse(d.json || '[]').map(c => [cell(d.nick), cell(c.lt), c.lesson_id, "'" + c.next_review, c.interval, c.ease, c.last_result,
-    c.error_count, c.review_count, day(c.added), day(c.last_review), c.active_ok, c.hint_count, cell(c.ru || '')])));
+  put('SRS', HEAD['SRS'], srs.flatMap(([, , d]) => JSON.parse(d.json || '[]').map(N.normCard).map(c => [cell(d.nick), cell(c.tg), c.lesson_id, "'" + c.next_review, c.interval, c.ease, c.last_result,
+    c.error_count, c.review_count, day(c.added), day(c.last_review), c.active_ok, c.hint_count, cell(c.nt || '')])));
   put('Пуши', HEAD['Пуши'], (await docs(s, 'push')).sort((a, b) => num(a[1].rowAt) - num(b[1].rowAt) || (a[0] < b[0] ? -1 : 1)).map(([fcm, d]) => [
     opts.tokens ? cell(fcm) : 'sha:' + sha(fcm).slice(0, 8), cell(d.nick || ''), d.freq, d.hour, d.tz, JSON.stringify(d.snap || {}), iso(d.created), iso(d.updated), iso(d.sent), iso(d.next), iso(d.anchor)]));
   return out;

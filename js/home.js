@@ -5,7 +5,8 @@ let filt = {level:"all", q:"", sort:"new"}, activeTab = "lessons";
 function show(id){ actScreen(id);   // ⏱ active time (js/activetime.js)
   if (id !== "home" && activeTab === "dict") dictLeave(); if (typeof closeMore === "function") closeMore();
   if (typeof statPop === "function") statPop(false);   // 🔥 / 🎯 pop-over (js/streak.js)   // 📖 the place in the dictionary is kept (js/dict.js)
-  ["auth","home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); document.body.dataset.screen = id; window.scrollTo(0,0) }
+  ["auth","home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); document.body.dataset.screen = id; window.scrollTo(0,0);
+  if (id === "home" && typeof fitTabs === "function") fitTabs(); }   // js/langpick.js: a long language shrinks the tab labels
 function setTab(t){
   if (activeTab === "dict" && t !== "dict") dictLeave();   // 📖 keep the place in the dictionary (js/dict.js)
   if (t !== "lessons") dict.back = false;                   // «← В словарь» only right after «в списке»
@@ -34,8 +35,8 @@ function renderHome(){
   if (activeTab === "dict") dictLeave();     // a re-draw of home keeps the place in the dictionary
   show("home");
   $("#lastBtn").classList.toggle("hidden", !lastInput);
-  $("#addHint").textContent = CLOUD ? "Новый урок — 🔒 личный: его видишь только ты. Опубликовать для всех можно галочкой выше или потом кнопкой 🌐 в списке уроков. Уровень — заявленный в JSON (A1–C2), иначе определится автоматически."
-                                    : "Урок сохранится в этом браузере — его видишь только ты.";
+  $("#addHint").textContent = CLOUD ? t("core.home.novyyUrokLichnyyEgo")
+                                    : t("core.home.urokSohranitsyaEtomBrauzere");
   $("#publishRow").classList.toggle("hidden", !CLOUD);
   renderOwnCard(); renderAppendTo();
   askOnHome();                               // «💬 Запросы» line under import, the poll after the 3rd import (js/asks.js)
@@ -43,16 +44,13 @@ function renderHome(){
   const started = [...AT.attempts].filter(a=>AT.packs[a.key]).sort((a,b)=>String(b.savedAt).localeCompare(String(a.savedAt)));
   if (started.length){
     const shown = started.slice(0, 3);             // compact: 3 rows at most, the rest are ▶ in the lesson list
-    rc.innerHTML = `<div class="task">⏸ Начатые уроки</div><div class="packlist">` + shown.map((a,k)=>{
+    rc.innerHTML = t("core.home.nachatyeUroki", {join: shown.map((a,k)=>{
       const p = AT.packs[a.key];
-      return `<div class="pk"><span style="font-size:24px">${esc(lessonEmoji(p))}</span>
-        <div><b>${titleHTML(p.pack)}</b><br><span class="muted" style="font-size:13px">${esc(attemptLine(a))} · ${esc(attemptDate(a))}${archivedWhy(a.key) ? ` · ${archText(a.key)} — можно доиграть` : ""}<span class="ld-inline" data-save="${a.aid}"></span></span></div>
-        <button class="btn small"${k===0?' id="resumeBtn"':""} data-res="${a.aid}">▶</button>
-        <button class="btn ghost small" data-delat="${a.aid}" title="Удалить попытку">✕</button></div>`;
-    }).join("") + `</div>` + (started.length > 3 ? `<div class="muted rc-more">и ещё ${started.length-3} — ▶ в списке уроков</div>` : "");
+      return t("core.home.text", {lessonEmoji: esc(lessonEmoji(p)), pack: titleHTML(p.pack), attemptLine: esc(attemptLine(a)), attemptDate: esc(attemptDate(a)), archivedWhy: archivedWhy(a.key) ? t("core.home.mozhnoDoigrat", {archText: archText(a.key)}) : "", aid: a.aid, k: k===0?' id="resumeBtn"':""});
+    }).join(""), length: started.length > 3 ? t("core.home.escheSpiskeUrokov", {length: started.length-3}) : ""});
     rc.classList.remove("hidden");
     rc.querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>resumeAttempt(b.dataset.res));
-    rc.querySelectorAll("[data-delat]").forEach(b=>b.onclick=()=>{ if (confirm("Удалить эту попытку?")){ dropAttempt(b.dataset.delat); renderHome(); } });
+    rc.querySelectorAll("[data-delat]").forEach(b=>b.onclick=()=>{ if (confirm(t("core.home.udalitEtuPopytku"))){ dropAttempt(b.dataset.delat); renderHome(); } });
   } else rc.classList.add("hidden");
   renderUnsent();
   renderGoal();                              // 🔥 Серия + 🎯 Цель дня (js/streak.js)
@@ -60,15 +58,17 @@ function renderHome(){
   $("#listenOffHome").innerHTML = listenOffHTML(); wireListenOff($("#listenOffHome"));
   setTab(activeTab);
 }
+// the interface language changed: home is drawn again in place (the tab, the scroll, the open sheets stay)
+onUiLang(() => { if (document.body.dataset.screen !== "home") return; const y = scrollY; renderHome(); scrollTo(0, y); });
 // SRS (js/review.js): "🔁 Повторить сегодня (N)" — phrases due today; "⚠️ Прогнать проблемные (N)" — phrases with
 // mistakes whose last answer was not clean; under them, how many were reviewed today (progress.reviews).
 // A button is hidden when its number is 0.
 function renderDue(){
   const n = reviewDue().length, p = problemCards().length, done = reviewedToday(), el = $("#dueNote");
   const num = k => k > 99 ? "99+" : k;
-  el.innerHTML = (n || p ? `<div class="due-row">${n ? `<button class="due-btn" id="dueBtn">🔁 Повторить сегодня <b>(${num(n)})</b></button>` : ""}` +
-      `${p ? `<button class="due-btn problems" id="problemsBtn">⚠️ Прогнать проблемные <b>(${num(p)})</b></button>` : ""}</div>` : "") +
-    (done ? `<div class="due-done">✅ повторено сегодня: ${done} ${phrasesWord(done)}</div>` : "");
+  el.innerHTML = (n || p ? `<div class="due-row">${n ? t("core.home.povtoritSegodnya", {n: num(n)}) : ""}` +
+      `${p ? t("core.home.prognatProblemnye", {p: num(p)}) : ""}</div>` : "") +
+    (done ? t("core.home.povtorenoSegodnya", {done, phrasesWord: phrasesWord(done)}) : "");
   el.classList.toggle("hidden", !n && !p && !done);
   if (n) $("#dueBtn").onclick = () => startReview();
   if (p) $("#problemsBtn").onclick = () => startReview(false, "problems");
@@ -80,11 +80,16 @@ function renderDue(){
 // Lesson rows keep the old markup (#packList .pk … [data-i]) — the tests click them.
 const foldOpen = {earlier: false, advanced: false};
 function renderLessons(){
-  $("#levelChips").innerHTML = ["all","A1","A2","B1","B2"].map(l=>`<button data-l="${l}" class="${filt.level===l?"on":""}">${l==="all"?"Все уровни":l}</button>`).join("");
-  $("#levelChips").querySelectorAll("button").forEach(b=>b.onclick=()=>{ filt.level=b.dataset.l; renderLessons(); });
+  $("#levelChips").innerHTML = ["all","A1","A2","B1","B2"].map(l=>`<button data-l="${l}" class="${filt.level===l?"on":""}">${l==="all"?t("core.home.vseUrovni"):l}</button>`).join("");
+  $("#levelChips").querySelectorAll("button[data-l]").forEach(b=>b.onclick=()=>{ filt.level=b.dataset.l; renderLessons(); });
+  // Я6: lessons with a translation in another language than the interface's exist → «🌐 Все языки перевода» (otherwise no such key)
+  if (hasOtherNt() || ntShowAll()){
+    $("#levelChips").insertAdjacentHTML("beforeend", `<button data-ntall="1" class="${ntShowAll() ? "on" : ""}" aria-pressed="${ntShowAll()}">${t("core.home.vseYazykiPerevoda")}</button>`);
+    $("#levelChips").querySelector("[data-ntall]").onclick = () => { store.set("ltq_ntall", !ntShowAll()); renderLessons(); };
+  }
   // admin: «все (админ)» also lists the 🔒 private lessons of other players (to hide / delete them)
   const sel = $("#lessonSort"), adm = sel.querySelector('option[value="all"]');
-  if (CLOUD && ADMIN && !adm) sel.insertAdjacentHTML("beforeend", `<option value="all">все (админ)</option>`);
+  if (CLOUD && ADMIN && !adm) sel.insertAdjacentHTML("beforeend", t("core.home.vseAdmin"));
   if (!(CLOUD && ADMIN) && adm){ adm.remove(); if (filt.sort === "all") filt.sort = "new"; }
   sel.value = filt.sort;
   const myStat = l => (progress.packs||{})[l.id] || (progress.packs||{})[l.pack];
@@ -98,48 +103,43 @@ function renderLessons(){
   if (filt.sort==="todo") groups = groups.filter(g=>!g.finished);
   if (filt.sort==="popular") groups.sort((a,b)=>b.lessons.reduce((n,l)=>n+(l.plays||0),0)-a.lessons.reduce((n,l)=>n+(l.plays||0),0));
   else if (!compact) groups = baseSort(groups);
-  const chOpen = store.get("ltq_chopen", {});
+  const chOpen = store.get(ckey("ltq_chopen"), {});
   const rows = [], chs = [];             // data-i → lesson, data-ch* → chapter group
   // 🔒 личный / 🌐 общий — shown on lessons I may manage (mine; the admin: all)
   const accBadge = ls => !CLOUD || !ls.some(canManage) ? ""
-    : ls.some(l=>l.access==="private") ? ` <span class="lv lv-priv" title="Видишь только ты${ADMIN && !isMine(ls[0]) ? " (и админ)" : ""}">🔒 ${ls.length > 1 ? "личная" : "личный"}</span>`
-    : ` <span class="lv lv-pub" title="Видят все игроки и гости">🌐 ${ls.length > 1 ? "общая" : "общий"}</span>`;
+    : ls.some(l=>l.access==="private") ? t("core.home.text2", {ADMIN: ADMIN && !isMine(ls[0]) ? t("core.home.admin") : "", length: ls.length > 1 ? t("core.home.lichnaya") : t("core.home.lichnyy")})
+    : t("core.home.text3", {length: ls.length > 1 ? t("core.home.obschaya") : t("core.home.obschiy")});
   // the label is shown only in the phone «⋯» menu; on a PC the key is the icon alone, as before
   const lbl = t => `<span class="pk-lbl">${t}</span>`;
   const accBtn = (attr, ls) => CLOUD && ls.some(canManage) ? (ls.some(l=>l.access==="private")
-    ? `<button class="btn ghost small pk-tool" ${attr} data-act="publish" title="Опубликовать: увидят все игроки и гости">🌐${lbl("Опубликовать")}</button>`
-    : `<button class="btn ghost small pk-tool" ${attr} data-act="hide" title="Скрыть: сделать личным">🔒${lbl("Сделать личным")}</button>`) : "";
+    ? t("core.home.text4", {attr, lbl: lbl(t("core.home.opublikovat"))})
+    : t("core.home.text5", {attr, lbl: lbl(t("core.home.sdelatLichnym"))})) : "";
   // the tools of a row / chapter (↺ 🌐/🔒 🗑): on a PC in the row; on a phone behind one «⋯» (decision 3). Nothing → no «⋯».
-  const more = items => items ? `<span class="pk-more"><button class="btn ghost small pk-tool pk-dots" type="button" aria-haspopup="menu" aria-expanded="false" title="Ещё" aria-label="Ещё действия">⋯</button><span class="pk-menu" role="menu">${items.replace(/<button /g, '<button role="menuitem" ')}</span></span>` : "";
+  const more = items => items ? t("core.home.text6", {replace: items.replace(/<button /g, '<button role="menuitem" ')}) : "";
   const row = (g, l) => {
     const i = rows.push(l) - 1, st = myStat(l), att = attemptsFor(l), inCh = !!g.chapter, locked = lessonLocked(g, l);
-    const mine = st ? `&nbsp;· <span style="color:var(--green)"><span class="nw">твой лучший ${st.best}%</span></span>` : "";
-    const contBy = inCh && isContinuation(l) ? `&nbsp;· <span class="nw">продолжение: ${authorChip(l)}</span>${accBadge([l])}` : "";
-    const info = inCh ? `<span class="nw">${lessonCount(l)} предл.</span>${contBy}${mine}${locked ? `&nbsp;· сначала пройди ${g.bookPrev && !g.bookPrev.finished ? `главу ${g.bookNo-1}` : `Урок ${l._k-1}`}` : ""}`
-      : `${levelBadge(l.level)}${l.story?` <span class="lv lv-story">📖 история</span>`:""}${accBadge([l])} <span class="nw">${authorChip(l)} · ${lessonCount(l)} предл.</span>${l.plays?`&nbsp;· <span class="nw">сыграно ${l.plays}×</span>`:""}${mine}${locked ? `&nbsp;· <span class="nw">🔒 сначала пройди главу ${g.bookNo-1}</span>` : ""}`;
+    const mine = st ? t("core.home.nbspTvoyLuchshiy", {best: st.best}) : "";
+    const contBy = inCh && isContinuation(l) ? t("core.home.nbspProdolzhenie", {authorChip: authorChip(l), accBadge: accBadge([l])}) : "";
+    const info = inCh ? t("core.home.predl", {lessonCount: lessonCount(l), contBy, mine, locked: locked ? t("core.home.nbspSnachalaProydi", {bookPrev: g.bookPrev && !g.bookPrev.finished ? t("core.home.glavu", {bookNo: g.bookNo-1}) : t("core.home.urok", {_k: l._k-1})}) : ""})
+      : t("core.home.predl2", {levelBadge: levelBadge(l.level), story: l.story?t("core.home.istoriya"):"", accBadge: accBadge([l]), authorChip: authorChip(l), lessonCount: lessonCount(l), plays: l.plays?t("core.home.nbspSygrano", {plays: l.plays}):"", mine, locked: locked ? t("core.home.nbspSnachalaProydiGlavu", {bookNo: g.bookNo-1}) : ""});
     const head = inCh ? `<span class="pk-k">${st ? "✓" : locked ? "🔒" : l._k}</span>` : `<span style="font-size:26px">${esc(lessonEmoji(l))}</span>`;
     const btns = locked ? ""                       // 🔒 is on the left, the reason in the grey line
-      : att.length ? `<button class="btn small" data-i="${i}" title="Продолжить">▶ ${att[0].pos+1}/${att[0].queue.length}${att.length>1?` <span style="opacity:.7">+${att.length-1}</span>`:""}</button>`
-      : `<button class="btn small${st?" ghost":""}" data-i="${i}">${st?"↻":"Играть"}</button>`;
+      : att.length ? t("core.home.text7", {i, pos: att[0].pos+1, length: att[0].queue.length, length2: att.length>1?` <span style="opacity:.7">+${att.length-1}</span>`:""})
+      : `<button class="btn small${st?" ghost":""}" data-i="${i}">${st?"↻":t("core.home.igrat")}</button>`;
     // inside a chapter only a continuation (js/append.js) has its own tools: its author's 🌐/🔒 🗑, the chapter owner's 🗑
     const cont = inCh && isContinuation(l), own = (!inCh || cont) && canManage(l);
-    const tools = (!locked && att.length ? `<button class="btn ghost small" data-new="${i}" title="Начать заново (старая попытка сохранится)">↺${lbl("Начать заново")}</button>` : "")
+    const tools = (!locked && att.length ? t("core.home.text8", {i, lbl: lbl(t("core.home.nachatZanovo"))}) : "")
       + (!inCh || cont ? accBtn(`data-acc="${i}"`, [l]) : "")
-      + (own ? `<button class="btn ghost small pk-tool" data-del="${i}" title="Удалить урок">🗑${lbl("Удалить урок")}</button>`
-        : canRemoveCont(l) ? `<button class="btn ghost small pk-tool" data-del="${i}" title="Удалить этот урок другого игрока из моей главы (он удалится совсем)">🗑${lbl("Удалить чужой урок из главы")}</button>` : "");
+      + (own ? t("core.home.text9", {i, lbl: lbl(t("core.home.udalitUrok"))})
+        : canRemoveCont(l) ? t("core.home.text10", {i, lbl: lbl(t("core.home.udalitChuzhoyUrokGlavy"))}) : "");
     return `<div class="pk${locked?" locked":""}${st?" fin":""}"${l.id ? ` data-lid="${esc(l.id)}"` : ""}>${head}
-      <div><b>${!inCh && st ? "✓ " : ""}${esc(inCh ? `Урок ${l._k}` : l.pack)}</b><br><span class="muted" style="font-size:13px">${info}</span></div>
+      <div><b>${!inCh && st ? "✓ " : ""}${esc(inCh ? t("core.home.urok", {_k: l._k}) : l.pack)}</b><br><span class="muted" style="font-size:13px">${info}</span></div>
       ${btns}${more(tools)}</div>`;
   };
   // 📚 a book: its chapters inside (js/chapters.js bookGroups); the chapter to do now is open
   const book = (B, isCurrent) => {
     const n = B.chapters.length, open = B.key in chOpen ? chOpen[B.key] : (compact ? !!isCurrent : true);
-    return `<div class="ch bk${open?" open":""}${B.finished?" fin":""}" data-ch="${esc(B.key)}">
-      <div class="ch-head" role="button" tabindex="0"><span style="font-size:26px">📚</span>
-        <div><b>${B.finished?"✓ ":""}${titleHTML(B.title)}</b><br><span class="muted" style="font-size:13px">${B.levels.map(levelBadge).join("")} <span class="lv lv-book">📚 книга</span> <span class="nw">${authorChip(B.lessons[0])} · ${B.done} / ${n} ${plural(n,"глава","главы","глав")}</span></span>
-          <span class="ch-bar"><i style="width:${Math.round(100*B.done/n)}%"></i></span></div>
-        <span class="ch-arrow">▸</span></div>
-      <div class="ch-body">${B.chapters.map(g=>group(g, g===B.cur)).join("")}</div></div>`;
+    return t("core.home.kniga", {open: open?" open":"", finished: B.finished?" fin":"", key: esc(B.key), finished2: B.finished?"✓ ":"", title: titleHTML(B.title), join: B.levels.map(levelBadge).join(""), authorChip: authorChip(B.lessons[0]), done: B.done, count: tn("core.home.glav", n), round: Math.round(100*B.done/n), join2: B.chapters.map(g=>group(g, g===B.cur)).join("")});
   };
   const group = (g, isCurrent) => {
     if (g.isBook) return book(g, isCurrent);
@@ -149,39 +149,29 @@ function renderLessons(){
     const open = g.key in chOpen ? chOpen[g.key] : (compact || inBook ? !!isCurrent : true);
     // the head's tools act on the chapter's OWN lessons only (never on the continuations of other players)
     const c = chs.push(g) - 1, own = g.lessons.filter(l => !isContinuation(l)).some(canManage);
-    const who = inBook ? `<span class="nw">${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span>${chLocked ? `<span class="bk-lock">🔒 сначала пройди главу ${g.bookNo-1}</span>` : ""}`
-      : `<span class="nw">${authorChip(g.lessons[0])} · ${g.done} / ${n} ${plural(n,"урок","урока","уроков")}</span>`;
-    return `<div class="ch${open?" open":""}${g.finished?" fin":""}${chLocked?" locked":""}" data-ch="${esc(g.key)}">
-      <div class="ch-head" role="button" tabindex="0"><span style="font-size:26px">${esc(lessonEmoji(l0))}</span>
-        <div><b>${g.finished?"✓ ":""}${inBook ? `<span class="bk-no">Глава ${g.bookNo}.</span> ` : ""}${titleHTML(g.title)}</b><br><span class="muted" style="font-size:13px">${levelBadge(g.level)}${story && !inBook?` <span class="lv lv-story">📖 история</span>`:""}${accBadge(g.lessons.filter(l => !isContinuation(l)))} ${who}</span>
-          <span class="ch-bar"><i style="width:${Math.round(100*g.done/n)}%"></i></span></div>
-        ${own ? `<span class="ch-tools">${more(accBtn(`data-chacc="${c}"`, g.lessons) + `<button class="btn ghost small pk-tool" data-chdel="${c}" title="Удалить главу">🗑${lbl("Удалить главу")}</button>`)}</span>` : ""}
-        <span class="ch-arrow">▸</span></div>
-      <div class="ch-body"><div class="ch-read"><button class="btn ghost small" data-chread="${c}" title="Весь текст главы на одном экране: озвучка и перевод, без заданий">📖 Читать всю главу</button></div>${g.lessons.map(l=>row(g, l)).join("")}</div></div>`;
+    const who = inBook ? `<span class="nw">${g.done} / ${tn("core.home.urokov", n)}</span>${chLocked ? t("core.home.snachalaProydiGlavu", {bookNo: g.bookNo-1}) : ""}`
+      : `<span class="nw">${authorChip(g.lessons[0])} · ${g.done} / ${tn("core.home.urokov", n)}</span>`;
+    return t("core.home.chitatVsyuGlavu", {open: open?" open":"", finished: g.finished?" fin":"", chLocked: chLocked?" locked":"", key: esc(g.key), lessonEmoji: esc(lessonEmoji(l0)), finished2: g.finished?"✓ ":"", inBook: inBook ? t("core.home.glava", {bookNo: g.bookNo}) : "", title: titleHTML(g.title), levelBadge: levelBadge(g.level), story: story && !inBook?t("core.home.istoriya"):"", accBadge: accBadge(g.lessons.filter(l => !isContinuation(l))), who, round: Math.round(100*g.done/n), own: own ? `<span class="ch-tools">${more(accBtn(`data-chacc="${c}"`, g.lessons) + t("core.home.text11", {c, lbl: lbl(t("core.home.udalitGlavu"))}))}</span>` : "", c, join: g.lessons.map(l=>row(g, l)).join("")});
   };
   const fold = (id, title, list, extra = "") => list.length || extra ? `<div class="fold${foldOpen[id]?" open":""}" data-fold="${id}">
       <div class="fold-head" role="button" tabindex="0">${title} <span class="ch-arrow">▸</span></div>
       <div class="fold-body">${list.map(g=>group(g)).join("")}${extra}</div></div>` : "";
   // a finished lesson / chapter its author hid or deleted: a grey line, no buttons (js/lessons.js archivedLines)
   // tap → what happened to it (js/gone.js)
-  const archLine = a => `<div class="pk arch" data-arch="${esc(a.items.map(x=>x.id).join(","))}" data-arch-title="${esc(a.title)}" role="button" tabindex="0" aria-label="${esc(a.title)}: что с уроком"><span style="font-size:26px">${a.why === "deleted" ? "🗑" : "🔒"}</span>
-      <div><b>✓ ${esc(a.title)}</b><br><span class="muted" style="font-size:13px"><span class="nw">${archText(a.items[0].id) || ARCH_TEXT[a.why]} ·</span> ${a.n ? `пройдено ${a.items.length} из ${a.n} ${plural(a.n,"урока","уроков","уроков")}` : `<span class="nw">твой лучший ${a.best}%</span>`}&nbsp;· <span class="nw">заново не сыграть</span></span></div></div>`;
+  const archLine = a => t("core.home.nbspZanovoSygrat", {join: esc(a.items.map(x=>x.id).join(",")), title: esc(a.title), why: a.why === "deleted" ? "🗑" : "🔒", archText: archText(a.items[0].id) || ARCH_TEXT[a.why], n: a.n ? t("core.home.proydeno", {length: a.items.length, count: tn("core.home.urokovGen", a.n)}) : t("core.home.tvoyLuchshiy", {best: a.best})});
   let html;
   if (compact){
     const L = compactLayout(groups);
     const lv = L.advanced.map(g=>g.level).sort((a,b)=>levelRank(a)-levelRank(b));
     const span = lv.length ? (lv[0] === lv[lv.length-1] ? lv[0] : lv[0] + "–" + lv[lv.length-1]) : "";
     const arch = archivedLines();
-    html = fold("earlier", `✅ Пройдено ранее (${L.earlier.length + arch.length})`, L.earlier, arch.map(archLine).join("")) +
+    html = fold("earlier", t("core.home.proydenoRanee", {length: L.earlier.length + arch.length}), L.earlier, arch.map(archLine).join("")) +
       (L.last ? group(L.last) : "") + (L.current ? group(L.current, true) : "") + L.main.map(g=>group(g)).join("") +
-      fold("advanced", `⬆ Продвинутые уровни ${span} (${L.advanced.length})`, L.advanced) + L.nolevel.map(g=>group(g)).join("");
+      fold("advanced", t("core.home.prodvinutyeUrovni", {span, length: L.advanced.length}), L.advanced) + L.nolevel.map(g=>group(g)).join("");
   } else html = groups.map(g=>group(g)).join("");
   const box = $("#packList");
-  box.innerHTML = html || (everything.length ? `<div class="muted">Ничего не нашлось. Добавь свой урок во вкладке «➕ Новый».</div>`
-    : `<div class="empty-state" id="emptyState"><div class="big">📭</div><b>Пока нет уроков</b>
-        <p class="muted">Вставь литовский текст или урок от ChatGPT — игра сделает из него упражнения.${CLOUD ? " Новые уроки личные: их видишь только ты, пока не опубликуешь." : ""}</p>
-        <div class="row" style="justify-content:center"><button class="btn" id="emptyAdd">➕ Добавить урок</button>
-        <button class="btn ghost" id="emptyPrompt">📋 Промпт для ChatGPT</button></div></div>`);
+  box.innerHTML = html || (everything.length ? t("core.home.nichegoNashlosDobavSvoy")
+    : t("core.home.pokaNetUrokovVstav", {CLOUD: CLOUD ? t("core.home.novyeUrokiLichnyeIh") : ""}));
   if ($("#emptyAdd")){
     $("#emptyAdd").onclick = () => { setTab("add"); $("#packInput").focus(); };
     $("#emptyPrompt").onclick = () => openPrompt();
@@ -199,8 +189,8 @@ function renderLessons(){
   box.querySelectorAll("[data-chdel]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); closeMore(); const g = chs[+b.dataset.chdel]; lessonsAccess(chList(g), "delete", g.title); });
   const key = (el, fn) => { el.onclick = fn; el.onkeydown = e => { if (e.target === el && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); fn(); } }; };
   box.querySelectorAll(".ch-head").forEach(h=>key(h, ()=>{
-    const c = h.parentElement, open = c.classList.toggle("open"), m = store.get("ltq_chopen", {});
-    m[c.dataset.ch] = open; store.set("ltq_chopen", m);
+    const c = h.parentElement, open = c.classList.toggle("open"), m = store.get(ckey("ltq_chopen"), {});
+    m[c.dataset.ch] = open; store.set(ckey("ltq_chopen"), m);
   }));
   box.querySelectorAll(".pk.arch").forEach(r=>key(r, ()=>openGone(r.dataset.arch.split(","), r.dataset.archTitle)));
   box.querySelectorAll(".fold-head").forEach(h=>key(h, ()=>{ const f = h.parentElement; foldOpen[f.dataset.fold] = f.classList.toggle("open"); }));
@@ -248,14 +238,13 @@ $("#lessonSort").onchange = e => { filt.sort = e.target.value; renderLessons(); 
 
 async function renderRating(){
   const box = $("#lbBox");
-  if (!CLOUD_URL){ box.textContent = "Рейтинг появится, когда игра подключена к общей таблице."; return; }
+  if (!CLOUD_URL){ box.textContent = t("core.home.reytingPoyavitsyaKogdaIgra"); return; }
   box.textContent = "";
   try {
-    const {players} = await withLoader(box, "загружаю рейтинг…", () => call("leaderboard"));
-    if (!players.length){ box.textContent = "Пока никого — будь первым!"; return; }
+    const {players} = await withLoader(box, t("core.home.zagruzhayuReyting"), () => call("leaderboard"));
+    if (!players.length){ box.textContent = t("core.home.pokaNikogoBudPervym"); return; }
     const me = AUTH ? AUTH.nick : "";
-    box.innerHTML = `<table class="lb"><tr><th>#</th><th>Игрок</th><th class="num">XP</th><th class="num">Игр</th><th class="num">Точность</th><th class="num">Освоено</th></tr>
-      ${players.map((p,i)=>`<tr class="${p.nick===me?"me":""}"><td>${i<3?["🥇","🥈","🥉"][i]:i+1}</td><td>${esc(p.nick)}</td><td class="num">${p.xp}</td><td class="num">${p.games}</td><td class="num">${p.acc==null?"—":p.acc+"%"}</td><td class="num">${p.mastered}</td></tr>`).join("")}</table>`;
+    box.innerHTML = t("core.home.igrokXpIgrTochnost", {join: players.map((p,i)=>`<tr class="${p.nick===me?"me":""}"><td>${i<3?["🥇","🥈","🥉"][i]:i+1}</td><td>${esc(p.nick)}</td><td class="num">${p.xp}</td><td class="num">${p.games}</td><td class="num">${p.acc==null?"—":p.acc+"%"}</td><td class="num">${p.mastered}</td></tr>`).join("")});
   } catch(e){ box.textContent = "⚠️ " + e.message; }
 }
 
@@ -264,22 +253,18 @@ function renderProfile(){
   renderAsksCard();
   const s = progress.sessions||[];
   const acc = s.length ? Math.round(s.reduce((a,x)=>a+(x.pct||0),0)/s.length) : null;
+  // i18n-ignore: "ок" is the stored result code of an answer (data), not a text
   const mastered = Object.values(progress.sentences||{}).filter(x=>x.lastResult==="ок").length;
-  const stats = `<div class="row" style="gap:18px;margin:10px 0">
-      <div><div class="muted" style="font-size:13px">XP</div><b style="font-size:22px">${xp}</b></div>
-      <div><div class="muted" style="font-size:13px">Игр</div><b style="font-size:22px">${s.length}</b></div>
-      <div><div class="muted" style="font-size:13px">Точность</div><b style="font-size:22px">${acc==null?"—":acc+"%"}</b></div>
-      <div><div class="muted" style="font-size:13px">Освоено фраз</div><b style="font-size:22px">${mastered}</b></div></div>`;
+  const stats = t("core.home.xpIgrTochnostOsvoeno", {xp, length: s.length, acc: acc==null?"—":acc+"%", mastered});
   if (AUTH){
-    $("#profileCard").innerHTML = `<div class="task">Аккаунт</div><b style="font-size:20px">👤 ${esc(AUTH.nick)}</b>${stats}
-      <div class="row"><button class="btn ghost small" id="introBtn">🎓 Как играть</button><button class="btn ghost small" id="saveSiteBtn">📲 Сохранить сайт</button><button class="btn ghost small hidden" id="pushBtn">🔔 Напоминания</button><button class="btn ghost small" id="logoutBtn">Выйти</button></div>`;
+    $("#profileCard").innerHTML = t("core.home.akkauntKakIgratSohranit", {nick: esc(AUTH.nick), stats});
     $("#logoutBtn").onclick = logout;
   } else {
-    $("#profileCard").innerHTML = `<div class="task">Гость</div><div class="muted">Прогресс хранится только в этом браузере.</div>${stats}
-      <div class="row">${CLOUD_URL?`<button class="btn small" id="toAuthBtn">Войти или создать аккаунт</button>`:""}<button class="btn ghost small" id="introBtn">🎓 Как играть</button><button class="btn ghost small" id="saveSiteBtn">📲 Сохранить сайт</button><button class="btn ghost small hidden" id="pushBtn">🔔 Напоминания</button></div>`;
+    $("#profileCard").innerHTML = t("core.home.gostProgressHranitsyaTolko", {stats, CLOUD_URL: CLOUD_URL?t("core.home.voytiSozdatAkkaunt"):""});
     const b = $("#toAuthBtn"); if (b) b.onclick = () => { store.set("ltq_guest", false); showAuth(); };
   }
   $("#introBtn").onclick = () => openIntro(0);
+  renderLangCard();                 // js/langpick.js: «🌐 Языки» (the interface language, the course), only when there is a choice
   saveProfileBtn();                 // js/savesite.js: «📲 Установить приложение» / «📲 Сохранить сайт», hidden when installed
   if (typeof pushProfileBtn === "function") pushProfileBtn();   // js/push.js: «🔔 Напоминания», hidden when not offered
 }
@@ -301,7 +286,7 @@ $("#loadBtn").onclick = async () => {
     if (!ownFix) return;
     chs = ownFix.chs;
   }
-  err.textContent = isText ? "⏳ перевожу историю через Google…" : ""; $("#loadBtn").disabled = true;
+  err.textContent = isText ? t("core.home.perevozhuIstoriyuCherezGoogle") : ""; $("#loadBtn").disabled = true;
   let added = [];
   try {
     if (isText){ const p = await packFromText(raw); err.textContent = ""; chs = [{title: p.pack, story: true, source: "text", sentences: p.sentences, total: p.total}]; }
@@ -310,9 +295,8 @@ $("#loadBtn").onclick = async () => {
       const res = await appendToChapter(target, chs, err);
       $("#packInput").value = ""; err.textContent = ""; $("#publishNow").checked = false; $("#appendTo").value = "";
       const L0 = res[0].lesson, k0 = chapterOf(L0);
-      toast((res.oldServer ? `⚠️ Сервер игры ещё не обновлён: урок добавлен отдельной главой «${esc(k0 ? k0.title : "")}».`
-          : `✅ Добавлено в главу «${esc(k0 ? k0.title : "")}»: ${res.length} ${plural(res.length, "урок", "урока", "уроков")}`
-        + (isContinuation(L0) ? (CLOUD ? (L0.private ? " · 🔒 личный: видишь только ты" : " · 🌐 общий: видят все") : "") + "<br>Откроется после последнего урока главы." : ""))
+      toast((res.oldServer ? t("core.home.serverIgryEscheObnovlen", {k0: esc(k0 ? k0.title : "")})
+          : t("core.home.dobavlenoGlavu", {k0: esc(k0 ? k0.title : ""), count: tn("core.home.urokov", res.length), cont: isContinuation(L0) ? (CLOUD ? (L0.private ? t("core.home.lichnyyVidishTolkoTy") : t("core.home.obschiyVidyatVse")) : "") + t("core.home.otkroetsyaPosleUroka") : ""}))
         + (ownFix && ownFix.fixes.length ? ownFixesLine(ownFix.fixes) : "") + (ownFix && ownFix.note ? `<br>ℹ️ ${esc(ownFix.note)}` : ""));
       if (ownFix && ownFix.done) ownFix.done();
       renderHome(); setTab("lessons"); return;
@@ -323,17 +307,17 @@ $("#loadBtn").onclick = async () => {
     try { added = await addLessons(packs, err); }
     catch(e){ added = e.added || []; if (!added.length) throw e;
       $("#packInput").value = ""; err.textContent = "";
-      toast(`⚠️ Добавлено ${added.length} из ${packs.length} уроков: ${esc(e.message)}. Вставь тот же текст ещё раз позже — добавятся остальные.`
-        + (/лимит/.test(e.message) ? askInvite("limit") : ""));
+      // i18n-ignore (next line): /лимит/ looks for a word in the Russian error text of the server (no `code` yet — Я4d)
+      toast(t("core.home.dobavlenoUrokovVstavTot", {length: added.length, length2: packs.length, message: esc(e.message), limit: (e.code ? e.code === "lesson_limit" : /лимит/.test(e.message)) ? askInvite("limit") : ""}));
       return startLesson(added[0].lesson, err); }
     $("#packInput").value = ""; err.textContent = ""; $("#publishNow").checked = false;
     const r = added[0], n = added.length, ch = chs.length === 1 && n > 1 ? chapterOf(r.lesson) : null;
-    const where = !CLOUD ? "" : pub ? " · 🌐 общий: видят все" : " · 🔒 личный: видишь только ты";
-    toast((n > 1 ? (ch ? `✅ Глава «${esc(ch.title)}» добавлена: ${n} ${plural(n,"урок","урока","уроков")} · уровень ${levelBadge(packs[0].chLevel)}${where}`
-                       : `✅ Добавлено ${n} ${plural(n,"урок","урока","уроков")} в ${chs.length} ${plural(chs.length,"главе","главах","главах")}${where}`)
-      : r.duplicate ? `ℹ️ Такой урок уже есть: «${esc(r.lesson.pack)}» (автор ${esc(r.lesson.author||"?")}) — используем его.`
-      : `✅ Урок «${esc(r.lesson.pack)}» добавлен · уровень ${levelBadge(r.lesson.level)}${where}`)
-      + (cut ? `<br>✂️ Текст длиннее ${CH_MAX_SENTS} фраз — взяли первые ${CH_MAX_SENTS}.` + askInvite("long") : "")
+    const where = !CLOUD ? "" : pub ? t("core.home.obschiyVidyatVse") : t("core.home.lichnyyVidishTolkoTy");
+    toast((n > 1 ? (ch ? t("core.home.glavaDobavlenaUroven", {title: esc(ch.title), count: tn("core.home.urokov", n), levelBadge: levelBadge(packs[0].chLevel), where})
+                       : t("core.home.dobavleno", {count: tn("core.home.urokov", n), count2: tn("core.home.glavah", chs.length), where}))
+      : r.duplicate ? t("core.home.takoyUrokUzheEst", {pack: esc(r.lesson.pack), author: esc(r.lesson.author||"?")})
+      : t("core.home.urokDobavlenUroven", {pack: esc(r.lesson.pack), levelBadge: levelBadge(r.lesson.level), where}))
+      + (cut ? t("core.home.tekstDlinneeFrazVzyali", {CH_MAX_SENTS, askInvite: askInvite("long")}) : "")
       + (ownFix && ownFix.fixes.length ? ownFixesLine(ownFix.fixes) : "") + (ownFix && ownFix.note ? `<br>ℹ️ ${esc(ownFix.note)}` : ""));
     if (ownFix && ownFix.done) ownFix.done();          // the own text is in → forget its source (js/owntext.js)
     askCountImport();
@@ -341,7 +325,7 @@ $("#loadBtn").onclick = async () => {
     const first = added.find(x => !lessonFinished(x.lesson)) || r;
     if (chapterOf(first.lesson)){ lessonGroups(allLessons()); const m = lessons.find(l => l.id === first.lesson.id); if (m) first.lesson.level = m.level; }
     await startLesson(first.lesson, err);
-  } catch(e){ err.textContent = "⚠️ " + e.message; if (/лимит/.test(e.message)) err.innerHTML += askInvite("limit"); }
+  } catch(e){ err.textContent = "⚠️ " + e.message; /* i18n-ignore: see above — the Russian server text */ if (e.code ? e.code === "lesson_limit" : /лимит/.test(e.message)) err.innerHTML += askInvite("limit"); }
   finally { $("#loadBtn").disabled = false; }
 };
 $("#fileInput").onchange = async e => {

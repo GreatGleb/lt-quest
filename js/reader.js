@@ -5,43 +5,37 @@
 // Opening it counts the words as read (📖 «Прочитано всего», js/vocab.js wordsRead) — like a story read step.
 // Lessons come from loadLesson (cloud: one request per lesson not cached yet, in parallel).
 let readerFrom = null;                     // «📖 Читать всю главу» it was opened with — the focus goes back there
-async function openChapterReader(g, box){
-  readerFrom = document.activeElement;
+let readerCur = null;                      // [g, box] of the open reader (a language switch draws it again)
+async function openChapterReader(g, box, again){
+  if (!again) readerFrom = document.activeElement;
+  readerCur = [g, box];
+  const keep = again ? $("#readerSheet .sheet-card").scrollTop : 0;
   try {
-    const packs = await withLoader(box, "открываю главу…", () => Promise.all(g.lessons.map(loadLesson)));
+    const packs = await withLoader(box, t("words.reader.otkryvayuGlavu"), () => Promise.all(g.lessons.map(loadLesson)));
     const parts = packs.map(p => p.sentences || []), sents = parts.flat();
-    if (!sents.length) throw new Error("В главе нет текста");
+    if (!sents.length) throw new Error(t("words.reader.glaveNetTeksta"));
     const body = $("#readerBody");
     $("#readerTitle").textContent = "📖 " + g.title;
-    body.innerHTML = `
-      <div class="muted rd-sub">${sents.length} ${plural(sents.length, "фраза", "фразы", "фраз")} · ${parts.length} ${plural(parts.length, "урок", "урока", "уроков")} · только чтение — без заданий и XP</div>
-      <div class="row" style="margin:8px 0 12px">
-        <button class="btn sndbtn" data-story-play>▶ Слушать всю главу</button>
-        <button class="btn ghost small" data-story-ru>Показать весь перевод</button>
-        <button class="btn ghost small rs-btn" data-readset aria-haspopup="dialog" aria-expanded="false" aria-label="Настройки чтения" title="Размер текста и интервал">Aa</button>
-      </div>
-      ${storyHTML(sents, dueWords())}
-      ${packs.some(p => p.source === "text") ? `<div class="note">🤖 Перевод машинный (Google Translate) — может быть неточным.</div>` : ""}
-      <div class="gloss sticky" aria-live="polite">Нажми на слово — увидишь перевод</div>`;
+    body.innerHTML = t("words.reader.tolkoChtenieBezZadaniy", {count: tn("words.reader.fraz", sents.length), count2: tn("words.reader.urokov", parts.length), storyHTML: storyHTML(sents, dueWords()), some: packs.some(p => p.source === "text") ? t("words.reader.perevodMashinnyyGoogle") : ""});
     // where each lesson starts: a thin «Урок k» line (only between lessons, not before the first)
     let at = 0;
     parts.forEach((p, k) => {
       if (k > 0 && p.length){
         const el = body.querySelector(`.sent[data-k="${at}"]`);
-        if (el) el.insertAdjacentHTML("beforebegin", `<div class="rd-part">Урок ${k + 1}</div>`);
+        if (el) el.insertAdjacentHTML("beforebegin", t("words.reader.urok", {k: k + 1}));
       }
       at += p.length;
     });
     wireStory(body, sents);
     $("#readerSheet").classList.remove("hidden");
-    $("#readerSheet .sheet-card").scrollTop = 0;
+    $("#readerSheet .sheet-card").scrollTop = keep;
     applySoundUI();
-    wordsRead(sents.map(s => s.lt));
+    if (!again) wordsRead(sents.map(s => s.tg));
   } catch(e){ toast("⚠️ " + esc(e.message)); }
 }
 function closeReader(){
   if ($("#readerSheet").classList.contains("hidden")) return;
-  stopStory(); stopSound(); storyCtx = null;
+  stopStory(); stopSound(); storyCtx = null; readerCur = null;
   $("#readerSheet").classList.add("hidden");
   $("#readerBody").innerHTML = "";        // no second copy of [data-say] / .sent on the page
   // ✕ / Esc / the backdrop: back to its «📖 Читать всю главу» (the list may have been redrawn — the same chapter's button)
@@ -52,3 +46,5 @@ function closeReader(){
 $("#readerClose").onclick = closeReader;
 $("#readerSheet").onclick = e => { if (e.target.id === "readerSheet") closeReader(); };
 document.addEventListener("keydown", e => { if (e.key === "Escape" && !$("#readerSheet").classList.contains("hidden")) closeReader(); });
+// the interface language changed: the open reader is drawn again (the place stays; the voice stops; the words are not counted twice)
+onUiLang(() => { if (readerCur && !$("#readerSheet").classList.contains("hidden")){ stopStory(); stopSound(); openChapterReader(readerCur[0], readerCur[1], true); } });

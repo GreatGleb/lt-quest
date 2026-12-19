@@ -30,7 +30,7 @@ function mergeProgress(a, b){
 
   // the day log (js/report.js logAct): one entry per answer (time + kind + phrase); s / u = time of «sent» / «unsent»
   const aMark = e => Math.max(num(e.s), num(e.u));
-  const E = new Map(), eKey = e => str(e.t) + "|" + str(e.k) + "|" + str(e.lt);
+  const E = new Map(), eKey = e => str(e.t) + "|" + str(e.k) + "|" + str(e.tg !== undefined ? e.tg : e.lt);
   arr(b.acts).forEach(e => { if (e) E.set(eKey(e), e); });
   arr(a.acts).forEach(e => { if (!e) return; const k = eKey(e), y = E.get(k); if (!y || aMark(e) > aMark(y)) E.set(k, e); });
   if (a.acts || b.acts) o.acts = [...E.values()].sort((x, y) => str(x.t).localeCompare(str(y.t))).slice(-600);

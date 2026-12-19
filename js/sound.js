@@ -14,9 +14,10 @@ const TTS_OWN = window.LTQ_TTS_OWN !== undefined ? window.LTQ_TTS_OWN
 const TTS_OWN_VOICE = "ingute", TTS_OWN_PAUSE_MS = 60 * 1000;
 let ownDownUntil = 0;
 // the cache key carries the voice: a sound of Google never stands in for Ingutė's (and old Google sounds don't stay)
-const ttsKeyFor = (own, text) => ttsKey(own ? "lt@" + TTS_OWN_VOICE : "lt", text);
+const ttsKeyFor = (own, text) => ttsKey(own ? LANG.tts + "@" + TTS_OWN_VOICE : LANG.tts, text);
 const TTS_PAUSE_MS = 20 * 1000, TTS_RETRY_MS = 1500;
-const TTS_DOWN = "🔇 Озвучка сейчас не отвечает — попробую снова через 20 секунд";
+let TTS_DOWN = t("play.sound.ozvuchkaSeychasNeOtvechaet");     // the toast text; follows a language switch (below); e2e21 compares toasts with it
+onUiLang(() => { TTS_DOWN = t("play.sound.ozvuchkaSeychasNeOtvechaet"); });
 const ttsCache = new Map();          // text → <audio> of this page load
 let ttsAudio = null, gttsBrokenUntil = 0;
 let saySilent = false;               // the last piece was skipped: Google unavailable
@@ -26,20 +27,21 @@ function stopSound(){ sayRun++; try { if (ttsAudio) ttsAudio.pause(); } catch(e)
 function applySoundUI(){
   const sc = $("#soundCtl");
   sc.textContent = {normal:"🔊", slow:"🐢", off:"🔇"}[soundMode];
-  sc.title = {normal:"Звук: обычный — нажми для медленного", slow:"Звук: медленно — нажми, чтобы выключить", off:"Без звука — нажми, чтобы включить"}[soundMode];
+  sc.title = {normal:t("play.sound.zvukObychnyyNazhmiDlya"), slow:t("play.sound.zvukMedlennoNazhmiChtoby"), off:t("play.sound.bezZvukaNazhmiChtoby")}[soundMode];
   sc.classList.toggle("off", soundMode==="off");
   document.querySelectorAll(".sndbtn").forEach(b=>b.classList.toggle("hidden", soundMode==="off"));
   const slowBtn = $("#slowBtn"); if (slowBtn) slowBtn.classList.toggle("hidden", soundMode!=="normal");
 }
+onUiLang(applySoundUI);
 function setSound(m){
   soundMode = m; store.set("ltq_sound", m); applySoundUI();
   const c = $("#combo");
-  c.textContent = {normal:"🔊 Звук: обычная скорость", slow:"🐢 Медленно — везде", off:"🔇 Без звука"}[m];
+  c.textContent = {normal:t("play.sound.zvukObychnayaSkorost"), slow:t("play.sound.medlennoVezde"), off:t("play.sound.bezZvuka")}[m];
   c.classList.add("show"); clearTimeout(setSound.t); setSound.t = setTimeout(()=>c.classList.remove("show"), 1100);
   if (m === "off"){ stopStory(); stopSound();
     const st = G && G.queue[G.pos];
     if (st && st.type === "listen" && !(G.answers && G.answers[G.pos]) && !$("#play").classList.contains("hidden")) next(); }
-  else if (G && G.queue[G.pos] && G.queue[G.pos].type === "learn") say(G.queue[G.pos].s.lt);  // let them hear the change
+  else if (G && G.queue[G.pos] && G.queue[G.pos].type === "learn") say(G.queue[G.pos].s.tg);  // let them hear the change
 }
 $("#soundCtl").onclick = () => setSound({normal:"slow", slow:"off", off:"normal"}[soundMode]);
 applySoundUI();
@@ -91,9 +93,10 @@ function sayChunk(text, slow){
     const done = () => { if (fin) return; fin = true; clearTimeout(t); clearTimeout(retry); if (chunkDone === done) chunkDone = null; resolve(); };
     chunkDone = done;
     const t = setTimeout(done, 40000);   // a piece that never reports its end (≤200 characters, slow: ~25 s)
-    const keyOwn = TTS_OWN ? ttsKeyFor(true, text) : null, keyG = ttsKeyFor(false, text);
+    const ownOk = !!TTS_OWN && LANG.tts === "lt";   // Ingutė speaks only Lithuanian; other courses: Google only
+    const keyOwn = ownOk ? ttsKeyFor(true, text) : null, keyG = ttsKeyFor(false, text);
     // own voice: when it is up, or when this piece is already in the voice cache (plays offline too)
-    const useOwn = !!TTS_OWN && (Date.now() >= ownDownUntil || ttsKnown.has(keyOwn));
+    const useOwn = ownOk && (Date.now() >= ownDownUntil || ttsKnown.has(keyOwn));
     // Google paused after an error: only what is in the voice cache still plays from it (also offline), the rest is silent
     saySilent = !useOwn && Date.now() < gttsBrokenUntil && !ttsKnown.has(keyG);
     if (saySilent) return done();
@@ -103,8 +106,8 @@ function sayChunk(text, slow){
       const st = steps[n], own = st.own, again = !!st.again, key = own ? keyOwn : keyG;
       let a = n ? null : ttsCache.get(text);
       if (!a){   // the retry: a fresh URL, so no HTTP cache gives the failed answer back (the voice-cache key is the same)
-        a = new Audio(own ? TTS_OWN + "?tl=lt&v=" + TTS_OWN_VOICE + "&q=" + encodeURIComponent(text)
-          : TTS_URL + "?ie=UTF-8&tl=lt&client=tw-ob&q=" + encodeURIComponent(text) + (again ? "&r=" + Date.now() : ""));
+        a = new Audio(own ? TTS_OWN + "?tl=" + LANG.tts + "&v=" + TTS_OWN_VOICE + "&q=" + encodeURIComponent(text)
+          : TTS_URL + "?ie=UTF-8&tl=" + LANG.tts + "&client=tw-ob&q=" + encodeURIComponent(text) + (again ? "&r=" + Date.now() : ""));
         a.preload = "auto";
         ttsCache.set(text, a);
       }
@@ -140,7 +143,7 @@ function sayChunk(text, slow){
 // No Service Worker / Cache API / IndexedDB (private mode, old browser) → the voice works as before, without cache.
 const TTS_MAIN = "ltq-tts-v1", TTS_TEMP = "ltq-tts-tmp", TTS_KEY_URL = "https://ltq-tts.invalid/";
 const TTS_LIMIT = window.LTQ_TTS_LIMIT || 300, TTS_EVICT = 2;
-const ttsKey = (lang, text) => (lang || "lt") + ":" + String(text || "").trim().replace(/\s+/g, " ").toLowerCase();
+const ttsKey = (lang, text) => (lang || LANG.tts) + ":" + String(text || "").trim().replace(/\s+/g, " ").toLowerCase();
 const ttsKeyUrl = key => TTS_KEY_URL + encodeURIComponent(key);
 const ttsKnown = new Set();          // keys in the main cache (sync check for say())
 const ttsUsed = new Map();           // key → last play (ms)

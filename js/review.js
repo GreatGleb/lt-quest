@@ -25,30 +25,30 @@ const reviewLessons = {};          // lesson_id → lesson | null (deleted / not
 const reviewSkip = new Set();      // lt of due phrases that can't be shown (no translation anywhere)
 let reviewBusy = false;
 
-const phrasesWord = n => n%10===1&&n%100!==11 ? "фраза" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "фразы" : "фраз";
+const phrasesWord = n => tn("play.review.frazy", n);
 const reviewedToday = () => ((progress.reviews || {})[todayKey()]) || 0;
-const reviewDue = () => SRS.due(SRS.deck).filter(c => !reviewSkip.has(c.lt));
+const reviewDue = () => SRS.due(SRS.deck).filter(c => !reviewSkip.has(c.tg));
 // "problem" phrase: had mistakes AND the last answer was not clean (wrong / hint / no diacritics).
 // A clean answer takes it off the list, a new mistake brings it back. Most mistakes first, then the longest unseen.
 const isProblem = c => c.error_count > 0 && c.last_result !== "ok";
-const problemCards = () => Object.values(SRS.deck).filter(c => isProblem(c) && !reviewSkip.has(c.lt))
+const problemCards = () => Object.values(SRS.deck).filter(c => isProblem(c) && !reviewSkip.has(c.tg))
   .sort((a, b) => b.error_count - a.error_count || String(a.last_review).localeCompare(String(b.last_review))).map(c => ({...c}));
 const problemsShown = new Set();   // problem phrases already shown in this run ("Ещё N" never brings them back)
 // ⚠️ the word of a problem phrase that was answered wrong (progress.wstat, wsProblem — exact form), present in the phrase:
 // most mistakes first, then the longest. "" = none → the gap exercises choose their word as usual.
 // Only the gap of ⌨️ type / 🎧 listen follows it (s.gap); the exercise itself is chosen as before.
-function problemGap(lt){
-  const ks = [...new Set(wordKeys(lt))].filter(wsProblem);
+function problemGap(tg){
+  const ks = [...new Set(wordKeys(tg))].filter(wsProblem);
   return ks.sort((a, b) => wsGet(b)[1] - wsGet(a)[1] || b.length - a.length)[0] || "";
 }
 const REVIEW_MODES = {
-  review:   { title: "🔁 Повторение", loading: "собираю фразы для повтора…", empty: "ℹ️ Сейчас нечего повторять.",
-              cards: () => reviewDue(), allDone: "Готово, на сегодня всё!", badLeft: "вернётся завтра|вернутся завтра" },
-  problems: { title: "⚠️ Проблемные", loading: "собираю проблемные фразы…", empty: "ℹ️ Проблемных фраз нет.",
-              cards: () => problemCards().filter(c => !problemsShown.has(c.lt)), allDone: "Готово, проблемные прогнаны!",
-              badLeft: "осталась в проблемных|остались в проблемных" },
-  words:    { title: "🎯 Слова", loading: "подбираю фразы под слова…", empty: "ℹ️ Нет фраз с этими словами.",
-              cards: () => wordsRound(), allDone: "Готово, слова прогнаны!", badLeft: "вернётся завтра|вернутся завтра" }
+  review:   { get title(){ return t("play.review.povtorenie"); }, get loading(){ return t("play.review.sobirayuFrazyDlyaPovtora"); }, get empty(){ return t("play.review.nechegoPovtoryat"); },
+              cards: () => reviewDue(), get allDone(){ return t("play.review.gotovoNaSegodnyaVse"); }, get badLeft(){ return t("play.review.vernetsyaZavtra"); } },
+  problems: { get title(){ return t("play.review.problemnye"); }, get loading(){ return t("play.review.sobirayuProblemnyeFrazy"); }, get empty(){ return t("play.review.problemnyhFrazNet"); },
+              cards: () => problemCards().filter(c => !problemsShown.has(c.tg)), get allDone(){ return t("play.review.gotovoProblemnyePrognany"); },
+              get badLeft(){ return t("play.review.ostalasVProblemnyh"); } },
+  words:    { get title(){ return t("play.review.slova"); }, get loading(){ return t("play.review.podbirayuFrazyPodSlova"); }, get empty(){ return t("play.review.netFrazSEtimiSlovami"); },
+              cards: () => wordsRound(), get allDone(){ return t("play.review.gotovoSlovaPrognany"); }, get badLeft(){ return t("play.review.vernetsyaZavtra"); } }
 };
 
 // ---------- 🎯 words (step 4.7; B6 — the dictionary's separate word training) ----------
@@ -81,7 +81,7 @@ function nameForms(){
   const names = new Set(), up = new Set(), low = new Set();
   [...lessons, ...Object.values(lessonCache), ...Object.values(AT.packs), ...Object.values(reviewLessons), ...BUILTIN].forEach(P =>
     (P && P.sentences || []).forEach(s => Object.entries(s && s.words || {}).forEach(([w, tr]) => { if (DICT_NAME_MARK.test(String(tr))) names.add(norm(w)); })));
-  Object.keys(SRS.deck).forEach(lt => dictWordShows(lt).forEach(({raw, initial}) => {
+  Object.keys(SRS.deck).forEach(tg => dictWordShows(tg).forEach(({raw, initial}) => {
     if (!initial) (/^\p{Lu}/u.test(raw) ? up : low).add(norm(raw)); }));
   up.forEach(k => { if (!low.has(k)) names.add(k); });
   return names;
@@ -107,17 +107,17 @@ function wordOrder(scope){
 function wordCards(order, skip, max = WORDS_PER){
   const today = SRS.dayKey(), of = new Map(order.map(o => [o.k, []])), only = new Map(), used = new Set(), out = [];
   Object.values(SRS.deck).forEach(c => {
-    if (reviewSkip.has(c.lt) || (skip && skip.has(c.lt))) return;
-    const len = tokens(c.lt).length;
-    new Set(wordKeys(c.lt)).forEach(k => { if (of.has(k)) of.get(k).push({c, len}); });
+    if (reviewSkip.has(c.tg) || (skip && skip.has(c.tg))) return;
+    const len = tokens(c.tg).length;
+    new Set(wordKeys(c.tg)).forEach(k => { if (of.has(k)) of.get(k).push({c, len}); });
   });
-  order.forEach(o => { const l = of.get(o.k); if (l.length === 1 && o.tier < WORDS_FAMILIAR) only.set(l[0].c.lt, (only.get(l[0].c.lt) || 0) + 1); });
+  order.forEach(o => { const l = of.get(o.k); if (l.length === 1 && o.tier < WORDS_FAMILIAR) only.set(l[0].c.tg, (only.get(l[0].c.tg) || 0) + 1); });
   order.forEach(({k}) => {
     const l = of.get(k);
-    const score = ({c, len}) => (wordsShown.has(c.lt) ? -10 - wordsShown.get(c.lt) : 0)       // shown in this run: last, the latest one at the very end
-      - (l.length > 1 && only.has(c.lt) ? 1 : 0) + (c.next_review <= today ? 0.5 : 0) - len * 0.03;
-    l.filter(x => !used.has(x.c.lt)).map(x => ({c: x.c, v: score(x)})).sort((a, b) => b.v - a.v).slice(0, max)
-      .forEach(({c}) => { used.add(c.lt); out.push({...c, focus: k}); });
+    const score = ({c, len}) => (wordsShown.has(c.tg) ? -10 - wordsShown.get(c.tg) : 0)       // shown in this run: last, the latest one at the very end
+      - (l.length > 1 && only.has(c.tg) ? 1 : 0) + (c.next_review <= today ? 0.5 : 0) - len * 0.03;
+    l.filter(x => !used.has(x.c.tg)).map(x => ({c: x.c, v: score(x)})).sort((a, b) => b.v - a.v).slice(0, max)
+      .forEach(({c}) => { used.add(c.tg); out.push({...c, focus: k}); });
   });
   return out;
 }
@@ -130,7 +130,7 @@ function wordsRound(){
 // a round is picked (pickReview): its phrases are shown, its words are trained
 function wordsPicked(sents){
   if (sents.some(s => wordsDone.has(s.focus))) wordsDone.clear();      // the circle started again
-  sents.forEach(s => { wordsDone.add(s.focus); wordsShown.delete(s.lt); wordsShown.set(s.lt, ++wordsSeq); });
+  sents.forEach(s => { wordsDone.add(s.focus); wordsShown.delete(s.tg); wordsShown.set(s.tg, ++wordsSeq); });
 }
 let wordsSeq = 0;
 // «📖 Словарь» → 🎯 training of these forms (null / [] = all words)
@@ -144,7 +144,7 @@ function startWordsReview(keys){
 const WORDS_FAR = 3, WORDS_PULL = 3;
 function farProblemCards(skip){
   const far = SRS.addDays(SRS.dayKey(), WORDS_FAR), near = new Set();
-  Object.values(SRS.deck).forEach(c => { if (c.next_review <= far) wordKeys(c.lt).forEach(k => near.add(k)); });
+  Object.values(SRS.deck).forEach(c => { if (c.next_review <= far) wordKeys(c.tg).forEach(k => near.add(k)); });
   return wordCards(wordOrder(null).filter(o => o.tier === 1 && !near.has(o.k)), skip).slice(0, WORDS_PULL);
 }
 // ---------- where a phrase comes from ----------
@@ -165,12 +165,12 @@ function reviewSentence(card){
                  ...lessons, ...Object.values(AT.packs), ...BUILTIN];
   let s = null, src = [];
   for (const P of pools){
-    const x = P && (P.sentences || []).find(y => y.lt === card.lt);
+    const x = P && (P.sentences || []).find(y => y.tg === card.tg);
     if (x){ s = x; src = P.sentences; break; }
   }
-  const ru = (s && s.ru) || card.ru;
-  if (!ru || !tokens(card.lt).length) return null;
-  return { s: {...(s || {}), lt: card.lt, ru}, src, card };
+  const nt = (s && s.nt) || card.nt;
+  if (!nt || !tokens(card.tg).length) return null;
+  return { s: {...(s || {}), tg: card.tg, nt}, src, card };
 }
 // exercise for a phrase in review / problems / warm-up. A YOUNG card (interval < 7 days — a passive answer can't take it
 // further anyway) picks at random among: 🔗 match (≥ 3 translated words and a decoy), 🎧 listen (sound on, not paused)
@@ -179,8 +179,8 @@ function reviewSentence(card){
 // 🎯 a phrase picked for a word (s.focus): ⌨️ type with the gap on that word, or (4+ words, sound on) 🎧 with the blank on it.
 const MATCH_YOUNG = 7;
 function reviewExercise(s, src, card, others){
-  if (s.focus) return tokens(s.lt).length >= 4 && listenOn() && Math.random() < 1/3 ? "listen" : "type";
-  const base = tokens(s.lt).length < 2 ? "type" : "build", opts = [];
+  if (s.focus) return tokens(s.tg).length >= 4 && listenOn() && Math.random() < 1/3 ? "listen" : "type";
+  const base = tokens(s.tg).length < 2 ? "type" : "build", opts = [];
   if (card && card.interval < MATCH_YOUNG){
     const pairs = base === "build" ? matchWords(s) : [], d = pairs.length >= 3 ? matchDecoys(s, [...(src || []), ...others], pairs) : [];
     if (d.length) opts.push("match");
@@ -192,16 +192,16 @@ function reviewExercise(s, src, card, others){
   }
   // ✍️ a MATURE card of 1–4 words (needs a Russian translation): 50/50 the active one or the translation into Lithuanian.
   // The active one stays first, so a low Math.random() keeps build / type.
-  if (card && s.ru && tokens(s.lt).length <= TRANSLATE_MAX) return Math.random() < 0.5 ? base : "translate";
+  if (card && s.nt && tokens(s.tg).length <= TRANSLATE_MAX) return Math.random() < 0.5 ? base : "translate";
   return base;
 }
 // a 🎧 step that can't be played (🔇 pressed, sound off, paused) becomes build / type for the same phrase, keeping its place;
 // in review mode / warm-up the build gets its distractor tiles too
 function listenFallback(step){
-  const s = step.s, multi = tokens(s.lt).length > 1 && !s.focus;   // 🎯 keeps the gap on its word
+  const s = step.s, multi = tokens(s.tg).length > 1 && !s.focus;   // 🎯 keeps the gap on its word
   step.type = multi ? "build" : "type";
   if (!multi) return;
-  if (G && G.review && !G.reviewPools[s.lt]) G.reviewPools[s.lt] = [s, {lt: reviewDistractors(s, [], G.reviewSents.filter(x => x !== s)).join(" ")}];
+  if (G && G.review && !G.reviewPools[s.tg]) G.reviewPools[s.tg] = [s, {tg: reviewDistractors(s, [], G.reviewSents.filter(x => x !== s)).join(" ")}];
   if (step.warm && !s.distract) s.distract = reviewDistractors(s, [], (G.warm || []).filter(x => x !== s));
 }
 async function pickReview(mode = "review"){
@@ -217,18 +217,18 @@ async function pickReview(mode = "review"){
     const chunk = due.slice(k, k + Math.min(target - items.length, REVIEW_MAX)); k += chunk.length;
     await Promise.all([...new Set(chunk.map(c => c.lesson_id).filter(Boolean))].map(id => reviewLesson(id).catch(e => { if (e && e.net) netFailed.add(id); return null; })));
     chunk.forEach(c => { const r = reviewSentence(c); if (r){ if (c.focus) r.s.focus = c.focus; items.push(r); }
-                         else if (netFailed.has(c.lesson_id)) netMissed++; else reviewSkip.add(c.lt); });
+                         else if (netFailed.has(c.lesson_id)) netMissed++; else reviewSkip.add(c.tg); });
   }
   if (mode === "review" && items.length < target){             // free places → ⚠️ words of far phrases
-    const pull = farProblemCards(new Set(items.map(it => it.s.lt))).slice(0, target - items.length);
+    const pull = farProblemCards(new Set(items.map(it => it.s.tg))).slice(0, target - items.length);
     await Promise.all([...new Set(pull.map(c => c.lesson_id).filter(Boolean))].map(reviewLesson));
     pull.forEach(c => { const r = reviewSentence(c); if (r){ r.s.focus = c.focus; items.push(r); } });
   }
-  if (!items.length && netMissed) throw netError("нет связи с сервером — проверь интернет");   // empty only because of the network → retry
+  if (!items.length && netMissed) throw netError(t("play.review.netSvyaziServeromProver"));   // empty only because of the network → retry
   // a card still without a translation takes it from its lesson (saved with the next save)
-  const ruOf = {}; items.forEach(it => { ruOf[it.s.lt] = it.s.ru; });
-  SRS.fillRu(lt => ruOf[lt]);
-  if (mode === "problems") items.forEach(it => { problemsShown.add(it.s.lt); const g = problemGap(it.s.lt); if (g) it.s.gap = g; });
+  const ntOf = {}; items.forEach(it => { ntOf[it.s.tg] = it.s.nt; });
+  SRS.fillNt(tg => ntOf[tg]);
+  if (mode === "problems") items.forEach(it => { problemsShown.add(it.s.tg); const g = problemGap(it.s.tg); if (g) it.s.gap = g; });
   if (mode === "words") wordsPicked(items.map(it => it.s));
   return items;
 }
@@ -238,7 +238,7 @@ async function pickReview(mode = "review"){
 // a list of frequent words. Ranked: same ending as a word of the phrase (same grammatical form) +3,
 // same lesson +2, similar length +1. Words of the phrase itself (also without diacritics) never come in.
 function reviewDistractors(s, src, others){
-  const words = tokens(s.lt), need = words.length >= 3 ? 3 : 2;
+  const words = tokens(s.tg), need = words.length >= 3 ? 3 : 2;
   const own = new Set(words.map(plain));
   const ends = new Set(words.map(w => plain(w).slice(-2)).filter(e => e.length === 2));
   const seen = new Set(), cands = [];
@@ -249,8 +249,8 @@ function reviewDistractors(s, src, others){
     const score = bonus + (ends.has(k.slice(-2)) ? 3 : 0) + (words.some(v => Math.abs(v.length - w.length) <= 2) ? 1 : 0) + Math.random();
     cands.push({w, score});
   });
-  from((src || []).flatMap(x => tokens(x.lt)), 2);
-  from(others.flatMap(x => tokens(x.lt)), 0);
+  from((src || []).flatMap(x => tokens(x.tg)), 2);
+  from(others.flatMap(x => tokens(x.tg)), 0);
   from(Object.keys(SRS.deck).flatMap(tokens), 0);
   from(REVIEW_COMMON, 0);
   return cands.sort((a, b) => b.score - a.score).slice(0, need).map(c => c.w);
@@ -277,7 +277,7 @@ function startReviewGame(items, mode = "review"){
   // renderBuild takes its extra tiles from G.pack.sentences → for each build step: the phrase + exactly its distractors
   const pools = {};
   queue.forEach((st, k) => { if (st.type === "build")
-    pools[st.s.lt] = [st.s, {lt: reviewDistractors(st.s, items[k].src, sents.filter(x => x !== st.s)).join(" ")}]; });
+    pools[st.s.tg] = [st.s, {tg: reviewDistractors(st.s, items[k].src, sents.filter(x => x !== st.s)).join(" ")}]; });
   G = { review:true, reviewMode:mode, reviewSents:sents, reviewPools:pools, reviewResults:{}, reviewCount:0,
         aid:"r"+Date.now().toString(36), pack:{pack:REVIEW_MODES[mode].title, sentences:sents}, queue, pos:0, total:queue.length,
         stats:{}, combo:0, correct:0, answered:0, startedAt:Date.now(), elapsedMs:0, segStart:Date.now(), xpStart:xp, xpPending:0,
@@ -286,24 +286,24 @@ function startReviewGame(items, mode = "review"){
   show("play"); next();
 }
 // called by next() before a review step is drawn (also for the retry of a wrong phrase)
-function reviewBeforeStep(step){ G.pack.sentences = (step.s && G.reviewPools[step.s.lt]) || G.reviewSents; }
+function reviewBeforeStep(step){ G.pack.sentences = (step.s && G.reviewPools[step.s.tg]) || G.reviewSents; }
 
 // ---------- one answer (called by grade) ----------
 // Only the first answer of a phrase counts: a re-answer of the same step or the retry later in the round doesn't
 // (wrong, then right = wrong). mark as in lessons: hint → "hint", no diacritics → "meh".
 function reviewAnswered(s, res, hints, prev){
   const step = G.queue[G.pos];
-  if (prev || step.retry || G.reviewResults[s.lt]) return;
+  if (prev || step.retry || G.reviewResults[s.tg]) return;
   const r = hints ? "hint" : res;
-  G.reviewResults[s.lt] = r;
-  srsReviewed(s.lt, step.type, r, G.reviewMode);
+  G.reviewResults[s.tg] = r;
+  srsReviewed(s.tg, step.type, r, G.reviewMode);
   G.reviewCount++;
   if (!CLOUD || G.reviewCount % REVIEW_SAVE_EVERY === 0) reviewSave();
 }
 // one reviewed phrase (review mode or warm-up): SRS card + "повторено сегодня" (progress.reviews, last 30 days).
 // kind = "review" | "problems" | "words" | "warm" → progress.reviewKinds[day][kind] (counts) + progress.acts (B9 log).
-function srsReviewed(lt, exercise, r, kind){
-  try { SRS.answerCard(lt, r !== "bad", exercise, undefined, r === "hint" || r === "meh" ? r : ""); }
+function srsReviewed(tg, exercise, r, kind){
+  try { SRS.answerCard(tg, r !== "bad", exercise, undefined, r === "hint" || r === "meh" ? r : ""); }
   catch(e){ console.error("SRS", e); }
   const R = progress.reviews = progress.reviews || {}, day = todayKey(), from = SRS.addDays(day, -(REVIEW_DAYS - 1));
   R[day] = (R[day] || 0) + 1;
@@ -312,7 +312,7 @@ function srsReviewed(lt, exercise, r, kind){
   const kd = K[day] = K[day] || {review:0, problems:0, words:0, warm:0};
   if (kind && kd[kind] != null) kd[kind]++;
   Object.keys(K).forEach(d => { if (d < from) delete K[d]; });
-  logAct(lt, kind, r);                                         // B9: the phrase + result → the day report (js/report.js)
+  logAct(tg, kind, r);                                         // B9: the phrase + result → the day report (js/report.js)
 }
 // SRS cards (body.srs) + progress.xp + progress.reviews with the usual "progress" request; sessions don't change,
 // so the server doesn't rebuild «Прогресс». Guest: localStorage.
@@ -328,7 +328,7 @@ function finishReview(){
   if (!G.reviewDone){
     G.reviewDone = true;
     // XP of the round (collected by its answers in G.xpPending) only now, at its end screen; an abandoned round gives 0
-    const gain = (G.xpPending || 0) + (G.reviewSents.every(s => G.reviewResults[s.lt]) ? REVIEW_DONE_XP : 0);
+    const gain = (G.xpPending || 0) + (G.reviewSents.every(s => G.reviewResults[s.tg]) ? REVIEW_DONE_XP : 0);
     if (gain) addXP(gain);
     if (G.reviewCount || xp !== G.xpStart) reviewSave();
   }
@@ -339,16 +339,7 @@ function finishReview(){
   // R2: active time of THIS заход (G is new for every round): presses + ≤ 1 min after each (js/activetime.js)
   actPing();
   const secs = Math.max(0, Math.round((G.elapsedMs || 0)/1000));
-  $("#stage").innerHTML = `<div class="review-done">
-    <div style="font-size:56px">${left ? "✅" : "🎉"}</div>
-    <h2 style="margin:6px 0">${left ? "Заход пройден" : M.allDone}</h2>
-    <div class="muted">${n ? `Верно ${good} из ${n} · +${gained} XP` : "Ни одной фразы не отвечено"}</div>
-    ${bad ? `<div class="muted" style="margin-top:4px">❌ ${bad} ${phrasesWord(bad)} с ошибкой — ${bad%10===1&&bad%100!==11 ? left1 : leftN}</div>` : ""}
-    <div class="review-count">🔁 Повторено сегодня: <b>${today}</b> ${phrasesWord(today)}</div>
-    <div class="muted" style="margin-top:4px">⏱ Время этого захода: ${fmtDur(secs)}</div>
-    <div class="row" style="justify-content:center;margin-top:16px">
-      ${left ? `<button class="btn" id="revMoreBtn">Ещё ${left} → продолжить</button>` : ""}
-      <button class="btn${left ? " ghost" : ""}" id="revHomeBtn">На главную</button></div></div>`;
+  $("#stage").innerHTML = t("play.review.povtorenoSegodnyaVremyaEtogo", {left: left ? "✅" : "🎉", left2: left ? t("play.review.zahodProyden") : M.allDone, n: n ? t("play.review.vernoXp", {good, n, gained}) : t("play.review.niOdnoyFrazyOtvecheno"), bad: bad ? t("play.review.oshibkoy", {bad, phrasesWord: phrasesWord(bad), bad2: bad%10===1&&bad%100!==11 ? left1 : leftN}) : "", today, phrasesWord: phrasesWord(today), fmtDur: fmtDur(secs), left3: left ? t("play.review.escheProdolzhit", {left}) : "", left4: left ? " ghost" : ""});
   if (left) $("#revMoreBtn").onclick = () => startReview(true, G.reviewMode);
   $("#revHomeBtn").onclick = exitReview;
   ($("#revMoreBtn") || $("#revHomeBtn")).focus();
@@ -375,7 +366,7 @@ const WARM_DONE_XP = 5;                               // every warm-up phrase an
 const WARM_LOAD_MS = 4000;                            // lessons of the phrases not loaded by then → translation from the card
 
 const lessonStepCount = p => (p.story ? 1 : 0) + (p.sentences || []).reduce((n, s) =>
-  n + (p.story ? 0 : 1) + 1 + (matchable(s, p.sentences) ? 1 : 0) + (tokens(s.lt).length > 1 ? 1 : 0), 0);
+  n + (p.story ? 0 : 1) + 1 + (matchable(s, p.sentences) ? 1 : 0) + (tokens(s.tg).length > 1 ? 1 : 0), 0);
 const warmupBlocked = () => reviewedToday() > 0 || progress.warmDay === todayKey();
 // startGame: a warm-up is shown → no other one today (saved with the progress on exit / at the end of the lesson)
 function warmShown(){ progress.warmDay = todayKey(); G.warmUnsaved = true; }
@@ -384,16 +375,16 @@ function warmShown(){ progress.warmDay = todayKey(); G.warmUnsaved = true; }
 function trimStaleWarm(){
   const W = G.warm || [];
   if (!W.length) return;
-  const own = W.filter(s => G.warmResults[s.lt]).length;
+  const own = W.filter(s => G.warmResults[s.tg]).length;
   if (dayOf(G.startedAt) === todayKey() && reviewedToday() <= own) return;
-  const drop = q => q.warm && !G.warmResults[q.s.lt];
+  const drop = q => q.warm && !G.warmResults[q.s.tg];
   if (!G.queue.some(drop)) return;
   const map = {}, queue = [];
   G.queue.forEach((q, i) => { if (!drop(q)) { map[i] = queue.length; queue.push(q); } });
   const remap = o => { const r = {}; Object.keys(o || {}).forEach(i => { if (i in map) r[map[i]] = o[i]; }); return r; };
   G.answers = remap(G.answers); G.seen = remap(G.seen);
   G.pos = G.queue.slice(0, G.pos).filter(q => !drop(q)).length;
-  G.warm = W.filter(s => G.warmResults[s.lt]);
+  G.warm = W.filter(s => G.warmResults[s.tg]);
   Object.keys(G.warmStats || {}).forEach(i => { if (!G.warm.some(s => String(s.i) === i)) delete G.warmStats[i]; });
   G.queue = queue; G.total = queue.length;
 }
@@ -401,8 +392,8 @@ function trimStaleWarm(){
 async function pickWarmup(pack){
   try {
     if (!(progress.sessions || []).length || warmupBlocked()) return [];
-    const own = new Set((pack.sentences || []).map(s => s.lt));
-    const due = reviewDue().filter(c => !own.has(c.lt) && !(pack.id && c.lesson_id === pack.id));
+    const own = new Set((pack.sentences || []).map(s => s.tg));
+    const due = reviewDue().filter(c => !own.has(c.tg) && !(pack.id && c.lesson_id === pack.id));
     if (!due.length) return [];
     const steps = pack.sentences ? lessonStepCount(pack) : 4 * (pack.count || 4);
     const n = Math.max(WARM_MIN, Math.min(WARM_MAX, Math.round(steps * WARM_SHARE)));
@@ -411,8 +402,8 @@ async function pickWarmup(pack){
     await Promise.race([Promise.all(ids.map(id => reviewLesson(id).catch(() => null))), new Promise(r => setTimeout(r, WARM_LOAD_MS))]);
     const items = [];
     cards.forEach(c => { if (items.length >= n) return; const r = reviewSentence(c); if (r) items.push(r); });
-    const ruOf = {}; items.forEach(it => { ruOf[it.s.lt] = it.s.ru; });
-    SRS.fillRu(lt => ruOf[lt]);
+    const ntOf = {}; items.forEach(it => { ntOf[it.s.tg] = it.s.nt; });
+    SRS.fillNt(tg => ntOf[tg]);
     const sents = items.map(it => it.s);
     return items.map((it, k) => {
       const s = {...it.s, i: "w" + k, warm: true};
@@ -424,7 +415,7 @@ async function pickWarmup(pack){
 }
 /** Start a full lesson with its warm-up (box: where to show the loader; null = none). */
 async function startLesson(pack, box){
-  const warm = await withLoader(box, "готовлю разминку…", () => pickWarmup(pack)).catch(() => []);
+  const warm = await withLoader(box, t("play.review.gotovlyuRazminku"), () => pickWarmup(pack)).catch(() => []);
   startGame(pack, null, warm);
 }
 const warmCount = () => (G && G.warm || []).length;
@@ -433,7 +424,7 @@ const warmCount = () => (G && G.warm || []).length;
 function renderStep(step, render){
   if (!step.warm || !step.s.distract) return render();
   const keep = G.pack.sentences;
-  G.pack.sentences = [step.s, {lt: step.s.distract.join(" ")}];
+  G.pack.sentences = [step.s, {tg: step.s.distract.join(" ")}];
   try { render(); } finally { G.pack.sentences = keep; }
 }
 // the chip above a step: "🔁 Разминка · фраза 2 из 3" on warm-up steps, "📘 Урок" on the first lesson step after them
@@ -444,19 +435,19 @@ function warmChip(step, i = G.pos){
   if (step.warm){
     const k = i + 1;                         // warm-up steps come first in the queue
     $("#stage").insertAdjacentHTML("afterbegin", k === 1
-      ? `<div class="warm-chip">🔁 Разминка: ${n} ${phrasesWord(n)}<span>освежим то, что пора повторить</span></div>`
-      : `<div class="warm-chip">🔁 Разминка · фраза ${k} из ${n}</div>`);
-  } else if (i === n) $("#stage").insertAdjacentHTML("afterbegin", `<div class="warm-chip lesson">📘 Урок</div>`);
+      ? t("play.review.razminkaOsvezhimToChto", {n, phrasesWord: phrasesWord(n)})
+      : t("play.review.razminkaFraza", {k, n}));
+  } else if (i === n) $("#stage").insertAdjacentHTML("afterbegin", t("play.review.urok"));
 }
 // one answer in the warm-up (called by grade): the first answer of a phrase → SRS + "повторено сегодня";
 // all phrases answered → its XP (warmPay) and the SRS cards are saved (also on exit, if something is not saved yet)
 function warmAnswered(s, res, hints, prev){
-  if (prev || G.warmResults[s.lt]) return;
+  if (prev || G.warmResults[s.tg]) return;
   const r = hints ? "hint" : res;
-  G.warmResults[s.lt] = r;
-  srsReviewed(s.lt, G.queue[G.pos].type, r, "warm");
+  G.warmResults[s.tg] = r;
+  srsReviewed(s.tg, G.queue[G.pos].type, r, "warm");
   G.warmUnsaved = true;
-  if (G.warm.every(x => G.warmResults[x.lt])){
+  if (G.warm.every(x => G.warmResults[x.tg])){
     warmPay(true);
     warmSave();
   } else if (!CLOUD) warmSave();

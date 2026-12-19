@@ -55,11 +55,11 @@ const SRS = (() => {
 
   /** New card for a sentence met in a lesson: first review tomorrow. Existing card is returned untouched. */
   function add(deck, sentence, lessonId = "", today = dayKey()){
-    const lt = typeof sentence === "string" ? sentence : sentence.lt;
-    if (!lt) return null;
-    if (deck[lt]) return deck[lt];
-    return deck[lt] = {
-      lt, lesson_id: lessonId || "", ru: (typeof sentence === "object" && sentence.ru) || "", added: today,
+    const tg = typeof sentence === "string" ? sentence : sentence.tg;
+    if (!tg) return null;
+    if (deck[tg]) return deck[tg];
+    return deck[tg] = {
+      tg, lesson_id: lessonId || "", nt: (typeof sentence === "object" && sentence.nt) || "", added: today,
       next_review: addDays(today, 1), interval: 1, ease: P.START_EASE,
       last_result: "", last_review: "", error_count: 0, review_count: 0, active_ok: 0, hint_count: 0
     };
@@ -74,8 +74,8 @@ const SRS = (() => {
    * - The interval grows at most once per day (one lesson has several exercises on the same sentence),
    *   and a correct answer BEFORE the card is due counts only partly (you saw it recently, recall was easy).
    */
-  function answer(deck, lt, correct, exercise, today = dayKey(), mark = ""){
-    const c = deck[lt];
+  function answer(deck, tg, correct, exercise, today = dayKey(), mark = ""){
+    const c = deck[tg];
     if (!c) return null;
     const w = weightOf(exercise);
     const sameDay = c.last_review === today;
@@ -131,21 +131,21 @@ const SRS = (() => {
   // ---------- the player's deck + saving ----------
   let deck = {};                 // lt → card
   const dirty = new Set();       // lt of cards changed since the last successful cloud save
-  const FIELDS = ["lt","lesson_id","ru","next_review","interval","ease","last_result","error_count","review_count","added","last_review","active_ok","hint_count"];
+  const FIELDS = ["tg","lesson_id","nt","next_review","interval","ease","last_result","error_count","review_count","added","last_review","active_ok","hint_count"];
   const DAY_RE = /^\d{4}-\d{2}-\d{2}$/;
-  const changed = lt => { dirty.add(lt); if (typeof CLOUD !== "undefined" && !CLOUD) store.set("ltq_srs", deck); };
+  const changed = tg => { dirty.add(tg); if (typeof CLOUD !== "undefined" && !CLOUD) store.set(ckey("ltq_srs"), deck); };
 
   /** Replace the deck with cards from the server (rows of sheet «SRS») or from localStorage. */
   function load(cards){
     deck = {}; dirty.clear();
-    (Array.isArray(cards) ? cards : Object.values(cards || {})).forEach(r => {
-      if (!r || !r.lt || !DAY_RE.test(r.next_review)) return;
+    (Array.isArray(cards) ? cards : Object.values(cards || {})).map(normCard).forEach(r => {   // Я2: old cards (lt / ru) → tg / nt
+      if (!r || !r.tg || !DAY_RE.test(r.next_review)) return;
       const c = {};
       FIELDS.forEach(f => c[f] = r[f]);
       ["interval","error_count","review_count","active_ok","hint_count"].forEach(f => c[f] = Number(c[f]) || 0);
       c.ease = Number(c.ease) || P.START_EASE; c.interval = Math.max(1, c.interval);
-      ["lesson_id","ru","last_result","added","last_review"].forEach(f => c[f] = c[f] == null ? "" : String(c[f]));
-      deck[c.lt] = c;
+      ["lesson_id","nt","last_result","added","last_review"].forEach(f => c[f] = c[f] == null ? "" : String(c[f]));
+      deck[c.tg] = c;
     });
     return deck;
   }
@@ -160,22 +160,22 @@ const SRS = (() => {
     if (Object.keys(deck).length) return 0;    // one-time: only while the deck is still empty
     const sents = (progress && progress.sentences) || {};
     const lessonOf = {};
-    (progress.sessions || []).forEach(s => (s.results || []).forEach(r => { if (s.lessonId) lessonOf[r.lt] = s.lessonId; }));
+    (progress.sessions || []).forEach(s => (s.results || []).forEach(r => { if (s.lessonId) lessonOf[r.tg] = s.lessonId; }));
     const todo = Object.keys(sents)
-      .filter(lt => sents[lt] && sents[lt].ok > 0 && !deck[lt])
+      .filter(tg => sents[tg] && sents[tg].ok > 0 && !deck[tg])
       .sort((a, b) => (sents[b].bad || 0) - (sents[a].bad || 0) || (sents[a].last || "").localeCompare(sents[b].last || ""));
-    todo.forEach((lt, i) => {
-      const c = add(deck, {lt, ru: sents[lt].ru || ""}, lessonOf[lt] || "", today);
+    todo.forEach((tg, i) => {
+      const c = add(deck, {tg, nt: sents[tg].nt || ""}, lessonOf[tg] || "", today);
       c.next_review = addDays(today, Math.floor(i / SEED_PER_DAY));
-      changed(lt);
+      changed(tg);
     });
     return todo.length;
   }
 
   /** For the game (later): a sentence was met in a lesson / answered in an exercise. */
-  function addCard(sentence, lessonId, today){ const lt = sentence.lt || sentence, had = !!deck[lt];
-    const c = add(deck, sentence, lessonId, today); if (c && !had) changed(c.lt); return c; }
-  function answerCard(lt, correct, exercise, today, mark){ const c = answer(deck, lt, correct, exercise, today, mark); if (c) changed(lt); return c; }
+  function addCard(sentence, lessonId, today){ const tg = sentence.tg || sentence, had = !!deck[tg];
+    const c = add(deck, sentence, lessonId, today); if (c && !had) changed(c.tg); return c; }
+  function answerCard(tg, correct, exercise, today, mark){ const c = answer(deck, tg, correct, exercise, today, mark); if (c) changed(tg); return c; }
 
   /**
    * A finished lesson → SRS. Called from finish() with the FINAL answers (re-answers already undone by grade()).
@@ -190,6 +190,7 @@ const SRS = (() => {
    * A sentence already in the deck → a normal review via answer().
    */
   const LESSON_STEPS = { build: 1, type: 1, translate: 1, match: 1, listen: 1 };
+  // i18n-ignore: matches the stored error text of grade()
   const HINT_RE = /с подсказкой$/;          // grade() writes "…: ответил «…» с подсказкой" for hinted answers
   function lessonResults(queue, answers){
     const by = {};
@@ -198,20 +199,20 @@ const SRS = (() => {
       if (!a || !step || !step.s || !LESSON_STEPS[step.type]) return;
       // B2: the easy 🧩 of a new phrase (no decoys / pick one word, step.easy) counts like 🔗 match — passive
       const kind = step.type === "build" && step.easy ? "match" : step.type;
-      const r = by[step.s.lt] || (by[step.s.lt] = { lt: step.s.lt, ru: step.s.ru || "", exercise: kind, bad: false, hint: false, meh: false });
+      const r = by[step.s.tg] || (by[step.s.tg] = { tg: step.s.tg, nt: step.s.nt || "", exercise: kind, bad: false, hint: false, meh: false });
       if (ACTIVE(weightOf(kind)) && !ACTIVE(weightOf(r.exercise))) r.exercise = kind;   // active beats passive
       if (!a.okd) r.bad = true;
       else if (a.res === "meh"){ if (HINT_RE.test(a.err || "")) r.hint = true; else r.meh = true; }
     });
-    return Object.values(by).map(r => ({ lt: r.lt, ru: r.ru, exercise: r.exercise,
+    return Object.values(by).map(r => ({ tg: r.tg, nt: r.nt, exercise: r.exercise,
       result: r.bad ? "bad" : r.hint ? "hint" : r.meh ? "meh" : "ok" }));
   }
   function recordLesson(queue, answers, lessonId, today = dayKey()){
     return lessonResults(queue, answers).map(r => {
-      const isNew = !deck[r.lt];
-      const c = add(deck, {lt: r.lt, ru: r.ru}, lessonId, today);
-      if (!c.ru && r.ru) c.ru = r.ru;
-      if (!isNew) answer(deck, r.lt, r.result !== "bad", r.exercise, today, r.result === "ok" || r.result === "bad" ? "" : r.result);
+      const isNew = !deck[r.tg];
+      const c = add(deck, {tg: r.tg, nt: r.nt}, lessonId, today);
+      if (!c.nt && r.nt) c.nt = r.nt;
+      if (!isNew) answer(deck, r.tg, r.result !== "bad", r.exercise, today, r.result === "ok" || r.result === "bad" ? "" : r.result);
       else {
         c.last_review = today; c.last_result = r.result;
         if (r.result === "bad"){ c.error_count++; c.ease = Math.max(P.MIN_EASE, round2(c.ease - P.EASE_DOWN)); }
@@ -219,7 +220,7 @@ const SRS = (() => {
         if (r.result === "ok" && ACTIVE(weightOf(r.exercise))) c.active_ok++;
       }
       if (!c.lesson_id && lessonId) c.lesson_id = lessonId;
-      changed(r.lt);
+      changed(r.tg);
       return { ...r, isNew };
     });
   }
@@ -228,9 +229,9 @@ const SRS = (() => {
    * Cards without a translation get one from ruOf(lt) (e.g. a lesson sentence, or — once, on load — the ru that
    * progress.sentences already has; it is only read). Returns how many cards were filled; they go with the next save.
    */
-  function fillRu(ruOf){
+  function fillNt(ntOf){
     let n = 0;
-    Object.values(deck).forEach(c => { if (c.ru) return; const ru = ruOf(c.lt); if (ru){ c.ru = String(ru); changed(c.lt); n++; } });
+    Object.values(deck).forEach(c => { if (c.nt) return; const nt = ntOf(c.tg); if (nt){ c.nt = String(nt); changed(c.tg); n++; } });
     return n;
   }
 
@@ -239,18 +240,18 @@ const SRS = (() => {
    * unless this tab changed it and hasn't saved it yet (then the one with more reviews); cards the server doesn't have yet stay.
    */
   function refresh(cards){
-    const old = deck, mine = [...dirty].filter(lt => old[lt]);
+    const old = deck, mine = [...dirty].filter(tg => old[tg]);
     load(cards);
-    Object.keys(old).forEach(lt => { if (!deck[lt]) deck[lt] = old[lt]; });
-    mine.forEach(lt => { const c = old[lt], s = deck[lt];
-      if (s === c || c.review_count >= s.review_count){ deck[lt] = c; dirty.add(lt); } });
+    Object.keys(old).forEach(tg => { if (!deck[tg]) deck[tg] = old[tg]; });
+    mine.forEach(tg => { const c = old[tg], s = deck[tg];
+      if (s === c || c.review_count >= s.review_count){ deck[tg] = c; dirty.add(tg); } });
     return deck;
   }
 
   /** Cards to send with the next "progress" request; savedCards() after the server confirmed. */
-  const pending = (max = 500) => [...dirty].filter(lt => deck[lt]).slice(0, max).map(lt => ({ ...deck[lt] }));
-  function savedCards(sent){ sent.forEach(c => { if (deck[c.lt] && JSON.stringify(deck[c.lt]) === JSON.stringify(c)) dirty.delete(c.lt); }); }
+  const pending = (max = 500) => [...dirty].filter(tg => deck[tg]).slice(0, max).map(tg => ({ ...deck[tg] }));
+  function savedCards(sent){ sent.forEach(c => { if (deck[c.tg] && JSON.stringify(deck[c.tg]) === JSON.stringify(c)) dirty.delete(c.tg); }); }
 
   return { P, WEIGHTS, weightOf, dayKey, addDays, add, answer, due, isMastered,
-           load, refresh, seed, fillRu, addCard, answerCard, lessonResults, recordLesson, pending, savedCards, get deck(){ return deck; } };
+           load, refresh, seed, fillNt, addCard, answerCard, lessonResults, recordLesson, pending, savedCards, get deck(){ return deck; } };
 })();

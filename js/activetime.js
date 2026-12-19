@@ -8,7 +8,7 @@
 // (js/merge.js) adds them up instead of one overwriting the other. A day = the sum over tabs.
 // The open lesson / round gets the same time in G.elapsedMs (→ «урок шёл», «⏱ Урок пройден за», «Время этого захода»).
 const IDLE_MS = 60000, TIME_DAYS = 30;
-const TIME_KINDS = [["lesson", "уроки"], ["warm", "разминка"], ["review", "повторение"], ["problems", "проблемные"], ["words", "слова"]];
+const TIME_KINDS = [["lesson", () => t("play.activetime.uroki")], ["warm", () => t("play.activetime.razminka")], ["review", () => t("play.activetime.povtorenie")], ["problems", () => t("play.activetime.problemnye")], ["words", () => t("play.activetime.slova")]];
 const TAB_ID = (() => {
   try { let t = sessionStorage.getItem("ltq_tab"); if (!t){ t = Date.now().toString(36) + Math.random().toString(36).slice(2, 6); sessionStorage.setItem("ltq_tab", t); } return t; }
   catch(e){ return "t" + Date.now().toString(36); }
@@ -48,7 +48,7 @@ function actCredit(ms, now){
 // the time is saved with the progress, and in a lesson that happens only after the warm-up and at the finish — a reload /
 // a phone that unloads the page in the middle lost it (the lesson's own time lives in the attempt, so «⏱ урок» was more
 // than the day). So this browser also keeps its tabs' time (localStorage, per account); init takes it back (actRestore).
-const actStoreKey = () => "ltq_timedev_" + (AUTH && AUTH.nick ? AUTH.nick : "guest");
+const actStoreKey = () => ckey("ltq_timedev_" + (AUTH && AUTH.nick ? AUTH.nick : "guest"));
 function actKeep(){
   try {
     const all = store.get(actStoreKey(), {}) || {};
@@ -164,5 +164,5 @@ function timeTotal(){
 // «~35 мин» (at least 1 when anything was counted)
 const minsOf = secs => secs > 0 ? Math.max(1, Math.round(secs / 60)) : 0;
 // «уроки 12 мин · повторение 8 мин · …» — only the kinds with time; fmtDur-like but short
-const durShort = secs => secs >= 3600 ? `${Math.floor(secs/3600)} ч ${Math.round(secs%3600/60)} мин` : secs >= 60 ? `${Math.round(secs/60)} мин` : `${Math.round(secs)} сек`;
-const timeParts = t => TIME_KINDS.filter(([k]) => t[k] > 0).map(([k, n]) => `${n} ${durShort(t[k])}`).join(" · ");
+const durShort = secs => secs >= 3600 ? t("play.activetime.chMin", {floor: Math.floor(secs/3600), round: Math.round(secs%3600/60)}) : secs >= 60 ? t("play.activetime.min", {round: Math.round(secs/60)}) : t("play.activetime.sek", {round: Math.round(secs)});
+const timeParts = t => TIME_KINDS.filter(([k]) => t[k] > 0).map(([k, n]) => `${n()} ${durShort(t[k])}`).join(" · ");

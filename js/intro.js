@@ -6,20 +6,11 @@
 // The last card starts «Урок 1» of «🧳 Svetimas lagaminas» (or, if finished / not there, the first open lesson).
 // Test site: off unless tests/mksite.sh --popups (window.LTQ_QUIET_POPUPS).
 const INTRO_KEY = "ltq_intro";
-const INTRO = [
-  {t: "👋 Sveiki!", h: `<p><b>LT Quest</b> — литовский по коротким историям. Каждый урок — кусочек истории примерно
-      из 10 фраз, с эмодзи-картинками и озвучкой.</p><p>Уроки собраны в главы: следующий откроется, когда пройдёшь предыдущий.</p>`},
-  {t: "📖 Как проходить урок", h: `<ol><li><b>Читаешь историю.</b> Нажми на любое слово — увидишь перевод и услышишь, как оно звучит.</li>
-      <li><b>Задания</b> по тем же фразам: собери фразу 🧩, впиши слово ⌨️, переведи ✍️, найди пары 🔗.</li>
-      <li><b>Итог:</b> очки ⭐ XP, а фразы с ошибками вернутся в повторении 🔁.</li></ol>`},
-  {t: "➕ Как добавить свой урок", h: () => `<ol><li>Вкладка «➕ Новый» → «📋 Промпт для ChatGPT».</li>
-      <li>Выбери стиль и напиши, о чём история — например, «покупка билета» → «📋 Скопировать промпт».</li>
-      <li>Вставь промпт в ChatGPT — он пришлёт урок (JSON).</li>
-      <li>Вставь ответ в поле на вкладке «➕ Новый» и нажми «▶ Добавить и играть».</li></ol>
-      <p class="muted">${CLOUD ? "Новый урок видишь только ты, пока не опубликуешь." : "Урок сохранится в этом браузере — его видишь только ты."}</p>`},
-  {t: "🎯 Каждый день понемногу", h: `<p>Цель дня и серия 🔥 — на главной. Когда фразы пора повторить, там появится
-      «🔁 Повторить сегодня». Все твои слова — в «📖 Словаре».</p><p class="muted">Это обучение всегда можно открыть снова: «👤 Я» → «🎓 Как играть».</p>`}
-];
+const INTRO_N = 4;                       // cards
+// the cards are made when drawn (a language switch re-draws the open window): [title, body html]
+const introCard = i => [t(`core.intro.card${i + 1}Title`), i === 2
+  ? t("core.intro.card3Body", {note: CLOUD ? t("core.intro.noteCloud") : t("core.intro.noteLocal")})
+  : t(`core.intro.card${i + 1}Body`)];
 let introAt = 0;
 // the lesson to start with: «Урок 1» of the site's own chapter, else the first open one
 function introLesson(){
@@ -29,24 +20,25 @@ function introLesson(){
   return typeof firstOpenLesson === "function" ? firstOpenLesson() : null;
 }
 function introDraw(){
-  const c = INTRO[introAt], last = introAt === INTRO.length - 1;
-  $("#introTitle").textContent = c.t;
-  $("#introBody").innerHTML = typeof c.h === "function" ? c.h() : c.h;
-  $("#introDots").innerHTML = INTRO.map((_, i) => `<i class="${i === introAt ? "on" : ""}"></i>`).join("");
-  $("#introDots").setAttribute("aria-label", `Карточка ${introAt + 1} из ${INTRO.length}`);
+  const [title, body] = introCard(introAt), last = introAt === INTRO_N - 1;
+  $("#introTitle").textContent = title;
+  $("#introBody").innerHTML = body;
+  $("#introDots").innerHTML = [...Array(INTRO_N)].map((_, i) => `<i class="${i === introAt ? "on" : ""}"></i>`).join("");
+  $("#introDots").setAttribute("aria-label", t("core.intro.kartochka", {n: introAt + 1, total: INTRO_N}));
   $("#introPrev").classList.toggle("hidden", introAt === 0);
   const L = last ? introLesson() : null;
-  $("#introNext").textContent = !last ? "Дальше ›" : L ? `▶ Начать: ${L.id === "lq-lagaminas-1" ? "Урок 1 Svetimas lagaminas" : (L.pack || "урок")}` : "Понятно";
+  $("#introNext").textContent = !last ? t("core.intro.dalshe") : L ? t("core.intro.nachat", {lesson: L.id === "lq-lagaminas-1" ? t("core.intro.urok1SvetimasLagaminas") : (L.pack || t("core.intro.urok"))}) : t("core.intro.ponyatno");
 }
 let introFrom = null;
 function openIntro(at = 0){
   introFrom = document.activeElement;
   store.set(INTRO_KEY, 1);                  // seen once → never again by itself (skipped too)
-  introAt = Math.max(0, Math.min(INTRO.length - 1, at));
+  introAt = Math.max(0, Math.min(INTRO_N - 1, at));
   introDraw();
   $("#introSheet").classList.remove("hidden");
   setTimeout(() => $("#introNext").focus(), 50);
 }
+onUiLang(() => { if (!$("#introSheet").classList.contains("hidden")) introDraw(); });
 function closeIntro(){
   if ($("#introSheet").classList.contains("hidden")) return;
   $("#introSheet").classList.add("hidden");
@@ -54,7 +46,7 @@ function closeIntro(){
 }
 // by itself: first visit in this browser and nothing finished yet
 function introMaybe(){
-  const local = store.get("ltq_progress", null);   // a guest's progress in this browser (also an old guest who just signed up)
+  const local = store.get(ckey("ltq_progress"), null);   // a guest's progress in this browser (also an old guest who just signed up)
   if (window.LTQ_QUIET_POPUPS || store.get(INTRO_KEY, 0) || (progress.sessions || []).length || (local && (local.sessions || []).length)) return;
   if (document.querySelector(".sheet:not(.hidden)")) return;
   openIntro(0);
@@ -63,7 +55,7 @@ $("#introSkip").onclick = closeIntro;
 $("#introAddBtn").onclick = () => openIntro(2);           // «➕ Новый» → straight to «Как добавить свой урок»
 $("#introPrev").onclick = () => { if (introAt > 0){ introAt--; introDraw(); if (!introAt) $("#introNext").focus(); } };   // the key hides on card 1
 $("#introNext").onclick = () => {
-  if (introAt < INTRO.length - 1){ introAt++; introDraw(); return; }
+  if (introAt < INTRO_N - 1){ introAt++; introDraw(); return; }
   const L = introLesson(); closeIntro();
   if (L){ setTab("lessons"); playLesson(L, false); }
 };
@@ -77,6 +69,6 @@ document.addEventListener("keydown", e => {
     if (e.shiftKey && i <= 0){ e.preventDefault(); f[f.length - 1].focus(); }
     else if (!e.shiftKey && (i === -1 || i === f.length - 1)){ e.preventDefault(); f[0].focus(); }
   }
-  else if (e.key === "ArrowRight" && introAt < INTRO.length - 1){ introAt++; introDraw(); }
+  else if (e.key === "ArrowRight" && introAt < INTRO_N - 1){ introAt++; introDraw(); }
   else if (e.key === "ArrowLeft" && introAt > 0){ introAt--; introDraw(); }
 });

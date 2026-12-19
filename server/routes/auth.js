@@ -6,7 +6,7 @@
 //        store keeps every document as JSON, so the value is an ISO string here; store/firestore.js turns the field `expires`
 //        into a real Timestamp on write (a TTL policy only looks at Timestamps) and back into the ISO string on read
 //        (store/common.js: toWire / fromWire). auth() still checks `created`, so documents without `expires` keep working.
-const { str, sha, uuid, fail } = require('../util');
+const { str, sha, uuid, fail, failAns } = require('../util');
 const NICK_RE = /^[\p{L}\p{N}_\-]{3,20}$/u;
 const TOKEN_DAYS = 90, MAX_FAILS = 8, LOCK_MIN = 15;
 const ADMINS = ['greatgleb'];
@@ -29,10 +29,10 @@ function stamp() { let n = Date.now(); if (n <= lastStamp) n = lastStamp + 1; la
 async function register(s, nick, pass) {
   nick = str(nick, 40);
   pass = String(pass || '');
-  if (!NICK_RE.test(nick)) fail('ник: 3–20 символов, буквы, цифры, _ или -');
-  if (pass.length < 4 || pass.length > 100) fail('пароль: минимум 4 символа');
+  if (!NICK_RE.test(nick)) fail('ник: 3–20 символов, буквы, цифры, _ или -', 'nick_format');
+  if (pass.length < 4 || pass.length > 100) fail('пароль: минимум 4 символа', 'pass_short');
   const id = nick.toLowerCase();
-  if (await s.get('users', id)) fail('этот ник уже занят');
+  if (await s.get('users', id)) fail('этот ник уже занят', 'nick_taken');
   const salt = uuid(), now = stamp();
   await s.set('users', id, { nick, salt, hash: hashPass(salt, pass), created: now, fails: 0, lockUntil: 0,
     xp: 0, games: 0, acc: null, mastered: 0, last: '' });
@@ -42,14 +42,14 @@ async function login(s, nick, pass) {
   const id = str(nick, 40).toLowerCase();
   const u = id ? await s.get('users', id) : null;   // any text: the store escapes «/» etc. (NICK_RE would refuse «İ» in lower case)
   const bad = 'неверный ник или пароль';
-  if (!u) fail(bad);
+  if (!u) fail(bad, 'login_bad');
   const now = Date.now();
-  if (Number(u.lockUntil) > now) fail('слишком много попыток — подожди ' + LOCK_MIN + ' минут');
+  if (Number(u.lockUntil) > now) fail('слишком много попыток — подожди ' + LOCK_MIN + ' минут', 'login_locked', { min: LOCK_MIN });
   if (hashPass(u.salt, String(pass || '')) !== u.hash) {
     const fails = Number(u.fails) + 1;
     Object.assign(u, fails >= MAX_FAILS ? { fails: 0, lockUntil: now + LOCK_MIN * 60000 } : { fails, lockUntil: 0 });
     await s.set('users', id, u);
-    return { error: bad };   // NOT fail(): a throw would roll the transaction back and the counter of wrong tries with it
+    return failAns(bad, 'login_bad');   // NOT fail(): a throw would roll the transaction back and the counter of wrong tries with it
   }
   if (u.fails || u.lockUntil) { u.fails = 0; u.lockUntil = 0; await s.set('users', id, u); }
   return { token: await newToken(s, id, u.nick), nick: u.nick };

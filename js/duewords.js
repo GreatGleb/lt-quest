@@ -29,10 +29,10 @@ function dueWords(){
   const today = SRS.dayKey(), due = new Map(), fresh = new Map(), secure = new Set();
   Object.values(SRS.deck).forEach(c => {
     const isDue = c.next_review <= today;
-    if (!isDue && c.interval >= FOCUS_SECURE_DAYS) tokens(c.lt).forEach(w => secure.add(norm(w)));
+    if (!isDue && c.interval >= FOCUS_SECURE_DAYS) tokens(c.tg).forEach(w => secure.add(norm(w)));
     if (!isDue && !(c.last_review === today && c.review_count > 0)) return;   // a card new from a lesson is not "refreshed"
     const m = isDue ? due : fresh;
-    tokens(c.lt).forEach(w => { const k = dueKey(w); if (k && !m.has(k)) m.set(k, c.lt); });
+    tokens(c.tg).forEach(w => { const k = dueKey(w); if (k && !m.has(k)) m.set(k, c.tg); });
   });
   secure.forEach(k => due.delete(k));
   return {due, fresh, secure};
@@ -42,15 +42,15 @@ function wordFocus(k, dw){
   if (!k || !dw || !/\p{L}/u.test(k)) return null;
   if (wsProblem(k)) return {cls: "prob", err: wsGet(k)[1]};
   if (!dueKey(k)) return null;
-  if (dw.due.has(k)) return {cls: "due", lt: dw.due.get(k)};
-  if (dw.fresh.has(k)) return {cls: "fresh", lt: dw.fresh.get(k)};
+  if (dw.due.has(k)) return {cls: "due", tg: dw.due.get(k)};
+  if (dw.fresh.has(k)) return {cls: "fresh", tg: dw.fresh.get(k)};
   return null;
 }
 /** form key → mark for ONE sentence: ≤ FOCUS_MAX words (⚠️ first, then 🔁); «освежено» only when nothing else is marked. */
-function focusMarks(lt, dw){
+function focusMarks(tg, dw){
   const out = new Map();
   if (!dw) return out;
-  const all = [...new Set(tokens(String(lt || "")).map(norm))].map(k => ({k, m: wordFocus(k, dw)})).filter(x => x.m);
+  const all = [...new Set(tokens(String(tg || "")).map(norm))].map(k => ({k, m: wordFocus(k, dw)})).filter(x => x.m);
   const rank = x => x.m.cls === "prob" ? 1000 + x.m.err : x.k.length;
   let pick = all.filter(x => x.m.cls !== "fresh");
   if (!pick.length) pick = all;
@@ -61,23 +61,24 @@ function focusMarks(lt, dw){
 function wordMark(s, w, marks){ return marks ? marks.get(norm(w)) || null : null; }
 // the gloss line under the text
 function dueGloss(el){
-  if (el.classList.contains("prob")) return ` · ⚠️ ошибка в этом слове${+el.dataset.err > 1 ? ` (${el.dataset.err} раза)` : ""}`;
-  if (el.classList.contains("due")) return ` · 🔁 на повторе: «${el.dataset.due}»`;
-  if (el.classList.contains("fresh")) return " · ✓ освежено сегодня";
+  if (el.classList.contains("prob")) return t("play.duewords.oshibkaEtomSlove", {err: +el.dataset.err > 1 ? t("play.duewords.raza", {err: el.dataset.err}) : ""});
+  if (el.classList.contains("due")) return t("play.duewords.povtore", {due: el.dataset.due});
+  if (el.classList.contains("fresh")) return t("play.duewords.osvezhenoSegodnya");
   return "";
 }
 // the legend above the text, only when something is marked: «⚠️ 1 с ошибкой» · «● 2 слова пора повторить» · «✓ 1 освежено сегодня»
-const wordsWord = n => n%10===1&&n%100!==11 ? "слово" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "слова" : "слов";
+const wordsWord = n => tn("play.duewords.slova", n);
 function fillDueLegend(){
   const box = $("#dueLegend"); if (!box) return;
   const count = cls => new Set([...document.querySelectorAll(`#stage .w.${cls}`)].map(e => norm(e.dataset.w))).size;
   const p = count("prob"), n = count("due"), f = count("fresh");
-  box.innerHTML = (p ? `<span class="dl-prob">⚠️ <span><b>${p}</b> с ошибкой</span></span>` : "") + (n ? `<span class="dl-due"><i class="dl-dot"></i><span><b>${n} ${wordsWord(n)}</b> пора повторить</span></span>` : "") +
-                  (f ? `<span class="dl-fresh">✓ ${f} освежено сегодня</span>` : "");
+  box.innerHTML = (p ? t("play.duewords.oshibkoy", {p}) : "") + (n ? t("play.duewords.poraPovtorit", {n, wordsWord: wordsWord(n)}) : "") +
+                  (f ? t("play.duewords.osvezhenoSegodnya2", {f}) : "");
   box.classList.toggle("hidden", !p && !n && !f);
   if (n) showDueTip();
 }
 // once per device: a bubble under the first teal word explains it. Closed by «Понятно» or by tapping any word.
+onUiLang(() => { if ($("#dueLegend") && !$("#dueLegend").classList.contains("hidden")) fillDueLegend(); });
 const DUE_TIP_KEY = "ltq_tip_due";
 function showDueTip(){
   if (store.get(DUE_TIP_KEY, false) || $("#dueTip")) return;
@@ -85,8 +86,7 @@ function showDueTip(){
   if (!w || !card) return;
   const tip = document.createElement("div");
   tip.id = "dueTip"; tip.className = "due-tip";
-  tip.innerHTML = `<b>🔁 Пора повторить</b><span>Бирюзовым — слова, которые пора освежить, оранжевой волной — слова с недавней ошибкой. Нажми на слово — услышишь его.</span>
-    <button class="btn small" id="dueTipOk">Понятно</button>`;
+  tip.innerHTML = t("play.duewords.poraPovtoritBiryuzovymSlova");
   $("#stage").appendChild(tip);                       // inside #stage: gone with the step; positioned in .stage-card
   const cr = card.getBoundingClientRect(), wr = w.getBoundingClientRect(), tw = tip.offsetWidth;
   const center = wr.left - cr.left + wr.width / 2;

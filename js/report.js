@@ -10,12 +10,12 @@ const pad2 = n => String(n).padStart(2,"0");
 const dayOf = d => { d = new Date(d); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; };
 const todayKey = () => dayOf(Date.now());
 function dayLabel(day){
-  if (day === todayKey()) return "Сегодня";
-  if (day === dayOf(Date.now()-86400000)) return "Вчера";
-  return new Date(day+"T12:00").toLocaleDateString("ru", {weekday:"short", day:"numeric", month:"long"});
+  if (day === todayKey()) return t("extras.report.segodnya");
+  if (day === dayOf(Date.now()-86400000)) return t("extras.report.vchera");
+  return fmtDate(day+"T12:00", {weekday:"short", day:"numeric", month:"long"});
 }
-const lessonsWord = n => n%10===1&&n%100!==11 ? "урок" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "урока" : "уроков";
-const phrWord = n => n%10===1&&n%100!==11 ? "фраза" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "фразы" : "фраз";
+const lessonsWord = n => tn("extras.report.lessonWord", n);
+const phrWord = n => tn("extras.report.phraseWord", n);
 const isLegacy = s => !s.results;           // finished before reports existed — treat as already handled
 function sessionsByDay(){
   const m = new Map();
@@ -30,17 +30,17 @@ function sessionsByDay(){
 // most ACT_MAX entries (it is saved with the progress: usually ~130 chars an entry ≈ 80 000 of the server's 400 000; 100+ answers a day → ~5 days kept).
 // `s` is set by a copy → what is done after it is «не отправлено».
 const ACT_DAYS = 30, ACT_MAX = 600;
-const actRu = lt => (SRS.deck[lt] || {}).ru || ((progress.sentences || {})[lt] || {}).ru || "";
-const ACT_KINDS = [["warm", "🔥 Разминка перед уроками"], ["review", "🔁 Повторение"],
-                   ["problems", "⚠️ Ошибки (проблемные)"], ["words", "🎯 Тренировки слов"]];
+const actNt = tg => (SRS.deck[tg] || {}).nt || ((progress.sentences || {})[tg] || {}).nt || "";
+const actKinds = () => [["warm", t("extras.report.kindWarm")], ["review", t("extras.report.kindReview")],
+                        ["problems", t("extras.report.kindProblems")], ["words", t("extras.report.kindWords")]];
 // called by srsReviewed (js/review.js) from grade(): G.queue[G.pos] is the answered step, G.answers[G.pos] its answer
-function logAct(lt, kind, r){
+function logAct(tg, kind, r){
   if (!kind) return;
   const q = G && G.queue && G.queue[G.pos], a = G && G.answers && G.answers[G.pos];
-  const e = {t: new Date().toISOString(), d: todayKey(), k: kind, lt: String(lt).slice(0, 160), r};
+  const e = {t: new Date().toISOString(), d: todayKey(), k: kind, tg: String(tg).slice(0, 160), r};
   if (r !== "ok"){
-    const ru = q && q.s && q.s.lt === lt ? q.s.ru : "";
-    if (ru && !actRu(lt)) e.ru = String(ru).slice(0, 100);
+    const nt = q && q.s && q.s.tg === tg ? q.s.nt : "";
+    if (nt && !actNt(tg)) e.nt = String(nt).slice(0, 100);
     if (a && a.err) e.e = String(a.err).slice(0, 120);
   }
   const L = progress.acts = Array.isArray(progress.acts) ? progress.acts : [];
@@ -89,16 +89,16 @@ function activeDays(){
 const asGroup = g => Array.isArray(g) ? {...dayGroup(g[0]), sess: g[1] || []} : g;
 
 function lessonReport(s){
-  return s.report || `📊 Урок: ${s.pack} · ${s.pct}% (${s.correct}/${s.answered})\n(подробностей нет — урок пройден до появления отчётов)`;
+  return s.report || t("extras.report.urokPodrobnosteyNetUrok", {pack: s.pack, pct: s.pct, correct: s.correct, answered: s.answered});
 }
 function summarize(sess){
   const sum = k => sess.reduce((a,s)=>a+(Number(s[k])||0),0);
   const correct = sum("correct"), answered = sum("answered");
   const by = new Map();
   sess.forEach(s=>(s.results||[]).forEach(r=>{
-    const e = by.get(r.lt) || {lt:r.lt, ru:r.ru, hist:[], errors:[]};
+    const e = by.get(r.tg) || {tg:r.tg, nt:r.nt, hist:[], errors:[]};
     e.hist.push(r.st); (r.errors||[]).forEach(x=>{ if (!e.errors.includes(x)) e.errors.push(x); });
-    by.set(r.lt, e);
+    by.set(r.tg, e);
   }));
   const cat = {mastered:[], fixed:[], shaky:[], weak:[]};
   by.forEach(e=>{
@@ -110,23 +110,23 @@ function summarize(sess){
   });
   return {correct, answered, pct: answered ? Math.round(100*correct/answered) : 0, mins: sum("mins"), xp: sum("xpGained"), ...cat};
 }
-const errLine = e => `- ${e.lt}${e.ru?" ("+e.ru+")":""}${e.errors.length?" — "+e.errors.slice(0,4).join("; "):""}`;
+const errLine = e => `- ${e.tg}${e.nt?" ("+e.nt+")":""}${e.errors.length?" — "+e.errors.slice(0,4).join("; "):""}`;
 // one kind of answers outside lessons: «верно k из n», the right phrases in short, the mistakes in full
 function actLines(label, acts, secs){
   const by = new Map();
   acts.forEach(x=>{
-    const e = by.get(x.lt) || {lt:x.lt, ru:actRu(x.lt), rs:[], errors:[]};
-    e.rs.push(x.r); if (x.ru) e.ru = x.ru; if (x.e && !e.errors.includes(x.e)) e.errors.push(x.e);
-    by.set(x.lt, e);
+    const e = by.get(x.tg) || {tg:x.tg, nt:actNt(x.tg), rs:[], errors:[]};
+    e.rs.push(x.r); if (x.nt) e.nt = x.nt; if (x.e && !e.errors.includes(x.e)) e.errors.push(x.e);
+    by.set(x.tg, e);
   });
   // counted by PHRASE (a phrase answered in two rounds is one): верно = without a wrong answer = ✅ + 🟡
   const es = [...by.values()];
   const bad = es.filter(e=>e.rs.includes("bad")), meh = es.filter(e=>!e.rs.includes("bad") && e.rs.some(r=>r!=="ok")),
         okd = es.filter(e=>e.rs.every(r=>r==="ok")), n = es.length;
-  const L = [`${label}: ${n} ${phrWord(n)} · верно ${n - bad.length} из ${n}${secs > 0 ? ` · ⏱ ${durShort(secs)}` : ""}`];
-  if (okd.length) L.push(`✅ Верно (${okd.length}): ${okd.map(e=>e.lt).join(" · ")}`);
-  if (meh.length){ L.push(`🟡 Почти (диакритика / подсказка) (${meh.length}):`); meh.forEach(e=>L.push(errLine(e))); }
-  if (bad.length){ L.push(`❌ Ошибки (${bad.length}):`); bad.forEach(e=>L.push(errLine(e))); }
+  const L = [t("extras.report.verno", {label, n, phrWord: phrWord(n), n2: n - bad.length, secs: secs > 0 ? ` · ⏱ ${durShort(secs)}` : ""})];
+  if (okd.length) L.push(t("extras.report.verno2", {length: okd.length, join: okd.map(e=>e.tg).join(" · ")}));
+  if (meh.length){ L.push(t("extras.report.pochtiDiakritikaPodskazka", {length: meh.length})); meh.forEach(e=>L.push(errLine(e))); }
+  if (bad.length){ L.push(t("extras.report.oshibki", {length: bad.length})); bad.forEach(e=>L.push(errLine(e))); }
   return L;
 }
 // a started, not passed lesson: «ответил k из n» + its mistakes (AT.attempts: answers, stats.errors)
@@ -135,24 +135,24 @@ function attemptLines(a){
   const name = p ? `${p.pack}${p.level ? " (" + p.level + ")" : ""}` : a.key;
   const steps = (a.queue || []).map((q,i)=>({q,i})).filter(x=>!x.q.w && !x.q.r);
   const done = steps.filter(x=>(a.answers || {})[x.i]).length;
-  const L = [`- ${name} — ответил ${done} из ${steps.length}${a.answered ? ` · верно ${a.correct||0} из ${a.answered}` : ""}`];
+  const L = [t("extras.report.otvetil", {name, done, length: steps.length, answered: a.answered ? t("extras.report.verno3", {correct: a.correct||0, answered: a.answered}) : ""})];
   Object.keys(a.stats || {}).forEach(i=>{
     const st = a.stats[i], s = sents[i];
     if (!s || !(st.errors || []).length) return;
-    L.push(`  ${st.bad ? "❌" : "🟡"} ${s.lt}${s.ru?" ("+s.ru+")":""} — ${st.errors.slice(0,4).join("; ")}`);
+    L.push(`  ${st.bad ? "❌" : "🟡"} ${s.tg}${s.nt?" ("+s.nt+")":""} — ${st.errors.slice(0,4).join("; ")}`);
   });
   return L;
 }
 // the activity of one day beyond finished lessons ([] = none)
 function activityLines(g){
   const L = [], legacy = !g.part && (progress.reviewKinds || {})[g.day] || {}, tm = dayTime(g);
-  ACT_KINDS.forEach(([k, label])=>{
+  actKinds().forEach(([k, label])=>{
     const acts = g.acts.filter(e=>e.k===k);
     if (acts.length) L.push("", ...actLines(label, acts, tm[k]));
     else if (legacy[k]) L.push("", `${label}: ${legacy[k]} ${phrWord(legacy[k])}`);   // a day from before the log: only the count
   });
   if (g.atts.length){
-    L.push("", `⏸ Начатые, но не пройденные уроки (${g.atts.length}):`);
+    L.push("", t("extras.report.nachatyeNoProydennyeUroki", {length: g.atts.length}));
     g.atts.forEach(a=>L.push(...attemptLines(a)));
   }
   return L;
@@ -164,44 +164,44 @@ function reportFor(groups){
   const sm = summarize(all);
   const multi = groups.length > 1;
   const L = [];
-  L.push(multi ? `📊 LT-QUEST: ОТЧЁТ ЗА ${groups.length} ДН. (${groups[0].day} — ${groups[groups.length-1].day})` : `📊 LT-QUEST: ОТЧЁТ ЗА ДЕНЬ ${groups[0].day}`);
+  L.push(multi ? t("extras.report.ltQuestOtchetDn", {length: groups.length, day: groups[0].day, day2: groups[groups.length-1].day}) : t("extras.report.ltQuestOtchetDen", {day: groups[0].day}));
   // ⏱ all practice of the day(s), by kind (js/activetime.js): presses + ≤ 1 min after each sign of life
   const tm = {}; groups.forEach(g=>{ const t = dayTime(g); Object.keys(t).forEach(k=>{ if (typeof t[k] === "number") tm[k] = (tm[k] || 0) + t[k]; }); });
   const mins = minsOf(tm.all || 0);
-  L.push(all.length ? `${all.length} ${lessonsWord(all.length)} · точность ${sm.correct}/${sm.answered} (${sm.pct}%) · +${sm.xp} XP` : "Пройденных уроков нет");
-  if (mins) L.push(`⏱ Время занятий: ~${mins} мин${timeParts(tm) ? ` — ${timeParts(tm)}` : ""} (простой дольше минуты не считается)`);
-  const extra = [acts.length ? `вне уроков ${acts.length} ${ansWord(acts.length)} (верно ${acts.filter(e=>e.r!=="bad").length})` : "",
-                 atts.length ? `начатых уроков: ${atts.length}` : ""].filter(Boolean);
+  L.push(all.length ? t("extras.report.tochnostXp", {length: all.length, lessonsWord: lessonsWord(all.length), correct: sm.correct, answered: sm.answered, pct: sm.pct, xp: sm.xp}) : t("extras.report.proydennyhUrokovNet"));
+  if (mins) L.push(t("extras.report.vremyaZanyatiyMinProstoy", {mins, timeParts: timeParts(tm) ? ` — ${timeParts(tm)}` : ""}));
+  const extra = [acts.length ? t("extras.report.vneUrokovVerno", {length: acts.length, ansWord: ansWord(acts.length), length2: acts.filter(e=>e.r!=="bad").length}) : "",
+                 atts.length ? t("extras.report.nachatyhUrokov", {length: atts.length}) : ""].filter(Boolean);
   if (extra.length) L.push(extra.join(" · ").replace(/^./, c=>c.toUpperCase()));
   if (all.length){
     L.push("");
     groups.forEach(g=>{
       if (!g.sess.length) return;
       if (multi) L.push(`📅 ${g.day}:`);
-      g.sess.forEach(s=>L.push(`- ${s.pack}${s.level?" ("+s.level+")":""} — ${s.pct}%${s.mistakesOnly?" · 🎯 повтор ошибок":""}${s.sent?" · 📨 уже отправлялся":""}${s.secs!=null?` · ⏱ ${fmtDur(s.secs)}`:""}`));
+      g.sess.forEach(s=>L.push(`- ${s.pack}${s.level?" ("+s.level+")":""} — ${s.pct}%${s.mistakesOnly?t("extras.report.povtorOshibok"):""}${s.sent?t("extras.report.uzheOtpravlyalsya"):""}${s.secs!=null?` · ⏱ ${fmtDur(s.secs)}`:""}`));
     });
   }
   // ---- B9: everything else the player did — warm-up, review, problems, word training, unfinished lessons; by day ----
   const act = groups.map(g=>[g.day, activityLines(g)]).filter(x=>x[1].length);
   if (act.length){
     L.push("");
-    L.push(multi ? "──────── Активность по дням ────────" : "──────── Активность за день ────────");
+    L.push(multi ? t("extras.report.aktivnostDnyam") : t("extras.report.aktivnostDen"));
     act.forEach(([day, lines])=>{ if (multi){ L.push(""); L.push(`📅 ${day}`); } L.push(...(multi ? lines : lines.slice(1))); });
   }
   if (all.length){
     L.push("");
-    L.push(`✅ Освоено (${sm.mastered.length}):`); sm.mastered.forEach(e=>L.push(`- ${e.lt}`));
-    if (sm.fixed.length){ L.push(""); L.push(`🔁 Были ошибки, но исправил (${sm.fixed.length}):`); sm.fixed.forEach(e=>L.push(errLine(e))); }
-    if (sm.shaky.length){ L.push(""); L.push(`🟡 Почти (диакритика / подсказка) (${sm.shaky.length}):`); sm.shaky.forEach(e=>L.push(errLine(e))); }
-    if (sm.weak.length){ L.push(""); L.push(`❌ Ошибки (${sm.weak.length}):`); sm.weak.forEach(e=>L.push(errLine(e))); }
-    L.push(""); L.push("──────── Подробно по урокам ────────");
+    L.push(t("extras.report.osvoeno", {length: sm.mastered.length})); sm.mastered.forEach(e=>L.push(`- ${e.tg}`));
+    if (sm.fixed.length){ L.push(""); L.push(t("extras.report.byliOshibkiNoIspravil", {length: sm.fixed.length})); sm.fixed.forEach(e=>L.push(errLine(e))); }
+    if (sm.shaky.length){ L.push(""); L.push(t("extras.report.pochtiDiakritikaPodskazka", {length: sm.shaky.length})); sm.shaky.forEach(e=>L.push(errLine(e))); }
+    if (sm.weak.length){ L.push(""); L.push(t("extras.report.oshibki", {length: sm.weak.length})); sm.weak.forEach(e=>L.push(errLine(e))); }
+    L.push(""); L.push(t("extras.report.podrobnoUrokam"));
     groups.forEach(g=>{
       if (!g.sess.length) return;
       if (multi){ L.push(""); L.push(`📅 ${g.day}`); }
-      g.sess.forEach((s,k)=>{ L.push(""); L.push(`#${k+1}${s.sent?" (📨 уже отправлялся)":""}`); L.push(lessonReport(s)); });
+      g.sess.forEach((s,k)=>{ L.push(""); L.push(`#${k+1}${s.sent?t("extras.report.uzheOtpravlyalsya2"):""}`); L.push(lessonReport(s)); });
     });
   }
-  L.push(""); L.push(multi ? "Это отчёт за несколько дней. Обнови мой прогресс и дай следующий урок." : "Обнови мой прогресс и дай следующий урок.");
+  L.push(""); L.push(multi ? t("extras.report.etoOtchetNeskolkoDney") : t("extras.report.updateProgress"));
   return L.join("\n");
 }
 function pushDayReport(day){
@@ -253,7 +253,7 @@ async function copyText(t){
 async function copyAndMark(text, what, btn){
   const old = btn.textContent;
   const ok = await copyText(text);
-  btn.textContent = ok ? "✅ Скопировано — вставь в ChatGPT" : "⚠️ не скопировалось";
+  btn.textContent = ok ? t("extras.report.skopirovanoVstavChatgpt") : t("extras.report.skopirovalos");
   if (ok) markSent(what);
   setTimeout(()=>{ btn.textContent = old; }, 2200);
   return ok;
@@ -263,66 +263,46 @@ function unsentGroups(){
   return activeDays().map(d=>dayGroup(d, true)).filter(g=>!groupEmpty(g));
 }
 // «1 ответ / 2 ответа / 5 ответов»
-const ansWord = n => n%10===1&&n%100!==11 ? "ответ" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "ответа" : "ответов";
+const ansWord = n => tn("extras.report.answerWord", n);
 function renderUnsent(){
   const card = $("#unsentCard"), groups = unsentGroups();
   if (!groups.length){ card.classList.add("hidden"); return; }
   const n = groups.reduce((a,g)=>a+g.sess.length,0), m = groups.reduce((a,g)=>a+g.acts.length,0),
         k = groups.reduce((a,g)=>a+g.atts.length,0);
   const ans = ansWord(m);
-  const what = [n ? `${n} ${lessonsWord(n)}` : "", m ? `${m} ${ans} в повторах` : "",
-                k ? `${k} ${k%10===1&&k%100!==11 ? "начатый урок" : "начатых " + lessonsWord(k)}` : ""].filter(Boolean);
-  const days = groups.length, dw = days%10===1&&days%100!==11 ? "день" : [2,3,4].includes(days%10)&&![12,13,14].includes(days%100) ? "дня" : "дней";
+  const what = [n ? `${n} ${lessonsWord(n)}` : "", m ? t("extras.report.povtorah", {m, ans}) : "",
+                k ? `${k} ${tn("extras.report.startedLessonWord", k)}` : ""].filter(Boolean);
+  const days = groups.length, dw = tn("extras.report.dayWord", days);
   card.classList.remove("hidden");
-  card.innerHTML = `<div class="row"><div class="us-txt">📮 Не отправлено в ChatGPT${days>1?` (${days} ${dw})`:""}: <b>${what.map(w => `<span class="nw">${w}</span>`).join(", ")}</b></div>
-    <button class="btn small" id="sendUnsentBtn" title="Скопировать выжимку всех неотправленных отчётов для ChatGPT">📋 Взять все неотправленные</button></div>`;
+  card.innerHTML = t("extras.report.otpravlenoChatgptVzyatVse", {days: days>1?` (${days} ${dw})`:"", join: what.map(w => `<span class="nw">${w}</span>`).join(", ")});
   $("#sendUnsentBtn").onclick = async e => { const gs = unsentGroups(); if (await copyAndMark(reportFor(gs), gs, e.target)) setTimeout(renderUnsent, 1500); };
 }
 // "🕐 10:05 → 10:17" (start → finish). Start = saved `started`; for older lessons it is worked out from the duration.
-const hhmm = d => new Date(d).toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"});
+const hhmm = d => fmtTime(d, {hour:"2-digit",minute:"2-digit"});
 function lessonWhen(s){
   const end = new Date(s.date);
   const start = s.started ? new Date(s.started) : s.secs != null ? new Date(end - s.secs*1000) : null;
-  if (!start) return `🕐 закончен в ${hhmm(end)}`;
-  const startDay = dayOf(start) !== dayOf(end) ? start.toLocaleDateString("ru",{day:"numeric",month:"short"}) + " " : "";
+  if (!start) return t("extras.report.zakonchen", {hhmm: hhmm(end)});
+  const startDay = dayOf(start) !== dayOf(end) ? fmtDate(start, {day:"numeric",month:"short"}) + " " : "";
   return `🕐 ${startDay}${hhmm(start)} → ${hhmm(end)}`;
 }
 function renderHistory(){
   const box = $("#historyBox");
   const days = activeDays().reverse();
-  if (!days.length){ box.innerHTML = `<div class="card muted">Пока пусто — пройди первый урок 🙂</div>`; return; }
+  if (!days.length){ box.innerHTML = t("extras.report.pokaPustoProydiPervyy"); return; }
   box.innerHTML = timeCard() + days.slice(0, 90).map(day=>{
     const g = dayGroup(day), sess = g.sess, sm = summarize(sess);
     const sent = groupSent(g), hasSent = groupHasSent(g);
     const bad = g.acts.filter(e=>e.r==="bad").length;
     const tm = dayTime(g), mins = minsOf(tm.all), parts = timeParts(tm);
-    const kinds = ACT_KINDS.map(([k, label])=>({k, label, acts: g.acts.filter(e=>e.k===k), secs: tm[k] || 0})).filter(x=>x.acts.length);
-    const what = [mins ? `⏱ ~${mins} мин занятий${parts ? `<br><span style="font-size:13px">${parts}</span>` : ""}` : "",
+    const kinds = actKinds().map(([k, label])=>({k, label, acts: g.acts.filter(e=>e.k===k), secs: tm[k] || 0})).filter(x=>x.acts.length);
+    const what = [mins ? t("extras.report.minZanyatiy", {mins, parts: parts ? `<br><span style="font-size:13px">${parts}</span>` : ""}) : "",
       sess.length ? `${sess.length} ${lessonsWord(sess.length)} · ${sm.pct}%${sm.xp?` · +${sm.xp} XP`:""}` : "",
-      g.acts.length ? `🔁 ${g.acts.length} ${phrWord(g.acts.length)} вне уроков${bad?` · ❌ ${bad} с ошибкой`:""}` : "",
-      g.atts.length ? `⏸ начато уроков: ${g.atts.length}` : ""].filter(Boolean).join("<br>");
-    return `<div class="card">
-      <div class="row"><div style="flex:1"><b style="font-size:18px">${esc(dayLabel(day))}</b> <span class="muted" style="font-size:13px">${day}</span><br>
-        <span class="muted" style="font-size:14px">${what}</span></div>
-        <span style="font-size:13px;color:${sent?"var(--green)":"var(--accent)"}">${sent?"✅ отправлено":"📮 не отправлено"}</span></div>
-      <div class="row" style="margin-top:10px"><button class="btn small" data-copyday="${day}">📋 Отчёт за день</button>
-        ${hasSent ? `<button class="btn ghost small" data-unsentday="${day}" title="Отметить, что отчёт не был отправлен в ChatGPT">📮 Отчёт не отправлен</button>` : ""}</div>
-      ${sess.length ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Уроки (${sess.length})</summary>
-        ${[...sess].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(s=>`<div class="pk" style="margin-top:8px"><div><b>${esc(s.pack)}</b>${s.mistakesOnly?" 🎯":""}<br>
-            <span class="muted" style="font-size:13px">${lessonWhen(s)} · ${s.pct}%${s.secs!=null?` · ⏱ ${fmtDur(s.secs)}`:""}${s.sent?" · 📨 отправлен":""}</span></div>
-            <button class="btn ghost small" data-copyles="${s._i}" title="Скопировать отчёт урока">📋</button>
-            ${s.sent ? `<button class="btn ghost small" data-unsentles="${s._i}" title="Отметить, что отчёт не был отправлен в ChatGPT">📮</button>` : ""}</div>
-          <details><summary class="muted" style="cursor:pointer;font-size:13px">показать отчёт</summary><pre class="report">${esc(lessonReport(s))}</pre></details>`).join("")}
-      </details>` : ""}
-      ${kinds.length ? `<details style="margin-top:10px"><summary class="muted" style="cursor:pointer">Повторы (${kinds.length})</summary>
-        ${kinds.map(x=>{ const n = new Set(x.acts.map(e=>e.lt)).size, bad = new Set(x.acts.filter(e=>e.r==="bad").map(e=>e.lt)).size,
+      g.acts.length ? t("extras.report.vneUrokov", {length: g.acts.length, phrWord: phrWord(g.acts.length), bad: bad?t("extras.report.oshibkoy", {bad}):""}) : "",
+      g.atts.length ? t("extras.report.nachatoUrokov", {length: g.atts.length}) : ""].filter(Boolean).join("<br>");
+    return t("extras.report.otchetDen", {dayLabel: esc(dayLabel(day)), day, what, sent: sent?"var(--green)":"var(--accent)", sent2: sent?t("extras.report.otpravleno"):t("extras.report.otpravleno2"), hasSent: hasSent ? t("extras.report.otchetOtpravlen", {day}) : "", length: sess.length ? t("extras.report.uroki", {length: sess.length, join: [...sess].sort((a,b)=>String(b.date).localeCompare(String(a.date))).map(s=>t("extras.report.pokazatOtchet", {pack: esc(s.pack), mistakesOnly: s.mistakesOnly?" 🎯":"", lessonWhen: lessonWhen(s), pct: s.pct, secs: s.secs!=null?` · ⏱ ${fmtDur(s.secs)}`:"", sent: s.sent?t("extras.report.otpravlen"):"", _i: s._i, sent2: s.sent ? t("extras.report.text", {_i: s._i}) : "", lessonReport: esc(lessonReport(s))})).join("")}) : "", length2: kinds.length ? t("extras.report.povtory", {length: kinds.length, join: kinds.map(x=>{ const n = new Set(x.acts.map(e=>e.tg)).size, bad = new Set(x.acts.filter(e=>e.r==="bad").map(e=>e.tg)).size,
                              sent = x.acts.every(e=>e.s), some = x.acts.some(e=>e.s);
-          return `<div class="pk" style="margin-top:8px"><div><b>${esc(x.label)}</b><br>
-            <span class="muted" style="font-size:13px">${n} ${phrWord(n)}${bad ? ` · ❌ ${bad} с ошибкой` : ""}${x.secs ? ` · ⏱ ${fmtDur(x.secs)}` : ""}${sent ? " · 📨 отправлен" : ""}</span></div>
-            <button class="btn ghost small" data-copykind="${day}|${x.k}" title="Скопировать отчёт: ${esc(x.label)}">📋</button>
-            ${some ? `<button class="btn ghost small" data-unsentkind="${day}|${x.k}" title="Отметить, что отчёт не был отправлен в ChatGPT">📮</button>` : ""}</div>
-          <details><summary class="muted" style="cursor:pointer;font-size:13px">показать отчёт</summary><pre class="report">${esc(kindReport(day, x.k))}</pre></details>`; }).join("")}
-      </details>` : ""}</div>`;
+          return t("extras.report.pokazatOtchet2", {label: esc(x.label), n, phrWord: phrWord(n), bad: bad ? t("extras.report.oshibkoy", {bad}) : "", secs: x.secs ? ` · ⏱ ${fmtDur(x.secs)}` : "", sent: sent ? t("extras.report.otpravlen") : "", day, k: x.k, some: some ? t("extras.report.text2", {day, k: x.k}) : "", kindReport: esc(kindReport(day, x.k))}); }).join("")}) : ""});
   }).join("");
   box.querySelectorAll("[data-copyday]").forEach(b=>b.onclick=async()=>{
     const g = dayGroup(b.dataset.copyday);
@@ -330,7 +310,7 @@ function renderHistory(){
   });
   box.querySelectorAll("[data-copyles]").forEach(b=>b.onclick=async()=>{
     const i = +b.dataset.copyles, s = {...progress.sessions[i], _i:i};
-    if (await copyAndMark(lessonReport(s) + "\n\nОбнови мой прогресс и дай следующий урок.", [s], b)) setTimeout(renderHistory, 1500);
+    if (await copyAndMark(lessonReport(s) + "\n\n" + t("extras.report.updateProgress"), [s], b)) setTimeout(renderHistory, 1500);
   });
   // B10: mark an already-copied report back as «не отправлено»
   box.querySelectorAll("[data-unsentday]").forEach(b=>b.onclick=()=>{
@@ -343,25 +323,20 @@ function renderHistory(){
   const kindGroup = v => { const [day, k] = v.split("|"); return {day, sess: [], acts: dayGroup(day).acts.filter(e=>e.k===k), atts: []}; };
   box.querySelectorAll("[data-copykind]").forEach(b=>b.onclick=async()=>{
     const [day, k] = b.dataset.copykind.split("|");
-    if (await copyAndMark(kindReport(day, k) + "\n\nОбнови мой прогресс и дай следующий урок.", [kindGroup(b.dataset.copykind)], b)) setTimeout(renderHistory, 1500);
+    if (await copyAndMark(kindReport(day, k) + "\n\n" + t("extras.report.updateProgress"), [kindGroup(b.dataset.copykind)], b)) setTimeout(renderHistory, 1500);
   });
   box.querySelectorAll("[data-unsentkind]").forEach(b=>b.onclick=()=>{ markUnsent([kindGroup(b.dataset.unsentkind)]); renderHistory(); });
 }
 // ⏱ the top of History: all the time in the game + how it is counted (js/activetime.js)
 function timeCard(){
-  const t = timeTotal();
-  if (!t.all) return "";
-  const dw = n => n%10===1&&n%100!==11 ? "день" : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? "дня" : "дней";
-  return `<div class="card" id="timeTotal">
-    <div class="row"><div style="flex:1"><b style="font-size:18px">⏱ Всего в игре: ${durShort(t.all)}</b><br>
-      <span class="muted" style="font-size:14px">${t.days} ${dw(t.days)} занятий · с ${esc(new Date(t.first+"T12:00").toLocaleDateString("ru",{day:"numeric",month:"long",year:"numeric"}))}</span></div></div>
-    <div class="muted" style="font-size:13px;margin-top:8px">Считается только время в уроках и упражнениях — разминка, 🔁 повторение,
-      ⚠️ проблемные, 🎯 слова. Главная, словарь и история не считаются. Если больше минуты нет никаких действий
-      (ни нажатий, ни ввода, ни движения мыши или пальца), дальше время не идёт.</div></div>`;
+  const tt = timeTotal();
+  if (!tt.all) return "";
+  return t("extras.report.timeTotal", {all: durShort(tt.all), days: tt.days, dw: tn("extras.report.dayWord", tt.days),
+    first: esc(fmtDate(tt.first+"T12:00", {day:"numeric",month:"long",year:"numeric"}))});
 }
 // the report of one kind of a day: «📊 LT-QUEST: 🔁 Повторение · 2026-12-13», its time, its phrases (right / almost / wrong)
 function kindReport(day, k){
-  const g = dayGroup(day), label = (ACT_KINDS.find(x=>x[0]===k) || [k, k])[1], secs = dayTime(g)[k] || 0;
+  const g = dayGroup(day), label = (actKinds().find(x=>x[0]===k) || [k, k])[1], secs = dayTime(g)[k] || 0;
   const L = actLines(label, g.acts.filter(e=>e.k===k), secs);
   L[0] = `📊 LT-QUEST: ${label} · ${day}\n${L[0]}`;
   return L.join("\n");
@@ -393,31 +368,31 @@ function finish(){
   const now = new Date(), day = dayOf(now);
 
   const lines = [];
-  lines.push(`📊 Урок: ${G.pack.pack}${G.pack.level?" ("+G.pack.level+")":""}${G.pack.author?" · автор "+G.pack.author:""}${G.pack.story?" · 📖 история":""}${G.onlyMistakes?" · 🎯 повтор ошибок":""}`);
-  lines.push(`Время: ${day} ${now.toLocaleTimeString("ru",{hour:"2-digit",minute:"2-digit"})} · урок шёл ${fmtDur(secs)} · +${xpGained} XP`);
-  lines.push(`Точность: ${G.correct}/${G.answered} (${pct}%)`);
+  lines.push(t("extras.report.urok2", {pack: G.pack.pack, level: G.pack.level?" ("+G.pack.level+")":"", author: G.pack.author?t("extras.report.avtor", {author: G.pack.author}):"", story: G.pack.story?t("extras.report.istoriya"):"", onlyMistakes: G.onlyMistakes?t("extras.report.povtorOshibok"):""}));
+  lines.push(t("extras.report.vremyaUrokShelXp", {day, toLocaleTimeString: fmtTime(now, {hour:"2-digit",minute:"2-digit"}), fmtDur: fmtDur(secs), xpGained}));
+  lines.push(t("extras.report.tochnost", {correct: G.correct, answered: G.answered, pct}));
   lines.push("");
-  lines.push(`✅ Без ошибок (${mastered.length}):`);
-  mastered.forEach(x=>lines.push(`- ${x.s.lt}`));
-  if (shaky.length){ lines.push(""); lines.push(`🟡 Почти (диакритика или с подсказкой) (${shaky.length}):`); shaky.forEach(x=>lines.push(`- ${x.s.lt} — ${x.errors.join("; ")}`)); }
-  if (weak.length){ lines.push(""); lines.push(`❌ Ошибки (${weak.length}):`); weak.forEach(x=>lines.push(`- ${x.s.lt} (${x.s.ru}) — ${x.errors.join("; ")}`)); }
+  lines.push(t("extras.report.bezOshibok", {length: mastered.length}));
+  mastered.forEach(x=>lines.push(`- ${x.s.tg}`));
+  if (shaky.length){ lines.push(""); lines.push(t("extras.report.pochtiDiakritikaPodskazkoy", {length: shaky.length})); shaky.forEach(x=>lines.push(`- ${x.s.tg} — ${x.errors.join("; ")}`)); }
+  if (weak.length){ lines.push(""); lines.push(t("extras.report.oshibki", {length: weak.length})); weak.forEach(x=>lines.push(`- ${x.s.tg} (${x.s.nt}) — ${x.errors.join("; ")}`)); }
   // read-only phrases (lessonPlan, play.js): read, not drilled — no stats, not in progress.sentences / SRS from here
   const readOnly = G.onlyMistakes ? [] : G.pack.sentences.filter((s,i)=>!G.stats[i]);
-  if (readOnly.length){ lines.push(""); lines.push(`📖 только чтение (${readOnly.length}):`); readOnly.forEach(s=>lines.push(`- ${s.lt}`)); }
+  if (readOnly.length){ lines.push(""); lines.push(t("extras.report.tolkoChtenie", {length: readOnly.length})); readOnly.forEach(s=>lines.push(`- ${s.tg}`)); }
   const report = lines.join("\n");
 
   // ---- persist progress ----
   stats.forEach(x=>{
-    const r = progress.sentences[x.s.lt] || {ru:x.s.ru, ok:0, bad:0, seen:0};
-    r.ru = x.s.ru; r.ok += x.ok; r.bad += x.bad; r.seen++; r.last = day;
-    r.lastResult = x.bad ? "ошибка" : x.errors.length ? "почти" : "ок";
-    progress.sentences[x.s.lt] = r;
+    const r = progress.sentences[x.s.tg] || {nt:x.s.nt, ok:0, bad:0, seen:0};
+    r.nt = x.s.nt; r.ok += x.ok; r.bad += x.bad; r.seen++; r.last = day;
+    r.lastResult = x.bad ? "ошибка" : x.errors.length ? "почти" : "ок";   // i18n-ignore: stored data (home.js compares "ок")
+    progress.sentences[x.s.tg] = r;
   });
   progress.sessions.push({date:now.toISOString(), day, pack:G.pack.pack, lessonId:G.pack.id||"", level:G.pack.level||"",
     started: G.startedAt ? new Date(G.startedAt).toISOString() : "",
     correct:G.correct, answered:G.answered, pct, mins, secs, xpGained, mistakesOnly:!!G.onlyMistakes,
-    weak: weak.map(x=>x.s.lt),
-    results: stats.map(x=>({lt:x.s.lt, ru:x.s.ru, st: x.bad ? "bad" : x.errors.length ? "meh" : "ok", errors:x.errors.slice(0,6)})),
+    weak: weak.map(x=>x.s.tg),
+    results: stats.map(x=>({tg:x.s.tg, nt:x.s.nt, st: x.bad ? "bad" : x.errors.length ? "meh" : "ok", errors:x.errors.slice(0,6)})),
     report});
   G.sessIndex = progress.sessions.length - 1;
   const key = G.pack.id || G.pack.pack;
@@ -431,20 +406,20 @@ function finish(){
   try { SRS.recordLesson(G.queue.map(q=>q.warm ? null : q), G.answers, G.pack.id || ""); } catch(e){ console.error("SRS", e); }
   // rid = id of this result: a retried save carries the same rid, so the server writes it only once
   const reportBody = {rid: G.aid + "-" + now.getTime().toString(36), lessonId:G.pack.id||"", pack:G.pack.pack, level:G.pack.level||"", text:report,
-    game:{pct, correct:G.correct, answered:G.answered, mins, weak:weak.map(x=>x.s.lt)}};
+    game:{pct, correct:G.correct, answered:G.answered, mins, weak:weak.map(x=>x.s.tg)}};
 
   $("#doneEmoji").textContent = pct>=90?"🏆":pct>=70?"🎉":"💪";
   $("#doneTitle").textContent = pct>=90?"Puiku!":pct>=70?"Gerai!":"Dar kartą!";
-  $("#doneSub").textContent = `${pct}% правильных · ${mastered.length}/${stats.length} предложений без ошибок${readOnly.length ? ` · 📖 ${readOnly.length} только чтение` : ""} · ${firstTime ? `+${xpGained} XP` : "повторное прохождение — без XP"}`;
+  $("#doneSub").textContent = t("extras.report.pravilnyhPredlozheniyBez", {pct, length: mastered.length, length2: stats.length, length3: readOnly.length ? t("extras.report.tolkoChtenie2", {length: readOnly.length}) : "", firstTime: firstTime ? `+${xpGained} XP` : t("extras.report.povtornoeProhozhdenieBezXp")});
   // B12: the same active time as История / отчёт (sum of all заходы, idle time between them not counted)
-  $("#doneTime").innerHTML = `⏱ Урок пройден за ${fmtDur(secs)}${visits > 1 ? `<span class="muted" style="display:block;font-size:13px;font-weight:600">— общее время всех ${visits} заходов</span>` : ""}`;
+  $("#doneTime").innerHTML = t("extras.report.urokProyden", {fmtDur: fmtDur(secs), visits: visits > 1 ? t("extras.report.obscheeVremyaVsehZahodov", {visits}) : ""});
   $("#doneSave").innerHTML = "";
   $("#mistakesBtn").classList.toggle("hidden", !G.weakIdx.length);
   // the author hid / deleted this lesson while the attempt was open: it was played to the end, but not again
   const gone = archivedWhy(G.pack.id);
   $("#againBtn").classList.toggle("hidden", !!gone);
   $("#doneGone").classList.toggle("hidden", !gone);
-  $("#doneGone").textContent = gone ? `${archText(G.pack.id)} — заново его не начать, но результат сохранён` : "";
+  $("#doneGone").textContent = gone ? t("extras.report.zanovoEgoNachatNo", {archText: archText(G.pack.id)}) : "";
   repMode = "day";
   resetRepFold();
   renderDoneReport();
@@ -453,11 +428,11 @@ function finish(){
   // save the result: progress + lesson report. Shown in the result card; a retry re-sends only what failed.
   if (CLOUD){
     const sent = {progress:false, report:false};
-    withLoader($("#doneSave"), "сохраняю результат…", async () => {
+    withLoader($("#doneSave"), t("extras.report.sohranyayuRezultat"), async () => {
       if (!sent.progress){ await pushProgress(); sent.progress = true; }
       if (!sent.report){ await call("report", reportBody); sent.report = true; }
-    }, {fail:"Не удалось сохранить результат, попробуй ещё раз", okText:"☁️ Результат сохранён", wait:false})
-      .catch(e=>{ if (!e.net) toast("⚠️ Результат не сохранился: "+esc(e.message)); });
+    }, {fail:t("extras.report.udalosSohranitRezultatPoprobuy"), okText:t("extras.report.rezultatSohranen"), wait:false})
+      .catch(e=>{ if (!e.net) toast(t("extras.report.rezultatSohranilsya", {message: esc(e.message)})); });
   } else saveProgress();
   pushDayReport(day);
 }
@@ -465,8 +440,8 @@ function finish(){
 function fmtDur(secs){
   secs = Math.max(0, Math.round(secs||0));
   const h = Math.floor(secs/3600), m = Math.floor(secs%3600/60), s = secs%60;
-  if (h) return `${h} ч ${m} мин ${s} сек`;
-  return m ? `${m} мин ${s} сек` : `${s} сек`;
+  if (h) return t("extras.report.chMinSek", {h, m, s});
+  return m ? t("extras.report.minSek", {m, s}) : t("extras.report.sek", {s});
 }
 function doneSessions(){
   const cur = {...progress.sessions[G.sessIndex], _i:G.sessIndex};
@@ -479,9 +454,9 @@ function renderDoneReport(){
   const {cur, g, sess} = doneSessions();
   $("#dayCount").textContent = `${sess.length} ${lessonsWord(sess.length)}`;
   document.querySelectorAll("#repSwitch button").forEach(b=>b.className = "btn small" + (b.dataset.rep===repMode ? "" : " ghost"));
-  $("#report").textContent = repMode==="day" ? reportFor([g]) : lessonReport(cur) + "\n\nОбнови мой прогресс и дай следующий урок.";
+  $("#report").textContent = repMode==="day" ? reportFor([g]) : lessonReport(cur) + "\n\n" + t("extras.report.updateProgress");
   const sent = repMode==="day" ? groupSent(g) : !!cur.sent;
-  $("#sentMark").textContent = sent ? (repMode==="day" ? "✅ день уже отправлен" : "✅ урок уже отправлен") : "";
+  $("#sentMark").textContent = sent ? (repMode==="day" ? t("extras.report.denUzheOtpravlen") : t("extras.report.urokUzheOtpravlen")) : "";
   // B10: after a copy the report is marked sent — «📮 Отчёт не отправлен» lets the player undo that
   $("#unsentBtn").classList.toggle("hidden", !sent);
 }
@@ -502,13 +477,19 @@ $("#doneHomeBtn").onclick = () => renderHome();
 // B11: fold/unfold the report window («Отчёт для ChatGPT») — a toggle, so the big report can be hidden.
 $("#repFoldBtn").onclick = () => {
   const folded = $("#report").classList.toggle("hidden");
-  $("#repFoldBtn").textContent = folded ? "Развернуть ▾" : "Свернуть ▴";
+  $("#repFoldBtn").textContent = folded ? t("extras.report.razvernut") : t("extras.report.svernut");
   $("#repFoldBtn").setAttribute("aria-expanded", String(!folded));
 };
 // R6 + B11 (2026-12-09): every new end-of-lesson screen starts with the report FOLDED («Развернуть ▾»), even if the
 // player unfolded it on the previous end screen — so «Дальше» above it is on the screen; «📋 Скопировать» works folded too.
 function resetRepFold(){
   $("#report").classList.add("hidden");
-  $("#repFoldBtn").textContent = "Развернуть ▾";
+  $("#repFoldBtn").textContent = t("extras.report.razvernut");
   $("#repFoldBtn").setAttribute("aria-expanded", "false");
 }
+// Я4d: a language switch on the finish screen — the report text and the fold button follow (the rest of that screen is drawn once, by the lesson end)
+onUiLang(() => {
+  if (document.body.dataset.screen !== "done") return;
+  renderDoneReport();
+  $("#repFoldBtn").textContent = $("#report").classList.contains("hidden") ? t("extras.report.razvernut") : t("extras.report.svernut");
+});

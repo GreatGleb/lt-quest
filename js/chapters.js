@@ -4,6 +4,7 @@
 // «Урок k/n»); lessons added before that have only the name.
 // Here: auto-split of a long import, the order of the home lesson list, locks inside a chapter.
 const CH_NAME_MAX = 80, CH_SPLIT_OVER = 12, CH_EX_MIN = 12, CH_EX_MAX = 20, CH_EX_AIM = 16, CH_MAX_SENTS = 120;
+// i18n-ignore: « · Урок k/n» is the STORED name of a chapter lesson (data on the server, parsed by CH_RE / titleHTML, same in builtin.js)
 const CH_RE = /^(.*) · Урок (\d+)\/(\d+)$/;
 const CEFR = ["A1", "A2", "B1", "B2", "C1", "C2"];
 const levelRank = lv => { const i = CEFR.indexOf(lv); return i < 0 ? 99 : i; };      // no level → last
@@ -20,8 +21,10 @@ function fitText(s, max){
 }
 // the title is cut BEFORE the tail is added, so the server's 80-char cut never reaches « · Урок k/n»; it is cut for
 // the longest tail (k = n), so every lesson of a chapter has the same title (Урок 9/12 and Урок 10/12 too)
-const chapterTitle = (title, n) => fitText(title, CH_NAME_MAX - ` · Урок ${n}/${n}`.length) || "Глава";
-function chapterName(title, k, n){ return chapterTitle(title, n) + ` · Урок ${k}/${n}`; }
+// i18n-ignore: stored name tail (data)
+const chapterTail = (k, n) => ` · Урок ${k}/${n}`;
+const chapterTitle = (title, n) => fitText(title, CH_NAME_MAX - chapterTail(n, n).length) || t("words.chapters.glava");
+function chapterName(title, k, n){ return chapterTitle(title, n) + chapterTail(k, n); }
 function chapterOf(l){
   if (l.chapter && l.chapter.title && (l.chapter.n > 1 || l.chapter.base)) return l.chapter;
   const m = CH_RE.exec(l.pack || "");
@@ -32,17 +35,24 @@ function chapterOf(l){
 
 // display only (the stored name stays): the « · Урок k/n» tail stays with the last word of the title (never a «·» at the
 // start of a line), and a title cut in the middle of a short word ends on a whole word («… kurio n…» → «… kurio…»)
-function titleHTML(t){
-  t = String(t == null ? "" : t).replace(/\s+[^\s…]{1,4}…/, "…");
-  const m = / · (Урок \d+\/\d+)$/.exec(t);
-  if (!m) return esc(t);
-  const head = t.slice(0, m.index), sp = head.lastIndexOf(" ");
-  return esc(head.slice(0, sp + 1)) + `<span class="nw">${esc(head.slice(sp + 1))} · ${m[1]}</span>`;
+function titleHTML(str){
+  let t0 = String(str == null ? "" : str).replace(/\s+[^\s…]{1,4}…/, "…");
+  // i18n-ignore: stored name tail (data)
+  const m = / · Урок (\d+)\/(\d+)$/.exec(t0);
+  if (!m) return esc(t0);
+  const head = t0.slice(0, m.index), sp = head.lastIndexOf(" ");
+  return esc(head.slice(0, sp + 1)) + `<span class="nw">${esc(head.slice(sp + 1))} · ${esc(I18N.t("words.chapters.urokKN", {k: m[1], n: m[2]}))}</span>`;
+}
+// Я8 (N2): the same for a plain-text title (the lesson bar): the stored tail « · Урок k/n» is drawn in the interface language
+function titleText(s){
+  s = String(s == null ? "" : s);
+  // i18n-ignore: stored name tail (data)
+  return s.replace(/ · Урок (\d+)\/(\d+)$/, (m0, k, n) => " · " + t("words.chapters.urokKN", {k, n}));
 }
 
 // ---------- split ----------
 // exercises of a sentence, as startGame builds them: ⌨️/🎧 always, 🧩 for 2+ words, 🔗 when matchable
-const sentEx = (s, all) => 1 + (tokens(s.lt).length > 1 ? 1 : 0) + (matchable(s, all) ? 1 : 0);
+const sentEx = (s, all) => 1 + (tokens(s.tg).length > 1 ? 1 : 0) + (matchable(s, all) ? 1 : 0);
 // ≤ 12 sentences → one lesson; more → n contiguous parts, balanced by exercises, each about 12–20 (≥ 2 sentences)
 function splitParts(sents){
   if (sents.length <= CH_SPLIT_OVER) return [sents];
@@ -83,21 +93,22 @@ function chapterLessons(ch){
 function parseImport(raw){
   const t = raw.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
   const a = t.indexOf("{"), b = t.lastIndexOf("}");
-  if (a < 0 || b < 0) throw new Error("Не вижу JSON в тексте");
-  const d = JSON.parse(t.slice(a, b + 1));
+  if (a < 0 || b < 0) throw new Error(I18N.t("words.chapters.vizhuJsonTekste"));
+  const d = normPack(JSON.parse(t.slice(a, b + 1)), {course: CURRENT_COURSE});   // Я2: lt/ru, tg/nt or <code> pairs
   const one = c => {
-    if (!c || typeof c !== "object") throw new Error("в главе нет предложений");
+    if (!c || typeof c !== "object") throw new Error(I18N.t("words.chapters.glaveNetPredlozheniy"));
+    c = normPack(c, {course: CURRENT_COURSE});
     const arr = Array.isArray(c.story) ? c.story : c.sentences;
-    if (!Array.isArray(arr) || !arr.length) throw new Error(c.title || c.pack ? `В «${c.title || c.pack}» нет sentences` : "В уроке нет sentences");
-    const sentences = arr.filter(s => s && s.lt && s.ru);
-    if (!sentences.length) throw new Error("Нет предложений с lt и ru");
-    const title = String(c.title || c.pack || "Урок " + new Date().toLocaleDateString("ru"));
+    if (!Array.isArray(arr) || !arr.length) throw new Error(c.title || c.pack ? I18N.t("words.chapters.netSentences", {title: c.title || c.pack}) : I18N.t("words.chapters.urokeNetSentences"));
+    const sentences = arr.filter(s => s && s.tg && s.nt);
+    if (!sentences.length) throw new Error(I18N.t("words.chapters.netPredlozheniyLtRu"));
+    const title = String(c.title || c.pack || I18N.t("words.chapters.urok3", {date: fmtDate(new Date())}));
     const old = !c.title && !Array.isArray(c.story);
     return {title, level: c.level || "", story: Array.isArray(c.story) || c.story === true, source: c.source === "text" ? "text" : "",
       sentences, ...(old ? {raw: {...c, pack: title}} : {})};
   };
   if (Array.isArray(d.chapters)){
-    if (!d.chapters.length) throw new Error("список chapters пуст");
+    if (!d.chapters.length) throw new Error(I18N.t("words.chapters.spisokChaptersPust"));
     return d.chapters.map(one);
   }
   return [one(d)];
@@ -245,8 +256,15 @@ function lastTouch(g){
 // listed only in the admin's «все (админ)» view
 const foreignPrivate = l => l.access === "private" && !isMine(l);
 // the whole list: the lessons I can play (+ the built-in ones — only the tests have one) ; all = with foreign private
-function allLessons(all){
-  const list = lessons.filter(l => all || !foreignPrivate(l));
+// Я6: by default only the lessons whose translation is in the interface language (l.ntLang, no key = ru) — those with progress
+// or an attempt stay anyway; «🌐 Все языки перевода» (js/home.js, ltq_ntall) shows the rest. allNt = true: no such filter
+// (the dictionary and the review read every lesson).
+const lessonNt = l => l.ntLang || "ru";
+const ntShowAll = () => !!store.get("ltq_ntall", false);
+const hasOtherNt = () => lessons.some(l => lessonNt(l) !== uiNtLang());
+const ntVisible = l => lessonNt(l) === uiNtLang() || ntShowAll() || !!(progress.packs || {})[l.id] || attemptsFor(l).length > 0;
+function allLessons(all, allNt){
+  const list = lessons.filter(l => (all || !foreignPrivate(l)) && (allNt || ntVisible(l)));
   BUILTIN.forEach(B => { if (!list.some(x => x.id === B.id || sentKey(x) === sentKey(B))) list.push({...B, ...assessLevel(B.sentences)}); });
   return list;
 }
@@ -264,7 +282,7 @@ function firstOpenLesson(){
 async function addLessons(packs, box){
   const out = [];
   for (let i = 0; i < packs.length; i++){
-    const r = await withLoader(box, packs.length > 1 ? `добавляю урок ${i + 1}/${packs.length}…` : "добавляю урок…",
+    const r = await withLoader(box, packs.length > 1 ? t("words.chapters.dobavlyayuUrok", {i: i + 1, length: packs.length}) : t("words.chapters.dobavlyayuUrok2"),
       () => addLesson(packs[i])).catch(e => { e.added = out; throw e; });
     out.push(r);
   }

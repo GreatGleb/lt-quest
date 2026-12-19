@@ -18,8 +18,9 @@
 //   (see play.js / navbar rule). It slides away while scrolling down and while a phone keyboard is open (navIslandUI).
 // Dates: none stored. Login screen: never an entry.
 const NAV_TABS = ["lessons", "dict", "add", "history", "rating", "profile"];
-const NAV_SHEETS = {attemptsSheet: "Попытки", stepsSheet: "Шаги", promptSheet: "Промпт", vocabSheet: "Шкала A1–C2", readSheet: "Прочитано всего",
-                    askSheet: "Запрос", askListSheet: "Запросы", readerSheet: "Глава", introSheet: "Как играть", saveSheet: "Сохранить сайт", pushSheet: "Напоминания", goneSheet: "Урок"};
+// the sheets that are a place of their own (the key = the element id; what each is called does not matter: a sheet has no name in the arrows)
+const NAV_SHEETS = Object.fromEntries(["attemptsSheet", "stepsSheet", "promptSheet", "vocabSheet", "readSheet", "askSheet", "askListSheet",
+                                       "readerSheet", "introSheet", "saveSheet", "pushSheet", "goneSheet"].map(id => [id, 1]));
 { const h = location.hash.slice(1); if (NAV_TABS.includes(h)) activeTab = h; }   // a reload: the same tab
 
 const NAV = (() => {
@@ -54,8 +55,8 @@ const NAV = (() => {
     return -1; };
   function label(p){
     if (!p) return "";
-    if (p.s === "play") return p.review ? "повтор" : "урок «" + p.title + "»";
-    if (p.s === "done") return "итоги урока";
+    if (p.s === "play") return p.review ? t("core.nav.povtor") : t("core.nav.urok", {title: p.title});
+    if (p.s === "done") return t("core.nav.itogiUroka");
     const b = document.querySelector(`#tabs button[data-tab="${p.tab}"]`);
     const ic = b && b.querySelector("i") ? b.querySelector("i").textContent : "";   // «📖 Словарь», not «📖Словарь»
     return (b ? (ic + " " + b.textContent.replace(ic, "").trim()).trim() : p.tab) + (p.dv ? " · " + p.dv : "");
@@ -66,9 +67,10 @@ const NAV = (() => {
     const jb = canGo(-1), jf = canGo(1);
     b.disabled = jb < 0; f.disabled = jf < 0;
     b.classList.toggle("hidden", jb < 0);          // B8: no previous place → no back arrow at all
-    b.title = jb < 0 ? "Назад — некуда" : "Назад: " + label(stack[jb]);
-    f.title = jf < 0 ? "Вперёд — некуда" : "Вперёд: " + label(stack[jf]);
+    b.title = jb < 0 ? t("core.nav.nazadNekuda") : t("core.nav.nazad", {label: label(stack[jb])});
+    f.title = jf < 0 ? t("core.nav.vperedNekuda") : t("core.nav.vpered", {label: label(stack[jf])});
     b.setAttribute("aria-label", b.title); f.setAttribute("aria-label", f.title);
+    b.dataset.to = jb < 0 ? "" : label(stack[jb]); f.dataset.to = jf < 0 ? "" : label(stack[jf]);   // the bubble shows this (not the title: its words depend on the language)
   }
 
   // the page changed → the list follows
@@ -180,6 +182,7 @@ const NAV = (() => {
   $("#navBack").onclick = () => { const j = canGo(-1); if (j >= 0) history.go(j - i); };
   $("#navFwd").onclick = () => { const j = canGo(1); if (j >= 0) history.go(j - i); };
 
+  onUiLang(ui);                                     // the titles / arrows' labels are made here
   return { sync, ui, get i(){ return i; }, get stack(){ return stack; }, current };
 })();
 
@@ -189,7 +192,7 @@ const NAV = (() => {
   if (!isl) return;
   // the bubble of the mock-up («← 📖Словарь · kavą»): while an arrow is hovered / focused (a phone has no hover → the title)
   const say = b => { if (b.disabled){ hint.classList.remove("on"); return; }
-    hint.textContent = (b.id === "navBack" ? "← " : "→ ") + b.title.replace(/^(Назад|Вперёд): /, ""); hint.classList.add("on"); };
+    hint.textContent = (b.id === "navBack" ? "← " : "→ ") + b.dataset.to; hint.classList.add("on"); };
   ["navBack", "navFwd"].forEach(id => { const b = $("#" + id);
     b.addEventListener("pointerenter", e => { if (e.pointerType === "mouse") say(b); });
     b.addEventListener("focus", () => { if (b.matches(":focus-visible")) say(b); });

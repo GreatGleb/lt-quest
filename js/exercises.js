@@ -10,24 +10,24 @@ function wireScene(){ document.querySelectorAll(".scene .it").forEach(el=>el.onc
 // dw: dueWords() (duewords.js) — ⚠️ / 🔁 / «освежено» words, ≤ 3 per sentence (focusMarks); reading screens only
 // Keyboard (js/ui.js «words by keyboard»): every word is role=button; roving tabindex — one Tab stop per phrase (its
 // first word tabindex=0, the rest -1), ←/→ go word by word inside the phrase, Enter / Space = the tap.
-function ltWords(s, dw){
-  const marks = dw ? focusMarks(s.lt, dw) : null;
+function tgWords(s, dw){
+  const marks = dw ? focusMarks(s.tg, dw) : null;
   let first = true;
-  return s.lt.split(/(\s+)/).map(part=>{
+  return s.tg.split(/(\s+)/).map(part=>{
     if (/^\s+$/.test(part)) return part;
     if (!isWordPart(part)) return esc(part);       // a dialogue dash: plain text, not a word to tap
     const w = part.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"");
     const m = wordMark(s, w, marks);
-    const data = !m ? "" : m.cls === "prob" ? ` data-err="${m.err}"` : ` data-due="${esc(m.lt)}"`;
+    const data = !m ? "" : m.cls === "prob" ? ` data-err="${m.err}"` : ` data-due="${esc(m.tg)}"`;
     const tab = first ? 0 : -1; first = false;
     return `<span class="w${m?" "+m.cls:""}" data-w="${esc(w)}"${data} role="button" tabindex="${tab}">${esc(part)}</span>`;
   }).join("");
 }
 function wireWords(s){
-  document.querySelectorAll(".lt .w").forEach(el=>el.onclick=()=>{
-    document.querySelectorAll(".lt .w").forEach(x=>x.classList.remove("on")); el.classList.add("on");
+  document.querySelectorAll(".tg .w").forEach(el=>el.onclick=()=>{
+    document.querySelectorAll(".tg .w").forEach(x=>x.classList.remove("on")); el.classList.add("on");
     const g = glossFor(s, el.dataset.w);
-    $("#gloss").textContent = el.dataset.w + " — " + (g || "спроси у ChatGPT 🙂") + dueGloss(el);
+    $("#gloss").textContent = el.dataset.w + " — " + (g || t("play.exercises.sprosiChatgpt")) + dueGloss(el);
     say(el.dataset.w);
   });
 }
@@ -47,24 +47,20 @@ function stopStory(){
 }
 async function playStory(from){
   const run = ++storyRun, {root, sents, btn} = storyCtx;
-  btn.textContent = "⏹ Стоп";
+  btn.textContent = t("play.exercises.stop");
   for (let k = from; k < sents.length; k++){
     if (run !== storyRun) return;
     markPlaying(k);
     const el = root.querySelector(`.sent[data-k="${k}"]`);
     if (el) el.scrollIntoView({block:"nearest", behavior:"smooth"});
-    await sayAsync(sents[k].lt);
+    await sayAsync(sents[k].tg);
     if (run !== storyRun) return;
     await new Promise(r=>setTimeout(r, 400));
   }
   if (run === storyRun) stopStory();
 }
 function storyHTML(sents, dw){
-  return `<div class="story">${sents.map((s,k)=>`<div class="sent" data-k="${k}">
-        <button class="sbtn sndbtn" data-say="${k}" title="Озвучить фразу">🔊</button>
-        <div class="sbody"><div class="lt slt">${(s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:""}${ltWords(s, dw)}</div>
-          <div class="sru hidden">${esc(s.ru)}</div></div>
-        <button class="sbtn" data-ru="${k}" title="Перевод">RU</button></div>`).join("")}</div>`;
+  return `<div class="story">${sents.map((s,k)=>t("play.exercises.ru", {k, length: (s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:"", tgWords: tgWords(s, dw), nt: esc(s.nt)})).join("")}</div>`;
 }
 function wireStory(root, sents){
   const btn = root.querySelector("[data-story-play]"), ruBtn = root.querySelector("[data-story-ru]"), gloss = root.querySelector(".gloss");
@@ -80,33 +76,22 @@ function wireStory(root, sents){
       say(w.dataset.w);
     });
   });
-  root.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>{ stopStory(); markPlaying(+b.dataset.say); say(sents[+b.dataset.say].lt); });
+  root.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>{ stopStory(); markPlaying(+b.dataset.say); say(sents[+b.dataset.say].tg); });
   root.querySelectorAll("[data-ru]").forEach(b=>b.onclick=()=>{
-    const ru = b.parentElement.querySelector(".sru"); ru.classList.toggle("hidden"); b.classList.toggle("on", !ru.classList.contains("hidden"));
+    const nt = b.parentElement.querySelector(".sru"); nt.classList.toggle("hidden"); b.classList.toggle("on", !nt.classList.contains("hidden"));
   });
   ruBtn.onclick = () => {
-    const show = ruBtn.textContent.startsWith("Показать");
+    const show = ruBtn.dataset.shown !== "1";
     root.querySelectorAll(".sru").forEach(x=>x.classList.toggle("hidden", !show));
     root.querySelectorAll("[data-ru]").forEach(x=>x.classList.toggle("on", show));
-    ruBtn.textContent = show ? "Скрыть перевод" : "Показать весь перевод";
+    ruBtn.dataset.shown = show ? "1" : "0";
+    ruBtn.textContent = show ? t("play.exercises.skrytPerevod") : t("play.exercises.pokazatVesPerevod");
   };
   btn.onclick = () => { if (btn.textContent.startsWith("⏹")) { stopStory(); stopSound(); } else playStory(0); };
 }
 function renderRead(){
   const sents = G.pack.sentences;
-  $("#stage").innerHTML = `
-    <div class="task"><span class="nw">📖 История ·</span> <span class="nw">читай, нажимай на слова и 🔊</span></div>
-    <h2 style="margin:2px 0 12px">${titleHTML(G.pack.pack)}</h2>
-    <div class="row" style="margin-bottom:12px">
-      <button class="btn sndbtn" id="playAllBtn" data-story-play>▶ Слушать всю историю</button>
-      <button class="btn ghost small" id="allRuBtn" data-story-ru>Показать весь перевод</button>
-      <button class="btn ghost small rs-btn" data-readset aria-haspopup="dialog" aria-expanded="false" aria-label="Настройки чтения" title="Размер текста и интервал">Aa</button>
-    </div>
-    <div class="due-legend hidden" id="dueLegend"></div>
-    ${storyHTML(sents, dueWords())}
-    ${G.pack.source==="text"?`<div class="note">🤖 Перевод машинный (Google Translate) — может быть неточным.</div>`:""}
-    <div class="gloss sticky" id="gloss" aria-live="polite">Нажми на слово — увидишь перевод</div>
-    <div class="row" style="margin-top:12px"><button class="btn" id="nextBtn">Понял историю → упражнения</button></div>`;
+  $("#stage").innerHTML = t("play.exercises.istoriyaChitayNazhimaySlova", {pack: titleHTML(G.pack.pack), storyHTML: storyHTML(sents, dueWords()), source: G.pack.source==="text"?t("play.exercises.perevodMashinnyyGoogle"):""});
   wireStory($("#stage"), sents);
   $("#nextBtn").onclick = advance;
   applySoundUI();
@@ -114,26 +99,14 @@ function renderRead(){
 }
 
 function renderLearn(s){
-  $("#stage").innerHTML = `
-    <div class="task">🆕 Новое предложение · нажимай на слова</div>
-    ${sceneHTML(s)}
-    <div class="due-legend hidden" id="dueLegend"></div>
-    <div class="lt">${ltWords(s, dueWords())}</div>
-    <div class="ru">${esc(s.ru)}</div>
-    <div class="gloss" id="gloss" aria-live="polite"></div>
-    ${s.note?`<div class="note">💡 ${esc(s.note)}</div>`:""}
-    <div class="row" style="margin-top:16px">
-      <button class="btn ghost sndbtn" id="sayBtn">🔊 Ещё раз</button>
-      <button class="btn ghost sndbtn" id="slowBtn">🐢 Медленно</button>
-      <button class="btn" id="nextBtn">Понятно →</button>
-    </div>`;
+  $("#stage").innerHTML = t("play.exercises.novoePredlozhenieNazhimaySlova", {sceneHTML: sceneHTML(s), tgWords: tgWords(s, dueWords()), nt: esc(s.nt), note: s.note?`<div class="note">💡 ${esc(s.note)}</div>`:""});
   wireScene(); wireWords(s); fillDueLegend();
-  $("#sayBtn").onclick = ()=>say(s.lt);
-  $("#slowBtn").onclick = ()=>say(s.lt, true);
+  $("#sayBtn").onclick = ()=>say(s.tg);
+  $("#slowBtn").onclick = ()=>say(s.tg, true);
   $("#nextBtn").onclick = advance;
   $("#nextBtn").focus();
   applySoundUI();
-  say(s.lt);   // new phrase → play it right away (unless sound is off)
+  say(s.tg);   // new phrase → play it right away (unless sound is off)
 }
 
 // ---------- match: "🔗 Соедини пары" — the words of ONE sentence ↔ their translations + 1–2 decoys ----------
@@ -148,7 +121,7 @@ function cleanGloss(g){
 /** [{w, tr}] in sentence order: translated words, no repeated word or translation, at most MATCH_MAX (longest kept). */
 function matchWords(s){
   const seenW = new Set(), seenT = new Set(), out = [];
-  tokens(s.lt).forEach((w, i) => {
+  tokens(s.tg).forEach((w, i) => {
     const tr = cleanGloss(glossFor(s, w)), kw = w.toLowerCase(), kt = tr.toLowerCase();
     if (!tr || seenW.has(kw) || seenT.has(kt)) return;
     seenW.add(kw); seenT.add(kt); out.push({w, tr, i});
@@ -161,8 +134,8 @@ function matchWords(s){
  *  перевод / короткое «на слух»): these words get the red wavy underline in the solution line.
  *  The same words in another order → the misplaced words; a lost / extra word must not shift the rest (the same
  *  rule as typedWordRes): only the words missing from the answer are marked. */
-function wrongWordIdx(got, lt){
-  const a = tokens(String(got || "")), b = tokens(lt);
+function wrongWordIdx(got, tg){
+  const a = tokens(String(got || "")), b = tokens(tg);
   const counts = arr => { const m = new Map(); arr.forEach(x => { const k = norm(x); m.set(k, (m.get(k) || 0) + 1); }); return m; };
   const ma = counts(a), mb = counts(b);
   const same = ma.size === mb.size && [...ma].every(([k, v]) => mb.get(k) === v);
@@ -179,7 +152,7 @@ function matchDecoys(s, sources, pairs){
   const right = new Set(pairs.map(p => p.tr.toLowerCase())), seen = new Set(), cands = [];
   const avg = pairs.reduce((n, p) => n + p.tr.length, 0) / (pairs.length || 1);
   (sources || []).forEach((x, k) => {
-    if (!x || x.lt === s.lt) return;
+    if (!x || x.tg === s.tg) return;
     Object.values(x.words || {}).forEach(g => {
       const tr = cleanGloss(g), kt = tr.toLowerCase();
       if (!tr || right.has(kt) || seen.has(kt)) return;
@@ -194,21 +167,9 @@ function renderMatch(s){
   const pairs = matchWords(s);
   const decoys = s.matchDecoys || matchDecoys(s, G.pack.sentences, pairs);   // review / warm-up: chosen when the round was made
   const right = shuffle([...pairs.map((p, k) => ({tr: p.tr, k})), ...decoys.map(tr => ({tr, k: -1}))]);
-  $("#stage").innerHTML = `
-    <div class="task">🔗 Соедини пары</div>
-    <div class="match-lt">${(s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:""}${esc(s.lt)}</div>
-    <div class="row" style="margin:8px 0 14px">
-      <button class="btn ghost small sndbtn" id="mSay">🔊 Повторить</button>
-      <button class="btn ghost small sndbtn" id="mSlow">🐢 Медленно</button>
-    </div>
-    <div class="match">
-      <div class="mcol" id="mLeft">${pairs.map((p, k) => `<button class="mt lt-t" data-k="${k}">${esc(p.w)}</button>`).join("")}</div>
-      <div class="mcol" id="mRight">${right.map((r, j) => `<button class="mt" data-j="${j}">${esc(r.tr)}</button>`).join("")}</div>
-    </div>
-    <div class="match-left muted" id="mLeftNote"></div>
-    <div id="fb"></div>`;
-  $("#mSay").onclick = () => say(s.lt);
-  $("#mSlow").onclick = () => say(s.lt, true);
+  $("#stage").innerHTML = t("play.exercises.soediniParyPovtoritMedlenno", {length: (s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:"", tg: esc(s.tg), join: pairs.map((p, k) => `<button class="mt lt-t" data-k="${k}">${esc(p.w)}</button>`).join(""), join2: right.map((r, j) => `<button class="mt" data-j="${j}">${esc(r.tr)}</button>`).join("")});
+  $("#mSay").onclick = () => say(s.tg);
+  $("#mSlow").onclick = () => say(s.tg, true);
   applySoundUI();
   let selL = null, selR = null, done = 0;
   const wrong = [], wrongL = new Set();   // wrongL: the Lithuanian words of the pairs joined wrong (📖 Словарь)
@@ -232,11 +193,12 @@ function renderMatch(s){
   R.forEach(b => b.onclick = () => { if (b.disabled) return; selR = selR === b ? null : b; check(); });
   const finish = () => {
     R.filter(b => !b.disabled).forEach(b => { b.classList.add("extra"); b.disabled = true; });   // the decoys: faded, "лишние"
-    $("#mLeftNote").textContent = wrong.length ? "Все пары найдены · были ошибки" : decoys.length ? "Все пары найдены · зачёркнутые — лишние" : "Все пары найдены";
-    say(s.lt);
+    $("#mLeftNote").textContent = wrong.length ? t("play.exercises.vseParyNaydenyByli") : decoys.length ? t("play.exercises.vseParyNaydenyZacherknutye") : t("play.exercises.vseParyNaydeny");
+    say(s.tg);
     const ws = {}; pairs.forEach((p, k) => { const w = norm(p.w); if (w) ws[w] = wsWorst(ws[w], wrongL.has(k) ? "bad" : "ok"); });
     // the words answered wrong now → red wavy in the solution line (bad = their indexes in tokens(), not the pairs' k)
     const bad = [...wrongL].map(k => pairs[k].i);
+    // i18n-ignore: stored in the attempt (errors / grade kind), HINT_RE in srs.js reads it
     grade(s, wrong.length ? "bad" : "ok", "пары", wrong.length ? wrong.join("; ") : "все пары", 0, null, ws, bad);
   };
 }
@@ -246,8 +208,8 @@ function renderMatch(s){
 // text stays the word itself) unless a name / title: glossed «(имя)» / «(название)» or capital inside the sentence
 // (dict.js rules); the first word of the answer gets a capital letter (css .answer .lc:first-child::first-letter).
 function renderBuild(s, step){
-  const words = tokens(s.lt), easy = !!(step && step.easy && !G.review && !s.warm);
-  const pool = [...new Set(G.pack.sentences.flatMap(x=>tokens(x.lt)))].filter(w=>!words.some(v=>v.toLowerCase()===w.toLowerCase()));
+  const words = tokens(s.tg), easy = !!(step && step.easy && !G.review && !s.warm);
+  const pool = [...new Set(G.pack.sentences.flatMap(x=>tokens(x.tg)))].filter(w=>!words.some(v=>v.toLowerCase()===w.toLowerCase()));
   const nExtra = easy ? (words.length > 1 ? 0 : 2) : G.review || s.warm ? 3 : Math.min(3, Math.max(1, words.length-1));   // review / warm-up: pool = its 2–3 chosen distractors
   const extra = shuffle(pool).slice(0, nExtra);
   const tiles = shuffle([...words, ...extra]);
@@ -255,20 +217,13 @@ function renderBuild(s, step){
   const lc = {};
   if (easy){
     const isName = w => G.pack.sentences.some(x => DICT_NAME_MARK.test(String(glossFor(x, w) || "")));
-    const shows = dictWordShows(s.lt);
+    const shows = dictWordShows(s.tg);
     words.forEach((w, i) => { if (!isName(w) && !(shows[i] && !shows[i].initial && /^\p{Lu}/u.test(w))) lc[w] = 1; });
     extra.forEach(w => { if (!isName(w)) lc[w] = 1; });
   }
   const cls = w => lc[w] ? "tile lc" : "tile";
   let picked = [];
-  $("#stage").innerHTML = `
-    <div class="task">${!easy ? "🧩 Собери по-литовски" : words.length > 1 ? "🧩 Собери · без лишних слов" : "🧩 Выбери слово по-литовски"}</div>
-    ${sceneHTML(s)}
-    <div class="ru" style="margin-bottom:12px;color:var(--text)">${esc(s.ru)}</div>
-    <div class="answer" id="ans"></div>
-    <div class="tiles" id="tiles">${tiles.map((t,i)=>`<button class="${cls(t)}" data-i="${i}">${esc(t)}</button>`).join("")}</div>
-    <div class="row" style="margin-top:14px"><button class="btn" id="checkBtn" disabled>Проверить</button></div>
-    <div id="fb"></div>`;
+  $("#stage").innerHTML = t("play.exercises.proverit", {easy: !easy ? t("play.exercises.soberiLitovski") : words.length > 1 ? t("play.exercises.soberiBezLishnihSlov") : t("play.exercises.vyberiSlovoLitovski"), sceneHTML: sceneHTML(s), nt: esc(s.nt), join: tiles.map((t,i)=>`<button class="${cls(t)}" data-i="${i}">${esc(t)}</button>`).join("")});
   wireScene();
   const redraw = () => {
     $("#ans").innerHTML = picked.map((i,k)=>`<button class="${cls(tiles[i])}" data-k="${k}">${esc(tiles[i])}</button>`).join("");
@@ -284,10 +239,11 @@ function renderBuild(s, step){
     if (!e.detail) tileNext($("#tiles"), b, $("#checkBtn")); }});
   $("#checkBtn").onclick = () => {
     const got = picked.map(i=>tiles[i]).join(" ");
-    const ok = norm(got)===norm(s.lt);
+    const ok = norm(got)===norm(s.tg);
     document.querySelectorAll("#stage .tile").forEach(b=>b.disabled=true);
-    $("#checkBtn").remove(); say(s.lt);
-    grade(s, ok?"ok":"bad", "сборка", got, 0, null, phraseWordRes(s.lt, ok ? "ok" : "bad", got), ok ? null : wrongWordIdx(got, s.lt));
+    $("#checkBtn").remove(); say(s.tg);
+    // i18n-ignore: stored grade kind
+    grade(s, ok?"ok":"bad", "сборка", got, 0, null, phraseWordRes(s.tg, ok ? "ok" : "bad", got), ok ? null : wrongWordIdx(got, s.tg));
   };
 }
 
@@ -300,14 +256,16 @@ function tileNext(box, b, ...rest){
 }
 
 // ---------- typing helpers (shared by "type" and "listen") ----------
-const LT_KEYS = "ąčęėįšųūž";
-const ltKeysHTML = () => `<div class="row" style="margin-top:8px" id="ltkeys">${LT_KEYS.split("").map(c=>`<button class="btn ghost small" data-c="${c}">${c}</button>`).join("")}</div>`;
+const letterKeysHTML = () => `<div class="row" style="margin-top:8px" id="ltkeys">${LANG.letters.split("").map(c=>`<button class="btn ghost small" data-c="${c}">${c}</button>`).join("")}</div>`;
 // typed in Russian layout? convert by key position: тщкшг → noriu (and show the tip #layoutTip)
 function wireRuLayout(inp){
+  // i18n-ignore: keyboard layout / stored grade kind: data
   const RU = "йцукенгшщзфывапролдячсмить", EN = "qwertyuiopasdfghjklzxcvbnm";
   inp.oninput = () => {
+    // i18n-ignore: keyboard layout / stored grade kind: data
     if (!/[а-яё]/i.test(inp.value)) return;
     const p = inp.selectionStart;
+    // i18n-ignore: keyboard layout / stored grade kind: data
     inp.value = inp.value.replace(/[а-яё]/gi, ch => {
       const i = RU.indexOf(ch.toLowerCase());
       if (i < 0) return "";
@@ -317,8 +275,8 @@ function wireRuLayout(inp){
     $("#layoutTip").classList.remove("hidden");
   };
 }
-// the Lithuanian letter buttons insert into the field getInput() returns (the focused one)
-function wireLtKeys(getInput){
+// the letter buttons of the language (LANG.letters) insert into the field getInput() returns (the focused one)
+function wireLetterKeys(getInput){
   document.querySelectorAll("#ltkeys [data-c]").forEach(b=>b.onclick=()=>{
     const inp = getInput();
     const p = inp.selectionStart; inp.value = inp.value.slice(0,p)+b.dataset.c+inp.value.slice(inp.selectionEnd); inp.focus(); inp.setSelectionRange(p+1,p+1);
@@ -326,14 +284,14 @@ function wireLtKeys(getInput){
 }
 
 function renderType(s){
-  const words = tokens(s.lt);
+  const words = tokens(s.tg);
   // hide the most "interesting" word: prefer glossed & longest; 🎯 a phrase picked for a word (s.focus, review.js) or
   // ⚠️ the wrong word of a problem phrase (s.gap, review.js problemGap) — that word, if it is in the phrase
   const cands = words.map((w,i)=>({w,i,score:w.length+(glossFor(s,w)?5:0)})).sort((a,b)=>b.score-a.score);
   const want = s.focus || s.gap;
   const target = (want && cands.find(c => norm(c.w) === want)) || cands[0];
   let k = -1;
-  const shown = s.lt.split(/(\s+)/).map(part=>{
+  const shown = s.tg.split(/(\s+)/).map(part=>{
     if (/^\s+$/.test(part)) return part;
     if (!isWordPart(part)) return esc(part);       // a dialogue dash: not a word of tokens()
     k++;
@@ -344,18 +302,7 @@ function renderType(s){
     return esc(part);
   }).join("");
   const hint = glossFor(s, target.w);
-  $("#stage").innerHTML = `
-    <div class="task">⌨️ Впиши пропущенное слово</div>
-    ${sceneHTML(s)}
-    <div class="lt">${shown}</div>
-    <div class="ru">${esc(s.ru)}${hint?` <span style="color:var(--accent)">· (${esc(hint)})</span>`:""}</div>
-    <div style="margin-top:14px"><input type="text" id="typeIn" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="слово…"></div>
-    <div class="muted type-hint" id="typeHint" style="font-size:13px;margin-top:6px">Печатай латиницей; литовские буквы — кнопками ниже.
-      <span id="layoutTip" class="hidden" style="color:var(--accent)">Русская раскладка → перевёл в латиницу автоматически ✨</span></div>
-    ${ltKeysHTML()}
-    <div class="tiles hidden" id="letters" style="margin-top:10px"></div>
-    <div class="row" style="margin-top:12px"><button class="btn" id="checkBtn">Проверить</button><button class="btn ghost small" id="hintBtn">💡 Подсказка</button><button class="btn ghost small" id="skipBtn">Не знаю</button></div>
-    <div id="fb"></div>`;
+  $("#stage").innerHTML = t("play.exercises.vpishiPropuschennoeSlovo", {sceneHTML: sceneHTML(s), shown, nt: esc(s.nt), hint: hint?` <span style="color:var(--accent)">· (${esc(hint)})</span>`:"", letterKeysHTML: letterKeysHTML()});
   wireScene();
   const inp = $("#typeIn"); inp.focus();
   wireRuLayout(inp);
@@ -365,7 +312,7 @@ function renderType(s){
     if (hints===1){
       // 1st hint: first letter + length
       $("#blank").textContent = target.w[0] + "_".repeat(target.w.length-1);
-      inp.placeholder = `начинается на «${target.w[0]}», ${target.w.length} букв`;
+      inp.placeholder = t("play.exercises.nachinaetsyaBukv", {v: target.w[0], length: target.w.length});
     } else {
       // 2nd hint: scrambled letters to tap
       const L = $("#letters"); L.classList.remove("hidden");
@@ -376,15 +323,16 @@ function renderType(s){
     }
     inp.focus();
   };
-  wireLtKeys(() => inp);
+  wireLetterKeys(() => inp);
   const check = (skip) => {
     const v = skip ? "" : inp.value.trim();
     let res = "bad";
     if (norm(v)===norm(target.w)) res = "ok";
     else if (v && plain(v)===plain(target.w)) res = "meh";
     inp.disabled = true; ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#letters","#typeHint"].forEach(q=>{const e=$(q); if(e) e.remove()});
-    say(s.lt);
+    say(s.tg);
     // the answer line marks the word that was asked — not the whole phrase
+    // i18n-ignore: keyboard layout / stored grade kind: data
     grade(s, res, "впиши «"+target.w+"»", v||"(не знаю)", hints && res!=="bad" ? hints : 0, [target.i],
           {[norm(target.w)]: hints && res !== "bad" ? "meh" : res}, res === "bad" ? [target.i] : null);   // 📖 only the word of the gap
   };
@@ -401,9 +349,9 @@ function renderType(s){
 // Check: case / punctuation don't matter; no diacritics → "meh"; the same words in another order → "meh" (Lithuanian
 // word order is free), the right order is shown; anything else → "bad". Right with a hint → "hint" in SRS.
 const TRANSLATE_MAX = 4;
-function translateSkeleton(lt, full){   // full: how many first words are shown in full
+function translateSkeleton(tg, full){   // full: how many first words are shown in full
   let k = -1;
-  return lt.split(/(\s+)/).map(part => {
+  return tg.split(/(\s+)/).map(part => {
     if (/^\s+$/.test(part) || !isWordPart(part)) return part;
     k++;
     if (k < full) return part;
@@ -412,41 +360,33 @@ function translateSkeleton(lt, full){   // full: how many first words are shown 
 }
 const sameWords = (a, b, f) => { const x = f(a).split(" ").sort().join(" "), y = f(b).split(" ").sort().join(" "); return !!x && x === y; };
 function renderTranslate(s){
-  $("#stage").innerHTML = `
-    <div class="task">✍️ Переведи на литовский</div>
-    <div class="tr-ru">${esc(s.ru)}</div>
-    <div class="tr-hint hidden" id="trHint"></div>
-    <input type="text" id="trIn" class="linput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="пиши по-литовски…">
-    <div class="muted type-hint" id="typeHint" style="font-size:13px;margin-top:6px">Печатай латиницей; литовские буквы — кнопками ниже.
-      <span id="layoutTip" class="hidden" style="color:var(--accent)">Русская раскладка → перевёл в латиницу автоматически ✨</span></div>
-    ${ltKeysHTML()}
-    <div class="row" style="margin-top:12px"><button class="btn" id="checkBtn">Проверить</button><button class="btn ghost small" id="hintBtn">💡 Подсказка</button><button class="btn ghost small" id="skipBtn">Не знаю</button></div>
-    <div id="fb"></div>`;
+  $("#stage").innerHTML = t("play.exercises.perevediLitovskiyPechatay", {nt: esc(s.nt), letterKeysHTML: letterKeysHTML()});
   const inp = $("#trIn"); inp.focus();
   wireRuLayout(inp);
-  wireLtKeys(() => inp);
+  wireLetterKeys(() => inp);
   let hints = 0;
   $("#hintBtn").onclick = () => {
     hints++;
     const h = $("#trHint"); h.classList.remove("hidden");
-    h.textContent = translateSkeleton(s.lt, hints === 1 ? 0 : 1);
-    if (hints >= 2 || tokens(s.lt).length < 2) $("#hintBtn").remove();
+    h.textContent = translateSkeleton(s.tg, hints === 1 ? 0 : 1);
+    if (hints >= 2 || tokens(s.tg).length < 2) $("#hintBtn").remove();
     inp.focus();
   };
   const check = (skip) => {
     const v = skip ? "" : inp.value.trim();
     let res = "bad";
-    if (norm(v) === norm(s.lt)) res = "ok";
-    else if (v && plain(v) === plain(s.lt)) res = "meh";
-    const order = res === "bad" && !!v && sameWords(v, s.lt, plain);
+    if (norm(v) === norm(s.tg)) res = "ok";
+    else if (v && plain(v) === plain(s.tg)) res = "meh";
+    const order = res === "bad" && !!v && sameWords(v, s.tg, plain);
     if (order) res = "meh";
     inp.disabled = true; inp.classList.add(res);
     ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#typeHint"].forEach(q => { const e = $(q); if (e) e.remove(); });
-    say(s.lt);   // the sound only now, together with the answer
-    grade(s, res, "перевод «" + s.ru + "»", v || "(не знаю)", hints && res !== "bad" ? hints : 0, null,
-          phraseWordRes(s.lt, hints && res !== "bad" ? "meh" : res, v), res === "bad" && v ? wrongWordIdx(v, s.lt) : null);
+    say(s.tg);   // the sound only now, together with the answer
+    // i18n-ignore: keyboard layout / stored grade kind: data
+    grade(s, res, "перевод «" + s.nt + "»", v || "(не знаю)", hints && res !== "bad" ? hints : 0, null,
+          phraseWordRes(s.tg, hints && res !== "bad" ? "meh" : res, v), res === "bad" && v ? wrongWordIdx(v, s.tg) : null);
     const f = $("#fb .feedback");   // the right order is shown below it (the solution line)
-    if (order && !hints && f && f.firstChild) f.firstChild.textContent = "Почти! Слова верные, порядок другой ↔";
+    if (order && !hints && f && f.firstChild) f.firstChild.textContent = t("play.exercises.pochtiSlovaVernyePoryadok");
   };
   $("#checkBtn").onclick = () => check(false);
   $("#skipBtn").onclick = () => check(true);
@@ -463,12 +403,12 @@ const listenPausedUntil = () => +store.get(LISTEN_PAUSE_KEY, 0) || 0;
 const listenOn = () => soundMode !== "off" && Date.now() >= listenPausedUntil();
 function knownForms(){
   const k = new Set();
-  Object.values(SRS.deck).forEach(c => { if (c.interval >= LISTEN_KNOWN_DAYS) tokens(c.lt).forEach(w => k.add(norm(w))); });
+  Object.values(SRS.deck).forEach(c => { if (c.interval >= LISTEN_KNOWN_DAYS) tokens(c.tg).forEach(w => k.add(norm(w))); });
   return k;
 }
 /** null for a short phrase (type all of it), else the indexes (in tokens) of the words to hide, in phrase order. */
 function listenBlanks(s){
-  const words = tokens(s.lt);
+  const words = tokens(s.tg);
   if (words.length <= 3) return null;
   const want = s.focus || s.gap;                                         // 🎯 / ⚠️ the blank on the target word only
   const fi = want ? words.findIndex(w => norm(w) === want) : -1;
@@ -482,9 +422,9 @@ function listenBlanks(s){
   return [...pool].sort((a, b) => b.w.length - a.w.length || a.i - b.i).slice(0, n).map(x => x.i).sort((a, b) => a - b);
 }
 function renderListen(s){
-  const blanks = listenBlanks(s), words = tokens(s.lt);
+  const blanks = listenBlanks(s), words = tokens(s.tg);
   let k = -1;
-  const line = blanks ? s.lt.split(/(\s+)/).map(part => {
+  const line = blanks ? s.tg.split(/(\s+)/).map(part => {
     if (/^\s+$/.test(part)) return part;
     if (!isWordPart(part)) return esc(part);
     k++;
@@ -492,22 +432,12 @@ function renderListen(s){
     const punct = (part.match(/[.,!?;:…"»“)]+$/) || [""])[0];
     return `<input type="text" class="lgap" data-k="${k}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${Math.max(5, words[k].length + 3)}ch">${esc(punct)}`;
   }).join("") : "";
-  $("#stage").innerHTML = `
-    <div class="task">🎧 Напиши, что услышал</div>
-    <div class="listen-play"><button class="lbig sndbtn" id="lSay" title="Повторить">🔊</button>
-      <button class="btn ghost small sndbtn" id="lSlow">🐢 Медленно</button></div>
-    ${blanks ? `<div class="lt listen-lt">${line}</div>`
-             : `<input type="text" id="lIn" class="linput" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="пиши по-литовски…">`}
-    <div class="muted type-hint" id="typeHint" style="font-size:13px;margin-top:6px">Печатай латиницей; литовские буквы — кнопками ниже.
-      <span id="layoutTip" class="hidden" style="color:var(--accent)">Русская раскладка → перевёл в латиницу автоматически ✨</span></div>
-    ${ltKeysHTML()}
-    <div class="row" style="margin-top:12px"><button class="btn" id="checkBtn">Проверить</button><button class="btn ghost small" id="skipBtn">Не знаю</button></div>
-    <button class="linkbtn" id="noListenBtn">🔇 Не могу сейчас слушать</button>
-    <div id="fb"></div>`;
+  $("#stage").innerHTML = t("play.exercises.napishiChtoUslyshalMedlenno", {blanks: blanks ? `<div class="tg listen-lt">${line}</div>`
+             : t("play.exercises.text"), letterKeysHTML: letterKeysHTML()});
   $("#noListenBtn").onclick = pauseListening;
   applySoundUI();
   const inputs = blanks ? [...document.querySelectorAll(".lgap")] : [$("#lIn")];
-  const targets = blanks ? blanks.map(i => words[i]) : [s.lt];
+  const targets = blanks ? blanks.map(i => words[i]) : [s.tg];
   let last = inputs[0];
   inputs.forEach((inp, i) => {
     wireRuLayout(inp);
@@ -522,10 +452,10 @@ function renderListen(s){
       check(false);
     };
   });
-  wireLtKeys(() => last);
+  wireLetterKeys(() => last);
   // after 🔊 / 🐢 the cursor goes back to the field — the player keeps typing what they just heard
-  $("#lSay").onclick = () => { say(s.lt); if (!last.disabled) last.focus(); };
-  $("#lSlow").onclick = () => { say(s.lt, true); if (!last.disabled) last.focus(); };
+  $("#lSay").onclick = () => { say(s.tg); if (!last.disabled) last.focus(); };
+  $("#lSlow").onclick = () => { say(s.tg, true); if (!last.disabled) last.focus(); };
   inputs[0].focus();
   const check = (skip) => {
     const vals = inputs.map(x => skip ? "" : x.value.trim());
@@ -533,18 +463,19 @@ function renderListen(s){
     const res = res1.includes("bad") ? "bad" : res1.includes("meh") ? "meh" : "ok";
     inputs.forEach((x, i) => { x.disabled = true; x.classList.add(res1[i]); });
     ["#checkBtn","#skipBtn","#ltkeys","#noListenBtn","#typeHint"].forEach(q => { const e = $(q); if (e) e.remove(); });
-    say(s.lt);
+    say(s.tg);
     // blanks → the answer line marks the words that were asked; a short phrase was typed whole → nothing marked
     // 📖 each gap on its own; a short phrase typed whole — word by word
     const ws = {};
     if (blanks) targets.forEach((t, i) => { const k = norm(t); if (k) ws[k] = wsWorst(ws[k], res1[i]); });
-    else Object.assign(ws, typedWordRes(vals[0], s.lt));
-    const bad = blanks ? blanks.filter((b, i) => res1[i] === "bad") : (res === "bad" && vals[0] ? wrongWordIdx(vals[0], s.lt) : null);
+    else Object.assign(ws, typedWordRes(vals[0], s.tg));
+    const bad = blanks ? blanks.filter((b, i) => res1[i] === "bad") : (res === "bad" && vals[0] ? wrongWordIdx(vals[0], s.tg) : null);
+    // i18n-ignore: keyboard layout / stored grade kind: data
     grade(s, res, "на слух «" + targets.join(" … ") + "»", skip || !vals.some(Boolean) ? "(не знаю)" : vals.join(" … "), 0, blanks, ws, bad);
   };
   $("#checkBtn").onclick = () => check(false);
   $("#skipBtn").onclick = () => check(true);
-  say(s.lt);   // the phrase plays at once
+  say(s.tg);   // the phrase plays at once
 }
 // 🔇 "Не могу сейчас слушать": listening off for an hour; this step and every not answered listening step of the
 // lesson / review become build / type; the step is drawn again. "Включить" (listenResume) turns it back on.
@@ -558,7 +489,6 @@ function listenResume(){ store.set(LISTEN_PAUSE_KEY, 0); document.querySelectorA
 function listenOffHTML(){
   const until = listenPausedUntil();
   if (until <= Date.now() || soundMode === "off") return "";
-  return `<div class="listen-off">🎧 Аудирование выключено до ${new Date(until).toLocaleTimeString("ru", {hour: "2-digit", minute: "2-digit"})}
-    <button class="linkbtn" data-listen-on>Включить</button></div>`;
+  return t("play.exercises.audirovanieVyklyucheno", {toLocaleTimeString: fmtTime(new Date(until), {hour: "2-digit", minute: "2-digit"})});
 }
 function wireListenOff(root){ (root || document).querySelectorAll("[data-listen-on]").forEach(b => b.onclick = listenResume); }

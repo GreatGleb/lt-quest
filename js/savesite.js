@@ -17,7 +17,9 @@
 // «only from the icon»). Ticked: the main button / «Не сейчас» turn reminders on (the permission from that tap); with
 // «📲 Установить» the install is a second tap (stage "install"). Not ticked → js/push.js asks after the next lesson.
 const SAVE_KEY = "ltq_save", SAVE_LESSON = "ltq_inlesson", DAY = 864e5, SAVE_AGAIN_DAYS = 30, SAVE_AGAIN_LESSON = 5;
+// i18n-ignore: the VALUES are data sent to the server (it keeps only these exact Russian strings) — the labels the player sees: declineLabel(i)
 const DECLINE_OPTIONS = ["Не понял, как это сделать", "Сохраню потом сам", "Уже есть закладка", "Не буду сюда возвращаться", "Игра не понравилась", "Другое"];
+const declineLabel = i => t(`extras.savesite.decline${i}`);
 let saveWhy = "", installEvt = null, saveStage = "";       // saveStage: "ask" | "install" | "guide" | "survey" — what the window shows
 // the lesson mark of the LAST visit: still there = that visit ended inside a lesson (not by ✕ / the results).
 // A live lesson keeps its mark fresh (every 30 s): a FRESH mark is another open tab, not a visit that ended.
@@ -73,27 +75,30 @@ function saveSiteMaybe(why){
   if (!saveFree()){ setTimeout(() => { if (saveFree() && saveAllowed()) openSave(why); }, 1500); return false; }
   openSave(why); return true;
 }
-const fmtDay = t => new Date(t).toLocaleDateString("ru-RU", {day: "numeric", month: "long"});
+const fmtDay = ms => fmtDate(ms, {day: "numeric", month: "long"});
 // the line under the buttons: when we ask next if «Не сейчас» is pressed now
 function saveNextText(){
   const s = saveState(), at = fmtDay(Date.now() + SAVE_AGAIN_DAYS * DAY);
-  return !s.declines && lessonsDone() < SAVE_AGAIN_LESSON ? `«Не сейчас» — спросим ещё раз после ${SAVE_AGAIN_LESSON}-го урока или ${at}.`
-    : `«Не сейчас» — спросим снова через месяц, ${at}.`;
+  return !s.declines && lessonsDone() < SAVE_AGAIN_LESSON ? t("extras.savesite.seychasSprosimEscheRaz", {SAVE_AGAIN_LESSON, at})
+    : t("extras.savesite.seychasSprosimSnovaCherez", {at});
 }
 function openSave(why){
   saveWhy = why; saveStage = "ask";
   const s = store.get(SAVE_KEY, {}); s.shownAt = Date.now(); store.set(SAVE_KEY, s);
+  saveDrawAsk(why);
+  $("#saveSheet").classList.remove("hidden");
+  setTimeout(() => $("#saveYes").focus(), 50);
+}
+function saveDrawAsk(why){
   const n = lessonsDone();
-  $("#saveTitle").textContent = why === "left" ? "👋 С возвращением!" : "📲 Сохрани сайт";
-  $("#saveBody").innerHTML = `<p>${why === "left" ? "В прошлый раз ты вышел посреди урока — сохрани сайт, чтобы легко вернуться и продолжить."
-    : why === "again" ? (n >= 2 ? `Ты прошёл уже ${n} ${plural(n, "урок", "урока", "уроков")}! Сохрани сайт, чтобы легко возвращаться.`
-      : "Сохрани сайт, чтобы легко возвращаться к урокам.")
-    : "Первый урок пройден! Сохрани сайт, чтобы легко вернуться завтра."}</p>`
-    + (canInstall() ? `<p class="muted" style="font-size:14px">Значок игры появится на экране — открывается как приложение.</p>` : "")
+  $("#saveTitle").textContent = why === "left" ? t("extras.savesite.vozvrascheniem") : t("extras.savesite.sohraniSayt");
+  $("#saveBody").innerHTML = `<p>${why === "left" ? t("extras.savesite.proshlyyRazTyVyshel")
+    : why === "again" ? (n >= 2 ? t("extras.savesite.tyProshelUzheSohrani", {count: tn("extras.savesite.urokov", n)})
+      : t("extras.savesite.sohraniSaytChtobyLegko"))
+    : t("extras.savesite.pervyyUrokProydenSohrani")}</p>`
+    + (canInstall() ? t("extras.savesite.znachokIgryPoyavitsyaEkrane") : "")
     + (typeof pushSaveBlock === "function" ? pushSaveBlock() : "");          // 🔔 «Напоминать заниматься?» (js/push.js)
-  $("#saveActs").innerHTML = `<button class="btn" id="saveYes" type="button">${canInstall() ? "📲 Установить" : "Да, покажи как"}</button><button class="btn ghost" id="saveNo" type="button">Не сейчас</button>
-    <div class="save-later"><p class="muted" id="saveNext">${saveNextText()}</p>
-    <label class="save-never"><input type="checkbox" id="saveNever"><span>Больше не спрашивать <span class="muted">(сохранить можно в «👤 Я»)</span></span></label></div>`;
+  $("#saveActs").innerHTML = t("extras.savesite.seychasBolsheSprashivat", {canInstall: canInstall() ? t("extras.savesite.ustanovit") : t("extras.savesite.daPokazhiKak"), saveNextText: saveNextText()});
   // 🔔 ticked: the browser's permission question comes from THIS tap; the install dialog then needs its own tap
   // (never two system questions from one tap) → the window shows «📲 Установить» once more
   $("#saveYes").onclick = () => {
@@ -102,30 +107,28 @@ function openSave(why){
   };
   $("#saveNo").onclick = () => { if (pushTicked()) pushFromSave(); $("#saveNever").checked ? saveNever() : saveLater(); };
   if (typeof pushSaveWire === "function") pushSaveWire();
-  $("#saveNever").onchange = e => { $("#saveNo").textContent = e.target.checked ? "Закрыть" : "Не сейчас"; $("#saveNext").classList.toggle("hidden", e.target.checked); };
-  $("#saveSheet").classList.remove("hidden");
-  setTimeout(() => $("#saveYes").focus(), 50);
+  $("#saveNever").onchange = e => { $("#saveNo").textContent = e.target.checked ? t("extras.savesite.zakryt") : t("extras.savesite.seychas"); $("#saveNext").classList.toggle("hidden", e.target.checked); };
 }
 const pushTicked = () => typeof pushSaveTicked === "function" && pushSaveTicked();
 // after «🔔 + Установить»: reminders are being turned on (the line: empty while the browser asks, then the loading, then
 // ✅ / ⚠️ — js/push.js pushSaveShow / pushFromSave), the install is one more tap
 function saveInstallStep(){
   saveStage = "install";
-  $("#saveBody").innerHTML = `<p id="savePushMsg" class="push-msg hidden"></p><p>Теперь установи игру — значок появится на экране, открывается как приложение.</p>`;
-  $("#saveActs").innerHTML = `<button class="btn" id="saveInstall" type="button">📲 Установить</button><button class="btn ghost" id="saveNo" type="button">Не сейчас</button>`;
+  $("#saveBody").innerHTML = t("extras.savesite.teperUstanoviIgruZnachok");
+  $("#saveActs").innerHTML = t("extras.savesite.ustanovitSeychas");
   $("#saveInstall").onclick = saveInstall;
   $("#saveNo").onclick = saveLater;
   pushSaveShow();
   setTimeout(() => $("#saveInstall").focus(), 50);
 }
-const saveWhere = () => `«👤 Я» → «${canInstall() ? "📲 Установить приложение" : "📲 Сохранить сайт"}»`;
+const saveWhere = () => t("extras.savesite.ya", {canInstall: canInstall() ? t("extras.savesite.ustanovitPrilozhenie") : t("extras.savesite.sohranitSayt")});
 // «Не сейчас» / ✕ / Esc on the question: ask again later (the first time: the 5th lesson or 30 days)
 function saveLater(){
   const s = saveState(), now = Date.now();
   s.declines = (s.declines || 0) + 1; s.noAt = now; s.nextAt = now + SAVE_AGAIN_DAYS * DAY;
   s.afterLesson = s.declines === 1 && lessonsDone() < SAVE_AGAIN_LESSON ? SAVE_AGAIN_LESSON : 0;
   store.set(SAVE_KEY, s); closeSave();
-  if (s.declines === 1) toast(`👌 Хорошо. Сохранить можно в ${saveWhere()}.`, {ms: 4000});
+  if (s.declines === 1) toast(t("extras.savesite.horoshoSohranitMozhno", {saveWhere: saveWhere()}), {ms: 4000});
 }
 // the browser's own install dialog straight from our button; «Отмена» there = «Не сейчас»
 async function saveInstall(){
@@ -134,7 +137,7 @@ async function saveInstall(){
   const fromAsk = saveStage === "ask" || saveStage === "install"; closeSave();
   let outcome = "";
   try { e.prompt(); outcome = ((await e.userChoice) || {}).outcome; } catch(err){}
-  if (outcome === "accepted"){ saveInstalled(); toast("✅ Готово — значок игры на экране."); }
+  if (outcome === "accepted"){ saveInstalled(); toast(t("extras.savesite.gotovoZnachokIgryEkrane")); }
   else if (outcome === "dismissed" && fromAsk) saveLater();
 }
 // 🔔 still turning on → its loading moves to a ⏳ toast (js/push.js)
@@ -155,25 +158,21 @@ function saveGuide(){
   const s = store.get(SAVE_KEY, {}); s.yes = 1; store.set(SAVE_KEY, s);
   const d = device(), mac = /Mac/.test(navigator.platform || ua);
   const how = {
-    inapp: `<p>Ты открыл игру внутри приложения (Telegram, Instagram…) — здесь сайт не сохранить.</p>
-      <ol><li>Нажми <b>⋯</b> или <b>⋮</b> вверху.</li><li>Выбери <b>«Открыть в браузере»</b>.</li><li>Там открой это окно снова: «👤 Я» → «📲 Сохранить сайт».</li></ol>`,
-    ios: `<ol><li>Внизу Safari нажми <b>Поделиться</b> <span aria-hidden="true">⬆️</span>.</li><li>Выбери <b>«На экран „Домой“»</b> → «Добавить».</li></ol>
-      <p class="muted">Значок на экране «Домой» — отдельная память: без аккаунта прогресс из браузера туда не перейдёт.</p>`,
-    android: installEvt ? `<p>Нажми кнопку — значок игры появится на экране телефона.</p>`
-      : `<ol><li>В Chrome нажми <b>⋮</b> вверху справа.</li><li>Выбери <b>«Добавить на главный экран»</b> (или «Установить приложение»).</li></ol>`,
-    firefox: `<ol><li>В Firefox нажми <b>⋮</b> (справа вверху или внизу).</li><li>Выбери <b>«Установить»</b> (или «Добавить на главный экран»).</li></ol>`,
-    macsafari: `<ol><li>В Safari открой меню <b>Файл</b>.</li><li>Выбери <b>«Добавить в Dock»</b> — игра откроется как приложение.</li></ol>
-      <p class="muted">Или просто закладка: <b>⌘ + D</b>.</p>`,
-    pc: `<p>Нажми <b>${mac ? "⌘ + D" : "Ctrl + D"}</b> — сайт сохранится в закладки.</p>${installEvt ? `<p>Или установи игру как приложение — кнопкой ниже.</p>` : ""}`
+    inapp: t("extras.savesite.tyOtkrylIgruVnutri"),
+    ios: t("extras.savesite.vnizuSafariNazhmiPodelitsya"),
+    android: installEvt ? t("extras.savesite.nazhmiKnopkuZnachokIgry")
+      : t("extras.savesite.chromeNazhmiVverhuSprava"),
+    firefox: t("extras.savesite.firefoxNazhmiSpravaVverhu"),
+    macsafari: t("extras.savesite.safariOtkroyMenyuFayl"),
+    pc: t("extras.savesite.nazhmiSaytSohranitsyaZakladki", {mac: mac ? "⌘ + D" : "Ctrl + D", installEvt: installEvt ? t("extras.savesite.ustanoviIgruKakPrilozhenie") : ""})
   }[d];
-  const guest = !AUTH ? `<div class="save-guest"><p>👤 Ты играешь как гость — прогресс хранится только в этом браузере. Создай аккаунт, чтобы не потерять его.</p>
-      ${CLOUD_URL ? `<button class="btn ghost small" id="saveAcc" type="button">Создать аккаунт</button>` : ""}</div>` : "";
-  $("#saveTitle").textContent = "📲 Как сохранить сайт";
+  const guest = !AUTH ? t("extras.savesite.tyIgraeshKakGost", {CLOUD_URL: CLOUD_URL ? t("extras.savesite.sozdatAkkaunt") : ""}) : "";
+  $("#saveTitle").textContent = t("extras.savesite.kakSohranitSayt");
   // «🔔 + Да, покажи как»: the reminders' loading / result line on top of the guide
   const pushLine = typeof PUSH !== "undefined" && PUSH.saving ? `<p id="savePushMsg" class="push-msg hidden"></p>` : "";
-  $("#saveBody").innerHTML = pushLine + how + guest + `<p class="muted" style="font-size:13px">Без интернета игра не откроется — нужна сеть.</p>`;
-  $("#saveActs").innerHTML = (canInstall() ? `<button class="btn" id="saveInstall" type="button">📲 Установить</button>` : "")
-    + `<button class="btn ${canInstall() ? "ghost" : ""}" id="saveDone" type="button">Готово</button>`;
+  $("#saveBody").innerHTML = pushLine + how + guest + t("extras.savesite.bezInternetaIgraOtkroetsya");
+  $("#saveActs").innerHTML = (canInstall() ? t("extras.savesite.ustanovit2") : "")
+    + t("extras.savesite.gotovo", {canInstall: canInstall() ? "ghost" : ""});
   $("#saveDone").onclick = closeSave;
   const i = $("#saveInstall");
   if (i) i.onclick = saveInstall;
@@ -187,26 +186,23 @@ function saveNever(){
   saveSurvey();
 }
 // the survey closed without sending: still say where to find it
-function saveSurveyClose(){ const b = $("#saveBetter"); if (b) b.value = ""; closeSave(); toast(`👌 Хорошо, больше не спросим. Сохранить можно в ${saveWhere()}.`, {ms: 4000}); }
+function saveSurveyClose(){ const b = $("#saveBetter"); if (b) b.value = ""; closeSave(); toast(t("extras.savesite.horoshoBolsheSprosimSohranit", {saveWhere: saveWhere()}), {ms: 4000}); }
 function saveSurvey(){
   saveStage = "survey";
-  $("#saveTitle").textContent = "Почему не хочешь сохранить?";
-  $("#saveBody").innerHTML = `<p class="muted" style="margin-top:0">Можно выбрать несколько — это поможет сделать игру лучше.</p>
-    <div class="save-opts">${DECLINE_OPTIONS.map((o, i) => `<label class="save-opt"><input type="checkbox" value="${esc(o)}" data-o="${i}"> ${esc(o)}</label>`).join("")}</div>
-    <div class="task" style="margin:12px 0 6px">Что сделать лучше?</div>
-    <textarea id="saveBetter" maxlength="1000" rows="3" placeholder="по желанию"></textarea><div class="muted" id="saveMsg" style="min-height:20px"></div>`;
-  $("#saveActs").innerHTML = `<button class="btn" id="saveSend" type="button">Отправить</button><button class="btn ghost" id="saveLater" type="button">Не сейчас</button>`;
+  $("#saveTitle").textContent = t("extras.savesite.pochemuHocheshSohranit");
+  $("#saveBody").innerHTML = t("extras.savesite.mozhnoVybratNeskolkoEto", {join: DECLINE_OPTIONS.map((o, i) => `<label class="save-opt"><input type="checkbox" value="${esc(o)}" data-o="${i}"> ${esc(declineLabel(i))}</label>`).join("")});
+  $("#saveActs").innerHTML = t("extras.savesite.otpravitSeychas");
   $("#saveLater").onclick = saveSurveyClose;
   $("#saveSend").onclick = async () => {
     const why = [...document.querySelectorAll("#saveSheet .save-opt input:checked")].map(x => x.value), better = $("#saveBetter").value.trim();
-    if (!why.length && !better){ $("#saveMsg").textContent = "Отметь причину или напиши пару слов — или нажми «Не сейчас»."; return; }
+    if (!why.length && !better){ $("#saveMsg").textContent = t("extras.savesite.otmetPrichinuNapishiParu"); return; }
     $("#saveBetter").value = ""; closeSave();
-    const where = `Сохранить сайт можно в ${saveWhere()}.`;
+    const where = t("extras.savesite.sohranitSaytMozhno", {saveWhere: saveWhere()});
     if (!CLOUD_URL){ toast(`👌 ${where}`); return; }
     const body = {why, better, from: saveWhy, device: device()};
     if (!AUTH) body.guest = guestCode();
-    try { await call("decline", body); toast(`🙏 Спасибо! Ответ отправлен. ${where}`); }
-    catch(e){ if (!/unknown path/.test(e.message || "")) toast("⚠️ Не отправилось: " + esc(e.message)); else toast(`👌 ${where}`); }
+    try { await call("decline", body); toast(t("extras.savesite.spasiboOtvetOtpravlen", {where})); }
+    catch(e){ if (!/unknown path/.test(e.message || "")) toast(t("extras.savesite.otpravilos", {message: esc(e.message)})); else toast(`👌 ${where}`); }
   };
 }
 // «👤 Я»: «📲 Установить приложение» when the browser can install by a button, else «📲 Сохранить сайт» (the guide);
@@ -215,7 +211,7 @@ function saveProfileBtn(){
   const b = document.getElementById("saveSiteBtn");
   if (!b) return;
   b.classList.toggle("hidden", installed() || !!store.get(SAVE_KEY, {}).installed);
-  b.textContent = canInstall() ? "📲 Установить приложение" : "📲 Сохранить сайт";
+  b.textContent = canInstall() ? t("extras.savesite.ustanovitPrilozhenie") : t("extras.savesite.sohranitSayt");
   b.onclick = () => { saveWhy = "profile"; if (canInstall()) saveInstall(); else { $("#saveSheet").classList.remove("hidden"); saveGuide(); } };
 }
 $("#saveClose").onclick = dismissSave;
@@ -258,3 +254,22 @@ function saveSiteStart(){
   else if (saveState().declines && saveDue(saveState())) savePend("again", true);   // 30 days after «Не сейчас» are over
   setTimeout(saveTryPending, 300);
 }
+
+// Я4d: a language switch with the window open: the stage in view is drawn again (what is ticked / typed stays)
+onUiLang(() => {
+  saveProfileBtn();
+  if ($("#saveSheet").classList.contains("hidden")) return;
+  if (saveStage === "ask"){
+    const ticked = typeof pushSaveTicked === "function" && pushSaveTicked(), never = $("#saveNever") && $("#saveNever").checked;
+    saveDrawAsk(saveWhy);
+    if (ticked && $("#savePush")){ $("#savePush").checked = true; $("#savePushWrap").classList.remove("hidden"); }
+    if (never){ $("#saveNever").checked = true; $("#saveNever").onchange({target: $("#saveNever")}); }
+  } else if (saveStage === "install") saveInstallStep();
+  else if (saveStage === "guide") saveGuide();
+  else if (saveStage === "survey"){
+    const on = [...document.querySelectorAll("#saveSheet .save-opt input:checked")].map(x => x.dataset.o), txt = $("#saveBetter").value;
+    saveSurvey();
+    on.forEach(i => { const c = document.querySelector(`#saveSheet .save-opt input[data-o="${i}"]`); if (c) c.checked = true; });
+    $("#saveBetter").value = txt;
+  }
+});

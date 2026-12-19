@@ -1,17 +1,29 @@
 // LT Quest — core: built-in lessons (none), storage, helpers, global state, server calls, saving progress
 
 // ---------- built-in lessons ----------
-// The site's own lessons (✓ LT Quest) are pushed here by js/builtin.js: the starter chapter «🧳 Svetimas lagaminas».
+// The site's own lessons (✓ LT Quest) are pushed here by content/<course>/<ntLang>/builtin.js (js/content.js loads the one of the current course + interface language): the starter chapter «🧳 Svetimas lagaminas».
 // Every other lesson is a player's (🔒 личный or 🌐 общий, stage 4.3). The tests add «☕ Café Quest» here
 // (tests/fixtures/starter.js via tests/mksite.sh); STARTER is that fixture (null on the site).
 var STARTER = null;
+// Я2: every lesson pushed here (builtin.js, the test fixture) goes through the normaliser — an old `lt`/`ru` one too (js/norm.js)
 const BUILTIN = [];
+BUILTIN.push = (...a) => Array.prototype.push.call(BUILTIN, ...a.map(p => normPack(p)));
 
 // ---------- storage (best-effort) ----------
 const store = {
   get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},
   set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}
 };
+// Ключ localStorage с данными игрока: у курса lt — как был (старые браузеры ничего не теряют), у других — с суффиксом «~курс».
+// Ключи интерфейса (тема, Aa, звук, ltq_intro, ltq_save…) идут без ckey.
+const ckey = name => CURRENT_COURSE === "lt" ? name : name + "~" + CURRENT_COURSE;
+// Я3: the config of the learned language (js/langs/<code>.js): the one accessor of everything language-specific
+// Я6: a course is a config with `available: true`; a saved one that is gone / not available (a config removed, a draft) → lt.
+// `let`: setCourse() (js/langpick.js) switches the course on the fly.
+const courseAvailable = c => !!(window.LANGS[c] && window.LANGS[c].available);
+const courseList = () => Object.values(window.LANGS).filter(c => c.available);
+if (!courseAvailable(CURRENT_COURSE)) CURRENT_COURSE = "lt";
+let LANG = window.LANGS[CURRENT_COURSE];
 const $ = s => document.querySelector(s);
 
 // ---------- focus after a window / screen closes ----------
@@ -40,7 +52,7 @@ let shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random
 const isWordPart = w => /[\p{L}\p{N}]/u.test(w);
 const tokens = s => s.split(/\s+/).map(w=>w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"")).filter(isWordPart);
 const norm = s => s.toLowerCase().replace(/[.,!?;:…„"«»“()\-–—]/g,"").replace(/\s+/g," ").trim();
-const plain = s => norm(s).normalize("NFD").replace(/[̀-ͯ]/g,"");
+const plain = s => LANG.fold(norm(s));
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function glossFor(s, w){
   const g = s.words||{};
@@ -50,20 +62,20 @@ function glossFor(s, w){
 }
 // Same estimate as assessLevel_ in gas/Code.gs (server is authoritative in cloud mode).
 function assessLevel(sentences){
-  const SUB = "kad kuris kuri kurie kurios kurį kurią kurio kuriame nes jeigu jei kai nors todėl kadangi tačiau lyg kol".split(" ");
+  const SUB = LANG.subWords;
   let words=0, letters=0, long=0, sub=0, commas=0;
   sentences.forEach(s=>{
-    const w = s.lt.split(/\s+/).map(x=>x.replace(/[^\p{L}]/gu,"")).filter(Boolean);
+    const w = s.tg.split(/\s+/).map(x=>x.replace(/[^\p{L}]/gu,"")).filter(Boolean);
     words += w.length; letters += w.reduce((a,x)=>a+x.length,0);
     if (w.length>7) long++;
     if (w.some(x=>SUB.includes(x.toLowerCase()))) sub++;
-    commas += (s.lt.match(/,/g)||[]).length;
+    commas += (s.tg.match(/,/g)||[]).length;
   });
   const n = sentences.length||1, W = words/n, L = letters/Math.max(words,1);
   const score = 0.45*(W-3) + 0.5*(L-5.5) + 2*(long/n) + 2*(sub/n) + 0.6*(commas/n);
   return { level: score<1?"A1":score<2.5?"A2":score<6.5?"B1":"B2", score: Math.round(score*100)/100 };
 }
-const sentKey = l => (l.sentences||[]).map(s=>s.lt.toLowerCase()).sort().join("|");
+const sentKey = l => (l.sentences||[]).map(s=>s.tg.toLowerCase()).sort().join("|");
 const lessonEmoji = l => l.emoji || (((l.sentences||[])[0]||{}).emoji||[])[0] || "📘";
 const lessonCount = l => l.count != null ? l.count : (l.sentences||[]).length;
 const levelBadge = lv => `<span class="lv lv-${esc(lv||"")}">${esc(lv||"?")}</span>`;
@@ -100,7 +112,7 @@ function toast(html, opt = {}){
   t = document.createElement("div");
   t.className = "toast t-" + kind; t._html = html; t._keep = !!opt.keep;
   if (kind === "err") t.setAttribute("role", "alert");
-  t.innerHTML = `<div class="toast-body">${html}</div><button type="button" class="toast-x" aria-label="Закрыть" title="Закрыть">✕</button>`;
+  t.innerHTML = `<div class="toast-body">${html}</div><button type="button" class="toast-x" aria-label="${I18N.t("core.core.close")}" title="${I18N.t("core.core.close")}">✕</button>`;
   const text = t.querySelector(".toast-body").textContent;
   t._ms = kind === "wait" ? 0 : opt.ms || Math.max(Math.min(inLesson() && kind !== "err" ? 5000 : 12000, Math.max(5000, 4000 + 60 * text.length)),
     kind === "err" ? 9000 : 0, t.querySelector("a,[data-ask],[data-asklist]") ? 10000 : 0);
@@ -164,25 +176,37 @@ let AT = {v:2, packs:{}, attempts:[]};
 let G = null;
 
 // ---------- server ----------
+// Я2: the body carries `fmt: 2` = «answer me with the phrase fields tg / nt»; a server (or an old tab's request) without it speaks lt / ru.
+// Whatever comes back goes through normMsg (js/norm.js) anyway, so an answer in the old format is harmless.
 const REQ_TIMEOUT = 15000, LOADER_DELAY = 300;
 // connection problems / timeouts are marked .net — the UI offers a retry for them
 const netError = m => Object.assign(new Error(m), {net:true});
+// Я2: until an answer carries the marker `fmt: 2` (only a server that knows tg/nt sends it) the bodies go in the OLD format (lt/ru) —
+// a pre-Я2 server would drop tg/nt phrases silently. Remembered for the tab (sessionStorage) so a reload does not start over.
+let WIRE_NEW = (() => { try { return sessionStorage.getItem("ltq_wire") === "2"; } catch(e){ return false; } })();
 let CALLS = 0;   // requests on their way (js/version.js waits for them before a reload)
+// Я8 (B1): the answer to a request of a course that is no longer the current one is never used for the new course (it would merge
+// the old course's progress into the new one): such an answer is dropped with a `stale` error (no message shown, see staleQuiet).
+const COURSE_PATHS = new Set(["progress", "session", "srs", "state", "lessons", "lesson", "add-lesson", "append-lessons", "lessons-status", "lessons-usage", "lessons-access", "admin-import"]);
+const staleQuiet = e => !!(e && e.stale);
 async function call(path, body, timeout = REQ_TIMEOUT){
+  const course = CURRENT_COURSE;
   const ctl = new AbortController(), timer = setTimeout(()=>ctl.abort(), timeout);
   let r, j;
   CALLS++;
   try {
     try {
       r = await fetch(CLOUD_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal: ctl.signal,
-        body: JSON.stringify({path, token: AUTH && AUTH.token, body: body || {}})});
-    } catch(e){ throw netError(e.name === "AbortError" ? "сервер не ответил за 15 секунд" : "нет связи с сервером — проверь интернет"); }
+        body: JSON.stringify({path, token: AUTH && AUTH.token, body: {course, ntLang: uiNtLang(), ...(WIRE_NEW ? (body || {}) : oldMsg(body || {})), fmt: 2}})});
+    } catch(e){ throw netError(e.name === "AbortError" ? t("core.core.serverOtvetil15Sekund") : t("core.core.netSvyaziServeromProver")); }
     try { j = await r.json(); }
-    catch(e){ throw netError(e.name === "AbortError" ? "сервер не ответил за 15 секунд" : "сервер ответил непонятно — попробуй ещё раз"); }
+    catch(e){ throw netError(e.name === "AbortError" ? t("core.core.serverOtvetil15Sekund") : t("core.core.serverOtvetilNeponyatno")); }
   } finally { clearTimeout(timer); CALLS--; }
-  if (j.error === "auth"){ AUTH = null; CLOUD = false; store.set("ltq_auth", null); throw new Error("нужно войти заново"); }
-  if (j.error) throw new Error(j.error);
-  return j;
+  if (j && j.fmt === 2 && !WIRE_NEW){ WIRE_NEW = true; try { sessionStorage.setItem("ltq_wire", "2"); } catch(e){} }
+  if (course !== CURRENT_COURSE && COURSE_PATHS.has(path)) throw Object.assign(new Error("the course changed while the request was on its way"), {stale: true});
+  if (j.error === "auth"){ AUTH = null; CLOUD = false; store.set("ltq_auth", null); throw new Error(t("core.core.nuzhnoVoytiZanovo")); }
+  if (j.error) throw Object.assign(new Error(serverMsg(j)), j.code ? {code: j.code, vars: j.vars} : {});   // Я4: an answer with a `code` is shown in the interface language (js/i18n.js)
+  return normMsg(j, {course});   // Я2: an answer in the old format (an older server) is turned into tg/nt; `fmt: 2` asks for the new one
 }
 
 // Runs fn() — a Google Sheets request — and shows its state inside `box` only (never over the whole page):
@@ -193,10 +217,19 @@ async function call(path, body, timeout = REQ_TIMEOUT){
 // them (the «↻» in the page can be redrawn away, this set can't).
 // quiet=true: no spinner in the box (the pressed button spins itself, see btnSpin); onTry / onFail: each try starts / fails.
 const UNSAVED = new Set();
-function withLoader(box, text, fn, {fail = "Не удалось загрузить, попробуй ещё раз", wait = true, okText = "", quiet = false, onTry, onFail} = {}){
+// course: the save belongs to this course (Я8). If another course is current when it runs: the first try is dropped (the data of the old
+// course must not go out under the new one), a retry stays pending (it stays in UNSAVED until the player is back in that course).
+function withLoader(box, text, fn, {fail = t("core.core.udalosZagruzitPoprobuyEsche"), wait = true, okText = "", quiet = false, onTry, onFail, course} = {}){
   return new Promise((resolve, reject) => {
-    let settled = false;
+    let settled = false, tried = false;
     const run = () => {
+      if (course && course !== CURRENT_COURSE){
+        if (!tried){ UNSAVED.delete(run); settled = true; resolve(); return Promise.resolve(); }
+        if (box) box.innerHTML = `<span class="ld err">⚠️ ${esc(fail)}</span> <button class="btn ghost small ld-retry">${I18N.t("core.core.retry")}</button>`;
+        if (box && box.querySelector(".ld-retry")) box.querySelector(".ld-retry").onclick = run;
+        UNSAVED.add(run); return Promise.resolve();
+      }
+      tried = true;
       if (onTry) onTry();
       if (!box) return Promise.resolve().then(fn).then(v=>{ UNSAVED.delete(run); settled = true; resolve(v); },
         e=>{ if (!wait && e.net) UNSAVED.add(run); if (onFail) onFail(); reject(e); });
@@ -210,8 +243,8 @@ function withLoader(box, text, fn, {fail = "Не удалось загрузит
       }, e=>{
         clearTimeout(t);
         if (!e.net){ box.innerHTML = ""; if (!settled){ settled = true; reject(e); } return; }
-        box.innerHTML = small ? `<button class="ld-retry ld-err-chip" title="${esc(fail)}">⚠️ ${esc(mini ? "не сохранилось" : fail)} ↻</button>`
-                              : `<span class="ld err">⚠️ ${esc(fail)}</span> <button class="btn ghost small ld-retry">↻ Повторить</button>`;
+        box.innerHTML = small ? `<button class="ld-retry ld-err-chip" title="${esc(fail)}">⚠️ ${esc(mini ? I18N.t("core.core.sohranilos") : fail)} ↻</button>`
+                              : `<span class="ld err">⚠️ ${esc(fail)}</span> <button class="btn ghost small ld-retry">${I18N.t("core.core.retry")}</button>`;
         box.querySelector(".ld-retry").onclick = run;
         if (!wait) UNSAVED.add(run);
         if (onFail) onFail();
@@ -242,8 +275,9 @@ const pushProgress = async (replace) => {
   const srs = typeof SRS !== "undefined" ? SRS.pending() : [];
   const body = srs.length ? {progress, srs} : {progress};
   if (replace === true) body.replace = true;
-  const r = await call("progress", body);
-  if (srs.length && r && r.srs != null) SRS.savedCards(srs);
+  let r;
+  try { r = await call("progress", body); } catch(e){ if (staleQuiet(e)) return null; throw e; }   // the course changed meanwhile: nothing of it is taken in
+  if (srs.length && r && r.srs > 0) SRS.savedCards(srs);   // srs: 0 for a sent deck = an older server took nothing: keep them pending
   if (r && r.progress && typeof r.progress === "object") progressTakeIn(r.progress);
   return r;
 };
@@ -257,8 +291,8 @@ function saveProgress(opt){
   progress.xp = xp;
   if (typeof actSaved === "function") actSaved();   // ⏱ the day's active time goes with this save (js/activetime.js)
   const replace = !!(opt && opt.replace);
-  if (CLOUD) return withLoader(saveBox(), "сохраняю прогресс…", () => pushProgress(replace), {fail:"Не удалось сохранить, попробуй ещё раз", wait:false})
-    .catch(e=>{ if (!e.net) toast("⚠️ Прогресс не сохранился: "+esc(e.message)); });
-  store.set("ltq_progress", progress);
+  if (CLOUD) return withLoader(saveBox(), t("core.core.sohranyayuProgress"), () => pushProgress(replace), {fail:t("core.core.udalosSohranitPoprobuyEsche"), wait:false, course: CURRENT_COURSE})
+    .catch(e=>{ if (!e.net && !staleQuiet(e)) toast(t("core.core.progressSohranilsya", {message: esc(e.message)})); });
+  store.set(ckey("ltq_progress"), progress);
   return Promise.resolve();
 }
