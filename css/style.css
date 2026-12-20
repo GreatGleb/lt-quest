@@ -1538,3 +1538,8 @@ body[data-screen="play"] .wrap{overflow-x:clip}
 :root[data-course=sk] .tz-go{--ring:var(--accent-text)}
 :root[data-course=sk][data-theme=light] .tz-card{box-shadow:inset 0 1px 0 #fff,0 30px 60px -32px rgba(15,30,60,.35),0 24px 48px -30px color-mix(in srgb,var(--accent) 55%,transparent)}
 :root[data-course=sk] .sc.fire b{text-shadow:0 1px 2px rgba(90,0,5,.5)}
+
+/* Я9: the start-screen picture follows the course teaser — lt: the suitcase (Svetimas lagaminas), sk: the key (Nesprávny kľúč) */
+.tz-ill-key{display:none}
+:root[data-course=sk] .tz-ill-key{display:block}
+:root[data-course=sk] .tz-ill-bag{display:none}
