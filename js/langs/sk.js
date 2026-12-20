@@ -30,8 +30,8 @@ window.LANGS.sk = {
     "mama otec dieťa pes mačka kniha deň noc ráno večer veľký malý pekný dobrý nový starý s bez v z na pri a ale").split(" "),
   hello: "Ahoj!",
   praise: {ok: ["Správne! ✅", "Výborne! 🎉", "Super! 💪", "Veľmi dobre! ⭐"], bad: "Nie celkom… 😅", done: ["Výborne!", "Dobre!", "Ešte raz!"]},
-  teaser: {pre: "Ale v ", word: "kufri", post: " nie sú jej veci!",
-    gloss: {ru: "в чемодане", en: "in the suitcase"}, tr: {ru: "Но в чемодане не её вещи!", en: "But it's not her things in the suitcase!"}},
+  teaser: {pre: "To je kľúč od ", word: "schránky", post: "!",     // the hook of chapter 1 «Nesprávny kľúč» (sk-kluc-2)
+    gloss: {ru: "от почтового ящика", en: "of the mailbox"}, tr: {ru: "Это ключ от почтового ящика!", en: "It's the mailbox key!"}},
   promptNames: {
     ru: {nom: "словацкий", gen: "словацкого", nomCap: "Словацкий"},
     en: {nom: "Slovak", gen: "Slovak", nomCap: "Slovak"},
