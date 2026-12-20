@@ -1543,3 +1543,13 @@ body[data-screen="play"] .wrap{overflow-x:clip}
 .tz-ill-key{display:none}
 :root[data-course=sk] .tz-ill-key{display:block}
 :root[data-course=sk] .tz-ill-bag{display:none}
+
+/* Я9: the course chips of the start screen (js/langpick.js renderStartCourses) */
+.tz-courses{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.tz-courses.hidden{display:none}
+.tz-course{appearance:none;border:1.5px solid var(--line);background:var(--surface);color:var(--text, inherit);
+  font:inherit;font-size:15px;font-weight:700;padding:8px 14px;border-radius:999px;cursor:pointer;line-height:1.2;
+  transition:background .15s,border-color .15s,color .15s}
+.tz-course.on{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.tz-course:focus-visible{outline:3px solid var(--accent-hi, var(--accent));outline-offset:2px}
+@media (max-height:700px){ .tz-courses{margin-bottom:8px} .tz-course{padding:6px 12px;font-size:14px} }

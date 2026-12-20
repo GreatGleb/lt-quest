@@ -12,6 +12,9 @@
 const langFlag = c => (c && c.flag) || "🏳️";
 const uiLangList = () => i18nPickable().map(c => ({code: c, ...I18N.langs[c]}));
 const courseChoices = () => courseList();
+// Я9: a course by the name in the INTERFACE language («🇸🇰 Словацкий»), not its own name («Slovenčina») — a Russian speaker
+// may not know how a language calls itself
+const courseUiName = c => { const n = c.uiNames || {}; return (n[UI_LANG] && n[UI_LANG].nomCap) || (n.ru && n.ru.nomCap) || c.name; };
 
 // ---------- the course ----------
 let courseBusy = false;
@@ -85,7 +88,7 @@ function renderLangCard(){
     prof.insertBefore(card, theme ? theme.closest(".card") : null);
   }
   const seg = (attr, items, cur, label) => `<div class="seg-sw lang-sw" role="group" aria-label="${esc(label)}">` +
-    items.map(x => `<button type="button" ${attr}="${esc(x.code)}" class="${x.code === cur ? "on" : ""}" aria-pressed="${x.code === cur}">${langFlag(x)} ${esc(x.name)}</button>`).join("") + `</div>`;
+    items.map(x => `<button type="button" ${attr}="${esc(x.code)}" class="${x.code === cur ? "on" : ""}" aria-pressed="${x.code === cur}">${langFlag(x)} ${esc(attr === "data-course" ? courseUiName(x) : x.name)}</button>`).join("") + `</div>`;
   card.innerHTML =
     (uis.length > 1 ? `<div class="theme-row lang-row"><div><div class="task" style="margin:0">${t("core.langpick.yazykInterfeysa")}</div></div>${seg("data-ui", uis, UI_LANG, t("core.langpick.yazykInterfeysa"))}</div>` : "") +
     (cs.length > 1 ? `<div class="theme-row lang-row"><div><div class="task" style="margin:0">${t("core.langpick.kakoyYazykUchish")}</div><div class="muted" style="font-size:13px">${t("core.langpick.dannyeKursaSvoi")}</div></div>${seg("data-course", cs, CURRENT_COURSE, t("core.langpick.kakoyYazykUchish"))}</div>` : "");
@@ -104,8 +107,31 @@ function renderCourseBits(){
   if (n && n.nodeType === 3 && LANG.flag) n.nodeValue = n.nodeValue.replace(/^\S+/, LANG.flag);
   if (typeof teaserCourse === "function") teaserCourse();
 }
-document.addEventListener("DOMContentLoaded", () => { if (CURRENT_COURSE !== HTML_COURSE) applyStatic(document, true); renderCourseFlag(); renderCourseBits(); });
-function renderLangUi(){ renderCourseFlag(); renderCourseBits(); if (activeTab === "profile" && !$("#home").classList.contains("hidden")) renderLangCard(); }
+document.addEventListener("DOMContentLoaded", () => { if (CURRENT_COURSE !== HTML_COURSE) applyStatic(document, true); renderCourseFlag(); renderCourseBits(); renderStartCourses(); });
+// ---------- Я9: the course on the start screen (before sign-in) ----------
+// Chips «🇱🇹 Литовский | 🇸🇰 Словацкий» above the offer: a tap switches at once the offer, the phrase card, the colours and the
+// sign-in greeting — and is saved (ltq_course), so «Какой язык учишь?» is not asked after the sign-in. Before the sign-in no data of
+// a course is loaded yet (init() stops at showAuth; content and progress load after it), so this switch needs no init().
+function renderStartCourses(){
+  const box = $("#tzCourses"); if (!box) return;
+  const cs = courseChoices();
+  box.classList.toggle("hidden", cs.length < 2);
+  if (cs.length < 2){ box.innerHTML = ""; return; }
+  box.setAttribute("aria-label", t("core.langpick.kakoyYazykUchish"));
+  box.innerHTML = cs.map(c => `<button type="button" class="tz-course${c.code === CURRENT_COURSE ? " on" : ""}" data-course="${esc(c.code)}" aria-pressed="${c.code === CURRENT_COURSE}">${langFlag(c)} ${esc(courseUiName(c))}</button>`).join("");
+  box.querySelectorAll("[data-course]").forEach(b => b.onclick = () => startCourse(b.dataset.course));
+}
+function startCourse(code){
+  if (!courseAvailable(code)) return;
+  if (document.body.dataset.screen !== "auth") return setCourse(code);   // signed in meanwhile: the full switch
+  CURRENT_COURSE = code; LANG = window.LANGS[code]; store.set("ltq_course", code);
+  courseReset();
+  applyStatic(document, true);
+  courseMark(); if (typeof applyTheme === "function") applyTheme();
+  renderLangUi();
+  const c = $("#teaserCard"); if (c) c.classList.remove("shown", "saying");   // the new phrase starts hidden again
+}
+function renderLangUi(){ renderCourseFlag(); renderCourseBits(); renderStartCourses(); if (activeTab === "profile" && !$("#home").classList.contains("hidden")) renderLangCard(); }
 onUiLang(renderLangUi);
 
 // ---------- the first visit: «Какой язык учишь?» (only with more than one course) ----------
@@ -116,7 +142,7 @@ function courseAskNeeded(){
 function courseAskDraw(sh){
   sh.querySelector("#courseAskTitle").textContent = t("core.langpick.kakoyYazykUchish2");
   sh.querySelector("#courseAskBody").innerHTML = courseChoices().map(c =>
-    `<button type="button" class="btn ghost course-opt" data-course="${esc(c.code)}">${langFlag(c)} ${esc(c.name)}</button>`).join("");
+    `<button type="button" class="btn ghost course-opt" data-course="${esc(c.code)}">${langFlag(c)} ${esc(courseUiName(c))}</button>`).join("");
   sh.querySelectorAll("[data-course]").forEach(b => b.onclick = () => courseAskClose(b.dataset.course));
 }
 function courseAskClose(code){
