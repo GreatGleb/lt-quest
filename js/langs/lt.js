@@ -28,6 +28,7 @@ window.LANGS = window.LANGS || {};
 //                   results title: ≥ 90 % / ≥ 70 % / less) — js/play.js, js/report.js
 //   stopWords     — Я9: frequent function words, lower case WITHOUT diacritics (compared with plain()): no 🔁 / «освежено» for them (js/duewords.js)
 //   commonWords   — Я9: frequent A1 words: fallback distractors of exercises for a player with few phrases (js/review.js)
+//   favicon       — Я9: optional, the tab icon (data: URL); none = the one of index.html (lt)
 //   hello         — Я9: the greeting of the sign-in sheet («Sveiki!»; index.html has lt's)
 //   teaser        — Я9: optional, the phrase of the start screen card {pre, word, post, gloss.<ui>, tr.<ui>} (js/teaser.js);
 //                   none = the one of index.html («Bet lagamine ne jos daiktai!», lt)

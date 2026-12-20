@@ -30,7 +30,12 @@ const HTML_COURSE = "lt";
 const langPraise = () => LANG.praise || {ok: ["✅", "🎉", "💪", "⭐"], bad: "😅", done: ["🏆", "🎉", "💪"]};
 let LANG = window.LANGS[CURRENT_COURSE];
 // Я9: the course on <html data-course> — its colours (css/style.css «course theme»); set before the first paint by index.html
-const courseMark = () => { const h = document.documentElement; if (h) h.dataset.course = CURRENT_COURSE; };
+const courseMark = () => {
+  const h = document.documentElement; if (h) h.dataset.course = CURRENT_COURSE;
+  // the tab icon: the course's flag (LANG.favicon); none → the one of index.html (lt)
+  const ic = document.querySelector && document.querySelector('link[rel="icon"]');
+  if (ic){ if (!ic.dataset.def) ic.dataset.def = ic.getAttribute("href"); ic.setAttribute("href", (LANG && LANG.favicon) || ic.dataset.def); }
+};
 courseMark();
 const $ = s => document.querySelector(s);
 
