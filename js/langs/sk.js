@@ -1,0 +1,174 @@
+// LT Quest — the learned language «sk» (Slovak). Every key is the same as in js/langs/lt.js (read its header comment).
+// Differences from lt: Google voice only (no ttsOwn), built-in lessons only with Russian translations (content/sk/ru/builtin.js;
+// an English interface shows those Russian lessons, js/content.js contentUse).
+window.LANGS = window.LANGS || {};
+window.LANGS.sk = {
+  available: true,
+  content: ["ru"],
+  code: "sk",
+  name: "Slovenčina",
+  flag: "🇸🇰",
+  tts: "sk",
+  translateCode: "sk",
+  sortLocale: "sk",
+  letters: "áäčďéíĺľňóôŕšťúýž",
+  // ä → a, ô → o, ľ / ĺ → l, ŕ → r, ď → d, ť → t, ň → n (NFD: the letter + a combining mark)
+  fold: s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
+  vocabLevels: [["A1", 500], ["A2", 1000], ["B1", 2000], ["B2", 4000], ["C1", 8000], ["C2", 15000]],
+  subWords: "že ktorý ktorá ktoré ktorí ktorého ktorej ktorému ktorú ktorom ktorým ktorých keď ak keby akoby lebo pretože aby hoci kým zatiaľ či preto však".split(" "),
+  uiNames: {
+    ru: {nom: "словацкий", nomCap: "Словацкий", prep: "словацком", adv: "по-словацки", pl: "словацкие", genPl: "словацких"},
+    en: {nom: "Slovak", nomCap: "Slovak"},
+  },
+  wordForms: ["kávu", "kávy"],
+  promptNames: {
+    ru: {nom: "словацкий", gen: "словацкого", nomCap: "Словацкий"},
+    en: {nom: "Slovak", gen: "Slovak", nomCap: "Slovak"},
+  },
+  promptRules: {
+    ru: {
+      letters: "Словацкие буквы á ä č ď é í ĺ ľ ň ó ô ŕ š ť ú ý ž — всегда правильно.",
+      lettersParen: "Словацкие буквы (á ä č ď é í ĺ ľ ň ó ô ŕ š ť ú ý ž) — всегда правильно.",
+      typos: "Опечатки и пропущенные словацкие буквы (a вместо á или ä, c вместо č, l вместо ľ…)",
+      split: "по запятой (или перед «a», «ale»)",
+    },
+    en: {
+      letters: "The Slovak letters á ä č ď é í ĺ ľ ň ó ô ŕ š ť ú ý ž are always correct.",
+      lettersParen: "The Slovak letters (á ä č ď é í ĺ ľ ň ó ô ŕ š ť ú ý ž) are always correct.",
+      typos: "Typos and missing Slovak letters (a instead of á or ä, c instead of č, l instead of ľ…)",
+      split: "at a comma (or before «a», «ale»)",
+    },
+  },
+  promptExamples: {
+    ru: {
+      story: {
+        title: "📖 Kľúče pod rohožkou",
+        level: "A2",
+        story: [
+          {sk: "Ján sa vracia domov neskoro večer.", ru: "Ян возвращается домой поздно вечером.", scene: "night", emoji: ["👨", "🌙", "🏠"],
+           words: {"Ján": "Ян (имя)", sa: "-ся (возвратная частица)", vracia: "возвращает (vracať sa — возвращаться)", domov: "домой", neskoro: "поздно", "večer": "вечером (večer — вечер)"}},
+          {sk: "Kde sú moje kľúče?", ru: "Где мои ключи?", scene: "home", emoji: ["🤔", "🔑"],
+           words: {Kde: "где", "sú": "есть, находятся (byť)", moje: "мои", "kľúče": "ключи — им. п. мн. ч. (kľúč)"}, note: "kde? — где?"},
+          {sk: "Suseda pozerá cez okno.", ru: "Соседка смотрит в окно.", scene: "home", emoji: ["👵", "🪟"], practice: false,
+           words: {Suseda: "соседка", "pozerá": "смотрит (pozerať)", cez: "через (+ вин. п.)", okno: "окно — вин. п. (okno)"}}
+        ]
+      },
+      ownFix: {was: "Dobré ráno, ja som Jan.", now: "Dobré ráno, ja som Ján.", why: "буква á"},
+      ownStory: {sk: "Dobré ráno, ja som Ján.", ru: "Доброе утро, я Ян.", scene: "home", emoji: ["👋", "🌅", "👨"],
+        words: {"Dobré": "доброе", "ráno": "утро", ja: "я", som: "есть — 1 л. ед. ч. (byť)", "Ján": "Ян (имя)"}},
+      bridgeTitle: "📖 Ján a mačka",
+      playerStory: `{
+  "title": "📖 Kľúče pod rohožkou",
+  "level": "A2",
+  "story": [
+    { "sk": "Ján sa vracia domov neskoro večer.", "ru": "Ян возвращается домой поздно вечером.", "scene": "night", "emoji": ["👨", "🌙", "🏠"],
+      "words": { "Ján": "Ян (имя)", "sa": "-ся (возвратная частица)", "vracia": "возвращает (vracať sa — возвращаться)", "domov": "домой", "neskoro": "поздно", "večer": "вечером (večer — вечер)" } },
+    { "sk": "Kde sú moje kľúče?", "ru": "Где мои ключи?", "scene": "home", "emoji": ["🤔", "🔑"],
+      "words": { "Kde": "где", "sú": "есть, находятся (byť)", "moje": "мои", "kľúče": "ключи — им. п. мн. ч. (kľúč)" }, "note": "kde? — где?" },
+    { "sk": "Suseda pozerá cez okno.", "ru": "Соседка смотрит в окно.", "scene": "home", "emoji": ["👵", "🪟"], "practice": false,
+      "words": { "Suseda": "соседка", "pozerá": "смотрит (pozerať)", "cez": "через (+ вин. п.)", "okno": "окно — вин. п. (okno)" } }
+  ]
+}`,
+      pack: `{
+  "pack": "☕ Café Quest #2",
+  "level": "A1",
+  "sentences": [
+    {
+      "sk": "Chcel by som kávu s mliekom.",
+      "ru": "Я бы хотел кофе с молоком.",
+      "scene": "cafe",
+      "emoji": ["🙋‍♂️", "☕", "🥛"],
+      "words": { "Chcel": "хотел (chcieť)", "by": "бы", "som": "я (вспомогательный глагол byť)", "kávu": "кофе — вин. п. (káva)", "s": "с (+ твор. п.)", "mliekom": "молоком — твор. п. (mlieko)" },
+      "note": "s + творительный падеж"
+    }
+  ]
+}`,
+      bridge: `{
+  "pack": "📖 Ján a mačka",
+  "level": "A1",
+  "story": true,
+  "sentences": [
+    {
+      "sk": "Ján býva v malom dome.",
+      "ru": "Ян живёт в маленьком доме.",
+      "scene": "home",
+      "emoji": ["👦", "🏠"],
+      "words": {
+        "Ján": "Ян (имя)",
+        "býva": "живёт (bývať)",
+        "v": "в (+ местный падеж)",
+        "malom": "маленьком — местный падеж (malý)",
+        "dome": "доме — местный падеж (dom)"
+      },
+      "note": "местный падеж: kde? — v dome, v meste, v kaviarni"
+    }
+  ]
+}`,
+    },
+    en: {
+      story: {
+        title: "📖 Kľúče pod rohožkou",
+        level: "A2",
+        story: [
+          {sk: "Ján sa vracia domov neskoro večer.", en: "Ján comes home late in the evening.", scene: "night", emoji: ["👨", "🌙", "🏠"],
+           words: {"Ján": "Ján (a name)", sa: "oneself (reflexive particle)", vracia: "returns (vracať sa — to come back)", domov: "home", neskoro: "late", "večer": "in the evening (večer — evening)"}},
+          {sk: "Kde sú moje kľúče?", en: "Where are my keys?", scene: "home", emoji: ["🤔", "🔑"],
+           words: {Kde: "where", "sú": "are (byť)", moje: "my", "kľúče": "keys — nominative plural (kľúč)"}, note: "kde? — where?"},
+          {sk: "Suseda pozerá cez okno.", en: "The neighbor is looking out of the window.", scene: "home", emoji: ["👵", "🪟"], practice: false,
+           words: {Suseda: "neighbor (f.)", "pozerá": "looks (pozerať)", cez: "through (+ accusative)", okno: "window — accusative (okno)"}}
+        ]
+      },
+      ownFix: {was: "Dobré ráno, ja som Jan.", now: "Dobré ráno, ja som Ján.", why: "the letter á"},
+      ownStory: {sk: "Dobré ráno, ja som Ján.", en: "Good morning, I am Ján.", scene: "home", emoji: ["👋", "🌅", "👨"],
+        words: {"Dobré": "good", "ráno": "morning", ja: "I", som: "am (byť)", "Ján": "Ján (a name)"}},
+      bridgeTitle: "📖 Ján a mačka",
+      playerStory: `{
+  "title": "📖 Kľúče pod rohožkou",
+  "level": "A2",
+  "story": [
+    { "sk": "Ján sa vracia domov neskoro večer.", "en": "Ján comes home late in the evening.", "scene": "night", "emoji": ["👨", "🌙", "🏠"],
+      "words": { "Ján": "Ján (a name)", "sa": "oneself (reflexive particle)", "vracia": "returns (vracať sa — to come back)", "domov": "home", "neskoro": "late", "večer": "in the evening (večer — evening)" } },
+    { "sk": "Kde sú moje kľúče?", "en": "Where are my keys?", "scene": "home", "emoji": ["🤔", "🔑"],
+      "words": { "Kde": "where", "sú": "are (byť)", "moje": "my", "kľúče": "keys — nominative plural (kľúč)" }, "note": "kde? — where?" },
+    { "sk": "Suseda pozerá cez okno.", "en": "The neighbor is looking out of the window.", "scene": "home", "emoji": ["👵", "🪟"], "practice": false,
+      "words": { "Suseda": "neighbor (f.)", "pozerá": "looks (pozerať)", "cez": "through (+ accusative)", "okno": "window — accusative (okno)" } }
+  ]
+}`,
+      pack: `{
+  "pack": "☕ Café Quest #2",
+  "level": "A1",
+  "sentences": [
+    {
+      "sk": "Chcel by som kávu s mliekom.",
+      "en": "I would like coffee with milk.",
+      "scene": "cafe",
+      "emoji": ["🙋‍♂️", "☕", "🥛"],
+      "words": { "Chcel": "wanted (chcieť)", "by": "would", "som": "I (auxiliary verb byť)", "kávu": "coffee — accusative (káva)", "s": "with (+ instrumental)", "mliekom": "milk — instrumental (mlieko)" },
+      "note": "s + the instrumental case"
+    }
+  ]
+}`,
+      bridge: `{
+  "pack": "📖 Ján a mačka",
+  "level": "A1",
+  "story": true,
+  "sentences": [
+    {
+      "sk": "Ján býva v malom dome.",
+      "en": "Ján lives in a small house.",
+      "scene": "home",
+      "emoji": ["👦", "🏠"],
+      "words": {
+        "Ján": "Ján (a name)",
+        "býva": "lives (bývať)",
+        "v": "in (+ locative)",
+        "malom": "small — locative (malý)",
+        "dome": "house — locative (dom)"
+      },
+      "note": "the locative case: kde? — v dome, v meste, v kaviarni"
+    }
+  ]
+}`,
+    },
+  },
+};

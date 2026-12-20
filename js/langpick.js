@@ -39,6 +39,7 @@ async function setCourse(code){
     if (CLOUD && typeof actDirty !== "undefined" && actDirty) await saveProgress();
     CURRENT_COURSE = code; LANG = window.LANGS[code]; store.set("ltq_course", code);
     courseReset();
+    applyStatic(document, true);                                      // Я9: «литовский» → the name of the new course in the static texts
     if (!$("#home").classList.contains("hidden")){
       $("#packList").innerHTML = `<span class="ld"><i class="spin"></i>${t("core.langpick.zagruzhayuKurs", {name: esc(LANG.name)})}</span>`;
       $("#resumeCard").classList.add("hidden"); $("#dueNote").classList.add("hidden");
@@ -90,7 +91,11 @@ function renderLangCard(){
   card.querySelectorAll("[data-ui]").forEach(b => b.onclick = async () => { await setUiLang(b.dataset.ui); renderLangCard(); });
   card.querySelectorAll("[data-course]").forEach(b => b.onclick = async () => { await setCourse(b.dataset.course); });
 }
-function renderLangUi(){ renderCourseFlag(); if (activeTab === "profile" && !$("#home").classList.contains("hidden")) renderLangCard(); }
+// Я9: what depends on the course outside the redraws: the static texts naming the language (a start in another course; a switch
+// does it in setCourse) and the note about our own voice in «Aa» (only a course with ttsOwn has one)
+function renderCourseBits(){ const v = $("#rsVoice"); if (v) v.classList.toggle("hidden", !LANG.ttsOwn); }
+document.addEventListener("DOMContentLoaded", () => { if (CURRENT_COURSE !== HTML_COURSE) applyStatic(document, true); renderCourseBits(); });
+function renderLangUi(){ renderCourseFlag(); renderCourseBits(); if (activeTab === "profile" && !$("#home").classList.contains("hidden")) renderLangCard(); }
 onUiLang(renderLangUi);
 
 // ---------- the first visit: «Какой язык учишь?» (only with more than one course) ----------
@@ -108,7 +113,11 @@ function courseAskClose(code){
   const sh = $("#courseAsk"); if (sh) sh.remove();
   Promise.resolve(setCourse(code || CURRENT_COURSE)).then(() => { if (typeof introMaybe === "function") introMaybe(); });   // saves ltq_course: never asked again
 }
+// Я9: a player who already played (xp / learned phrases in this course) is not asked — a Lithuanian player from before the second
+// course keeps lt without a question (the choice is saved quietly; another course is in «👤 Я → 🌐 Языки»)
+const coursePlayed = () => typeof progress === "object" && !!progress && ((progress.xp || 0) > 0 || Object.keys(progress.sentences || {}).length > 0);
 function courseAsk(){
+  if (courseAskNeeded() && coursePlayed()) store.set("ltq_course", CURRENT_COURSE);
   if (!courseAskNeeded() || $("#courseAsk") || document.querySelector(".sheet:not(.hidden)")) return;
   const sh = document.createElement("div");
   sh.className = "sheet"; sh.id = "courseAsk"; sh.setAttribute("role", "dialog"); sh.setAttribute("aria-modal", "true"); sh.setAttribute("aria-labelledby", "courseAskTitle");

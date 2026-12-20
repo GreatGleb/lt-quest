@@ -46,7 +46,8 @@ const promptSnake = k => k.replace(/([a-z0-9])([A-Z])/g, "$1_$2").toUpperCase();
 function promptBase(ui = promptUi(), course = promptCourse()){
   const L = (window.LANGS || {})[course];
   if (!L) throw new Error("prompts: no language config for course «" + course + "»");
-  const V = {SITE: PROMPT_SITE, TG: course, NT: ui};
+  // Я9: FLAG / TARGET_EN — the course's flag and English name (the names of the player's own ChatGPT project and its chats: «🇱🇹 Lithuanian — PR Mission»)
+  const V = {SITE: PROMPT_SITE, TG: course, NT: ui, FLAG: L.flag || "", TARGET_EN: ((L.promptNames || {}).en || {}).nom || L.name || course};
   [["promptNames", "TARGET_"], ["promptRules", "RULE_"], ["promptExamples", "EXAMPLE_"]].forEach(([sec, pre]) => {
     const o = L[sec] && L[sec][ui];
     if (!o) throw new Error(`prompts: ${course} has no ${sec}.${ui}`);

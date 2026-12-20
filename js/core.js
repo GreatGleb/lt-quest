@@ -7,7 +7,8 @@
 var STARTER = null;
 // Я2: every lesson pushed here (builtin.js, the test fixture) goes through the normaliser — an old `lt`/`ru` one too (js/norm.js)
 const BUILTIN = [];
-BUILTIN.push = (...a) => Array.prototype.push.call(BUILTIN, ...a.map(p => normPack(p)));
+// Я9: the course hint — a content file of course «sk» writes its phrases as {sk, ru}
+BUILTIN.push = (...a) => Array.prototype.push.call(BUILTIN, ...a.map(p => normPack(p, {course: CURRENT_COURSE})));
 
 // ---------- storage (best-effort) ----------
 const store = {
@@ -23,6 +24,8 @@ const ckey = name => CURRENT_COURSE === "lt" ? name : name + "~" + CURRENT_COURS
 const courseAvailable = c => !!(window.LANGS[c] && window.LANGS[c].available);
 const courseList = () => Object.values(window.LANGS).filter(c => c.available);
 if (!courseAvailable(CURRENT_COURSE)) CURRENT_COURSE = "lt";
+// Я9: the course the static Russian texts of index.html name («литовский»): another course rewrites them (js/langpick.js)
+const HTML_COURSE = "lt";
 let LANG = window.LANGS[CURRENT_COURSE];
 const $ = s => document.querySelector(s);
 

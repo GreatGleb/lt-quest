@@ -1,4 +1,4 @@
-# Paste this into the instructions of the project «🇱🇹 Lithuanian — PR Mission» in ChatGPT
+# Paste this into the instructions of the project «{{FLAG}} {{TARGET_EN}} — PR Mission» in ChatGPT
 (Project → ⋯ → Instructions), or just send it as the first message to the chat «00 — Mission Control».
 
 ---

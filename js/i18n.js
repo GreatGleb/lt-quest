@@ -92,11 +92,31 @@ function i18nMissing(key){
   I18N.missing.add(key);
   try { console.warn("i18n: no text for «" + key + "»"); } catch(e){}
 }
+// Я9: the name of the LEARNED language in a text follows the course: {tgNom} {tgNomCap} {tgPrep} {tgAdv} {tgPl} {tgGenPl} come from
+// LANG.uiNames.<interface language> (js/langs/<code>.js; a pseudo-locale / a language without names → its fallback, then ru),
+// {tgForm1} {tgForm2} from LANG.wordForms. Only a text that has «{tg» gets them; a var of the caller wins.
+function i18nLangVars(){
+  let L = null;
+  try { L = typeof LANG !== "undefined" && LANG; } catch(e){}            // before js/core.js (or in its TDZ): the lt config
+  if (!L) L = (window.LANGS || {}).lt;
+  if (!L || !L.uiNames) return {};
+  let n = null;
+  for (let code = UI_LANG, i = 0; code && i < 4 && !n; i++){
+    const G = I18N.langs[code] || {};
+    if (!G.pseudo) n = L.uiNames[code];
+    code = G.fallback || (code !== "ru" ? "ru" : null);
+  }
+  const out = {}; n = n || L.uiNames.ru || {};
+  Object.keys(n).forEach(k => { out["tg" + k[0].toUpperCase() + k.slice(1)] = n[k]; });
+  (L.wordForms || []).forEach((w, i) => { out["tgForm" + (i + 1)] = w; });
+  return out;
+}
+const i18nVars = (v, vars) => v.includes("{tg") ? Object.assign(i18nLangVars(), vars) : vars;
 function t(key, vars){
   let v = i18nGet(key);
   if (v === undefined){ i18nMissing(key); return key; }
   if (typeof v === "object") v = v.other != null ? v.other : v.many != null ? v.many : "";
-  return i18nFill(v, vars);
+  return i18nFill(v, i18nVars(v, vars));
 }
 const PLURALS = {};
 function pluralCat(n){
@@ -107,7 +127,7 @@ function tn(key, n, vars){
   let v = i18nGet(key);
   if (v === undefined){ i18nMissing(key); return key; }
   if (typeof v === "object") v = v["=" + n] != null ? v["=" + n] : v[pluralCat(n)] != null ? v[pluralCat(n)] : v.other != null ? v.other : v.many != null ? v.many : "";
-  return i18nFill(v, {n, ...vars});
+  return i18nFill(v, i18nVars(v, {n, ...vars}));
 }
 I18N.t = t; I18N.tn = tn;
 const fmtNum = (n, o) => Number(n || 0).toLocaleString(i18nLocale(), o);
@@ -123,12 +143,15 @@ const uiPromptLang = () => (I18N.langs[UI_LANG] || {}).prompts ? UI_LANG : "ru";
 const uiNtLang = uiPromptLang;
 
 // ---------- static HTML ----------
-function applyStatic(root = document){
-  root.querySelectorAll("[data-i18n]").forEach(el => { el.textContent = t(el.dataset.i18n); });
-  root.querySelectorAll("[data-i18n-html]").forEach(el => { el.innerHTML = t(el.dataset.i18nHtml); });
+// onlyLang (Я9): only the elements whose text names the learned language («{tg…}», see i18nLangVars) — a course switch
+// (js/langpick.js) and the start in a course other than lt; the rest of the page is untouched
+function applyStatic(root = document, onlyLang = false){
+  const want = k => { if (!onlyLang) return true; const v = i18nGet(k); return typeof v === "string" && v.includes("{tg"); };
+  root.querySelectorAll("[data-i18n]").forEach(el => { if (want(el.dataset.i18n)) el.textContent = t(el.dataset.i18n); });
+  root.querySelectorAll("[data-i18n-html]").forEach(el => { if (want(el.dataset.i18nHtml)) el.innerHTML = t(el.dataset.i18nHtml); });
   root.querySelectorAll("[data-i18n-attr]").forEach(el => el.dataset.i18nAttr.split(";").forEach(p => {
-    const i = p.indexOf(":"); if (i > 0) el.setAttribute(p.slice(0, i).trim(), t(p.slice(i + 1).trim())); }));
-  document.documentElement.lang = (I18N.langs[UI_LANG] || {}).html || UI_LANG;
+    const i = p.indexOf(":"), k = p.slice(i + 1).trim(); if (i > 0 && want(k)) el.setAttribute(p.slice(0, i).trim(), t(k)); }));
+  if (!onlyLang) document.documentElement.lang = (I18N.langs[UI_LANG] || {}).html || UI_LANG;
 }
 // test helper: the Russian dictionary must say exactly what the HTML says (so «ru» needs no rewrite at start). → [problems]
 I18N.checkStatic = function(){

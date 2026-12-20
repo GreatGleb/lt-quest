@@ -19,6 +19,9 @@ window.LANGS = window.LANGS || {};
 //   fold          — string → the same without diacritics: «ž» = «z» is only «почти» in typing exercises, dict search
 //   vocabLevels   — [[CEFR level, words known by a native-like reader at the level]…] (js/vocab.js)
 //   subWords      — subordinating words of the level estimate (assessLevel, js/core.js; the server has its own copy in server/langs.js)
+//   uiNames.<ui>  — Я9: the language name in the forms the INTERFACE texts need (js/i18n.js gives every t() {tgNom} {tgNomCap}
+//                   {tgPrep} «на литовском» {tgAdv} «по-литовски» {tgPl} «литовские» {tgGenPl} «литовских»; en: nom / nomCap)
+//   wordForms     — Я9: two forms of one word for the text about counting exact forms ({tgForm1} / {tgForm2}, «kavą и kavos»)
 window.LANGS.lt = {
   available: true,     // Я6: the course can be chosen (a language with a config but without `available` is a draft)
   content: ["ru", "en"],     // Я6: translation languages with built-in lessons: content/lt/<ntLang>/builtin.js
@@ -32,6 +35,11 @@ window.LANGS.lt = {
   letters: "ąčęėįšųūž",
   fold: s => s.normalize("NFD").replace(/[̀-ͯ]/g, ""),
   vocabLevels: [["A1", 500], ["A2", 1000], ["B1", 2000], ["B2", 4000], ["C1", 8000], ["C2", 15000]],
+  uiNames: {
+    ru: {nom: "литовский", nomCap: "Литовский", prep: "литовском", adv: "по-литовски", pl: "литовские", genPl: "литовских"},
+    en: {nom: "Lithuanian", nomCap: "Lithuanian"},
+  },
+  wordForms: ["kavą", "kavos"],
   subWords: "kad kuris kuri kurie kurios kurį kurią kurio kuriame nes jeigu jei kai nors todėl kadangi tačiau lyg kol".split(" "),
   promptNames: {
     ru: {nom: "литовский", gen: "литовского", nomCap: "Литовский"},

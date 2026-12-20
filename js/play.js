@@ -532,4 +532,4 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
 
 function addXP(n){ xp+=n; $("#xp").textContent=xp; if (!CLOUD){ progress.xp=xp; store.set(ckey("ltq_progress"), progress); } } // cloud: XP goes with the step save
 function comboFlash(n){ const c=$("#combo"); c.textContent=t("play.play.kombo", {n}); c.classList.add("show"); setTimeout(()=>c.classList.remove("show"),900); }
-function confetti(){ const e=["🎉","⭐","🇱🇹","✨","🥳","☕"]; for(let i=0;i<40;i++){ const d=document.createElement("div"); d.className="confetti"; d.textContent=e[i%e.length]; d.style.left=Math.random()*100+"vw"; d.style.animationDelay=Math.random()*.6+"s"; document.body.appendChild(d); setTimeout(()=>d.remove(),2400);} }
+function confetti(){ const e=["🎉","⭐",LANG.flag,"✨","🥳","☕"]; for(let i=0;i<40;i++){ const d=document.createElement("div"); d.className="confetti"; d.textContent=e[i%e.length]; d.style.left=Math.random()*100+"vw"; d.style.animationDelay=Math.random()*.6+"s"; document.body.appendChild(d); setTimeout(()=>d.remove(),2400);} }
