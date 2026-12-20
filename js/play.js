@@ -515,7 +515,7 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
   if (W) warmAnswered(s, res, hints, prev);             // warm-up: the same, inside the lesson
   renderPlaybar();
   G.pendingAdvance = true; saveSession();  // answer counted → on resume go to the next step
-  const P = LANG.praise;   // Я9: in the learned language (js/langs/<code>.js)
+  const P = langPraise();   // Я9: in the learned language (js/langs/<code>.js)
   const msg = {ok: P.ok[Math.random()*P.ok.length|0], meh: hints ? t("play.play.estPodskazkoy") : t("play.play.pochtiProverBukvyHvostikami"), bad: P.bad}[res];
   $("#fb").innerHTML = t("play.play.escheRazMedlennoDalshe2", {res, msg, markedTg: markedTg(s.tg, marks, bad), nt: esc(s.nt), note: s.note&&res!=="ok"?`<div class="sol">💡 ${esc(s.note)}</div>`:""});
   // sound buttons appear only after the answer — before it, hearing the phrase would give the answer away

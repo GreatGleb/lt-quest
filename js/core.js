@@ -26,6 +26,8 @@ const courseList = () => Object.values(window.LANGS).filter(c => c.available);
 if (!courseAvailable(CURRENT_COURSE)) CURRENT_COURSE = "lt";
 // Я9: the course the static Russian texts of index.html name («литовский»): another course rewrites them (js/langpick.js)
 const HTML_COURSE = "lt";
+// Я9: the cheers of the game in the learned language (LANG.praise); a config without them gets emoji only
+const langPraise = () => LANG.praise || {ok: ["✅", "🎉", "💪", "⭐"], bad: "😅", done: ["🏆", "🎉", "💪"]};
 let LANG = window.LANGS[CURRENT_COURSE];
 // Я9: the course on <html data-course> — its colours (css/style.css «course theme»); set before the first paint by index.html
 const courseMark = () => { const h = document.documentElement; if (h) h.dataset.course = CURRENT_COURSE; };
