@@ -94,8 +94,17 @@ function renderLangCard(){
 }
 // Я9: what depends on the course outside the redraws: the static texts naming the language (a start in another course; a switch
 // does it in setCourse) and the note about our own voice in «Aa» (only a course with ttsOwn has one)
-function renderCourseBits(){ const v = $("#rsVoice"); if (v) v.classList.toggle("hidden", !LANG.ttsOwn); }
-document.addEventListener("DOMContentLoaded", () => { if (CURRENT_COURSE !== HTML_COURSE) applyStatic(document, true); renderCourseBits(); });
+// and the sign-in sheet: the course's flag + greeting («🇸🇰 Ahoj!»)
+function renderCourseBits(){
+  const v = $("#rsVoice"); if (v) v.classList.toggle("hidden", !LANG.ttsOwn);
+  const f = document.querySelector("#authSheet .big"), h = $("#authTitle");
+  if (f && LANG.flag) f.textContent = LANG.flag;
+  if (h && LANG.hello) h.textContent = LANG.hello;
+  const lg = document.querySelector(".tz-logo"), n = lg && lg.firstChild;     // the start screen's logo flag (the brand text stays)
+  if (n && n.nodeType === 3 && LANG.flag) n.nodeValue = n.nodeValue.replace(/^\S+/, LANG.flag);
+  if (typeof teaserCourse === "function") teaserCourse();
+}
+document.addEventListener("DOMContentLoaded", () => { if (CURRENT_COURSE !== HTML_COURSE) applyStatic(document, true); renderCourseFlag(); renderCourseBits(); });
 function renderLangUi(){ renderCourseFlag(); renderCourseBits(); if (activeTab === "profile" && !$("#home").classList.contains("hidden")) renderLangCard(); }
 onUiLang(renderLangUi);
 

@@ -49,8 +49,29 @@ function teaserSay(text){
     teaserSayT = setTimeout(() => card.classList.remove("saying"), Math.max(0, 900 - (Date.now() - t0))); };
   Promise.race([Promise.resolve(p), new Promise(r => setTimeout(r, 4000))]).then(stop, stop);
 }
-$("#teaserWord").onclick = () => { teaserReveal(); teaserSay("lagamine"); };
-$("#teaserSay").onclick = () => { teaserReveal(); teaserSay("Bet lagamine ne jos daiktai!"); };
+$("#teaserWord").onclick = () => { teaserReveal(); teaserSay($("#teaserWord").textContent); };
+$("#teaserSay").onclick = () => { teaserReveal(); teaserSay($("#teaserCard .tz-lt").textContent.trim()); };
+// Я9: the phrase of the card is the course's — LANG.teaser {pre, word, post, gloss.<ui>, tr.<ui>} (js/langs/sk.js); a course
+// without one (lt) keeps the phrase of index.html / the dictionary untouched. After every language switch (the dictionary
+// rewrote the gloss) and a course switch (js/langpick.js).
+let teaserHtml = null;      // the phrase of index.html {lang, pre, word, post}: back to it for a course without its own
+function teaserCourse(){
+  const row = $("#teaserCard .tz-lt"), g = $("#teaserGloss"), w = $("#teaserWord");
+  if (!row || !g || !w) return;
+  const txt = n => n && n.nodeType === 3 ? n.nodeValue : "";
+  if (!teaserHtml) teaserHtml = {lang: row.lang, pre: txt(w.previousSibling), word: w.textContent, post: txt(w.nextSibling)};
+  const T = LANG.teaser;
+  if (!T && row.lang === teaserHtml.lang) return;                     // the page's own phrase is on (lt): nothing to do
+  const P = T || teaserHtml;
+  row.lang = T ? LANG.code : teaserHtml.lang;
+  [...row.childNodes].forEach(n => { if (n !== w) n.remove(); });
+  w.textContent = P.word; w.before(P.pre); w.after(P.post);
+  if (!T){ g.innerHTML = t("core.index.lagamineChemodaneNoChemodane"); return; }
+  const ui = T.gloss[UI_LANG] ? UI_LANG : "ru", gl = g.querySelector(".tz-gloss"), tr = g.querySelector(".tz-ru");
+  if (gl) gl.innerHTML = `<b lang="${esc(LANG.code)}">${esc(T.word)}</b> — ${esc(T.gloss[ui])}`;
+  if (tr) tr.textContent = T.tr[ui];
+}
+teaserCourse(); onUiLang(teaserCourse);
 $("#teaserStart").onclick = () => teaserSheet(true);
 $("#authBack").onclick = () => teaserSheet(false);
 $("#authSheet").addEventListener("click", e => { if (e.target === e.currentTarget) teaserSheet(false); });

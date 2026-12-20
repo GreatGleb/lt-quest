@@ -6,7 +6,7 @@
 // Reading is always 100%: every phrase gets its 🆕 card / is in the 📖 story. Exercises only for the phrases that
 // need them; a phrase is READ-ONLY (no exercises, no stats, not in progress.sentences / SRS from this lesson) when:
 //   - its SRS card is mastered (SRS.isMastered), or
-//   - every meaningful word of it (plain length ≥ 3, not a function word DUE_STOP) is, in the same form (norm), in
+//   - every meaningful word of it (plain length ≥ 3, not a function word dueStop()) is, in the same form (norm), in
 //     OTHER mastered cards, or
 //   - ≤ 2 words, all function / short words, and the phrase was already met (SRS deck or progress.sentences), or
 //   - the author marked it s.practice === false / s.drill === false (guest only until 4.3: the server drops it).
@@ -26,7 +26,7 @@ function planStage(pack){
   const r = ch.k / ch.n;
   return r <= 0.34 ? 1 : r <= 0.67 ? 2 : 3;
 }
-const meaningfulForms = tg => tokens(tg).filter(w => { const p = plain(w); return p.length >= 3 && !DUE_STOP.has(p); }).map(norm);
+const meaningfulForms = tg => tokens(tg).filter(w => { const p = plain(w); return p.length >= 3 && !dueStop().has(p); }).map(norm);
 /** Why a phrase is only read ("" = it is drilled). deck: SRS deck; seen: lt → true for phrases met before. */
 function readOnlyWhy(s, deck, masteredForms, seen){
   if (s.practice === false || s.drill === false) return "author";
@@ -515,7 +515,8 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
   if (W) warmAnswered(s, res, hints, prev);             // warm-up: the same, inside the lesson
   renderPlaybar();
   G.pendingAdvance = true; saveSession();  // answer counted → on resume go to the next step
-  const msg = {ok:["Teisingai! ✅","Puiku! 🎉","Šaunu! 💪","Labai gerai! ⭐"][Math.random()*4|0], meh: hints ? t("play.play.estPodskazkoy") : t("play.play.pochtiProverBukvyHvostikami"), bad:"Ne visai… 😅"}[res];
+  const P = LANG.praise;   // Я9: in the learned language (js/langs/<code>.js)
+  const msg = {ok: P.ok[Math.random()*P.ok.length|0], meh: hints ? t("play.play.estPodskazkoy") : t("play.play.pochtiProverBukvyHvostikami"), bad: P.bad}[res];
   $("#fb").innerHTML = t("play.play.escheRazMedlennoDalshe2", {res, msg, markedTg: markedTg(s.tg, marks, bad), nt: esc(s.nt), note: s.note&&res!=="ok"?`<div class="sol">💡 ${esc(s.note)}</div>`:""});
   // sound buttons appear only after the answer — before it, hearing the phrase would give the answer away
   $("#sayBtn").onclick = () => say(s.tg);

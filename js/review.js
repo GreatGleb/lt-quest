@@ -15,11 +15,8 @@ const REVIEW_XP = {ok:5, meh:3, hint:2, bad:0};        // per phrase, first answ
 const REVIEW_DONE_XP = 10;                             // every phrase of the round answered
 const REVIEW_SAVE_EVERY = 5;                           // cloud: save SRS + XP every N answers (and at the end / on exit)
 const REVIEW_DAYS = 30;                                // progress.reviews keeps this many days
-// fallback distractors for players with few phrases: frequent A1 words
-const REVIEW_COMMON = ("yra aš tu jis ji mes jūs jie ne taip labai kur kas kada kodėl čia ten dabar šiandien rytoj vakar " +
-  "namo namuose gerai blogai noriu turiu einu matau žinau myliu gyvenu dirbu valgau geriu kava arbata vanduo duona " +
-  "pienas namas miestas gatvė mokykla draugas mama tėtis vaikas šuo katė knyga diena naktis rytas vakaras didelis " +
-  "mažas gražus geras naujas senas su be į iš ant prie ir bet").split(" ");
+// fallback distractors for players with few phrases: frequent A1 words of the language
+// Я9: the course's list: LANG.commonWords (js/langs/<code>.js)
 
 const reviewLessons = {};          // lesson_id → lesson | null (deleted / not found), for this page load
 const reviewSkip = new Set();      // lt of due phrases that can't be shown (no translation anywhere)
@@ -252,7 +249,7 @@ function reviewDistractors(s, src, others){
   from((src || []).flatMap(x => tokens(x.tg)), 2);
   from(others.flatMap(x => tokens(x.tg)), 0);
   from(Object.keys(SRS.deck).flatMap(tokens), 0);
-  from(REVIEW_COMMON, 0);
+  from(LANG.commonWords || [], 0);
   return cands.sort((a, b) => b.score - a.score).slice(0, need).map(c => c.w);
 }
 

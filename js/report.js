@@ -409,7 +409,7 @@ function finish(){
     game:{pct, correct:G.correct, answered:G.answered, mins, weak:weak.map(x=>x.s.tg)}};
 
   $("#doneEmoji").textContent = pct>=90?"🏆":pct>=70?"🎉":"💪";
-  $("#doneTitle").textContent = pct>=90?"Puiku!":pct>=70?"Gerai!":"Dar kartą!";
+  $("#doneTitle").textContent = LANG.praise.done[pct>=90 ? 0 : pct>=70 ? 1 : 2];   // Я9: in the learned language
   $("#doneSub").textContent = t("extras.report.pravilnyhPredlozheniyBez", {pct, length: mastered.length, length2: stats.length, length3: readOnly.length ? t("extras.report.tolkoChtenie2", {length: readOnly.length}) : "", firstTime: firstTime ? `+${xpGained} XP` : t("extras.report.povtornoeProhozhdenieBezXp")});
   // B12: the same active time as История / отчёт (sum of all заходы, idle time between them not counted)
   $("#doneTime").innerHTML = t("extras.report.urokProyden", {fmtDur: fmtDur(secs), visits: visits > 1 ? t("extras.report.obscheeVremyaVsehZahodov", {visits}) : ""});

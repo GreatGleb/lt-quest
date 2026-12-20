@@ -24,6 +24,13 @@ window.LANGS = window.LANGS || {};
 //   (colours)     — Я9: a course may have its own colours: <html data-course="<code>"> is set (index.html <head>, js/core.js),
 //                   css/style.css «course theme» overrides the tokens for :root[data-course=<code>] (+ [data-theme=light]);
 //                   no block = the «Янтарь» palette (lt). Colours stay in CSS, not in this config.
+//   praise        — Я9: the game's cheers in the language: ok[] (a right answer, one at random), bad (a wrong one), done[3] (the
+//                   results title: ≥ 90 % / ≥ 70 % / less) — js/play.js, js/report.js
+//   stopWords     — Я9: frequent function words, lower case WITHOUT diacritics (compared with plain()): no 🔁 / «освежено» for them (js/duewords.js)
+//   commonWords   — Я9: frequent A1 words: fallback distractors of exercises for a player with few phrases (js/review.js)
+//   hello         — Я9: the greeting of the sign-in sheet («Sveiki!»; index.html has lt's)
+//   teaser        — Я9: optional, the phrase of the start screen card {pre, word, post, gloss.<ui>, tr.<ui>} (js/teaser.js);
+//                   none = the one of index.html («Bet lagamine ne jos daiktai!», lt)
 //   wordForms     — Я9: two forms of one word for the text about counting exact forms ({tgForm1} / {tgForm2}, «kavą и kavos»)
 window.LANGS.lt = {
   available: true,     // Я6: the course can be chosen (a language with a config but without `available` is a draft)
@@ -43,6 +50,10 @@ window.LANGS.lt = {
     en: {nom: "Lithuanian", nomCap: "Lithuanian"},
   },
   wordForms: ["kavą", "kavos"],
+  stopWords: ("as tu jis ji mes jus jie jos ir o bet ar ne nei taip kad kas kur kada kodel kaip kiek cia ten tai tas ta tie tos tuo sis si yra buvo bus esu esi esame esate man tau jam jai mums jums jiems mane tave ja jo ju mano tavo musu jusu savo su be is ant prie per uz apie po pries iki nuo pas tarp labai dar jau tik net gal taip pat viskas visi kitas kita labas aciu prasau ").split(" "),
+  commonWords: ("yra aš tu jis ji mes jūs jie ne taip labai kur kas kada kodėl čia ten dabar šiandien rytoj vakar namo namuose gerai blogai noriu turiu einu matau žinau myliu gyvenu dirbu valgau geriu kava arbata vanduo duona pienas namas miestas gatvė mokykla draugas mama tėtis vaikas šuo katė knyga diena naktis rytas vakaras didelis mažas gražus geras naujas senas su be į iš ant prie ir bet ").split(" "),
+  hello: "Sveiki!",
+  praise: {ok: ["Teisingai! ✅", "Puiku! 🎉", "Šaunu! 💪", "Labai gerai! ⭐"], bad: "Ne visai… 😅", done: ["Puiku!", "Gerai!", "Dar kartą!"]},
   subWords: "kad kuris kuri kurie kurios kurį kurią kurio kuriame nes jeigu jei kai nors todėl kadangi tačiau lyg kol".split(" "),
   promptNames: {
     ru: {nom: "литовский", gen: "литовского", nomCap: "Литовский"},

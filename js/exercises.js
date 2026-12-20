@@ -395,7 +395,7 @@ function renderTranslate(s){
 
 // ---------- listen: "🎧 Напиши, что услышал" — Lithuanian audio only, no translation until the check ----------
 // 1–3 words: the whole phrase is typed. 4+ words: known words stay on their places and 1 (4–5 words) or 2 (6+) hard
-// ones are blanks: not function words / short ones (duewords.js DUE_STOP), not names inside the phrase, not forms the
+// ones are blanks: not function words / short ones (duewords.js dueStop), not names inside the phrase, not forms the
 // player already knows (in an SRS card with interval ≥ 7 days); the longest first. All known → 1 blank, the longest word.
 // Can't listen now (🔇) → listening pauses for 1 hour and the step becomes build / type (review.js listenFallback).
 const LISTEN_PAUSE_KEY = "ltq_listen_off", LISTEN_PAUSE_MS = 3600 * 1000, LISTEN_KNOWN_DAYS = 7;
@@ -414,7 +414,7 @@ function listenBlanks(s){
   const fi = want ? words.findIndex(w => norm(w) === want) : -1;
   if (fi >= 0) return [fi];
   const known = knownForms();
-  const meaningful = ({w}) => { const p = plain(w); return p.length >= 3 && !DUE_STOP.has(p); };
+  const meaningful = ({w}) => { const p = plain(w); return p.length >= 3 && !dueStop().has(p); };
   const all = words.map((w, i) => ({w, i}));
   const hard = all.filter(x => meaningful(x) && !(x.i > 0 && /^[A-ZĄČĘĖĮŠŲŪŽ]/.test(x.w)) && !known.has(norm(x.w)));
   const pool = hard.length ? hard : (all.filter(meaningful).length ? all.filter(meaningful) : all);

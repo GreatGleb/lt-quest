@@ -21,6 +21,17 @@ window.LANGS.sk = {
     en: {nom: "Slovak", nomCap: "Slovak"},
   },
   wordForms: ["kávu", "kávy"],
+  stopWords: ("ja ty on ona ono my vy oni ony a aj ale alebo ani ze ci nie ano tak kto co kde kedy preco ako kolko tu tam " +
+    "to ten ta tie tej tom tomu som si je sme ste su bol bola bolo budem bude mi ti mu jej nam vam im ma ta ho ju nas vas ich " +
+    "moj tvoj svoj s so bez v vo na do z zo k ku o po pre pri za od cez pod nad medzi velmi este uz len asi tiez vsetko vsetci " +
+    "iny ina ahoj dakujem prosim").split(" "),
+  commonWords: ("je som ty on ona my vy oni nie áno veľmi kde čo kedy prečo tu tam teraz dnes zajtra včera doma dobre zle " +
+    "chcem mám idem vidím viem ľúbim bývam pracujem jem pijem káva čaj voda chlieb mlieko dom mesto ulica škola priateľ " +
+    "mama otec dieťa pes mačka kniha deň noc ráno večer veľký malý pekný dobrý nový starý s bez v z na pri a ale").split(" "),
+  hello: "Ahoj!",
+  praise: {ok: ["Správne! ✅", "Výborne! 🎉", "Super! 💪", "Veľmi dobre! ⭐"], bad: "Nie celkom… 😅", done: ["Výborne!", "Dobre!", "Ešte raz!"]},
+  teaser: {pre: "Ale v ", word: "kufri", post: " nie sú jej veci!",
+    gloss: {ru: "в чемодане", en: "in the suitcase"}, tr: {ru: "Но в чемодане не её вещи!", en: "But it's not her things in the suitcase!"}},
   promptNames: {
     ru: {nom: "словацкий", gen: "словацкого", nomCap: "Словацкий"},
     en: {nom: "Slovak", gen: "Slovak", nomCap: "Slovak"},

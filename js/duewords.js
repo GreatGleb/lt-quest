@@ -14,15 +14,13 @@
 const FOCUS_MAX = 3, FOCUS_SECURE_DAYS = 7;
 
 // frequent function words (lower case, no diacritics — compared with plain())
-const DUE_STOP = new Set(("as tu jis ji mes jus jie jos ir o bet ar ne nei taip kad kas kur kada kodel kaip kiek cia ten " +
-  "tai tas ta tie tos tuo sis si yra buvo bus esu esi esame esate man tau jam jai mums jums jiems mane tave ja jo ju " +
-  "mano tavo musu jusu savo su be is ant prie per uz apie po pries iki nuo pas tarp labai dar jau tik net gal " +
-  "taip pat viskas visi kitas kita labas aciu prasau").split(" "));
+// Я9: the course's list (LANG.stopWords, js/langs/<code>.js); a Set per config, made once
+const dueStop = () => LANG.__stop || (LANG.__stop = new Set(LANG.stopWords || []));
 
 /** "Kavą" → "kavą" (lower case, punctuation off, diacritics kept). "" for a function word or a too short one. */
 function dueKey(w){
   const k = norm(w), p = plain(w);
-  return p.length < 3 || DUE_STOP.has(p) ? "" : k;
+  return p.length < 3 || dueStop().has(p) ? "" : k;
 }
 /** word focus of the deck now: due / fresh — form → lt of the phrase; secure — forms known in a phrase not due. */
 function dueWords(){
