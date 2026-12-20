@@ -39,7 +39,7 @@
   без `fmt` (старый клиент, difftest) — ровно как раньше, без `code`/`vars` (`stripCodes` в `app.js`). Клиент показывает `t("server."+code, vars)` (js/i18n/ru/extras.js), иначе `error`.
   Список кодов и текстов = ключи `server.*` в extras.js; `tests/ya4_servercodes.js` сверяет побайтно. Не коды (технические): `auth`, `unknown path`, `bad day`, `store: …`.
 - Я4d, пуши: `push-subscribe` / `push-state` принимают необязательный `ui` (язык интерфейса, `^[a-z]{2,3}$`, иначе ru), хранится в документе подписки (поле `ui`; нет `ui` — поля нет, прежнее значение сохраняется).
-  Текст напоминания строит `pushText(snap, today, snapDay, ui)` из `server/i18n/<ui>.js` (нет файла / ключа → `server/i18n/ru.js`); ru = прежний текст байт в байт.
+  Текст напоминания строит `pushText(snap, today, snapDay, ui, course)` из `server/i18n/<ui>.js` (нет файла / ключа → `server/i18n/ru.js`); ru = прежний текст байт в байт. Я9: документ `push/<fcm>` хранит `course` (курс, в котором устройство было при последнем push-subscribe / push-state; нет = lt) — общий текст называет язык курса (`server/langs.js` names/flag: «Пора позаниматься словацким 🇸🇰»).
 - Порядок выкладки: СНАЧАЛА сервер (`firebase deploy --only functions`), потом клиент (push).
 - Откат: сервер до Я2 не читает документы, записанные после Я2 (`tg/nt`) — откатывать сервер без клиента и без обратной миграции нельзя.
 

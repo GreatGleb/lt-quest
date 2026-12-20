@@ -2,6 +2,9 @@
 // pushFreqNow_, pushDecide_, pushResult_): the functions below are COPIED, only «_» of the names is dropped. No store here.
 const { str, fail } = require('./util');
 const { pt, uiOf } = require('./i18n');
+const { langVars } = require('./langs');
+// Я9: the course of a subscription (the one that was current when the device last sent its state; old docs: none = lt)
+const courseOfDoc = c => /^[a-z]{2,3}$/.test(String(c || '')) ? String(c) : 'lt';
 const PUSH_FREQ = ['3d', '1d', '2d', '2w', '1w', '2m', '1m'];
 const PUSH_HOURS_3D = [9, 14, 19];      // 3 раза в день: утро / день / вечер (местное время)
 const PUSH_DAYS = { '1d': 1, '2d': 2, '1w': 7, '2m': 15, '1m': 30 };
@@ -93,7 +96,7 @@ const tzDay = (ms, tz) => { const p = tzParts(ms, tz); return dayStr(p.y, p.m, p
  * Снимок мог устареть: due[0] = к повторению на день снимка (с долгами), due[i] — через i дней → на сегодня всё ≤ today суммой.
  * Порядок: слова к повторению → следующий урок главы → серия под угрозой → всё пройдено («✨ Создай новый урок») → общий.
  */
-function pushText(snap, today, snapDay, ui) {
+function pushText(snap, today, snapDay, ui, course) {
   ui = uiOf(ui);
   snap = snap || {};
   const k = snapDay && snapDay < today ? dayDiff(snapDay, today) : 0, due = Array.isArray(snap.due) ? snap.due : [];
@@ -106,7 +109,7 @@ function pushText(snap, today, snapDay, ui) {
   else if (snap.next && snap.next.title) m = { title: pt(ui, 'push.next', undefined, { title: snap.next.title }), body: pt(ui, 'push.nextBody') };
   else if (streak) return { title: streak, body: pt(ui, 'push.streakBody'), link: 'lessons' };
   else if (snap.allDone) return { title: pt(ui, 'push.allDone'), body: pt(ui, 'push.allDoneBody'), link: 'add' };
-  else m = { title: pt(ui, 'push.general'), body: pt(ui, 'push.generalBody') };
+  else m = { title: pt(ui, 'push.general', undefined, langVars(courseOfDoc(course), ui)), body: pt(ui, 'push.generalBody') };
   if (streak) m.body += '\n' + streak;
   m.link = 'lessons';
   return m;
@@ -126,7 +129,7 @@ function pushDecide(p, now) {
   // тихие часы (22–8 местного) → не слать, только пересчитать; кроме слота, пропущенного опоздавшим триггером < 70 мин
   const quiet = h => h < PUSH_QUIET_TO || h >= PUSH_QUIET_FROM;
   if (quiet(n.h) && !(p.next && now - p.next < PUSH_LATE && !quiet(tzParts(p.next, p.tz).h))) return Object.assign(d, { act: 'quiet', next: pushNext(freq, p.hour, p.tz, now, p.sent, '', p.anchor) });
-  return Object.assign(d, { act: 'send', msg: pushMsg(p.fcm, pushText(p.snap, today, p.updated ? tzDay(p.updated, p.tz) : today, p.ui)) });
+  return Object.assign(d, { act: 'send', msg: pushMsg(p.fcm, pushText(p.snap, today, p.updated ? tzDay(p.updated, p.tz) : today, p.ui, p.course)) });
 }
 // the message for FCM (admin.messaging().send takes it as it is); Code.gs pushMsg_ wrapped the same fields in {message}
 function pushMsg(fcm, t) {
@@ -141,7 +144,7 @@ function pushParse(fcm, d) {
   const t = v => { const x = Number(v); return x > 0 ? x : 0; };
   const snap = d.snap && typeof d.snap === 'object' ? d.snap : {};
   return { fcm, freq: pushFreq(String(d.freq)), hour: pushHour(d.hour), tz: pushTz(d.tz), nick: String(d.nick || ''), sent: t(d.sent), next: t(d.next),
-    created: t(d.created), createdMs: t(d.created), updated: t(d.updated), anchor: t(d.anchor) || t(d.created), snap, ui: uiOf(d.ui) };
+    created: t(d.created), createdMs: t(d.created), updated: t(d.updated), anchor: t(d.anchor) || t(d.created), snap, ui: uiOf(d.ui), course: courseOfDoc(d.course) };
 }
 // an error of admin.messaging().send (err.code, err.message) or nothing (= delivered) → [result, why], as pushResult_ did for
 // HTTP answers: sent | gone (the token is dead → delete) | bad (not a token → delete) | skip (our fault: do not hammer) | retry (in 50 min)

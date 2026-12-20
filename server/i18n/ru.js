@@ -10,6 +10,6 @@ module.exports = {
   'push.streakBody': 'Один урок сегодня — и серия продолжится.',
   'push.allDone': '✨ Создай новый урок',
   'push.allDoneBody': 'Всё пройдено и повторено — добавь новый текст.',
-  'push.general': 'Пора позаниматься литовским 🇱🇹',
+  'push.general': 'Пора позаниматься {langIns} {flag}',
   'push.generalBody': 'Пять минут сегодня — и слова не забудутся.'
 };

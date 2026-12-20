@@ -8,6 +8,6 @@ module.exports = {
   'push.streakBody': 'One lesson today and your streak continues.',
   'push.allDone': '✨ Create a new lesson',
   'push.allDoneBody': 'Everything is done and reviewed — add a new text.',
-  'push.general': 'Time to practice Lithuanian 🇱🇹',
+  'push.general': 'Time to practice {lang} {flag}',
   'push.generalBody': 'Five minutes today — and the words won\'t fade.'
 };

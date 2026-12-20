@@ -12,6 +12,8 @@ const { fail } = require('../util');
 const P = require('../push');
 
 const hasUi = b => typeof b.ui === 'string' && b.ui !== '';
+// Я9: the course the device is in (call() sends it with every request) — the push text names its language
+const courseOf = b => typeof b.course === 'string' && /^[a-z]{2,3}$/.test(b.course) ? { course: b.course } : {};
 async function pushInfo(s, me, b) {
   const out = { ok: true, freqs: P.PUSH_FREQ, mine: null, acct: null };
   if (b && P.PUSH_RE.test(String(b.fcm || ''))) {
@@ -55,7 +57,7 @@ async function pushSubscribe(t, me, b, limit) {
   // Я4d: `ui` = the interface language of the device (the push text is made in it); not sent = what it was (new: none = ru)
   const ui = hasUi(b) ? P.uiOf(b.ui) : (prev && prev.ui !== 'ru' ? prev.ui : undefined);
   await t.set('push', fcm, Object.assign({ nick: me ? me.nick : '', freq, hour, tz, snap, created, updated: now, sent, next, anchor,
-    rowAt: cur ? Number(cur.rowAt) || created : now }, ui ? { ui } : {}));
+    rowAt: cur ? Number(cur.rowAt) || created : now }, ui ? { ui } : {}, courseOf(b)));
   return { ok: true, next, freq, hour };
 }
 // push-state {fcm, snap}: a fresh snapshot (at login / after a lesson); nick = by login (logged out → erased)
@@ -64,7 +66,7 @@ async function pushState(t, me, b) {
   if (!d) return { ok: false, missing: true };
   const p = P.pushParse(fcm, d), snap = P.pushSnap(b.snap), tz = P.pushTz(b.snap && b.snap.tz || p.tz), now = Date.now();
   const next = P.pushNext(p.freq, p.hour, tz, now, p.sent, '', p.anchor);
-  await t.set('push', fcm, Object.assign({}, d, { nick: me ? me.nick : '', tz, snap, updated: now, next }, hasUi(b) ? { ui: P.uiOf(b.ui) } : {}));
+  await t.set('push', fcm, Object.assign({}, d, { nick: me ? me.nick : '', tz, snap, updated: now, next }, hasUi(b) ? { ui: P.uiOf(b.ui) } : {}, courseOf(b)));
   return { ok: true, next, freq: p.freq, hour: p.hour };
 }
 async function pushOff(t, b) { await t.del('push', P.pushToken(b.fcm)); return { ok: true }; }
