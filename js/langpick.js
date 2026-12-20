@@ -39,7 +39,8 @@ async function setCourse(code){
     if (CLOUD && typeof actDirty !== "undefined" && actDirty) await saveProgress();
     CURRENT_COURSE = code; LANG = window.LANGS[code]; store.set("ltq_course", code);
     courseReset();
-    applyStatic(document, true);                                      // Я9: «литовский» → the name of the new course in the static texts
+    applyStatic(document, true);
+    courseMark(); if (typeof applyTheme === "function") applyTheme();   // Я9: the course's colours (+ the browser bar colour)                                      // Я9: «литовский» → the name of the new course in the static texts
     if (!$("#home").classList.contains("hidden")){
       $("#packList").innerHTML = `<span class="ld"><i class="spin"></i>${t("core.langpick.zagruzhayuKurs", {name: esc(LANG.name)})}</span>`;
       $("#resumeCard").classList.add("hidden"); $("#dueNote").classList.add("hidden");

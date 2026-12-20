@@ -14,6 +14,8 @@ function applyTheme(){
   document.documentElement.dataset.theme = mode;
   const meta = document.querySelector("meta[name=theme-color]");
   if (meta) meta.content = mode === "light" ? "#f5f1e8" : "#0b1310";
+  const bg = getComputedStyle(document.documentElement).getPropertyValue("--bg").trim();   // Я9: a course theme has its own --bg
+  if (meta && bg && document.documentElement.dataset.course !== HTML_COURSE) meta.content = bg;
   const now = mode === "light" ? t("core.ui.den") : t("core.ui.noch"), next = mode === "light" ? t("core.ui.noch") : t("core.ui.den");
   document.querySelectorAll("#themeBtn, #tzTheme").forEach(b => { b.title = t("core.ui.temaVklyuchit", {now, next}); b.setAttribute("aria-label", b.title); });
   document.querySelectorAll("#themeSeg [data-theme-set]").forEach(x => {

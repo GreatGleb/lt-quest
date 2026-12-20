@@ -27,6 +27,9 @@ if (!courseAvailable(CURRENT_COURSE)) CURRENT_COURSE = "lt";
 // Я9: the course the static Russian texts of index.html name («литовский»): another course rewrites them (js/langpick.js)
 const HTML_COURSE = "lt";
 let LANG = window.LANGS[CURRENT_COURSE];
+// Я9: the course on <html data-course> — its colours (css/style.css «course theme»); set before the first paint by index.html
+const courseMark = () => { const h = document.documentElement; if (h) h.dataset.course = CURRENT_COURSE; };
+courseMark();
 const $ = s => document.querySelector(s);
 
 // ---------- focus after a window / screen closes ----------

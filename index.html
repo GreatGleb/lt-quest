@@ -48,6 +48,8 @@
 (function(){ try {
   var t = JSON.parse(localStorage.getItem("ltq_theme") || "null"), d = document.documentElement;
   d.dataset.theme = t === "light" || t === "dark" ? t : (matchMedia("(prefers-color-scheme: light)").matches ? "light" : "dark");
+  var c = JSON.parse(localStorage.getItem("ltq_course") || "null");      /* the course's colours (css [data-course]; js/core.js corrects it) */
+  if (typeof c === "string" && /^[a-z]{2,3}$/.test(c)) d.dataset.course = c;
   var r = JSON.parse(localStorage.getItem("ltq_read") || "null");
   if (r && r.fs) d.style.setProperty("--read-fs", r.fs + "px");
   if (r && r.lh) d.style.setProperty("--read-lh", r.lh);

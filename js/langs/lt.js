@@ -21,6 +21,9 @@ window.LANGS = window.LANGS || {};
 //   subWords      — subordinating words of the level estimate (assessLevel, js/core.js; the server has its own copy in server/langs.js)
 //   uiNames.<ui>  — Я9: the language name in the forms the INTERFACE texts need (js/i18n.js gives every t() {tgNom} {tgNomCap}
 //                   {tgPrep} «на литовском» {tgAdv} «по-литовски» {tgPl} «литовские» {tgGenPl} «литовских»; en: nom / nomCap)
+//   (colours)     — Я9: a course may have its own colours: <html data-course="<code>"> is set (index.html <head>, js/core.js),
+//                   css/style.css «course theme» overrides the tokens for :root[data-course=<code>] (+ [data-theme=light]);
+//                   no block = the «Янтарь» palette (lt). Colours stay in CSS, not in this config.
 //   wordForms     — Я9: two forms of one word for the text about counting exact forms ({tgForm1} / {tgForm2}, «kavą и kavos»)
 window.LANGS.lt = {
   available: true,     // Я6: the course can be chosen (a language with a config but without `available` is a draft)

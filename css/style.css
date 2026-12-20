@@ -1502,3 +1502,39 @@ body:has(.wpop.open) .navbar{z-index:26}
 .tz-lang-menu button.on{background:var(--surface-2);color:var(--accent-text)}
 /* Я8: the lesson screen was 364 px wide on a 360 px phone: the bottom bar's backdrop (.navbar::before, 16px past each side) stuck out. Clipped at the page edge (nothing under it). */
 body[data-screen="play"] .wrap{overflow-x:clip}
+
+/* =====================================================================================================================
+   Я9 — the course theme. <html data-course="<code>"> (index.html <head> script before the first paint, js/core.js, setCourse
+   of js/langpick.js) — a course may recolour the tokens; lt has no block here: «Янтарь» stays exactly as it was.
+   sk = the Slovak flag: blue #0B4EA2 is the accent (buttons, links, rings, bars, «Пуск»), red #EE1C25 the hot accent (🔥
+   streak, illustration), white / cool neutral surfaces. Semantic colours are NOT the flag: ok = green, bad (a wrong answer) /
+   meh / prob keep their own tokens; the flag red is used only for the streak and decoration, never on a button or a mark.
+   Contrast: white on the light-theme blue 8.1:1, on the dark-theme blue #2563c9 5.7:1; blue text in the dark #82b4ff ≈ 8.8:1.
+   ===================================================================================================================== */
+:root[data-course=sk]{
+  --bg:#0b1019; --surface:#131b27; --surface-2:#1a2433; --surface-3:#223047; --line:#2a3a52; --edge:#060a11;
+  --text:#f2f5fa; --muted:#a3afc2; --faint:#8592a6;
+  --accent:#2563c9; --accent-hi:#336fd3; --accent-ink:#ffffff; --accent-edge:#0f3a80; --accent-text:#82b4ff; --accent-soft:rgba(47,116,220,.18);
+  --streak:#ff3b45; --streak-hi:#ff6b72;
+  --bar-amber-1:#6fb0ff; --bar-amber-2:#1d5fd0;
+  --bar-num-halo:0 0 2px #0b1019, 0 0 5px rgba(11,16,25,.9), 0 1px 1px #0b1019, 0 0 1px #0b1019;
+  --scrim:rgba(2,4,10,.62);
+  --scene-default:linear-gradient(#1c2840,#131b2a);
+}
+:root[data-course=sk][data-theme=light]{
+  --bg:#f2f5fa; --surface:#ffffff; --surface-2:#f1f4f9; --surface-3:#e3e9f2; --line:#dbe2ec; --edge:#cdd6e3;
+  --text:#121a26; --muted:#556074; --faint:#646f82;
+  --accent:#0b4ea2; --accent-hi:#1a5fb8; --accent-ink:#ffffff; --accent-edge:#073a7a; --accent-text:#0b4ea2; --accent-soft:#e2ebf8;
+  --info:#0b7fa8; --info-soft:#e0f1f8;
+  --streak:#e11b24; --streak-hi:#ff4a52;
+  --bar-amber-1:#4f94f0; --bar-amber-2:#0b4ea2;
+  --bar-track:inset 0 2px 3px rgba(10,30,70,.18), inset 0 -1px 0 rgba(255,255,255,.8);
+  --bar-num-halo:0 0 2px #fff, 0 0 5px rgba(255,255,255,.95), 0 1px 1px #fff, 0 0 1px #fff;
+  --scrim:rgba(10,18,34,.42);
+  --shadow-pop:0 24px 60px -20px rgba(15,30,60,.4),0 6px 18px rgba(15,30,60,.12);
+  --scene-default:linear-gradient(#e4ebf6,#d6e0ef);
+}
+:root[data-course=sk] .teaser{--ill-line:#0a1a33;--ill-a:#0b4ea2;--ill-b:#ee1c25;--ill-c:#ffffff}
+:root[data-course=sk] .tz-go{--ring:var(--accent-text)}
+:root[data-course=sk][data-theme=light] .tz-card{box-shadow:inset 0 1px 0 #fff,0 30px 60px -32px rgba(15,30,60,.35),0 24px 48px -30px color-mix(in srgb,var(--accent) 55%,transparent)}
+:root[data-course=sk] .sc.fire b{text-shadow:0 1px 2px rgba(90,0,5,.5)}
