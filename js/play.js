@@ -217,6 +217,7 @@ function next(){
   if (step.type === "listen" && !listenOn() && !G.answers[G.pos]) listenFallback(step);   // 🔇 / paused → build / type
   fitStage();
   drawStep(step, G.pos);
+  if (step.type !== "read") ttsAheadQueue(G.queue, G.pos);   // 🔮 the sounds of the steps ahead (js/sound.js); a story: wireStory
   const prev = G.answers[G.pos];
   if (prev && EXERCISE[step.type]){
     $("#stage").insertAdjacentHTML("afterbegin", t("play.play.tyUzheOtvechalZdes", {res: prev.res==="ok"?t("play.play.verno"):prev.res==="meh"?t("play.play.pochti"):t("play.play.oshibka")}));

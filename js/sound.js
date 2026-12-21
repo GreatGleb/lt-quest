@@ -100,6 +100,11 @@ function sayChunk(text, slow){
     // Google paused after an error: only what is in the voice cache still plays from it (also offline), the rest is silent
     saySilent = !useOwn && Date.now() < gttsBrokenUntil && !ttsKnown.has(keyG);
     if (saySilent) return done();
+    // being fetched ahead right now (ttsAhead) → wait for it instead of asking the server a second time
+    const pend = useOwn && aheadPending.get(keyOwn);
+    if (pend) return void pend.then(() => { if (!fin) start(); });
+    start();
+    function start(){
     // the attempts in order: [own] → Google → Google again after TTS_RETRY_MS
     const steps = (useOwn ? [{own: true}] : []).concat([{own: false}, {own: false, again: true}]);
     const play = n => {
@@ -133,7 +138,47 @@ function sayChunk(text, slow){
       });
     };
     play(0);
+    }
   });
+}
+
+// ---------- 🔮 voice ahead: a round asks for its sounds before they are needed (own voice only) ----------
+// A lesson / review / any training knows what it will say: the phrases of the steps still ahead, then the words of their
+// phrases (a tap says a word). They go to our server now, ONE at a time, the nearest step first: the server makes each
+// sound once (~1 s), the voice cache keeps it, and say() then plays at once. A new step starts a new list (what is done
+// stays done). Google is never asked ahead (an unofficial endpoint with limits). A failed answer stops the list.
+const TTS_AHEAD_MAX = 150;
+const aheadPending = new Map();      // key → Promise of the fetch running now
+const aheadDone = new Set();         // keys fetched ahead in this page load (also without a Service Worker: HTTP cache)
+let aheadRun = 0;
+function ttsAhead(phrases, words){
+  if (!TTS_OWN || !TTS_OWN_VOICE || soundMode === "off" || Date.now() < ownDownUntil) return;
+  const run = ++aheadRun, seen = new Set(), list = [];
+  for (const t of [...(phrases || []), ...(words || [])]) for (const p of ttsChunks(ttsText(t))){
+    const key = ttsKeyFor(true, p);
+    if (seen.has(key) || ttsKnown.has(key) || aheadDone.has(key)) continue;
+    seen.add(key); list.push([p, key]);
+  }
+  (async () => {
+    for (const [p, key] of list.slice(0, TTS_AHEAD_MAX)){
+      if (run !== aheadRun || Date.now() < ownDownUntil) return;
+      if (ttsKnown.has(key) || aheadDone.has(key)) continue;
+      let pr = aheadPending.get(key);
+      if (!pr){
+        pr = fetch(TTS_OWN + "?tl=" + LANG.tts + "&v=" + TTS_OWN_VOICE + "&q=" + encodeURIComponent(p), {mode: "cors", credentials: "omit"})
+          .then(async r => { if (!r.ok) throw new Error("tts " + r.status); await r.arrayBuffer(); aheadDone.add(key); ttsPlaying(key); })
+          .finally(() => aheadPending.delete(key));
+        aheadPending.set(key, pr);
+      }
+      try { await pr; } catch(e){ return; }
+    }
+  })();
+}
+// the phrases of the steps after `pos` (the one on screen is being said already) + the words of every phrase still ahead
+function ttsAheadQueue(queue, pos){
+  const steps = (queue || []).slice(pos).filter(q => q && q.s && q.s.tg);
+  const later = steps.slice(1).map(q => q.s.tg);
+  ttsAhead(later, [...new Set(steps.flatMap(q => tokens(q.s.tg)))]);
 }
 
 // ---------- voice cache (Service Worker sw.js + Cache API; last use in IndexedDB) ----------
@@ -142,7 +187,7 @@ function sayChunk(text, slow){
 // that (Chrome counts every opaque answer as ~2.8 MB) → the 2 oldest go and the save is tried again.
 // No Service Worker / Cache API / IndexedDB (private mode, old browser) → the voice works as before, without cache.
 const TTS_MAIN = "ltq-tts-v1", TTS_TEMP = "ltq-tts-tmp", TTS_KEY_URL = "https://ltq-tts.invalid/";
-const TTS_LIMIT = window.LTQ_TTS_LIMIT || 300, TTS_EVICT = 2;
+const TTS_LIMIT = window.LTQ_TTS_LIMIT || 600, TTS_EVICT = 2;
 const ttsKey = (lang, text) => (lang || LANG.tts) + ":" + String(text || "").trim().replace(/\s+/g, " ").toLowerCase();
 const ttsKeyUrl = key => TTS_KEY_URL + encodeURIComponent(key);
 const ttsKnown = new Set();          // keys in the main cache (sync check for say())

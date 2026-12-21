@@ -77,10 +77,17 @@ def _make(v):
     return s
 
 
-def synth_mp3(text, v=VOICE):
+def synth_mp3(text, v=VOICE, k=None):
     import lameenc
     from synth_reginute import i_int16
     with _lock:                       # one model run at a time per instance (CPU bound anyway)
+        if k:                         # made meanwhile by the request we waited for (the same text asked twice at once)
+            try:
+                got = store().get(k)
+                if got is not None:
+                    return got
+            except Exception:
+                pass
         s = _load(v)
         audio = s.synthesize(text)
     enc = lameenc.Encoder()
@@ -149,7 +156,7 @@ def handle(req):
     except Exception as e:            # store down → still speak, just don't keep it
         print("tts store get", k, repr(e)); mp3 = None
     if mp3 is None:
-        mp3 = synth_mp3(text, v)
+        mp3 = synth_mp3(text, v, k)
         try:
             store().put(k, text, mp3, v)
         except Exception as e:

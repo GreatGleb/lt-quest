@@ -63,6 +63,7 @@ function storyHTML(sents, dw){
   return `<div class="story">${sents.map((s,k)=>t("play.exercises.ru", {k, length: (s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:"", tgWords: tgWords(s, dw), nt: esc(s.nt)})).join("")}</div>`;
 }
 function wireStory(root, sents){
+  ttsAhead(sents.map(x => x.tg), [...new Set(sents.flatMap(x => tokens(x.tg)))]);   // 🔮 the whole text ahead (js/sound.js)
   const btn = root.querySelector("[data-story-play]"), ruBtn = root.querySelector("[data-story-ru]"), gloss = root.querySelector(".gloss");
   storyRun++;
   storyCtx = {root, sents, btn, label: btn.textContent};
