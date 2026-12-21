@@ -13,6 +13,9 @@ VOICE = "ingute"
 # voice variants (?v=…): name → tempo factor (length_scale and the pauses × factor). "ingute-x2" = 2× slower, for
 # learners (js/langs/lt.js ttsOwn); "ingute" stays for pages still running an older site version.
 VOICES = {"ingute": 1.0, "ingute-x2": 2.0}
+# "<variant>.<anything>" (e.g. ingute-x2.r2) = the same variant under new cache keys: the site bumps it when the recipe
+# changes (r2 = 2026-12-21 dialogue-dash pauses), so phones and the server cache drop the old sounds.
+base_voice = lambda v: str(v or "").split(".")[0]
 MODEL = HERE / "models" / "lt_LT-ingute-medium.onnx"
 CONFIG = HERE / "data" / "lt_LT-ingute-medium.onnx.json"
 EXTRA = HERE / "data" / "ltq_kirciai_extra.tsv"
@@ -66,13 +69,49 @@ def _load(v=VOICE):
     return _make(v)
 
 
+def shrink_gaps(a, sr, f, thr_db=-40.0, min_ms=100, keep_ms=30):
+    """The model's own pauses inside a fragment (a comma, a breath) slow down with the speech at length_scale × f. Every
+    silent run ≥ min_ms between sounds is cut back to its length / f (the 1× pause), its edges kept for a soft join."""
+    import numpy as np
+    if f <= 1 or not len(a):
+        return a
+    w = int(sr * 0.01); n = len(a) // w
+    if n < 3:
+        return a
+    db = 20 * np.log10(np.sqrt(np.mean(a[:n * w].reshape(n, w) ** 2, axis=1)) + 1e-12)
+    quiet = db < thr_db
+    out, i, last = [], 0, 0
+    while i < n:
+        if not quiet[i]:
+            i += 1; continue
+        j = i
+        while j < n and quiet[j]:
+            j += 1
+        if i > 0 and j < n and (j - i) * 10 >= min_ms:          # inside the fragment, not its edges
+            keep = max(2 * keep_ms, int((j - i) * 10 / f))        # ms to keep
+            cut = (j - i) * 10 - keep
+            if cut > 0:
+                mid = (i * w) + int(keep_ms * sr / 1000)
+                out.append(a[last:mid]); last = mid + int(cut * sr / 1000)
+        i = j
+    out.append(a[last:])
+    return np.concatenate(out).astype(a.dtype)
+
+
 def _make(v):
     from skaiciu_pletiklis import isplesk
     from synth_reginute import ReginuteSynth
-    f = VOICES[v]
-    s = ReginuteSynth(_voice, _voice.ltq_ph, length_scale=_voice.config.length_scale * f, expand_text=isplesk)
+
+    class LtqSynth(ReginuteSynth):
+        def _fragmentas(self, *args, **kw):
+            a = super()._fragmentas(*args, **kw)
+            return a if a is None else shrink_gaps(a, self.sr, self.gap_f)
+
+    f = VOICES[base_voice(v)]
+    s = LtqSynth(_voice, _voice.ltq_ph, length_scale=_voice.config.length_scale * f, expand_text=isplesk)
     s.pauze = {k: p * f for k, p in s.pauze.items()}; s.kablelis *= f      # pauses slow down with the speech
     s.ls_ribos = (0.6 * f, 2.0 * f)
+    s.gap_f = f
     _synth[v] = s
     return s
 
@@ -146,7 +185,7 @@ def handle(req):
     a = req.args
     text = norm(a.get("q"))
     v = a.get("v") or VOICE
-    if (a.get("tl") or "lt") != "lt" or v not in VOICES:
+    if (a.get("tl") or "lt") != "lt" or base_voice(v) not in VOICES or len(v) > 40:
         return _resp("only tl=lt, v=" + "|".join(VOICES), 400)
     if not text or len(text) > MAX_LEN or not any(ch.isalnum() for ch in text):
         return _resp("q: 1–%d characters with letters" % MAX_LEN, 400)

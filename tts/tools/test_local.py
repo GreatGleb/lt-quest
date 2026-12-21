@@ -20,7 +20,17 @@ t = time.perf_counter(); r = c.get("/translate_tts", query_string={"tl": "lt", "
 check(f"cache hit (case/spaces) {dt*1000:.0f} ms", r.status_code == 200 and dt < 0.05 and "immutable" in r.headers["Cache-Control"] and r.headers["Access-Control-Allow-Origin"] == "*")
 check("tl=en → 400", c.get("/translate_tts", query_string={"tl": "en", "q": "hi"}).status_code == 400)
 r1 = c.get("/translate_tts", query_string={"tl": "lt", "q": "Labas rytas", "v": "ingute"}); r2 = c.get("/translate_tts", query_string={"tl": "lt", "q": "Labas rytas", "v": "ingute-x2"})
-check(f"ingute-x2 longer than ingute: {len(r2.data)} > {len(r1.data)} B", r2.status_code == 200 and len(r2.data) > len(r1.data) * 1.4)
+check(f"ingute-x2 longer than ingute: {len(r2.data)} > {len(r1.data)} B", r2.status_code == 200 and len(r2.data) > len(r1.data) * 1.25)
+check("versioned name ingute-x2.r2 → 200", c.get("/translate_tts", query_string={"tl": "lt", "q": "Labas", "v": "ingute-x2.r2"}).status_code == 200)
+import synth_reginute as sr
+S = engine._load("ingute-x2"); pp = S.fragmentai(sr.valyk_teksta("– O ką man reikia daryti? – klausia Ana."))
+ps = [round(S._pauze(pp, i), 2) for i, (f, z) in enumerate(pp) if z]
+check(f"dialogue dash pauses (start 0, «? –» short, end slow): {ps}", ps == [0.0, 0.25, 0.0, 0.9])
+import numpy as np
+z = np.zeros(int(22050 * 0.4), np.float32); tone = (0.3 * np.sin(np.arange(22050 // 2) / 5)).astype(np.float32)
+sh = engine.shrink_gaps(np.concatenate([tone, z, tone]), 22050, 2.0)
+check(f"shrink_gaps: inner 400 ms silence → ~200 ms ({(len(sh) - len(tone) * 2) / 22.05:.0f} ms)", abs((len(sh) - len(tone) * 2) / 22.05 - 200) < 30)
+check("shrink_gaps: ×1 → untouched", len(engine.shrink_gaps(np.concatenate([tone, z, tone]), 22050, 1.0)) == len(tone) * 2 + len(z))
 check("v=reginute → 400", c.get("/translate_tts", query_string={"tl": "lt", "q": "labas", "v": "reginute"}).status_code == 400)
 check("empty → 400", c.get("/translate_tts", query_string={"tl": "lt", "q": " "}).status_code == 400)
 check("only punctuation → 400", c.get("/translate_tts", query_string={"tl": "lt", "q": "?!"}).status_code == 400)

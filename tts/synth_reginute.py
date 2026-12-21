@@ -100,6 +100,8 @@ def valyk_teksta(t: str) -> str:
     t = re.sub(r"\(\s*\.\.\.\s*\)", " ", t)
     t = re.sub(r"[()\[\]]", " ", t)
     t = t.replace("…", ".")
+    t = t.replace("—", "–")                         # LT Quest: an em dash is the same dialogue dash
+    t = re.sub(r"(^|\s)-(?=\s)", r"\1–", t)          # LT Quest: a spaced hyphen " - " is a dash, not an abbreviation edge
     t = re.sub(r"\.{2,}", ".", t)
     t = re.sub(r"([.,:;!?])\s*(?=[.,:;!?])", "", t)
     t = re.sub(r"[ \t]+", " ", t)
@@ -169,6 +171,7 @@ class ReginuteSynth:
                       # the hyphen marks the edges of an abbreviation
                       "-": 0.10}
         self.kablelis = kablelis
+        self.bruksnys = kablelis     # LT Quest: the pause at a dash — NOT slowed down with the speech (engine.py)
         self.zurnalas = []   # (fragment, duration s, RMS dB) - for measuring
 
     def _tyla(self, s: float) -> np.ndarray:
@@ -321,9 +324,21 @@ class ReginuteSynth:
                             zodziu_pikai = (zodziu_pikai + [self._pikas_db(a)])[-6:]
                         yield a
                 if zenklas:
-                    yield self._tyla(self.pauze.get(zenklas, self.kablelis))
+                    yield self._tyla(self._pauze(poros, i))
             yield self._tyla(0.15)
         yield self._tyla(0.7)
+
+    def _pauze(self, poros, i) -> float:
+        """LT Quest: dialogue dashes. «– O ką? – klausia Ana.»: a dash with nothing before it (line start, or right after
+        another mark) is a dialogue marker, not a pause of its own → 0; a mark followed by such a dash («? –», «, –»)
+        → one short dash pause instead of the long sentence pause (was 0.9 + 0.5 s of silence at 2× slow)."""
+        frag, zenklas = poros[i]
+        if zenklas == "–":
+            return 0.0 if not frag else self.bruksnys
+        kitas = poros[i + 1] if i + 1 < len(poros) else None
+        if kitas and not kitas[0] and kitas[1] == "–":
+            return self.bruksnys
+        return self.pauze.get(zenklas, self.kablelis)
 
     def synthesize(self, tekstas: str) -> np.ndarray:
         return np.concatenate(list(self.gabalai(tekstas)) or [self._tyla(0.1)])
