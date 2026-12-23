@@ -272,7 +272,7 @@ I18N.add("ru", {
   "core.home.urokDobavlenUroven": "✅ Урок «{pack}» добавлен · уровень {levelBadge}{where}",
   "core.home.tekstDlinneeFrazVzyali": "<br>✂️ Текст длиннее {CH_MAX_SENTS} фраз — взяли первые {CH_MAX_SENTS}.{askInvite}",
   "core.home.otkroetsyaPosleUroka": "<br>Откроется после последнего урока главы.",
-  "core.intro.card1Title": "👋 Sveiki!",
+  "core.intro.card1Title": "👋 {tgHello}",
   "core.intro.card1Body": "<p><b>LT Quest</b> — {tgNom} по коротким историям. Каждый урок — кусочек истории примерно\n      из 10 фраз, с эмодзи-картинками и озвучкой.</p><p>Уроки собраны в главы: следующий откроется, когда пройдёшь предыдущий.</p>",
   "core.intro.card2Title": "📖 Как проходить урок",
   "core.intro.card2Body": "<ol><li><b>Читаешь историю.</b> Нажми на любое слово — увидишь перевод и услышишь, как оно звучит.</li>\n      <li><b>Задания</b> по тем же фразам: собери фразу 🧩, впиши слово ⌨️, переведи ✍️, найди пары 🔗.</li>\n      <li><b>Итог:</b> очки ⭐ XP, а фразы с ошибками вернутся в повторении 🔁.</li></ol>",

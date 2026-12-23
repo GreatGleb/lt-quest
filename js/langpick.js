@@ -103,6 +103,7 @@ function renderCourseBits(){
   const f = document.querySelector("#authSheet .big"), h = $("#authTitle");
   if (f && LANG.flag) f.textContent = LANG.flag;
   if (h && LANG.hello) h.textContent = LANG.hello;
+  const sm = document.querySelector(".rs-sample"); if (sm && LANG.sample) sm.textContent = LANG.sample;   // «Aa»: a phrase of the course
   const lg = document.querySelector(".tz-logo"), n = lg && lg.firstChild;     // the start screen's logo flag (the brand text stays)
   if (n && n.nodeType === 3 && LANG.flag) n.nodeValue = n.nodeValue.replace(/^\S+/, LANG.flag);
   if (typeof teaserCourse === "function") teaserCourse();

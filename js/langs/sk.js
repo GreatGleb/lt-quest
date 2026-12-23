@@ -30,6 +30,7 @@ window.LANGS.sk = {
     "mama otec dieťa pes mačka kniha deň noc ráno večer veľký malý pekný dobrý nový starý s bez v z na pri a ale").split(" "),
   favicon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 30 20'><rect width='30' height='20' fill='%23EE1C25'/><rect width='30' height='13.3' fill='%230B4EA2'/><rect width='30' height='6.7' fill='%23fff'/><path d='M5 4.5h10v7.5c0 3.5-2.5 5.5-5 6.8C7.5 17.5 5 15.5 5 12z' fill='%23EE1C25' stroke='%23fff' stroke-width='.9'/><path d='M9.4 6v9.5h1.2V6zM7.6 8.3h4.8v1H7.6zM7 10.6h6v1.1H7z' fill='%23fff'/><path d='M5.6 14.6c1.2-1.3 2.4-1.3 3.4 0 1-1.3 2.2-1.3 3.4 0 .5-.6 1-1 1.6-1-.6 2.5-2.4 3.9-4 4.7-1.7-.8-3.5-2.1-4.4-3.7z' fill='%230B4EA2'/></svg>",   // the tab icon: the flag with the coat of arms (bare stripes = another country's flag)
   hello: "Ahoj!",
+  sample: "Dedko už pije kávu.",
   praise: {ok: ["Správne! ✅", "Výborne! 🎉", "Super! 💪", "Veľmi dobre! ⭐"], bad: "Nie celkom… 😅", done: ["Výborne!", "Dobre!", "Ešte raz!"]},
   teaser: {pre: "To je kľúč od ", word: "schránky", post: "!",     // the hook of chapter 1 «Nesprávny kľúč» (sk-kluc-2)
     gloss: {ru: "от почтового ящика", en: "of the mailbox"}, tr: {ru: "Это ключ от почтового ящика!", en: "It's the mailbox key!"}},

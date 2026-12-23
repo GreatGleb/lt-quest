@@ -94,7 +94,7 @@ function i18nMissing(key){
 }
 // Я9: the name of the LEARNED language in a text follows the course: {tgNom} {tgNomCap} {tgPrep} {tgAdv} {tgPl} {tgGenPl} come from
 // LANG.uiNames.<interface language> (js/langs/<code>.js; a pseudo-locale / a language without names → its fallback, then ru),
-// {tgForm1} {tgForm2} from LANG.wordForms. Only a text that has «{tg» gets them; a var of the caller wins.
+// {tgForm1} {tgForm2} from LANG.wordForms, {tgHello} from LANG.hello. Only a text that has «{tg» gets them; a var of the caller wins.
 function i18nLangVars(){
   let L = null;
   try { L = typeof LANG !== "undefined" && LANG; } catch(e){}            // before js/core.js (or in its TDZ): the lt config
@@ -109,6 +109,7 @@ function i18nLangVars(){
   const out = {}; n = n || L.uiNames.ru || {};
   Object.keys(n).forEach(k => { out["tg" + k[0].toUpperCase() + k.slice(1)] = n[k]; });
   (L.wordForms || []).forEach((w, i) => { out["tgForm" + (i + 1)] = w; });
+  if (L.hello) out.tgHello = L.hello;                                    // {tgHello}: the course's greeting («Sveiki!», «Ahoj!»)
   return out;
 }
 const i18nVars = (v, vars) => v.includes("{tg") ? Object.assign(i18nLangVars(), vars) : vars;

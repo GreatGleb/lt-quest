@@ -278,7 +278,7 @@ I18N.add("en", {
   "core.home.urokDobavlenUroven": "✅ Lesson «{pack}» added · level {levelBadge}{where}",
   "core.home.tekstDlinneeFrazVzyali": "<br>✂️ The text is longer than {CH_MAX_SENTS} phrases — we took the first {CH_MAX_SENTS}.{askInvite}",
   "core.home.otkroetsyaPosleUroka": "<br>It opens after the last lesson of the chapter.",
-  "core.intro.card1Title": "👋 Sveiki!",
+  "core.intro.card1Title": "👋 {tgHello}",
   "core.intro.card1Body": "<p><b>LT Quest</b> — {tgNom} through short stories. Each lesson is a piece of a story of about\n      10 phrases, with emoji pictures and voice.</p><p>Lessons are grouped into chapters: the next one opens when you finish the previous one.</p>",
   "core.intro.card2Title": "📖 How a lesson goes",
   "core.intro.card2Body": "<ol><li><b>You read the story.</b> Tap any word — you'll see the translation and hear how it sounds.</li>\n      <li><b>Exercises</b> on the same phrases: build the phrase 🧩, type the word ⌨️, translate ✍️, match pairs 🔗.</li>\n      <li><b>Result:</b> ⭐ XP points, and phrases with mistakes come back in the review 🔁.</li></ol>",
