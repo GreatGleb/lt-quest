@@ -1,0 +1,602 @@
+===== Книга «Lena i Norge» (норвежский букмол, A1) — часть 1/3 =====
+
+## Глава 1. 🦌 Elgen i hagen
+
+### Урок nb-elg-1 — 🦌 Elgen i hagen · Урок 1/3
+1. NB: Lena kommer til Lillehammer med tog.
+   RU: Лена приезжает в Лиллехаммер на поезде.
+   слова: Lena = Лена (имя); kommer = приходит, приезжает (komme); til = к, в (направление); Lillehammer = Лиллехаммер (название; город в Норвегии); med = с; на (о транспорте); tog = поезд (et tog)
+   заметка: med tog — «на поезде» (букв. «с поездом»). Транспорт — без артикля: med buss, med fly.
+2. NB: Hun er fra Litauen.
+   RU: Она из Литвы.
+   слова: Hun = она; er = есть, является (være); fra = из, от; Litauen = Литва (название)
+   заметка: Глагол er (være — быть) один для всех лиц: jeg er, du er, hun er, vi er.
+3. NB: Det er kaldt, og det snør.
+   RU: Холодно, и идёт снег.
+   слова: Det = это; (формальное подлежащее); er = есть, является (være); kaldt = холодно (kald); og = и; det = это; (формальное подлежащее); snør = идёт снег (snø)
+   заметка: Det er kaldt — «холодно»: в норвежском у предложения всегда есть подлежащее, здесь это det.
+4. NB: Lena har et lite hus på landet.
+   RU: У Лены маленький дом за городом.
+   слова: Lena = Лена (имя); har = имеет (ha); et = неопр. артикль ср. р.; lite = маленький — ср. р. (liten); hus = дом (et hus); på = на, в; landet = сельской местности — опр. ф. (et land)
+   заметка: et hus — средний род, поэтому et lite hus. på landet — «за городом, в деревне».
+5. NB: Huset er rødt og gammelt.
+   RU: Дом красный и старый.
+   слова: Huset = дом — опр. ф. (et hus); er = есть, является (være); rødt = красный — ср. р. (rød); og = и; gammelt = старый — ср. р. (gammel)
+   заметка: Определённость — это окончание: et hus → huset («этот дом»). Прилагательное ср. р. получает -t: rød → rødt.
+6. NB: Ola eier huset.
+   RU: Дом принадлежит Уле.
+   слова: Ola = Ула (имя); eier = владеет (eie); huset = домом — опр. ф. (et hus)
+7. NB: – Velkommen! Her er nøkkelen, – sier Ola.
+   RU: Добро пожаловать! Вот ключ, — говорит Ула.
+   слова: Velkommen = добро пожаловать; Her = здесь, вот; er = есть, является (være); nøkkelen = ключ — опр. ф. (en nøkkel); sier = говорит (si); Ola = Ула (имя)
+   заметка: Her er… — «вот…» (букв. «здесь есть…»).
+8. NB: – Tusen takk! – sier Lena.
+   RU: Большое спасибо! — говорит Лена.
+   слова: Tusen = тысяча; takk = спасибо; sier = говорит (si); Lena = Лена (имя)
+   заметка: Tusen takk — «большое спасибо» (букв. «тысяча спасибо»).
+9. NB: Lena er veldig trøtt og legger seg tidlig.
+   RU: Лена очень устала и рано ложится спать.
+   слова: Lena = Лена (имя); er = есть, является (være); veldig = очень; trøtt = усталый; og = и; legger = кладёт (legge); seg = себя (возвратное местоимение); tidlig = рано
+   заметка: legge seg — «ложиться» (букв. «класть себя»).
+10. NB: Om natten hører hun en lyd ute.
+   RU: Ночью она слышит снаружи какой-то звук.
+   слова: Om = (в выражениях времени) в, по; natten = ночью — опр. ф. (en natt); hører = слышит (høre); hun = она; en = неопр. артикль муж./жен. р.; lyd = звук (en lyd); ute = снаружи, на улице
+   заметка: Порядок V2: глагол всегда на втором месте. Om natten hører hun… — сначала время, потом глагол, потом подлежащее.
+
+### Урок nb-elg-2 — 🦌 Elgen i hagen · Урок 2/3
+1. NB: Om morgenen ser Lena ut av vinduet.
+   RU: Утром Лена смотрит в окно.
+   слова: Om = (в выражениях времени) в, по; morgenen = утром — опр. ф. (en morgen); ser = смотрит, видит (se); Lena = Лена (имя); ut = наружу; av = из; vinduet = окна — опр. ф. (et vindu)
+   заметка: se ut av vinduet — «смотреть в окно» (букв. «наружу из окна»). Снова V2: Om morgenen ser Lena…
+2. NB: I hagen står et stort, brunt dyr.
+   RU: В саду стоит большое коричневое животное.
+   слова: I = в; hagen = саду — опр. ф. (en hage); står = стоит (stå); et = неопр. артикль ср. р.; stort = большое — ср. р. (stor); brunt = коричневое — ср. р. (brun); dyr = животное (et dyr)
+3. NB: – Hva er det? – spør Lena.
+   RU: Что это? — спрашивает Лена.
+   слова: Hva = что; er = есть, является (være); det = это; spør = спрашивает (spørre); Lena = Лена (имя)
+   заметка: Вопрос со словом hva: Hva er det? — «Что это?»
+4. NB: Hun løper ut i pysjamas.
+   RU: Она выбегает на улицу в пижаме.
+   слова: Hun = она; løper = бежит (løpe); ut = наружу; i = в; pysjamas = пижама (en pysjamas)
+5. NB: Ved gjerdet står en jente med en hund.
+   RU: У забора стоит девочка с собакой.
+   слова: Ved = у, возле; gjerdet = забора — опр. ф. (et gjerde); står = стоит (stå); en = неопр. артикль муж./жен. р.; jente = девочка (en jente); med = с; hund = собака (en hund)
+6. NB: – Hjelp! Det er en elg i hagen! – roper Lena.
+   RU: Помогите! В саду лось! — кричит Лена.
+   слова: Hjelp = помогите! (hjelp — помощь); Det = это; (формальное подлежащее); er = есть, является (være); en = неопр. артикль муж./жен. р.; elg = лось (en elg); i = в; hagen = саду — опр. ф. (en hage); roper = кричит (rope); Lena = Лена (имя)
+   заметка: Det er en elg i hagen — «в саду лось» (букв. «это есть лось в саду»). Det er… — так вводят что-то новое.
+7. NB: Jenten ler.
+   RU: Девочка смеётся.
+   слова: Jenten = девочка — опр. ф. (en jente); ler = смеётся (le)
+   заметка: en jente → jenten: определённая форма — окончание -en. Часто говорят и jenta — обе формы правильные.
+8. NB: – Det er bare Kalle. Han kommer hver morgen, – sier hun.
+   RU: Это просто Калле. Он приходит каждое утро, — говорит она.
+   слова: Det = это; (формальное подлежащее); er = есть, является (være); bare = только, просто; Kalle = Калле (имя; кличка лося); Han = он; kommer = приходит, приезжает (komme); hver = каждый; morgen = утро (en morgen); sier = говорит (si); hun = она
+9. NB: – Jeg heter Ingrid, og jeg bor ved siden av.
+   RU: Меня зовут Ингрид, я живу по соседству.
+   слова: Jeg = я; heter = зовусь (hete); Ingrid = Ингрид (имя); og = и; jeg = я; bor = живу (bo); ved = у, возле; siden = сторона — опр. ф. (en side); av = (часть выражения ved siden av)
+   заметка: Jeg heter… — «меня зовут…». ved siden av — «рядом, по соседству».
+10. NB: Lena er rød i ansiktet.
+   RU: Лена краснеет от смущения.
+   слова: Lena = Лена (имя); er = есть, является (være); rød = красный; i = в; ansiktet = лице — опр. ф. (et ansikt)
+   заметка: rød i ansiktet — «покраснел(а)» (букв. «красный в лице»).
+11. NB: – Hyggelig å hilse på deg. Jeg heter Lena.
+   RU: Приятно познакомиться. Меня зовут Лена.
+   слова: Hyggelig = приятно; å = частица инфинитива (как to в англ.); hilse = здороваться (hilse); på = (предлог; hilse på — здороваться с кем-то); deg = тебя, тебе — объектная ф. (du); Jeg = я; heter = зовусь (hete); Lena = Лена (имя)
+   заметка: Hyggelig å hilse på deg — «приятно познакомиться». å — частица перед инфинитивом.
+
+### Урок nb-elg-3 — 🦌 Elgen i hagen · Урок 3/3
+1. NB: Ingrid og Lena drikker kakao på kjøkkenet.
+   RU: Ингрид и Лена пьют какао на кухне.
+   слова: Ingrid = Ингрид (имя); og = и; Lena = Лена (имя); drikker = пьют (drikke); kakao = какао (en kakao); på = на, в; kjøkkenet = кухне — опр. ф. (et kjøkken)
+   заметка: Глагол не меняется по лицам: jeg drikker, vi drikker, de drikker.
+2. NB: – Hvor gammel er du? – spør Lena.
+   RU: Сколько тебе лет? — спрашивает Лена.
+   слова: Hvor = насколько, как; gammel = старый; er = есть, является (være); du = ты; spør = спрашивает (spørre); Lena = Лена (имя)
+   заметка: Hvor gammel er du? — «Сколько тебе лет?» (букв. «насколько ты старый?»).
+3. NB: – Jeg er ti år. Og du?
+   RU: Мне десять лет. А тебе?
+   слова: Jeg = я; er = есть, является (være); ti = десять; år = лет — мн. ч. (et år); Og = и, а; du = ты
+   заметка: Jeg er ti år — «мне десять лет» (букв. «я есть десять лет»).
+4. NB: – Jeg er tjueåtte, – svarer Lena.
+   RU: Мне двадцать восемь, — отвечает Лена.
+   слова: Jeg = я; er = есть, является (være); tjueåtte = двадцать восемь; svarer = отвечает (svare); Lena = Лена (имя)
+5. NB: – Hvorfor er du i Norge?
+   RU: Почему ты в Норвегии?
+   слова: Hvorfor = почему; er = есть, является (være); du = ты; i = в; Norge = Норвегия (название)
+6. NB: – Jeg skal jobbe på et hotell i byen.
+   RU: Я буду работать в гостинице в городе.
+   слова: Jeg = я; skal = буду, собираюсь (skulle); jobbe = работать (jobbe); på = на, в; et = неопр. артикль ср. р.; hotell = гостиница (et hotell); i = в; byen = городе — опр. ф. (en by)
+   заметка: skal + инфинитив без å — будущее, план: Jeg skal jobbe = я буду работать.
+7. NB: – Men jeg snakker ikke godt norsk ennå.
+   RU: Но я пока плохо говорю по-норвежски.
+   слова: Men = но; jeg = я; snakker = говорю (snakke); ikke = не (отрицание); godt = хорошо; norsk = норвежский язык; ennå = ещё, пока
+   заметка: ikke стоит после глагола: Jeg snakker ikke… (а не перед ним, как в русском).
+8. NB: – Det går bra! Jeg kan hjelpe deg, – sier Ingrid.
+   RU: Ничего страшного! Я могу тебе помочь, — говорит Ингрид.
+   слова: Det = это; (формальное подлежащее); går = идёт (gå); bra = хорошо; Jeg = я; kan = могу (kunne); hjelpe = помочь (hjelpe); deg = тебя, тебе — объектная ф. (du); sier = говорит (si); Ingrid = Ингрид (имя)
+   заметка: Det går bra — «всё в порядке, получится» (букв. «это идёт хорошо»). После kan — инфинитив без å.
+9. NB: Plutselig banker det på døren.
+   RU: Вдруг в дверь стучат.
+   слова: Plutselig = вдруг; banker = стучит (banke); det = это; (формальное подлежащее); på = в, по; døren = дверь — опр. ф. (en dør)
+   заметка: V2: Plutselig banker det… — глагол на втором месте, подлежащее det после него.
+10. NB: Utenfor står Ola med en stor eske.
+   RU: За дверью стоит Ула с большой коробкой.
+   слова: Utenfor = снаружи, за дверью; står = стоит (stå); Ola = Ула (имя); med = с; en = неопр. артикль муж./жен. р.; stor = большой; eske = коробка (en eske)
+11. NB: – Her er ski til deg, Lena! Nå må du lære å gå på ski.
+   RU: Вот тебе лыжи, Лена! Теперь тебе нужно научиться кататься на лыжах.
+   слова: Her = здесь, вот; er = есть, является (være); ski = лыжи (en ski); til = для; deg = тебя, тебе — объектная ф. (du); Lena = Лена (имя); Nå = теперь, сейчас; må = должен (måtte); du = ты; lære = учиться (lære); å = частица инфинитива (как to в англ.); gå = ходить (gå); på = на, в
+   заметка: gå på ski — «кататься на лыжах». После må — инфинитив без å: du må lære.
+
+## Глава 2. 🧀 Brunost og brød
+
+### Урок nb-butikk-1 — 🧀 Brunost og brød · Урок 1/3
+1. NB: På lørdag går Lena og Ingrid på butikken.
+   RU: В субботу Лена и Ингрид идут в магазин.
+   слова: På = на, в; lørdag = суббота; går = идёт (gå); Lena = Лена (имя); og = и; Ingrid = Ингрид (имя); på = на, в; butikken = магазин — опр. ф. (en butikk)
+   заметка: Дни недели пишутся с маленькой буквы: på lørdag = в субботу. V2: På lørdag går…
+2. NB: Lena har en lang liste.
+   RU: У Лены длинный список.
+   слова: Lena = Лена (имя); har = имеет (ha); en = неопр. артикль муж./жен. р.; lang = длинный; liste = список (en liste)
+3. NB: Hun trenger brød, melk, egg og ost.
+   RU: Ей нужны хлеб, молоко, яйца и сыр.
+   слова: Hun = она; trenger = нуждается в, ей нужно (trenge); brød = хлеб (et brød); melk = молоко (en melk); egg = яйца — мн. ч. (et egg); og = и; ost = сыр (en ost)
+   заметка: Многие односложные слова ср. р. во мн. ч. не меняются: et egg — mange egg.
+4. NB: I butikken er det mange folk.
+   RU: В магазине много людей.
+   слова: I = в; butikken = магазине — опр. ф. (en butikk); er = есть, является (være); det = это; (формальное подлежащее); mange = много (о том, что можно посчитать); folk = люди (folk)
+   заметка: V2: I butikken er det… — после места сначала глагол er, потом det.
+5. NB: Ingrid tar en brun ost fra hyllen.
+   RU: Ингрид берёт с полки коричневый сыр.
+   слова: Ingrid = Ингрид (имя); tar = берёт (ta); en = неопр. артикль муж./жен. р.; brun = коричневый; ost = сыр (en ost); fra = с, из; hyllen = полки — опр. ф. (en hylle)
+6. NB: – Dette er brunost. Du må smake! – sier hun.
+   RU: Это брюност. Ты должна попробовать! — говорит она.
+   слова: Dette = это (о близком); er = есть, является (være); brunost = брюност, норвежский коричневый сыр (en brunost); Du = ты; må = должен (måtte); smake = пробовать на вкус (smake); sier = говорит (si); hun = она
+   заметка: brunost — сладковатый коричневый сыр, его едят на бутерброде на завтрак.
+7. NB: Lena smaker. Osten er søt!
+   RU: Лена пробует. Сыр сладкий!
+   слова: Lena = Лена (имя); smaker = пробует (smake); Osten = сыр — опр. ф. (en ost); er = есть, является (være); søt = сладкий
+   заметка: en ost → osten: определённая форма мужского рода — окончание -en.
+8. NB: – Ost som smaker karamell? Rart! – ler Lena.
+   RU: Сыр со вкусом карамели? Странно! — смеётся Лена.
+   слова: Ost = сыр (en ost); som = который; smaker = имеет вкус (smake); karamell = карамель (en karamell); Rart = странно (rar); ler = смеётся (le); Lena = Лена (имя)
+   заметка: som — «который»: ost som smaker karamell = сыр, который на вкус как карамель.
+9. NB: Så går de til kassen.
+   RU: Потом они идут к кассе.
+   слова: Så = потом, затем; går = идёт (gå); de = они; til = к; kassen = кассе — опр. ф. (en kasse)
+10. NB: Alt koster sju hundre kroner.
+   RU: Всё стоит семьсот крон.
+   слова: Alt = всё; koster = стоит (koste); sju = семь; hundre = сто; kroner = кроны — мн. ч. (en krone)
+   заметка: Деньги в Норвегии — кроны: en krone, to kroner.
+
+### Урок nb-butikk-2 — 🧀 Brunost og brød · Урок 2/3
+1. NB: – Så dyrt! – sier Lena.
+   RU: Как дорого! — говорит Лена.
+   слова: Så = так, как; dyrt = дорого (dyr); sier = говорит (si); Lena = Лена (имя)
+2. NB: – Ja, Norge er et dyrt land, – svarer Ingrid.
+   RU: Да, Норвегия — дорогая страна, — отвечает Ингрид.
+   слова: Ja = да; Norge = Норвегия (название); er = есть, является (være); et = неопр. артикль ср. р.; dyrt = дорогой — ср. р. (dyr); land = страна (et land); svarer = отвечает (svare); Ingrid = Ингрид (имя)
+   заметка: et land — ср. р., поэтому прилагательное с -t: et dyrt land.
+3. NB: Etterpå går de til en sportsbutikk.
+   RU: Потом они идут в спортивный магазин.
+   слова: Etterpå = после этого, потом; går = идёт (gå); de = они; til = к, в (направление); en = неопр. артикль муж./жен. р.; sportsbutikk = спортивный магазин (en sportsbutikk)
+   заметка: Норвежский любит сложные слова: sport + butikk = sportsbutikk.
+4. NB: Lena trenger en varm jakke og votter.
+   RU: Лене нужны тёплая куртка и варежки.
+   слова: Lena = Лена (имя); trenger = нуждается в, ей нужно (trenge); en = неопр. артикль муж./жен. р.; varm = тёплый; jakke = куртка (en jakke); og = и; votter = варежки — мн. ч. (en vott)
+5. NB: Hun prøver en blå jakke.
+   RU: Она примеряет синюю куртку.
+   слова: Hun = она; prøver = примеряет (prøve); en = неопр. артикль муж./жен. р.; blå = синий; jakke = куртку (en jakke)
+6. NB: – Den er for stor, – sier Ingrid.
+   RU: Она слишком большая, — говорит Ингрид.
+   слова: Den = она, он (о вещи рода en); er = есть, является (være); for = слишком; stor = большой; sier = говорит (si); Ingrid = Ингрид (имя)
+   заметка: den — «он/она» о вещи рода en: en jakke → den. for stor — «слишком большой».
+7. NB: – Har dere en mindre? – spør Lena.
+   RU: У вас есть поменьше? — спрашивает Лена.
+   слова: Har = имеете, есть ли у… (ha); dere = вы (несколько человек); en = неопр. артикль муж./жен. р.; mindre = поменьше (liten); spør = спрашивает (spørre); Lena = Лена (имя)
+   заметка: В вопросе глагол на первом месте: Har dere…? = У вас есть…?
+8. NB: Selgeren gir henne en rød jakke.
+   RU: Продавец даёт ей красную куртку.
+   слова: Selgeren = продавец — опр. ф. (en selger); gir = даёт (gi); henne = её, ей — объектная ф. (hun); en = неопр. артикль муж./жен. р.; rød = красный; jakke = куртку (en jakke)
+9. NB: Den passer perfekt.
+   RU: Она сидит идеально.
+   слова: Den = она, он (о вещи рода en); passer = подходит, сидит (passe); perfekt = идеально
+10. NB: – Nå ser du ut som en ekte nordmann! – sier Ingrid.
+   RU: Теперь ты выглядишь как настоящая норвежка! — говорит Ингрид.
+   слова: Nå = теперь, сейчас; ser = (se ut — выглядеть); du = ты; ut = (se ut — выглядеть); som = как; en = неопр. артикль муж./жен. р.; ekte = настоящий; nordmann = норвежец, норвежка (en nordmann); sier = говорит (si); Ingrid = Ингрид (имя)
+   заметка: se ut — «выглядеть»: du ser ut som… = ты выглядишь как…
+
+### Урок nb-butikk-3 — 🧀 Brunost og brød · Урок 3/3
+1. NB: Om kvelden lager Lena middag.
+   RU: Вечером Лена готовит ужин.
+   слова: Om = (в выражениях времени) в, по; kvelden = вечером — опр. ф. (en kveld); lager = готовит, делает (lage); Lena = Лена (имя); middag = обед, ужин (en middag)
+   заметка: middag — главный горячий приём пищи, обычно около пяти часов вечера.
+2. NB: Hun steker fisk og koker poteter.
+   RU: Она жарит рыбу и варит картошку.
+   слова: Hun = она; steker = жарит (steke); fisk = рыба (en fisk); og = и; koker = варит (koke); poteter = картофель — мн. ч. (en potet)
+3. NB: Ingrid og Ola kommer på besøk.
+   RU: Ингрид и Ула приходят в гости.
+   слова: Ingrid = Ингрид (имя); og = и; Ola = Ула (имя); kommer = приходит, приезжает (komme); på = на, в; besøk = визит, гости (et besøk)
+   заметка: komme på besøk — «прийти в гости».
+4. NB: Ola har med seg en kake.
+   RU: Ула приносит с собой торт.
+   слова: Ola = Ула (имя); har = имеет (ha); med = с; seg = себя (возвратное местоимение); en = неопр. артикль муж./жен. р.; kake = торт, пирог (en kake)
+   заметка: ha med seg — «принести, взять с собой».
+5. NB: – Mmm, fisken er kjempegod! – sier Ola.
+   RU: Ммм, рыба очень вкусная! — говорит Ула.
+   слова: Mmm = ммм; fisken = рыба — опр. ф. (en fisk); er = есть, является (være); kjempegod = очень вкусный (kjempe- = очень, god); sier = говорит (si); Ola = Ула (имя)
+   заметка: kjempe- усиливает слово: kjempegod — «очень хороший, очень вкусный».
+6. NB: – Takk! Det er laks fra butikken, – sier Lena.
+   RU: Спасибо! Это лосось из магазина, — говорит Лена.
+   слова: Takk = спасибо; Det = это; (формальное подлежащее); er = есть, является (være); laks = лосось (en laks); fra = из, от; butikken = магазина — опр. ф. (en butikk); sier = говорит (si); Lena = Лена (имя)
+7. NB: Etter middagen spiser de kake og drikker kaffe.
+   RU: После ужина они едят торт и пьют кофе.
+   слова: Etter = после; middagen = ужина — опр. ф. (en middag); spiser = едят (spise); de = они; kake = торт (en kake); og = и; drikker = пьют (drikke); kaffe = кофе (en kaffe)
+8. NB: – I morgen skal vi gå på ski, – sier Ola.
+   RU: Завтра мы пойдём кататься на лыжах, — говорит Ула.
+   слова: I = (i morgen — завтра); morgen = (i morgen — завтра); skal = будем, собираемся (skulle); vi = мы; gå = ходить (gå); på = на, в; ski = лыжи (en ski); sier = говорит (si); Ola = Ула (имя)
+   заметка: i morgen — «завтра», а om morgenen — «утром». Не путай!
+9. NB: – Jeg har aldri gått på ski før! – sier Lena.
+   RU: Я никогда раньше не каталась на лыжах! — говорит Лена.
+   слова: Jeg = я; har = (вспом. глагол перфекта; ha); aldri = никогда; gått = ходил(а) — причастие (gå); på = на, в; ski = лыжи (en ski); før = раньше; sier = говорит (si); Lena = Лена (имя)
+   заметка: Перфект: har + причастие. Jeg har gått = я ходил(а).
+10. NB: – Ingen fare. Vi starter i en liten bakke, – sier Ingrid.
+   RU: Не бойся. Начнём с маленького склона, — говорит Ингрид.
+   слова: Ingen = никакой; fare = опасность (en fare); Vi = мы; starter = начинаем (starte); i = на; en = неопр. артикль муж./жен. р.; liten = маленький; bakke = склон, холм (en bakke); sier = говорит (si); Ingrid = Ингрид (имя)
+   заметка: Ingen fare — «не страшно, без проблем» (букв. «никакой опасности»).
+
+===== конец части 1/3 =====
+
+
+===== Книга «Lena i Norge» (норвежский букмол, A1) — часть 2/3 =====
+
+## Глава 3. ⛷️ På ski
+
+### Урок nb-ski-1 — ⛷️ På ski · Урок 1/3
+1. NB: Søndag morgen er himmelen blå.
+   RU: В воскресенье утром небо голубое.
+   слова: Søndag = воскресенье; morgen = утро (en morgen); er = есть, является (være); himmelen = небо — опр. ф. (en himmel); blå = голубой, синий
+   заметка: V2: Søndag morgen er himmelen… — время на первом месте, потом глагол.
+2. NB: Snøen glitrer i solen.
+   RU: Снег блестит на солнце.
+   слова: Snøen = снег — опр. ф. (en snø); glitrer = сверкает (glitre); i = на, в; solen = солнце — опр. ф. (en sol)
+3. NB: Ola, Ingrid og Lena kjører til skogen.
+   RU: Ула, Ингрид и Лена едут в лес.
+   слова: Ola = Ула (имя); Ingrid = Ингрид (имя); og = и; Lena = Лена (имя); kjører = едут (на машине) (kjøre); til = к, в (направление); skogen = лес — опр. ф. (en skog)
+   заметка: kjøre — «ехать (на машине)», gå — «идти пешком».
+4. NB: Lena tar på seg skiene.
+   RU: Лена надевает лыжи.
+   слова: Lena = Лена (имя); tar = берёт (ta); på = (ta på seg — надевать); seg = себя (возвратное местоимение); skiene = лыжи — опр. ф. мн. ч. (en ski)
+   заметка: ta på seg — «надевать». Мн. ч. в определённой форме: ski → skiene.
+5. NB: Hun står ett sekund. Så faller hun.
+   RU: Она стоит одну секунду. Потом падает.
+   слова: Hun = она; står = стоит (stå); ett = один, одна (ср. р.); sekund = секунда (et sekund); Så = потом, затем; faller = падает (falle); hun = она
+   заметка: V2: Så faller hun — после så сначала глагол, потом подлежащее.
+6. NB: – Au! Snøen er kald! – roper hun.
+   RU: Ой! Снег холодный! — кричит она.
+   слова: Au = ой (от боли); Snøen = снег — опр. ф. (en snø); er = есть, является (være); kald = холодный; roper = кричит (rope); hun = она
+7. NB: Ingrid ler så mye at hun nesten faller.
+   RU: Ингрид смеётся так, что сама чуть не падает.
+   слова: Ingrid = Ингрид (имя); ler = смеётся (le); så = так; mye = много; at = что (союз); hun = она; nesten = почти, чуть не; faller = падает (falle)
+   заметка: så mye at… — «так сильно, что…»
+8. NB: – Bøy knærne litt, – sier Ola.
+   RU: Согни немного колени, — говорит Ула.
+   слова: Bøy = согни (bøye); knærne = колени — опр. ф. мн. ч. (et kne); litt = немного; sier = говорит (si); Ola = Ула (имя)
+   заметка: Повелительное наклонение — это основа глагола: bøye → bøy!
+9. NB: – Og se fremover, ikke ned på skiene.
+   RU: И смотри вперёд, а не вниз на лыжи.
+   слова: Og = и, а; se = смотри (se); fremover = вперёд; ikke = не (отрицание); ned = вниз; på = на; skiene = лыжи — опр. ф. мн. ч. (en ski)
+10. NB: Lena prøver igjen og igjen.
+   RU: Лена пробует снова и снова.
+   слова: Lena = Лена (имя); prøver = пробует (prøve); igjen = снова; og = и
+
+### Урок nb-ski-2 — ⛷️ På ski · Урок 2/3
+1. NB: Etter en time går det bedre.
+   RU: Через час получается уже лучше.
+   слова: Etter = после, через; en = неопр. артикль муж./жен. р.; time = час (en time); går = идёт (gå); det = это; (формальное подлежащее); bedre = лучше
+   заметка: en time — «час» (а не «время»!). Det går bedre — «дело идёт лучше».
+2. NB: Lena kommer ned bakken uten å falle.
+   RU: Лена спускается со склона и не падает.
+   слова: Lena = Лена (имя); kommer = приходит, приезжает (komme); ned = вниз по; bakken = склону — опр. ф. (en bakke); uten = без; å = частица инфинитива (как to в англ.); falle = падать (falle)
+   заметка: uten å + инфинитив — «не делая чего-то»: uten å falle = не падая.
+3. NB: – Godt jobbet! – roper Ingrid.
+   RU: Молодец! — кричит Ингрид.
+   слова: Godt = хорошо; jobbet = поработал(а) — причастие (jobbe); roper = кричит (rope); Ingrid = Ингрид (имя)
+   заметка: Godt jobbet! — «Молодец!» (букв. «хорошо поработал»).
+4. NB: De går videre inn i skogen.
+   RU: Они идут дальше в лес.
+   слова: De = они; går = идёт (gå); videre = дальше; inn = внутрь; i = в; skogen = лес — опр. ф. (en skog)
+5. NB: Det er helt stille mellom trærne.
+   RU: Между деревьями совсем тихо.
+   слова: Det = это; (формальное подлежащее); er = есть, является (være); helt = совсем, полностью; stille = тихо; mellom = между; trærne = деревьями — опр. ф. мн. ч. (et tre)
+   заметка: et tre — trær — trærne: неправильное мн. ч.
+6. NB: Ved en hytte tar de en pause.
+   RU: У домика они делают перерыв.
+   слова: Ved = у, возле; en = неопр. артикль муж./жен. р.; hytte = домик, хижина (en hytte); tar = берёт (ta); de = они; pause = перерыв (en pause)
+   заметка: hytte — загородный домик; у многих норвежцев есть своя hytte в горах или у моря.
+7. NB: Ola tar frem en termos og appelsiner.
+   RU: Ула достаёт термос и апельсины.
+   слова: Ola = Ула (имя); tar = берёт (ta); frem = (ta frem — доставать); en = неопр. артикль муж./жен. р.; termos = термос (en termos); og = и; appelsiner = апельсины — мн. ч. (en appelsin)
+   заметка: ta frem — «доставать» (букв. «брать вперёд»).
+8. NB: – På tur spiser vi alltid appelsin og Kvikk Lunsj, – sier han.
+   RU: В походе мы всегда едим апельсин и «Kvikk Lunsj», — говорит он.
+   слова: På = на, в; tur = поход, прогулка (en tur); spiser = едим (spise); vi = мы; alltid = всегда; appelsin = апельсин (en appelsin); og = и; Kvikk = Квикк (название; шоколад Kvikk Lunsj); Lunsj = Ланч (название; шоколад Kvikk Lunsj); sier = говорит (si); han = он
+   заметка: Апельсин и шоколадка Kvikk Lunsj — классика норвежской лыжной прогулки.
+9. NB: – Hva er Kvikk Lunsj? – spør Lena.
+   RU: Что такое «Kvikk Lunsj»? — спрашивает Лена.
+   слова: Hva = что; er = есть, является (være); Kvikk = Квикк (название; шоколад Kvikk Lunsj); Lunsj = Ланч (название; шоколад Kvikk Lunsj); spør = спрашивает (spørre); Lena = Лена (имя)
+10. NB: – Den beste sjokoladen i verden! – svarer Ingrid.
+   RU: Лучший шоколад в мире! — отвечает Ингрид.
+   слова: Den = (опр. артикль перед прилагательным); beste = лучший (god); sjokoladen = шоколад — опр. ф. (en sjokolade); i = в; verden = мире (en verden); svarer = отвечает (svare); Ingrid = Ингрид (имя)
+   заметка: Двойная определённость: den beste sjokoladen — и артикль den, и окончание -en.
+
+### Урок nb-ski-3 — ⛷️ På ski · Урок 3/3
+1. NB: På vei tilbake begynner det å bli mørkt.
+   RU: На обратном пути начинает темнеть.
+   слова: På = на, в; vei = путь, дорога (en vei); tilbake = обратно; begynner = начинает (begynne); det = это; (формальное подлежащее); å = частица инфинитива (как to в англ.); bli = становиться (bli); mørkt = темно (mørk)
+   заметка: Зимой в Норвегии темнеет рано — иногда уже в три часа дня.
+2. NB: Plutselig stopper Ingrid.
+   RU: Вдруг Ингрид останавливается.
+   слова: Plutselig = вдруг; stopper = останавливается (stoppe); Ingrid = Ингрид (имя)
+3. NB: – Se! Der borte! – hvisker hun.
+   RU: Смотри! Вон там! — шепчет она.
+   слова: Se = смотри! (se); Der = там; borte = (der borte — вон там); hvisker = шепчет (hviske); hun = она
+4. NB: Mellom trærne står en elg.
+   RU: Между деревьями стоит лось.
+   слова: Mellom = между; trærne = деревьями — опр. ф. мн. ч. (et tre); står = стоит (stå); en = неопр. артикль муж./жен. р.; elg = лось (en elg)
+5. NB: – Er det Kalle? – spør Lena.
+   RU: Это Калле? — спрашивает Лена.
+   слова: Er = есть ли… (være); det = это; Kalle = Калле (имя; кличка лося); spør = спрашивает (spørre); Lena = Лена (имя)
+6. NB: – Nei, den er mye større, – sier Ola.
+   RU: Нет, этот гораздо больше, — говорит Ула.
+   слова: Nei = нет; den = он (о животном рода en); er = есть, является (være); mye = намного, много; større = больше (stor); sier = говорит (si); Ola = Ула (имя)
+7. NB: Elgen ser på dem en lang stund.
+   RU: Лось долго смотрит на них.
+   слова: Elgen = лось — опр. ф. (en elg); ser = смотрит, видит (se); på = на; dem = их, на них — объектная ф. (de); en = неопр. артикль муж./жен. р.; lang = длинный, долгий; stund = время, момент (en stund)
+   заметка: se på — «смотреть на». en lang stund — «долгое время».
+8. NB: Så går den rolig inn i skogen.
+   RU: Потом он спокойно уходит в лес.
+   слова: Så = потом, затем; går = идёт (gå); den = он (лось); rolig = спокойно; inn = внутрь; i = в; skogen = лес — опр. ф. (en skog)
+9. NB: Lena puster ut.
+   RU: Лена выдыхает.
+   слова: Lena = Лена (имя); puster = дышит (puste); ut = (puste ut — выдохнуть)
+10. NB: – For en dag! Jeg elsker Norge! – sier hun.
+   RU: Какой день! Я люблю Норвегию! — говорит она.
+   слова: For = (for en… — какой…!); en = неопр. артикль муж./жен. р.; dag = день (en dag); Jeg = я; elsker = люблю (elske); Norge = Норвегия (название); sier = говорит (si); hun = она
+   заметка: For en dag! — «Какой день!» Так выражают восторг: For en utsikt! — «Какой вид!»
+
+## Глава 4. 🌌 Nordlys
+
+### Урок nb-nordlys-1 — 🌌 Nordlys · Урок 1/3
+1. NB: På mandag begynner Lena å jobbe på hotellet.
+   RU: В понедельник Лена начинает работать в гостинице.
+   слова: På = на, в; mandag = понедельник; begynner = начинает (begynne); Lena = Лена (имя); å = частица инфинитива (как to в англ.); jobbe = работать (jobbe); på = на, в; hotellet = гостинице — опр. ф. (et hotell)
+2. NB: Hun jobber i resepsjonen.
+   RU: Она работает на стойке регистрации.
+   слова: Hun = она; jobber = работает (jobbe); i = в, на; resepsjonen = стойке регистрации — опр. ф. (en resepsjon)
+3. NB: Sjefen heter Kari. Hun er streng, men snill.
+   RU: Начальницу зовут Кари. Она строгая, но добрая.
+   слова: Sjefen = начальник — опр. ф. (en sjef); heter = зовут (hete); Kari = Кари (имя); Hun = она; er = есть, является (være); streng = строгий; men = но; snill = добрый
+4. NB: En kollega, Jonas, viser henne alt.
+   RU: Коллега Юнас всё ей показывает.
+   слова: En = неопр. артикль муж./жен. р.; kollega = коллега (en kollega); Jonas = Юнас (имя); viser = показывает (vise); henne = её, ей — объектная ф. (hun); alt = всё
+5. NB: – Her er nøklene til rommene, – sier Jonas.
+   RU: Вот ключи от номеров, — говорит Юнас.
+   слова: Her = здесь, вот; er = есть, является (være); nøklene = ключи — опр. ф. мн. ч. (en nøkkel); til = от (nøkkel til — ключ от); rommene = номеров, комнат — опр. ф. мн. ч. (et rom); sier = говорит (si); Jonas = Юнас (имя)
+   заметка: en nøkkel — nøkler — nøklene. Ключ от чего-то — nøkkel til.
+6. NB: Mange gjester kommer fra Tyskland og Japan.
+   RU: Много гостей приезжает из Германии и Японии.
+   слова: Mange = много (о том, что можно посчитать); gjester = гости — мн. ч. (en gjest); kommer = приходит, приезжает (komme); fra = из, от; Tyskland = Германия (название); og = и; Japan = Япония (название)
+7. NB: Alle vil se nordlyset.
+   RU: Все хотят увидеть северное сияние.
+   слова: Alle = все; vil = хотят (ville); se = увидеть (se); nordlyset = северное сияние — опр. ф. (et nordlys)
+   заметка: vil + инфинитив без å — «хотеть»: Jeg vil se = я хочу увидеть.
+8. NB: En japansk mann spør Lena om været.
+   RU: Японец спрашивает Лену о погоде.
+   слова: En = неопр. артикль муж./жен. р.; japansk = японский; mann = мужчина (en mann); spør = спрашивает (spørre); Lena = Лена (имя); om = о, об; været = погоде — опр. ф. (et vær)
+9. NB: – Kommer nordlyset i kveld?
+   RU: Будет ли сегодня вечером северное сияние?
+   слова: Kommer = придёт, появится (komme); nordlyset = северное сияние — опр. ф. (et nordlys); i = (i kveld — сегодня вечером); kveld = вечер (en kveld)
+   заметка: i kveld — «сегодня вечером», i dag — «сегодня». В вопросе глагол на первом месте.
+10. NB: – Jeg vet ikke, men jeg håper det! – svarer Lena.
+   RU: Не знаю, но надеюсь! — отвечает Лена.
+   слова: Jeg = я; vet = знаю (vite); ikke = не (отрицание); men = но; jeg = я; håper = надеюсь (håpe); det = это; svarer = отвечает (svare); Lena = Лена (имя)
+   заметка: ikke после глагола: jeg vet ikke = я не знаю.
+
+### Урок nb-nordlys-2 — 🌌 Nordlys · Урок 2/3
+1. NB: Etter jobben går Lena og Jonas ut.
+   RU: После работы Лена и Юнас выходят на улицу.
+   слова: Etter = после; jobben = работы — опр. ф. (en jobb); går = идёт (gå); Lena = Лена (имя); og = и; Jonas = Юнас (имя); ut = наружу
+2. NB: Det er minus tjue grader.
+   RU: На улице минус двадцать градусов.
+   слова: Det = это; (формальное подлежащее); er = есть, является (være); minus = минус; tjue = двадцать; grader = градусов — мн. ч. (en grad)
+3. NB: Himmelen er svart og full av stjerner.
+   RU: Небо чёрное и полно звёзд.
+   слова: Himmelen = небо — опр. ф. (en himmel); er = есть, является (være); svart = чёрный; og = и; full = полный; av = (full av — полный чего-то); stjerner = звёзды — мн. ч. (en stjerne)
+4. NB: De går opp på en liten høyde.
+   RU: Они поднимаются на небольшой холм.
+   слова: De = они; går = идёт (gå); opp = вверх; på = на, в; en = неопр. артикль муж./жен. р.; liten = маленький; høyde = холм, возвышенность (en høyde)
+5. NB: Jonas har med seg en termos med te.
+   RU: У Юнаса с собой термос с чаем.
+   слова: Jonas = Юнас (имя); har = имеет (ha); med = с; seg = себя (возвратное местоимение); en = неопр. артикль муж./жен. р.; termos = термос (en termos); te = чай (en te)
+   заметка: ha med seg — «иметь при себе, взять с собой».
+6. NB: – Hvorfor flyttet du til Norge? – spør han.
+   RU: Почему ты переехала в Норвегию? — спрашивает он.
+   слова: Hvorfor = почему; flyttet = переехал(а) — прош. вр. (flytte); du = ты; til = к, в (направление); Norge = Норвегия (название); spør = спрашивает (spørre); han = он
+   заметка: Прошедшее время многих глаголов — окончание -et: flytte → flyttet.
+7. NB: – Jeg ville prøve noe nytt, – sier Lena.
+   RU: Я хотела попробовать что-то новое, — говорит Лена.
+   слова: Jeg = я; ville = хотел(а) — прош. вр. (ville); prøve = попробовать (prøve); noe = что-то; nytt = новое — ср. р. (ny); sier = говорит (si); Lena = Лена (имя)
+8. NB: – Og du? Er du fra Lillehammer?
+   RU: А ты? Ты из Лиллехаммера?
+   слова: Og = и, а; du = ты; Er = есть ли… (være); fra = из, от; Lillehammer = Лиллехаммер (название; город в Норвегии)
+9. NB: – Nei, jeg er fra Tromsø, langt nord i landet.
+   RU: Нет, я из Тромсё, это далеко на севере страны.
+   слова: Nei = нет; jeg = я; er = есть, является (være); fra = из, от; Tromsø = Тромсё (название; город на севере Норвегии); langt = далеко; nord = на севере (nord — север); i = в; landet = страны — опр. ф. (et land)
+10. NB: – Der ser vi nordlys nesten hver kveld om vinteren.
+   RU: Там мы видим северное сияние почти каждый вечер зимой.
+   слова: Der = там; ser = смотрит, видит (se); vi = мы; nordlys = северное сияние (et nordlys); nesten = почти, чуть не; hver = каждый; kveld = вечер (en kveld); om = (om vinteren — зимой); vinteren = зима — опр. ф. (en vinter)
+   заметка: V2: Der ser vi… — после «там» сначала глагол, потом подлежащее. om vinteren — «зимой».
+
+### Урок nb-nordlys-3 — 🌌 Nordlys · Урок 3/3
+1. NB: Plutselig blir himmelen grønn.
+   RU: Вдруг небо становится зелёным.
+   слова: Plutselig = вдруг; blir = становится (bli); himmelen = небо — опр. ф. (en himmel); grønn = зелёный
+2. NB: Et lys danser over fjellene.
+   RU: Над горами танцует свет.
+   слова: Et = неопр. артикль ср. р.; lys = свет (et lys); danser = танцует (danse); over = над; fjellene = горами — опр. ф. мн. ч. (et fjell)
+3. NB: – Se! Nordlyset! – roper Jonas.
+   RU: Смотри! Северное сияние! — кричит Юнас.
+   слова: Se = смотри! (se); Nordlyset = северное сияние — опр. ф. (et nordlys); roper = кричит (rope); Jonas = Юнас (имя)
+4. NB: Lena står helt stille. Hun sier ingenting.
+   RU: Лена стоит не шевелясь. Она ничего не говорит.
+   слова: Lena = Лена (имя); står = стоит (stå); helt = совсем, полностью; stille = неподвижно; Hun = она; sier = говорит (si); ingenting = ничего
+   заметка: ingenting — «ничего»: отрицание уже внутри слова, ikke не нужно.
+5. NB: Lyset blir rosa og lilla.
+   RU: Свет становится розовым и сиреневым.
+   слова: Lyset = свет — опр. ф. (et lys); blir = становится (bli); rosa = розовый; og = и; lilla = сиреневый
+6. NB: – Det er så vakkert, – hvisker hun til slutt.
+   RU: Как красиво, — шепчет она наконец.
+   слова: Det = это; (формальное подлежащее); er = есть, является (være); så = так; vakkert = красиво (vakker); hvisker = шепчет (hviske); hun = она; til = (til slutt — наконец); slutt = конец (en slutt)
+7. NB: Hun tar et bilde med mobilen.
+   RU: Она фотографирует на телефон.
+   слова: Hun = она; tar = берёт (ta); et = неопр. артикль ср. р.; bilde = снимок, картинка (et bilde); med = с; mobilen = телефоном — опр. ф. (en mobil)
+   заметка: ta et bilde — «сфотографировать» (букв. «взять картинку»).
+8. NB: Hun sender bildet til mamma i Litauen.
+   RU: Она отправляет снимок маме в Литву.
+   слова: Hun = она; sender = отправляет (sende); bildet = снимок — опр. ф. (et bilde); til = к, в (направление); mamma = мама; i = в; Litauen = Литва (название)
+9. NB: Etter fem minutter svarer mamma.
+   RU: Через пять минут мама отвечает.
+   слова: Etter = после, через; fem = пять; minutter = минут — мн. ч. (et minutt); svarer = отвечает (svare); mamma = мама
+10. NB: «Fantastisk! Når kommer du hjem?»
+   RU: «Потрясающе! Когда ты приедешь домой?»
+   слова: Fantastisk = потрясающе, фантастика; Når = когда; kommer = приходит, приезжает (komme); du = ты; hjem = домой
+   заметка: hjem — «домой» (куда?), hjemme — «дома» (где?).
+11. NB: Lena smiler. Akkurat nå føler hun seg hjemme her.
+   RU: Лена улыбается. Сейчас она чувствует себя здесь как дома.
+   слова: Lena = Лена (имя); smiler = улыбается (smile); Akkurat = как раз, именно; nå = теперь, сейчас; føler = чувствует (føle); hun = она; seg = себя (возвратное местоимение); hjemme = дома; her = здесь
+   заметка: føle seg — «чувствовать себя». V2: Akkurat nå føler hun seg…
+
+===== конец части 2/3 =====
+
+
+===== Книга «Lena i Norge» (норвежский букмол, A1) — часть 3/3 =====
+
+## Глава 5. 🇳🇴 Syttende mai
+
+### Урок nb-mai-1 — 🇳🇴 Syttende mai · Урок 1/3
+1. NB: Vinteren er over, og det er mai.
+   RU: Зима прошла, и наступил май.
+   слова: Vinteren = зима — опр. ф. (en vinter); er = есть, является (være); over = окончен, прошёл; og = и; det = это; (формальное подлежащее); mai = май
+   заметка: Месяцы пишутся с маленькой буквы: mai, juni.
+2. NB: Lena snakker mye bedre norsk nå.
+   RU: Теперь Лена говорит по-норвежски гораздо лучше.
+   слова: Lena = Лена (имя); snakker = говорит (snakke); mye = намного, много; bedre = лучше; norsk = норвежский язык; nå = теперь, сейчас
+3. NB: Ingrid kommer løpende inn på kjøkkenet.
+   RU: Ингрид вбегает на кухню.
+   слова: Ingrid = Ингрид (имя); kommer = приходит, приезжает (komme); løpende = бегом (løpe); inn = внутрь; på = на, в; kjøkkenet = кухню — опр. ф. (et kjøkken)
+   заметка: komme løpende — «прибежать» (букв. «прийти бегом»).
+4. NB: – I morgen er det syttende mai!
+   RU: Завтра семнадцатое мая!
+   слова: I = (i morgen — завтра); morgen = (i morgen — завтра); er = есть, является (være); det = это; (формальное подлежащее); syttende = семнадцатый; mai = май
+5. NB: – Hva skjer da? – spør Lena.
+   RU: А что тогда бывает? — спрашивает Лена.
+   слова: Hva = что; skjer = происходит (skje); da = тогда; spør = спрашивает (spørre); Lena = Лена (имя)
+6. NB: – Det er Norges nasjonaldag. Alle feirer!
+   RU: Это национальный праздник Норвегии. Все празднуют!
+   слова: Det = это; (формальное подлежащее); er = есть, является (være); Norges = Норвегии — притяж. ф. (название; Norge); nasjonaldag = национальный праздник (en nasjonaldag); Alle = все; feirer = празднуют (feire)
+   заметка: Притяжательная форма — просто -s: Norge → Norges nasjonaldag.
+7. NB: – Barna går i tog gjennom byen, – forklarer Ingrid.
+   RU: Дети идут шествием через город, — объясняет Ингрид.
+   слова: Barna = дети — опр. ф. мн. ч. (et barn); går = идёт (gå); i = в; tog = шествие; поезд (et tog); gjennom = через; byen = город — опр. ф. (en by); forklarer = объясняет (forklare); Ingrid = Ингрид (имя)
+   заметка: et tog — и «поезд», и «шествие»: gå i tog = идти в шествии. et barn — barna (неправильная форма).
+8. NB: – Og vi spiser is og pølser hele dagen!
+   RU: И мы весь день едим мороженое и сосиски!
+   слова: Og = и, а; vi = мы; spiser = едим (spise); is = мороженое (en is); og = и; pølser = сосиски — мн. ч. (en pølse); hele = весь; dagen = день — опр. ф. (en dag)
+9. NB: – Har du en bunad? – spør Ingrid.
+   RU: У тебя есть бунад? — спрашивает Ингрид.
+   слова: Har = имеете, есть ли у… (ha); du = ты; en = неопр. артикль муж./жен. р.; bunad = бунад, норвежский народный костюм (en bunad); spør = спрашивает (spørre); Ingrid = Ингрид (имя)
+   заметка: bunad — народный костюм; у каждого региона свой. Его надевают на праздники.
+10. NB: – Nei, jeg har bare en vanlig kjole, – sier Lena.
+   RU: Нет, у меня только обычное платье, — говорит Лена.
+   слова: Nei = нет; jeg = я; har = имеет (ha); bare = только, просто; en = неопр. артикль муж./жен. р.; vanlig = обычный; kjole = платье (en kjole); sier = говорит (si); Lena = Лена (имя)
+
+### Урок nb-mai-2 — 🇳🇴 Syttende mai · Урок 2/3
+1. NB: Om kvelden ringer det på døren.
+   RU: Вечером звонят в дверь.
+   слова: Om = (в выражениях времени) в, по; kvelden = вечером — опр. ф. (en kveld); ringer = звонит (ringe); det = это; (формальное подлежащее); på = в; døren = дверь — опр. ф. (en dør)
+   заметка: Det ringer på døren — «звонят в дверь»: подлежащее det, как в det snør.
+2. NB: Utenfor står Ola med en stor pakke.
+   RU: За дверью стоит Ула с большим свёртком.
+   слова: Utenfor = снаружи, за дверью; står = стоит (stå); Ola = Ула (имя); med = с; en = неопр. артикль муж./жен. р.; stor = большой; pakke = посылка, свёрток (en pakke)
+3. NB: – Dette er til deg, – sier han.
+   RU: Это тебе, — говорит он.
+   слова: Dette = это (о близком); er = есть, является (være); til = для; deg = тебя, тебе — объектная ф. (du); sier = говорит (si); han = он
+4. NB: Lena åpner pakken.
+   RU: Лена открывает свёрток.
+   слова: Lena = Лена (имя); åpner = открывает (åpne); pakken = свёрток — опр. ф. (en pakke)
+5. NB: Inni ligger en gammel bunad med rødt og grønt broderi.
+   RU: Внутри лежит старый бунад с красной и зелёной вышивкой.
+   слова: Inni = внутри; ligger = лежит (ligge); en = неопр. артикль муж./жен. р.; gammel = старый; bunad = бунад (en bunad); med = с; rødt = красный — ср. р. (rød); og = и; grønt = зелёный — ср. р. (grønn); broderi = вышивка (et broderi)
+6. NB: – Den var min mors bunad, – sier Ola stille.
+   RU: Это был бунад моей мамы, — тихо говорит Ула.
+   слова: Den = он (бунад); var = был (være); min = моя, мой; mors = мамы — притяж. ф. (mor); bunad = бунад (en bunad); sier = говорит (si); Ola = Ула (имя); stille = тихо
+   заметка: Прошедшее время være — var. min mors bunad — «бунад моей мамы».
+7. NB: – Nå skal du bruke den.
+   RU: Теперь его будешь носить ты.
+   слова: Nå = теперь, сейчас; skal = будешь (skulle); du = ты; bruke = носить, использовать (bruke); den = его (бунад)
+8. NB: Lena får tårer i øynene.
+   RU: У Лены на глазах слёзы.
+   слова: Lena = Лена (имя); får = получает (få); tårer = слёзы — мн. ч. (en tåre); i = в; øynene = глазах — опр. ф. мн. ч. (et øye)
+   заметка: et øye — øyne — øynene: неправильное мн. ч.
+9. NB: – Tusen, tusen takk, Ola!
+   RU: Огромное, огромное спасибо, Ула!
+   слова: Tusen = тысяча; tusen = тысяча; takk = спасибо; Ola = Ула (имя)
+10. NB: Bunaden passer nesten perfekt.
+   RU: Бунад сидит почти идеально.
+   слова: Bunaden = бунад — опр. ф. (en bunad); passer = подходит, сидит (passe); nesten = почти, чуть не; perfekt = идеально
+11. NB: – Nå er du nesten norsk! – ler Ingrid.
+   RU: Теперь ты почти норвежка! — смеётся Ингрид.
+   слова: Nå = теперь, сейчас; er = есть, является (være); du = ты; nesten = почти, чуть не; norsk = норвежский, норвежка; ler = смеётся (le); Ingrid = Ингрид (имя)
+
+### Урок nb-mai-3 — 🇳🇴 Syttende mai · Урок 3/3
+1. NB: Syttende mai er solen varm.
+   RU: Семнадцатого мая солнце тёплое.
+   слова: Syttende = семнадцатое; mai = май; er = есть, является (være); solen = солнце — опр. ф. (en sol); varm = тёплый
+   заметка: V2: Syttende mai er solen… — дата на первом месте, глагол на втором.
+2. NB: Overalt er det flagg og blomster.
+   RU: Повсюду флаги и цветы.
+   слова: Overalt = повсюду; er = есть, является (være); det = это; (формальное подлежащее); flagg = флаги — мн. ч. (et flagg); og = и; blomster = цветы — мн. ч. (en blomst)
+3. NB: Lena går i toget sammen med Ingrid.
+   RU: Лена идёт в шествии вместе с Ингрид.
+   слова: Lena = Лена (имя); går = идёт (gå); i = в; toget = шествии — опр. ф. (et tog); sammen = вместе; med = с; Ingrid = Ингрид (имя)
+4. NB: Alle roper hurra og vifter med flagg.
+   RU: Все кричат «ура» и машут флажками.
+   слова: Alle = все; roper = кричат (rope); hurra = ура; og = и; vifter = машут (vifte); med = (vifte med — махать чем-то); flagg = флажками — мн. ч. (et flagg)
+5. NB: Etterpå spiser de pølser i parken.
+   RU: Потом они едят сосиски в парке.
+   слова: Etterpå = после этого, потом; spiser = едят (spise); de = они; pølser = сосиски — мн. ч. (en pølse); i = в; parken = парке — опр. ф. (en park)
+6. NB: Ingrid spiser fem is.
+   RU: Ингрид съедает пять порций мороженого.
+   слова: Ingrid = Ингрид (имя); spiser = ест (spise); fem = пять; is = порции мороженого (en is)
+   заметка: В этот день детям можно есть сколько угодно мороженого. is — и «мороженое», и «лёд».
+7. NB: – Er du ikke kvalm? – spør Lena.
+   RU: Тебя не тошнит? — спрашивает Лена.
+   слова: Er = есть ли… (være); du = ты; ikke = не (отрицание); kvalm = испытывающий тошноту; spør = спрашивает (spørre); Lena = Лена (имя)
+   заметка: В вопросе ikke идёт после подлежащего: Er du ikke…?
+8. NB: – Nei! I dag er alt lov! – ler Ingrid.
+   RU: Нет! Сегодня всё можно! — смеётся Ингрид.
+   слова: Nei = нет; I = (i dag — сегодня); dag = (i dag — сегодня); er = есть, является (være); alt = всё; lov = разрешено; ler = смеётся (le); Ingrid = Ингрид (имя)
+9. NB: Om kvelden sitter alle i hagen til Ola.
+   RU: Вечером все сидят в саду у Улы.
+   слова: Om = (в выражениях времени) в, по; kvelden = вечером — опр. ф. (en kveld); sitter = сидят (sitte); alle = все; i = в; hagen = саду — опр. ф. (en hage); til = (hagen til Ola — сад Улы); Ola = Ула (имя)
+   заметка: hagen til Ola = Olas hage — «сад Улы».
+10. NB: Ved gjerdet står Kalle og ser på dem.
+   RU: У забора стоит Калле и смотрит на них.
+   слова: Ved = у, возле; gjerdet = забора — опр. ф. (et gjerde); står = стоит (stå); Kalle = Калле (имя; кличка лося); og = и; ser = смотрит, видит (se); på = на; dem = их, на них — объектная ф. (de)
+11. NB: – Velkommen hjem, Lena, – sier Ola og smiler.
+   RU: С возвращением домой, Лена, — говорит Ула и улыбается.
+   слова: Velkommen = добро пожаловать; hjem = домой; Lena = Лена (имя); sier = говорит (si); Ola = Ула (имя); og = и; smiler = улыбается (smile)
+   заметка: Velkommen hjem — «добро пожаловать домой». Так говорят тому, кто вернулся.
+
+===== конец части 3/3 =====

@@ -1539,10 +1539,45 @@ body[data-screen="play"] .wrap{overflow-x:clip}
 :root[data-course=sk][data-theme=light] .tz-card{box-shadow:inset 0 1px 0 #fff,0 30px 60px -32px rgba(15,30,60,.35),0 24px 48px -30px color-mix(in srgb,var(--accent) 55%,transparent)}
 :root[data-course=sk] .sc.fire b{text-shadow:0 1px 2px rgba(90,0,5,.5)}
 
-/* Я9: the start-screen picture follows the course teaser — lt: the suitcase (Svetimas lagaminas), sk: the key (Nesprávny kľúč) */
+/* Я10: nb = the Norwegian flag: navy #00205B is the accent (lighter #3a5fb0 on the dark theme), red #BA0C2F the hot accent (🔥
+   streak, illustration), white / cool neutral surfaces. Same rule as sk: the flag red never on a button or a mark.
+   Contrast: white on the light-theme navy 15:1, on the dark-theme blue #3358a8 6.8:1; blue text in the dark #9cb8f0 ≈ 8.7:1. */
+:root[data-course=nb]{
+  --bg:#0a0f1a; --surface:#121a29; --surface-2:#192335; --surface-3:#212e46; --line:#29374f; --edge:#05080f;
+  --text:#f2f5fa; --muted:#a3adc0; --faint:#8590a5;
+  --accent:#3358a8; --accent-hi:#3f65b6; --accent-ink:#ffffff; --accent-edge:#14295e; --accent-text:#9cb8f0; --accent-soft:rgba(60,95,180,.2);
+  --streak:#f0384f; --streak-hi:#ff6577;
+  --bar-amber-1:#86a8ec; --bar-amber-2:#2c4f9c;
+  --bar-num-halo:0 0 2px #0a0f1a, 0 0 5px rgba(10,15,26,.9), 0 1px 1px #0a0f1a, 0 0 1px #0a0f1a;
+  --scrim:rgba(2,4,10,.62);
+  --scene-default:linear-gradient(#1b2740,#121a2a);
+}
+:root[data-course=nb][data-theme=light]{
+  --bg:#f3f5f9; --surface:#ffffff; --surface-2:#f1f3f8; --surface-3:#e2e7f0; --line:#dadfea; --edge:#ccd3e0;
+  --text:#111827; --muted:#545e72; --faint:#636d80;
+  --accent:#00205b; --accent-hi:#0d2f73; --accent-ink:#ffffff; --accent-edge:#001540; --accent-text:#00205b; --accent-soft:#e1e7f3;
+  --info:#0b7fa8; --info-soft:#e0f1f8;
+  --streak:#ba0c2f; --streak-hi:#e0304f;
+  --bar-amber-1:#4a6fc0; --bar-amber-2:#00205b;
+  --bar-track:inset 0 2px 3px rgba(0,25,70,.18), inset 0 -1px 0 rgba(255,255,255,.8);
+  --bar-num-halo:0 0 2px #fff, 0 0 5px rgba(255,255,255,.95), 0 1px 1px #fff, 0 0 1px #fff;
+  --scrim:rgba(8,15,32,.42);
+  --shadow-pop:0 24px 60px -20px rgba(0,25,60,.4),0 6px 18px rgba(0,25,60,.12);
+  --scene-default:linear-gradient(#e3e9f4,#d4ddec);
+}
+:root[data-course=nb] .teaser{--ill-line:#081530;--ill-a:#ba0c2f;--ill-b:#00205b;--ill-c:#ffffff}
+:root[data-course=nb] .tz-go{--ring:var(--accent-text)}
+:root[data-course=nb][data-theme=light] .tz-card{box-shadow:inset 0 1px 0 #fff,0 30px 60px -32px rgba(0,25,60,.35),0 24px 48px -30px color-mix(in srgb,var(--accent) 55%,transparent)}
+:root[data-course=nb] .sc.fire b{text-shadow:0 1px 2px rgba(80,0,10,.5)}
+
+/* Я9: the start-screen picture follows the course teaser — lt: the suitcase (Svetimas lagaminas), sk: the key (Nesprávny kľúč), nb: the moose */
 .tz-ill-key{display:none}
 :root[data-course=sk] .tz-ill-key{display:block}
 :root[data-course=sk] .tz-ill-bag{display:none}
+/* Я10: nb — the moose (Elgen i hagen, «Det er en elg i hagen!») */
+.tz-ill-moose{display:none}
+:root[data-course=nb] .tz-ill-moose{display:block}
+:root[data-course=nb] .tz-ill-bag{display:none}
 
 /* Я9: the course chips of the start screen (js/langpick.js renderStartCourses) */
 .tz-courses{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
