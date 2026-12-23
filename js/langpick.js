@@ -87,8 +87,9 @@ function renderLangCard(){
     card = document.createElement("div"); card.className = "card"; card.id = "langCard";
     prof.insertBefore(card, theme ? theme.closest(".card") : null);
   }
-  const seg = (attr, items, cur, label) => `<div class="seg-sw lang-sw" role="group" aria-label="${esc(label)}">` +
-    items.map(x => `<button type="button" ${attr}="${esc(x.code)}" class="${x.code === cur ? "on" : ""}" aria-pressed="${x.code === cur}">${langFlag(x)} ${esc(attr === "data-course" ? courseUiName(x) : x.name)}</button>`).join("") + `</div>`;
+  // Я10: 3+ items = an even grid (.many) instead of wrapping one item alone onto a second line
+  const seg = (attr, items, cur, label) => `<div class="seg-sw lang-sw${items.length > 2 ? " many" : ""}" role="group" aria-label="${esc(label)}">` +
+    items.map(x => `<button type="button" ${attr}="${esc(x.code)}" class="${x.code === cur ? "on" : ""}" aria-pressed="${x.code === cur}"><span>${langFlag(x)}</span> <span class="lsn">${esc(attr === "data-course" ? courseUiName(x) : x.name)}</span></button>`).join("") + `</div>`;
   card.innerHTML =
     (uis.length > 1 ? `<div class="theme-row lang-row"><div><div class="task" style="margin:0">${t("core.langpick.yazykInterfeysa")}</div></div>${seg("data-ui", uis, UI_LANG, t("core.langpick.yazykInterfeysa"))}</div>` : "") +
     (cs.length > 1 ? `<div class="theme-row lang-row"><div><div class="task" style="margin:0">${t("core.langpick.kakoyYazykUchish")}</div><div class="muted" style="font-size:13px">${t("core.langpick.dannyeKursaSvoi")}</div></div>${seg("data-course", cs, CURRENT_COURSE, t("core.langpick.kakoyYazykUchish"))}</div>` : "");
@@ -119,7 +120,10 @@ function renderStartCourses(){
   box.classList.toggle("hidden", cs.length < 2);
   if (cs.length < 2){ box.innerHTML = ""; return; }
   box.setAttribute("aria-label", t("core.langpick.kakoyYazykUchish"));
-  box.innerHTML = cs.map(c => `<button type="button" class="tz-course${c.code === CURRENT_COURSE ? " on" : ""}" data-course="${esc(c.code)}" aria-pressed="${c.code === CURRENT_COURSE}">${langFlag(c)} ${esc(courseUiName(c))}</button>`).join("");
+  // Я10: three or more courses do not fit one row of chips on a phone (two rows pushed the card down): a segmented row of equal
+  // parts, the flag above the name (css .tz-courses.many); two courses keep the plain chips
+  box.classList.toggle("many", cs.length > 2);
+  box.innerHTML = cs.map(c => `<button type="button" class="tz-course${c.code === CURRENT_COURSE ? " on" : ""}" data-course="${esc(c.code)}" aria-pressed="${c.code === CURRENT_COURSE}"><span class="tz-cf">${langFlag(c)}</span> <span class="tz-cn">${esc(courseUiName(c))}</span></button>`).join("");
   box.querySelectorAll("[data-course]").forEach(b => b.onclick = () => startCourse(b.dataset.course));
 }
 function startCourse(code){
