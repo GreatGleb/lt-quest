@@ -23,7 +23,7 @@ let ttsAudio = null, gttsBrokenUntil = 0;
 let saySilent = false;               // the last piece was skipped: Google unavailable
 // Sound mode (per device): "normal" | "slow" (everything slow) | "off" (silence everywhere)
 let soundMode = ["normal","slow","off"].includes(store.get("ltq_sound","normal")) ? store.get("ltq_sound","normal") : "normal";
-function stopSound(){ sayRun++; vidHalt();   // 🎬 js/video.js
+function stopSound(){ sayRun++; if (typeof vidHalt === "function") vidHalt();   // 🎬 js/video.js
   try { if (ttsAudio) ttsAudio.pause(); } catch(e){} endChunk(); }
 function applySoundUI(){
   const sc = $("#soundCtl");
@@ -83,7 +83,7 @@ function say(text, slow){
   const parts = ttsChunks(ttsText(text));
   if (!parts.length) return Promise.resolve();
   const run = ++sayRun;
-  vidHalt();   // 🎬 the video never talks over the voice (js/video.js)
+  if (typeof vidHalt === "function") vidHalt();   // 🎬 the video never talks over the voice (js/video.js)
   try { if (ttsAudio) ttsAudio.pause(); } catch(e){}
   return (async () => { for (const p of parts){ if (run !== sayRun) return; await sayChunk(p, slow); } })();
 }

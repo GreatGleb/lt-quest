@@ -58,7 +58,7 @@ async function playStory(from){
     const r = await film;
     if (run !== storyRun) return;
     if (r === "blocked") vidMsg(t("play.video.tapOnce"));
-    if (r !== "fail") return stopStory();
+    if (r !== "fail" && r !== "blocked") return stopStory();
   }
   for (let k = from; k < sents.length; k++){
     if (run !== storyRun) return;

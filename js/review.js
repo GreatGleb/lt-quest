@@ -320,6 +320,7 @@ function reviewSave(){
 
 // ---------- end ----------
 function finishReview(){
+  vidLeave();                                // 🎬 no player over the results (js/video.js)
   stopStory(); closeSteps();
   G.pos = G.queue.length; renderPlaybar();
   if (!G.reviewDone){
