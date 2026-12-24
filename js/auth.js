@@ -49,7 +49,7 @@ async function init(){
   if (typeof actRestore === "function" && actRestore() && CLOUD) saveProgress();   // ⏱ time counted here, not saved yet
   reportMigrate();                      // B10: old attempts of a player from before the day log count as sent (js/report.js)
   renderHome();
-  // SRS: one-time cards for phrases already learned (only when the server keeps the «SRS» sheet);
+  // SRS: cards for the phrases of past lessons that have none (only when the server keeps the «SRS» sheet);
   // cards without a translation copy it from progress.sentences (read only) — for phrases whose lesson is gone
   const seeded = srsServer && SRS.seed(progress);
   const filled = srsServer && SRS.fillNt(tg => ((progress.sentences || {})[tg] || {}).nt);
@@ -121,6 +121,6 @@ async function offerGuestTransfer(){
   const games = gp && gp.sessions ? gp.sessions.length : 0;
   if (!CLOUD || (!games && !gl.length) || progress.sessions.length) return;
   if (!confirm(t("core.auth.perenestiAkkauntToChto", {games, xp: gp ? gp.xp||0 : 0, lessons: gl.length}))) return;
-  await importData({packs: gl, progress: gp});
-  ["ltq_progress","ltq_packs","ltq_session","ltq_last"].forEach(k=>store.set(ckey(k), null));
+  await importData({packs: gl, progress: gp, srs: store.get(ckey("ltq_srs"), null)});
+  ["ltq_progress","ltq_packs","ltq_srs","ltq_session","ltq_last"].forEach(k=>store.set(ckey(k), null));
 }

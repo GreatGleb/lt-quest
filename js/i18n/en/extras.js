@@ -152,6 +152,7 @@ I18N.add("en", {
   "extras.report.tochnost": "Accuracy: {correct}/{answered} ({pct}%)",
   "extras.report.bezOshibok": "✅ No mistakes ({length}):",
   "extras.report.pochtiDiakritikaPodskazkoy": "🟡 Almost (diacritics or with a hint) ({length}):",
+  "extras.report.propuscheny": "⏭ Skipped ({length}):",
   "extras.report.tolkoChtenie": "📖 reading only ({length}):",
   "extras.report.tolkoChtenie2": " · 📖 {length} reading only",
   "extras.report.povtornoeProhozhdenieBezXp": "repeat run — no XP",

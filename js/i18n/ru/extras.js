@@ -157,6 +157,7 @@ I18N.add("ru", {
   "extras.report.tochnost": "Точность: {correct}/{answered} ({pct}%)",
   "extras.report.bezOshibok": "✅ Без ошибок ({length}):",
   "extras.report.pochtiDiakritikaPodskazkoy": "🟡 Почти (диакритика или с подсказкой) ({length}):",
+  "extras.report.propuscheny": "⏭ Пропущены ({length}):",
   "extras.report.tolkoChtenie": "📖 только чтение ({length}):",
   "extras.report.tolkoChtenie2": " · 📖 {length} только чтение",
   "extras.report.povtornoeProhozhdenieBezXp": "повторное прохождение — без XP",

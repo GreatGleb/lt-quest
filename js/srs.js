@@ -151,18 +151,20 @@ const SRS = (() => {
   }
 
   /**
-   * One-time start (deck still empty): cards for phrases already answered right in past lessons (progress.sentences, ok > 0).
-   * They join the queue gradually: SEED_PER_DAY per day from today, weaker phrases (more mistakes) first.
+   * Every sign-in: cards for the phrases of past lessons (progress.sentences) that have none — the first start with SRS,
+   * a lesson finished with skipped exercises before 2026-12-24, a guest's progress moved without its cards.
+   * Existing cards are not touched. They join the queue gradually: SEED_PER_DAY per day from today, weaker phrases (more mistakes) first.
    * lesson_id is taken from the latest session that had the phrase. Returns how many cards were created.
    */
   const SEED_PER_DAY = 15;
+  // the phrase as the server stores it in a card (str() of server/util.js, 200): a long phrase comes back cut → it HAS a card
+  const storedKey = tg => String(tg).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
   function seed(progress, today = dayKey()){
-    if (Object.keys(deck).length) return 0;    // one-time: only while the deck is still empty
     const sents = (progress && progress.sentences) || {};
     const lessonOf = {};
     (progress.sessions || []).forEach(s => (s.results || []).forEach(r => { if (s.lessonId) lessonOf[r.tg] = s.lessonId; }));
     const todo = Object.keys(sents)
-      .filter(tg => sents[tg] && sents[tg].ok > 0 && !deck[tg])
+      .filter(tg => sents[tg] && storedKey(tg) && !deck[tg] && !deck[storedKey(tg)])
       .sort((a, b) => (sents[b].bad || 0) - (sents[a].bad || 0) || (sents[a].last || "").localeCompare(sents[b].last || ""));
     todo.forEach((tg, i) => {
       const c = add(deck, {tg, nt: sents[tg].nt || ""}, lessonOf[tg] || "", today);
@@ -248,10 +250,18 @@ const SRS = (() => {
     return deck;
   }
 
+  /** A guest's cards moved into the account (auth.js offerGuestTransfer): a card with more reviews wins; all go with the next save. */
+  function take(cards){
+    const own = deck, mine = [...dirty];
+    const got = load(cards);
+    deck = own; mine.forEach(tg => dirty.add(tg));
+    Object.values(got).forEach(c => { if (!deck[c.tg] || c.review_count > deck[c.tg].review_count){ deck[c.tg] = c; changed(c.tg); } });
+  }
+
   /** Cards to send with the next "progress" request; savedCards() after the server confirmed. */
   const pending = (max = 500) => [...dirty].filter(tg => deck[tg]).slice(0, max).map(tg => ({ ...deck[tg] }));
   function savedCards(sent){ sent.forEach(c => { if (deck[c.tg] && JSON.stringify(deck[c.tg]) === JSON.stringify(c)) dirty.delete(c.tg); }); }
 
   return { P, WEIGHTS, weightOf, dayKey, addDays, add, answer, due, isMastered,
-           load, refresh, seed, fillNt, addCard, answerCard, lessonResults, recordLesson, pending, savedCards, get deck(){ return deck; } };
+           load, refresh, take, seed, fillNt, addCard, answerCard, lessonResults, recordLesson, pending, savedCards, get deck(){ return deck; } };
 })();

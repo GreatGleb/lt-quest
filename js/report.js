@@ -97,12 +97,13 @@ function summarize(sess){
   const by = new Map();
   sess.forEach(s=>(s.results||[]).forEach(r=>{
     const e = by.get(r.tg) || {tg:r.tg, nt:r.nt, hist:[], errors:[]};
-    e.hist.push(r.st); (r.errors||[]).forEach(x=>{ if (!e.errors.includes(x)) e.errors.push(x); });
+    if (r.st !== "skip") e.hist.push(r.st); (r.errors||[]).forEach(x=>{ if (!e.errors.includes(x)) e.errors.push(x); });
     by.set(r.tg, e);
   }));
   const cat = {mastered:[], fixed:[], shaky:[], weak:[]};
   by.forEach(e=>{
     const last = e.hist[e.hist.length-1];
+    if (!last) return;                                         // only skipped that day: no result
     if (last==="bad") cat.weak.push(e);
     else if (last==="meh") cat.shaky.push(e);
     else if (e.hist.some(h=>h!=="ok")) cat.fixed.push(e);
@@ -361,7 +362,9 @@ function finish(){
   const mins = Math.max(1, Math.round(G.elapsedMs/60000));
   const visits = G.visits || 1;                // B12: заходы (resumeAttempt counts them)
   clearSession();
-  const mastered = stats.filter(x=>x.bad===0 && x.errors.length===0);
+  const isSkipped = x => !x.ok && !x.bad;        // every exercise of the phrase was skipped («Закончить урок всё равно?»)
+  const skipped = stats.filter(isSkipped);
+  const mastered = stats.filter(x=>!isSkipped(x) && x.bad===0 && x.errors.length===0);
   const shaky = stats.filter(x=>x.bad===0 && x.errors.length>0);
   const weak = stats.filter(x=>x.bad>0).sort((a,b)=>b.bad-a.bad);
   G.weakIdx = [...weak,...shaky].map(x=>x.s.i);
@@ -376,6 +379,7 @@ function finish(){
   mastered.forEach(x=>lines.push(`- ${x.s.tg}`));
   if (shaky.length){ lines.push(""); lines.push(t("extras.report.pochtiDiakritikaPodskazkoy", {length: shaky.length})); shaky.forEach(x=>lines.push(`- ${x.s.tg} — ${x.errors.join("; ")}`)); }
   if (weak.length){ lines.push(""); lines.push(t("extras.report.oshibki", {length: weak.length})); weak.forEach(x=>lines.push(`- ${x.s.tg} (${x.s.nt}) — ${x.errors.join("; ")}`)); }
+  if (skipped.length){ lines.push(""); lines.push(t("extras.report.propuscheny", {length: skipped.length})); skipped.forEach(x=>lines.push(`- ${x.s.tg}`)); }
   // read-only phrases (lessonPlan, play.js): read, not drilled — no stats, not in progress.sentences / SRS from here
   const readOnly = G.onlyMistakes ? [] : G.pack.sentences.filter((s,i)=>!G.stats[i]);
   if (readOnly.length){ lines.push(""); lines.push(t("extras.report.tolkoChtenie", {length: readOnly.length})); readOnly.forEach(s=>lines.push(`- ${s.tg}`)); }
@@ -385,14 +389,15 @@ function finish(){
   stats.forEach(x=>{
     const r = progress.sentences[x.s.tg] || {nt:x.s.nt, ok:0, bad:0, seen:0};
     r.nt = x.s.nt; r.ok += x.ok; r.bad += x.bad; r.seen++; r.last = day;
-    r.lastResult = x.bad ? "ошибка" : x.errors.length ? "почти" : "ок";   // i18n-ignore: stored data (home.js compares "ок")
+    if (isSkipped(x)) r.lastResult = r.lastResult || "";   // not answered: the result of an earlier lesson stays
+    else r.lastResult = x.bad ? "ошибка" : x.errors.length ? "почти" : "ок";   // i18n-ignore: stored data (home.js compares "ок")
     progress.sentences[x.s.tg] = r;
   });
   progress.sessions.push({date:now.toISOString(), day, pack:G.pack.pack, lessonId:G.pack.id||"", level:G.pack.level||"",
     started: G.startedAt ? new Date(G.startedAt).toISOString() : "",
     correct:G.correct, answered:G.answered, pct, mins, secs, xpGained, mistakesOnly:!!G.onlyMistakes,
     weak: weak.map(x=>x.s.tg),
-    results: stats.map(x=>({tg:x.s.tg, nt:x.s.nt, st: x.bad ? "bad" : x.errors.length ? "meh" : "ok", errors:x.errors.slice(0,6)})),
+    results: stats.map(x=>({tg:x.s.tg, nt:x.s.nt, st: isSkipped(x) ? "skip" : x.bad ? "bad" : x.errors.length ? "meh" : "ok", errors:x.errors.slice(0,6)})),
     report});
   G.sessIndex = progress.sessions.length - 1;
   const key = G.pack.id || G.pack.pack;
@@ -403,7 +408,8 @@ function finish(){
   // SRS: after the usual progress — one result per sentence from the final build/type/match answers (srs.js lessonResults).
   // Goes to the sheet «SRS» with the pushProgress() below (guest: localStorage).
   // Warm-up steps are not lesson results (they were already answered to SRS) → left out (null keeps the indexes).
-  try { SRS.recordLesson(G.queue.map(q=>q.warm ? null : q), G.answers, G.pack.id || ""); } catch(e){ console.error("SRS", e); }
+  try { SRS.recordLesson(G.queue.map(q=>q.warm ? null : q), G.answers, G.pack.id || "");
+    skipped.forEach(x => SRS.addCard(x.s, G.pack.id || "")); } catch(e){ console.error("SRS", e); }   // skipped phrase: a card too, first review tomorrow
   // rid = id of this result: a retried save carries the same rid, so the server writes it only once
   const reportBody = {rid: G.aid + "-" + now.getTime().toString(36), lessonId:G.pack.id||"", pack:G.pack.pack, level:G.pack.level||"", text:report,
     game:{pct, correct:G.correct, answered:G.answered, mins, weak:weak.map(x=>x.s.tg)}};

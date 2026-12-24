@@ -62,6 +62,8 @@ async function importData(d){
   for (const p of (d.packs||[])) { try { await addLesson(normPack(p, {course: CURRENT_COURSE})); added++; } catch(e){} }   // Я2: a backup file of the old format (lt/ru) too
   if (d.progress){
     progress = {...emptyProgress(), ...normProgress(d.progress)}; xp = progress.xp||0; $("#xp").textContent = xp;
+    if (d.srs) SRS.take(d.srs);                  // a guest's review cards (js/auth.js); a backup file has none
+    SRS.seed(progress);                          // phrases without a card get one
     await saveProgress({replace: true});          // as in the file, not merged with what the server has (js/merge.js)
   }
   toast(t("extras.admin.perenesenoUrokovIgrXp", {added, length: progress.sessions.length, xp}));
