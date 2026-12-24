@@ -27,6 +27,13 @@ function vidUse(s){
 function vidState(){ try { return VID.p && VID.p.getPlayerState ? VID.p.getPlayerState() : -1; } catch(e){ return -1; } }
 function vidPause(){ VID.quietTill = Date.now() + 1500; try { VID.p.pauseVideo(); } catch(e){} }
 function vidTime(){ try { return VID.p.getCurrentTime() || 0; } catch(e){ return 0; } }
+// captions of the player show the phrase while it has to be written down. YouTube turns them on when the video starts, so they
+// are switched off when it already runs — once per video: the viewer can turn them on again
+function vidCaptionsOff(){
+  if (VID.cc === VID.id) return;
+  VID.cc = VID.id;
+  try { VID.p.setOption("captions", "track", {}); VID.p.unloadModule("captions"); } catch(e){}
+}
 function vidMsg(text){ const m = $("#vidMsg"); m.textContent = text || ""; m.classList.toggle("hidden", !text); }
 
 // ---------- the player ----------
@@ -77,8 +84,6 @@ function vidLoad(id){
         if ([2, 100, 101, 150].includes(e && e.data)) VID.dead.add(VID.id);   // removed / private / embedding forbidden: not again
         rej(new Error("yt error")); vidTrouble();
       },
-      // captions show the phrase while the player has to write it down → off once per video (the viewer can turn them on)
-      onApiChange: () => { if (VID.cc === VID.id) return; try { VID.p.unloadModule("captions"); VID.cc = VID.id; } catch(e){} },
       onAutoplayBlocked: () => { if (VID.end) VID.end("blocked"); }
     }});
   }));
@@ -131,7 +136,7 @@ function vidPlay(v, slow, onTick){
         if (!moved){
           // the old time may still be told for a moment after seekTo: the piece has begun when the time is inside it
           const old = ms - since < 400 && Math.abs(t0 - v.a) > 0.6 && Math.abs(now - t0 - (ms - since) / 1000 * rate) < 0.3;
-          if (st === 1 && !old && now >= v.a - 0.6 && now < v.b){ moved = true; last = [now, ms]; stall = ms; VID.fails = 0; VID.needTap = false; vidMsg(""); }
+          if (st === 1 && !old && now >= v.a - 0.6 && now < v.b){ moved = true; last = [now, ms]; stall = ms; VID.fails = 0; VID.needTap = false; vidMsg(""); vidCaptionsOff(); }
           else if (st === 3){ if (ms - since > wait * 2) vidTrouble(); }
           // the player is there and does nothing: a browser that wants a tap on the video itself (iPhone tells nobody)
           else if (ms - since > wait) end("blocked");
@@ -196,9 +201,10 @@ function vidStep(step){
   if (VID.end ? VID.end === VID.story : [1, 3].includes(vidState())) vidHalt();
   vidBox(true, story);
   vidMsg("");
-  const step0 = step;
+  // a video may have the phrase written in the picture → before an answer it is not moved there
+  const step0 = step, hides = !story && EXERCISE[step.type] && step.type !== "match";
   vidLoad(v.id).then(() => {        // the picture of this phrase, if the video already ran and stands still now
-    if (G && G.queue && G.queue[G.pos] === step0 && !VID.end && vidState() === 2) VID.p.seekTo(v.a, true);
+    if (!hides && G && G.queue && G.queue[G.pos] === step0 && !VID.end && vidState() === 2) VID.p.seekTo(v.a, true);
   }, () => {});
 }
 function vidLeave(){ vidHalt(); vidBox(false); vidMsg(""); }   // another screen (js/home.js show)
@@ -211,7 +217,7 @@ setInterval(() => {
   if (VID.tapEnd && vidTime() >= VID.tapEnd - VID_LEAD){ VID.tapEnd = 0; VID.needTap = false; return vidPause(); }
   if (vidFree === -1 && Date.now() < VID.quietTill) return;
   if (Date.now() - vidFreePing > 15000){ vidFreePing = Date.now(); if (typeof actPing === "function") actPing(); }
-  if (vidFree === -1){ stopStory(); sayRun++; try { if (ttsAudio) ttsAudio.pause(); } catch(e){} endChunk(); vidMsg(""); vidFree = -2; }
+  if (vidFree === -1){ stopStory(); sayRun++; try { if (ttsAudio) ttsAudio.pause(); } catch(e){} endChunk(); vidMsg(""); vidCaptionsOff(); vidFree = -2; }
   if (!G || !G.queue[G.pos] || G.queue[G.pos].type !== "read") return;
   const k = vidAt(G.pack.sentences.map(vidSpan), vidTime());
   if (k >= 0 && k !== vidFree) markPlaying(vidFree = k);
