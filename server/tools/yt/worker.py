@@ -125,9 +125,10 @@ def work(cfg, site, job):
     level = max(sorted(set(levels)), key=levels.count)
     # 4. where every phrase is, then the cut pieces are heard again
     T = times.align([s['t'] for s in S], W, times.pauses(A)); doubts = [dict(tg='', why='пропущено: ' + x['why'], at=x['at']) for x in left]
+    last = 0
     for s, t in zip(S, T):
-        if t: s['a'], s['b'], s['hit'] = t
-        else: doubts.append(dict(tg=s['t'], why='не нашлось место в звуке, фраза не вошла', at=0))
+        if t: s['a'], s['b'], s['hit'] = t; last = s['b']
+        else: doubts.append(dict(tg=s['t'], why='не нашлось место в звуке, фраза не вошла', at=last))
     S = [s for s, t in zip(S, T) if t]
     if len(S) < 4: raise Stop('получилось меньше 4 фраз')
     save(d + '/times.json', [[s['a'], s['b']] for s in S]); G = [[0]]
@@ -138,10 +139,14 @@ def work(cfg, site, job):
         site.step('cuts', 100 * k / len(G)); got = whisper(['cuts', d + '/a.wav', lang, d + '/times.json', g[0], g[-1] + 1], f'{d}/c{k:03d}.json')
         for i, x in zip(g, times.heard([S[i]['t'] for i in g], got)): S[i]['again'] = x
     for s in S:
+        s['out'] = s['hit'] < .5 and s['again'] < .4       # heard neither the first nor the second time: not for learners
+        if s['out']: doubts.append(dict(tg=s['t'], why='слышно ненадёжно, фраза не вошла', at=s['a'])); continue
         why = [s['doubt']] if s['doubt'] else []
         if s['hit'] < .5: why.append('текст сильно отличается от того, что услышал Whisper')
         if s['again'] < .6: why.append('в вырезанном куске слышно не всё: проверь начало и конец')
         if why: doubts.append(dict(tg=s['t'], why='; '.join(why), at=s['a']))
+    S = [s for s in S if not s['out']]
+    if len(S) < 4: raise Stop('почти все фразы слышно ненадёжно')
     doubts.sort(key=lambda x: x['at']); save(d + '/doubts.json', doubts)
     # 5. Claude: translation, words, notes
     L = lessons_cut(S); out = {n: [] for n in nts}; before = ''
