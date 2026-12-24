@@ -335,4 +335,5 @@ I18N.add("ru", {
   "server.yt_bad_key": "неверный ключ ноутбука",
   "server.yt_course": "урок не того курса",
   "server.yt_lesson": "нет уроков",
+  "server.yt_title": "глава с таким названием уже есть",
 });

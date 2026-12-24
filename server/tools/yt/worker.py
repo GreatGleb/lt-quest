@@ -13,6 +13,7 @@ WHY = {'live': 'это прямой эфир', 'long': 'видео длинне�
        'account': 'Firefox вошёл в YouTube под другим аккаунтом'}
 
 class Stop(Exception): pass     # an error to show on the site
+class Taken(Exception): pass    # another video has a chapter with this title
 class Gone(Exception): pass     # the job was removed on the site
 def log(*a): print(time.strftime('%H:%M:%S'), *a, flush=True)
 def load(p): return json.load(open(p, encoding='utf8'))
@@ -32,6 +33,7 @@ class Site:
                 if k == tries - 1: raise
                 time.sleep(min(300, 5 * 2 ** k))
         if a.get('code') == 'yt_no_job': raise Gone()
+        if a.get('code') == 'yt_title': raise Taken()
         if a.get('error'): raise Stop(a['error'])
         return a
     def step(s, name, pct=0, **b):
@@ -75,6 +77,13 @@ def lessons_cut(S):
     if len(out) > 1 and len(out[-1]) < 5: last = out.pop(); out[-1] += last
     return out
 
+def short(t, n): return t if len(t) <= n else t[:n - 1].rstrip() + '…'
+def title_of(channel, name):
+    """«Channel — name»; of «Name | tags for the search | …» as many parts as make it recognisable"""
+    p = [x.strip() for x in name.split('|') if x.strip()] or [name]; n = p.pop(0)
+    while p and len(n) < 30: n += ' | ' + p.pop(0)
+    return short(' '.join(f'{channel} — {n}'.split()), 80)
+
 def fit(title, tail): return title + tail if len(title + tail) <= 80 else title[:80 - len(tail) - 1].rstrip() + '…' + tail
 
 def work(cfg, site, job):
@@ -88,8 +97,7 @@ def work(cfg, site, job):
     # 1. sound, title, subtitles
     site.step('download'); fetch(cfg, job, d); info = load(d + '/info.json')
     channel = (info.get('channel') or info.get('uploader') or 'YouTube').split('|')[0].strip()
-    name = info['title'].split('|')[0].strip(); name = name if len(name) >= 10 else info['title']      # «Name | tags for the search»
-    title = ' '.join(f'{channel} — {name}'.split()); title = title if len(title) <= 80 else title[:79].rstrip() + '…'
+    title = title_of(channel, info['title'])
     # 2. what is said
     A = times.sound(d + '/a.wav'); P = times.pieces(A); W = []; langs = []
     for k, (a, b) in enumerate(P):
@@ -148,15 +156,23 @@ def work(cfg, site, job):
                 if x['note'][n].strip(): q['note'] = x['note'][n]
                 if not x['practice']: q['practice'] = False
                 sent.append(q)
-            le = dict(pack=fit(title, f' · {LES[n]} {k + 1}/{len(L)}'), level=level, chLevel=level, story=True, sentences=sent)
-            if len(L) > 1: le['chapter'] = dict(title=title, k=k + 1, n=len(L))
-            out[n].append(le)
+            out[n].append(dict(level=level, chLevel=level, story=True, sentences=sent))
         before = ' '.join(ph[-2:])
-    save(d + '/lessons.json', out)
     # 6. to the site
     site.step('upload', 0)
-    for n in nts:
-        for i in range(0, len(L), 4): site.call('yt-lessons', tries=8, ntLang=n, lessons=out[n][i:i + 4])
+    for no in range(1, 20):             # the title is taken by another video → «… (2)»
+        name = title if no == 1 else short(title, 75) + f' ({no})'
+        for n in nts:
+            for k, le in enumerate(out[n]):
+                le['pack'] = fit(name, f' · {LES[n]} {k + 1}/{len(L)}')
+                if len(L) > 1: le['chapter'] = dict(title=name, k=k + 1, n=len(L))
+        try:
+            for n in nts:
+                for i in range(0, len(L), 4): site.call('yt-lessons', tries=8, ntLang=n, lessons=out[n][i:i + 4])
+            break
+        except Taken: log('title taken:', name)
+    else: raise Stop('не нашлось свободного названия для главы')
+    save(d + '/lessons.json', out)
     site.call('yt-done', tries=8, doubts=doubts[:60]); os.remove(d + '/a.wav'); log('DONE', title, len(L), 'lessons', len(doubts), 'doubts')
 
 def main():

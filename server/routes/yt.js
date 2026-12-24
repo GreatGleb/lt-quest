@@ -109,6 +109,11 @@ async function ytLessons(t, b) {
   const id = A.ADMINS[0], u = await t.get('users', id), me = { id, nick: u && u.nick || id };
   // access is not set: a new lesson is private, one sent again keeps what the admin chose
   const packs = b.lessons.map(l => { const x = Object.assign({}, l); delete x.private; delete x.id; return x; });
+  // adminImport finds an existing lesson by its name: a chapter of ANOTHER video with the same title must not be overwritten
+  const names0 = new Set(packs.map(p => p.pack)), titles = new Set(packs.map(p => p.chapter && p.chapter.title).filter(Boolean));
+  const same = (await L.lessons(t, me)).filter(l => names0.has(l.pack) || (l.chapter && titles.has(l.chapter.title)));
+  const heads = same.filter((l, i) => names0.has(l.pack) || same.findIndex(x => x.chapter && l.chapter && x.chapter.title === l.chapter.title) === i);
+  for (const l of heads) if (!(await L.lesson(t, l.id, me)).sentences.some(x => x.yt && x.yt[0] === j.vid)) fail('глава с таким названием уже есть', 'yt_title');
   const r = await L.adminImport(t, me, packs, false);
   if (r.errors.length) throw new Error(r.errors[0].pack + ': ' + r.errors[0].error);
   const names = new Set(r.added.concat(r.updated, r.unchanged));

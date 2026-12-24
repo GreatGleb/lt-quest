@@ -330,4 +330,5 @@ I18N.add("en", {
   "server.yt_bad_key": "wrong laptop key",
   "server.yt_course": "a lesson of another course",
   "server.yt_lesson": "no lessons",
+  "server.yt_title": "there is already a chapter with this title",
 });
