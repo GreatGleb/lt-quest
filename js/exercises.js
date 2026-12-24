@@ -189,7 +189,8 @@ function renderMatch(s){
   const pairs = matchWords(s);
   const decoys = s.matchDecoys || matchDecoys(s, G.pack.sentences, pairs);   // review / warm-up: chosen when the round was made
   const right = shuffle([...pairs.map((p, k) => ({tr: p.tr, k})), ...decoys.map(tr => ({tr, k: -1}))]);
-  $("#stage").innerHTML = t("play.exercises.soediniParyPovtoritMedlenno", {length: (s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:"", tg: esc(s.tg), join: pairs.map((p, k) => `<button class="mt lt-t" data-k="${k}">${esc(p.w)}</button>`).join(""), join2: right.map((r, j) => `<button class="mt" data-j="${j}">${esc(r.tr)}</button>`).join("")});
+  $("#stage").innerHTML = t("play.exercises.soediniParyPovtoritMedlenno", {sceneHTML: sceneHTML(s), length: (s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:"", tg: esc(s.tg), join: pairs.map((p, k) => `<button class="mt lt-t" data-k="${k}">${esc(p.w)}</button>`).join(""), join2: right.map((r, j) => `<button class="mt" data-j="${j}">${esc(r.tr)}</button>`).join("")});
+  wireScene();
   $("#mSay").onclick = () => saySent(s);
   $("#mSlow").onclick = () => saySent(s, true);
   applySoundUI();
@@ -382,7 +383,8 @@ function translateSkeleton(tg, full){   // full: how many first words are shown 
 }
 const sameWords = (a, b, f) => { const x = f(a).split(" ").sort().join(" "), y = f(b).split(" ").sort().join(" "); return !!x && x === y; };
 function renderTranslate(s){
-  $("#stage").innerHTML = t("play.exercises.perevediLitovskiyPechatay", {nt: esc(s.nt), letterKeysHTML: letterKeysHTML()});
+  $("#stage").innerHTML = t("play.exercises.perevediLitovskiyPechatay", {sceneHTML: sceneHTML(s), nt: esc(s.nt), letterKeysHTML: letterKeysHTML()});
+  wireScene();
   const inp = $("#trIn"); inp.focus();
   wireRuLayout(inp);
   wireLetterKeys(() => inp);
@@ -454,8 +456,9 @@ function renderListen(s){
     const punct = (part.match(/[.,!?;:…"»“)]+$/) || [""])[0];
     return `<input type="text" class="lgap" data-k="${k}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${Math.max(5, words[k].length + 3)}ch">${esc(punct)}`;
   }).join("") : "";
-  $("#stage").innerHTML = t("play.exercises.napishiChtoUslyshalMedlenno", {blanks: blanks ? `<div class="tg listen-lt">${line}</div>`
+  $("#stage").innerHTML = t("play.exercises.napishiChtoUslyshalMedlenno", {sceneHTML: sceneHTML(s), blanks: blanks ? `<div class="tg listen-lt">${line}</div>`
              : t("play.exercises.text"), letterKeysHTML: letterKeysHTML()});
+  wireScene();
   $("#noListenBtn").onclick = pauseListening;
   applySoundUI();
   const inputs = blanks ? [...document.querySelectorAll(".lgap")] : [$("#lIn")];

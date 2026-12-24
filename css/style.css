@@ -305,6 +305,7 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 .bg-work{background:linear-gradient(#dfe6ef 0 70%,#8a94a3 70%)}
 @media (max-width:480px){ .scene{height:124px;padding-bottom:16px} .scene .it{font-size:44px} }
 @media (max-height:700px){ .scene{height:104px} .scene .it{font-size:40px} }
+.scene.low{height:76px;padding-bottom:10px} .scene.low .it{font-size:34px} .scene.low .sky{top:8px;font-size:22px}   /* js/play.js SCENE_LOW */
 
 /* ---------- Lithuanian words (tap → translation) and their marks ---------- */
 .tg{font-size:25px;font-weight:800;line-height:1.4;letter-spacing:-.01em}
@@ -410,6 +411,8 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 /* 🔗 match */
 .match-lt{font-size:21px;font-weight:800;line-height:1.35}
 .match-lt .semo{font-size:18px}
+#stage:has(> .scene) .match-lt .semo{display:none}   /* the scene shows them already */
+.vid-on #stage .match-lt .semo{display:inline}
 .match{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:start}
 .mcol{display:flex;flex-direction:column;gap:8px}
 .mt{position:relative;min-height:50px;padding:10px 12px;border-radius:var(--r-sm);background:var(--surface-2);color:var(--text);border:0;

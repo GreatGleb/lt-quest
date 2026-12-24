@@ -231,6 +231,8 @@ function drawStep(step, i){
   if (G.review) reviewBeforeStep(step);     // review mode: distractor tiles for this phrase
   renderStep(step, () => ({read:renderRead, learn:renderLearn, match:renderMatch, build:renderBuild, type:renderType, listen:renderListen, translate:renderTranslate})[step.type](step.s, step));
   pinStageBottom(step.type);
+  const fit = SCENE_FIT[step.type] && (G.sceneFit || {})[stepFitId(step, i)], scene = fit && $("#stage > .scene");
+  if (scene) fit === "none" ? scene.remove() : scene.classList.add("low");
   if (EXERCISE[step.type] && listenOffHTML()){ $("#stage").insertAdjacentHTML("afterbegin", listenOffHTML()); wireListenOff($("#stage")); }
   warmChip(step, i);                         // warm-up: "🔁 Разминка · фраза k из n" / "📘 Урок"
   if (i === warmCount() && noXP()) $("#stage").insertAdjacentHTML("afterbegin", t("play.play.povtornoeProhozhdenieBezXp"));
@@ -241,6 +243,11 @@ function drawStep(step, i){
 // before the check with 💡 hints and the layout tip open, and after it (controls gone, the longest feedback with the
 // marked word and the rule). Measured again when the width, the steps (a 🔇 fallback, a retry) or the 🎧-off bar change.
 // Random tiles / decoys may still come out a line taller for real: settleStage() then grows the card, never shrinks it.
+// 🔗 / 🎧 / ✍️ have the emoji scene only as far as the screen lets them: a step that would not fit over the arrows with
+// it (a phone, many pairs) gets a low scene, or none at all. Decided in fitStage by the step
+// as it opens; hints and a long feedback may scroll, as in the other exercises.
+const SCENE_FIT = {match:1, listen:1, translate:1}, SCENE_LOW = 76;   // px, css .scene.low
+const stepFitId = (st, i) => [st.type, st.s && st.s.tg, st.easy ? "e" : "", st.warm ? "w" : "", i === 0 || i === warmCount() ? i : ""].join("|");
 const fitLongMsg = () => t("play.play.pochtiProverBukvyHvostikami");
 function fitStage(){
   const card = $(".stage-card"), w = card.clientWidth;
@@ -253,19 +260,27 @@ function fitStage(){
   // no sound, no focus jumps; shuffle → longest first, so the random extra tiles are the widest ones
   const keep = {say, saySent, applySoundUI, shuffle, sents: G.pack.sentences};
   say = saySent = () => {}; applySoundUI = () => {}; shuffle = a => [...a].sort((x, y) => String(y).length - String(x).length);
-  const done = new Set(), n = warmCount();
-  let h = 0;
-  const grow = () => { h = Math.max(h, box.offsetHeight); };
+  const done = new Set(), room = stageRoom();
+  let h = 0, own = 0;                          // own: the tallest state of the step being measured
+  const grow = () => { own = Math.max(own, box.offsetHeight); };
+  G.sceneFit = {};                             // measured with the full scene
   try {
     G.queue.forEach((st, i) => {
       if (st.type === "read") return;
       if (st.type === "listen" && !listenOn() && !(G.answers || {})[i]){ st = {...st}; listenFallback(st); }   // as next() will draw it
-      const id = [st.type, st.s.tg, st.easy ? "e" : "", st.warm ? "w" : "", i === 0 || i === n ? i : ""].join("|");
+      const id = stepFitId(st, i);
       if (done.has(id)) return;
       done.add(id);
+      own = 0;
       drawStep(st, i);
-      grow();
+      const sceneH = SCENE_FIT[st.type] && box.querySelector(".scene") ? box.querySelector(".scene").offsetHeight : 0;   // 0: hidden by a video
       const q = s => box.querySelector(s), show = e => e && e.classList.remove("hidden");
+      if (sceneH && box.offsetHeight > room){
+        const scene = q(".scene");
+        if (box.offsetHeight - Math.max(0, sceneH - SCENE_LOW) <= room){ G.sceneFit[id] = "low"; scene.classList.add("low"); }
+        else { G.sceneFit[id] = "none"; scene.remove(); }
+      }
+      grow();
       // before the check: everything a step can open
       show(q("#layoutTip"));
       const blank = q("#blank"), letters = q("#letters");
@@ -276,13 +291,14 @@ function fitStage(){
       if (ans) ans.innerHTML = tokens(st.s.tg).map(w => `<button class="tile">${esc(w)}</button>`).join("");
       grow();
       const fb = q("#fb");
-      if (!fb) return;
+      if (!fb){ h = Math.max(h, own); return; }
       // after the check: controls gone, the longest feedback (marked word + rule)
       ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#letters","#typeHint","#noListenBtn"].forEach(s => { const e = q(s); if (e) e.remove(); });
       const note = q("#mLeftNote"); if (note) note.textContent = t("play.play.vseParyNaydenyZacherknutye");
       const marks = blank ? [tokens(st.s.tg).findIndex(t => t.length === blank.textContent.length)] : null;
       fb.innerHTML = t("play.play.escheRazMedlennoDalshe", {FIT_LONG_MSG: fitLongMsg(), markedTg: markedTg(st.s.tg, marks), nt: esc(st.s.nt), note: st.s.note ? `<div class="sol">💡 ${esc(st.s.note)}</div>` : ""});
       grow();
+      h = Math.max(h, own);
     });
   } finally {
     say = keep.say; saySent = keep.saySent; applySoundUI = keep.applySoundUI; shuffle = keep.shuffle; G.pack.sentences = keep.sents;
@@ -296,13 +312,15 @@ function fitStage(){
 // min-height = the tallest card, but not past the screen: on a phone a tall card would push its buttons below the fold
 // and leave the screen empty over the arrows. Then the card fills the screen down to the navbar (buttons pinned right
 // over it); a step whose content is taller still grows and scrolls.
+function stageRoom(){                          // px for the card between its top and the navbar
+  const card = $(".stage-card"), nav = $(".navbar");
+  return innerHeight - (card.getBoundingClientRect().top + scrollY) - (parseFloat(getComputedStyle(card).marginBottom) || 0)
+             - nav.offsetHeight - (parseFloat(getComputedStyle(nav).bottom) || 0);
+}
 function applyStageHeight(){
   const card = $(".stage-card");
   if (!G.fitH) return card.style.minHeight = "";
-  const nav = $(".navbar");
-  const room = innerHeight - (card.getBoundingClientRect().top + scrollY) - (parseFloat(getComputedStyle(card).marginBottom) || 0)
-             - nav.offsetHeight - (parseFloat(getComputedStyle(nav).bottom) || 0);
-  card.style.minHeight = Math.min(G.fitH, Math.max(room, 0)) + "px";
+  card.style.minHeight = Math.min(G.fitH, Math.max(stageRoom(), 0)) + "px";
 }
 // the real card turned out taller than measured (random tiles, a longer decoy) → this height for the rest of the round
 function settleStage(){
