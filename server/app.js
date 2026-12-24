@@ -4,7 +4,7 @@
 // stores and works in the new names; the answer goes back in the format the client asks: `fmt: 2` in the body = new, no `fmt`
 // (a cached old client) = `lt`/`ru` as before Я2 (N.oldMsg).
 const A = require('./routes/auth'), L = require('./routes/lessons'), P = require('./routes/players'), G = require('./routes/progress'),
-  R = require('./routes/reports'), U = require('./routes/push'), K = require('./routes/asks'), S = require('./routes/srs');
+  R = require('./routes/reports'), U = require('./routes/push'), K = require('./routes/asks'), S = require('./routes/srs'), Y = require('./routes/yt');
 const { courseOf, ntLangOf, scope } = require('./course');
 const N = require('./norm');
 const MAX_REQUEST = 400000;
@@ -38,7 +38,10 @@ function makeApp(store, opts) {
       'push-info': async () => U.pushInfo(s, await A.optAuth(s, token), b),
       'push-subscribe': async () => { const me = await A.optAuth(s, token); return s.tx(t => U.pushSubscribe(t, me, b, opts.pushLimit)); },
       'push-state': async () => { const me = await A.optAuth(s, token); return s.tx(t => U.pushState(t, me, b)); },
-      'push-off': () => s.tx(t => U.pushOff(t, b))
+      'push-off': () => s.tx(t => U.pushOff(t, b)),
+      // the program on the admin's laptop (routes/yt.js): its own key instead of a login
+      'yt-next': () => s.tx(t => Y.ytNext(t, b)), 'yt-status': () => s.tx(t => Y.ytStatus(t, b)),
+      'yt-lessons': () => s.tx(t => Y.ytLessons(t, b)), 'yt-done': () => s.tx(t => Y.ytDone(t, b))
     };
     if (Object.hasOwn(open, path)) return open[path]();
     // logged in only
@@ -54,7 +57,9 @@ function makeApp(store, opts) {
       'session': () => s.tx(t => G.saveSession(t, me, b.session, b.xp)),
       'last-input': () => s.tx(t => G.lastInput(t, me, b.text)),
       'report': () => s.tx(t => R.saveReport(t, me, b)), 'day-report': () => s.tx(t => R.saveDayReport(t, me, b)),
-      'admin-import': () => s.tx(t => L.adminImport(t, me, b.lessons, b.publishNew === true))
+      'admin-import': () => s.tx(t => L.adminImport(t, me, b.lessons, b.publishNew === true)),
+      'yt-add': () => s.tx(t => Y.ytAdd(t, me, b.link)), 'yt-jobs': () => Y.ytJobs(s, me), 'yt-retry': () => s.tx(t => Y.ytRetry(t, me, b.id)),
+      'yt-remove': () => s.tx(t => Y.ytRemove(t, me, b.id)), 'yt-key': () => s.tx(t => Y.ytKey(t, me))
     };
     if (Object.hasOwn(authed, path)) return authed[path](me);
     throw new Error('unknown path ' + path);

@@ -250,6 +250,7 @@ async function renderRating(){
 
 function renderProfile(){
   $("#adminCard").classList.toggle("hidden", !(CLOUD && ADMIN));
+  renderYtq();                      // js/ytq.js: «🎬 Видео → уроки» (admin)
   renderAsksCard();
   const s = progress.sessions||[];
   const acc = s.length ? Math.round(s.reduce((a,x)=>a+(x.pct||0),0)/s.length) : null;

@@ -1651,3 +1651,13 @@ body[data-screen="play"] .wrap{overflow-x:clip}
 .tz-courses.many .tz-cn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-height:700px){ .tz-courses.many .tz-course{padding:4px 4px 5px;font-size:12.5px} .tz-courses.many .tz-cf{font-size:17px} }
 @media (max-width:359px){ .tz-courses.many .tz-course{font-size:11.5px;padding-left:2px;padding-right:2px} }   /* 320 px: «Норвежский» was cut */
+
+/* 🎬 the admin's queue of videos (js/ytq.js) */
+.ytq-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.ytq-btns select{min-height:44px;max-width:100%}
+.ytq-job{padding:12px;margin-top:10px;border-radius:var(--r-md);background:var(--surface-2);overflow-wrap:anywhere}
+.ytq-st,.ytq-d,.ytq-lap{font-size:14px;margin-top:4px}
+.ytq-d summary{cursor:pointer;padding:8px 0}
+.ytq-d div{padding:4px 0}
+.ytq-lap{margin-top:14px}
+.ytq-key{overflow-wrap:anywhere;user-select:all}
