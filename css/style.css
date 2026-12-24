@@ -207,10 +207,19 @@ body[data-screen=play] header{display:none}
   .vid-read .navbar::before{bottom:calc(-16px - env(safe-area-inset-bottom))}   /* not past the page: it must not scroll */
   .vid-read .sent{scroll-margin:12px 0}
 }
+/* the same in «📖 Читать всю главу»: the title and the video stay, the text of the chapter scrolls under them */
+@media (min-height:520px){
+  .vid-card{display:flex;flex-direction:column;overflow:hidden}
+  .vid-card > *{flex:none}
+  .vid-card > #readerBody{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+  .vid-card .sent{scroll-margin:12px 0}
+}
 /* a big enough card: «▶ / ⏹» stay at its top while the text scrolls */
 @media (min-height:600px) and (min-width:600px){
   .vid-read #stage > .row:has([data-story-play]){position:sticky;top:-18px;z-index:3;margin:0 -16px 6px;padding:10px 16px;background:var(--surface)}
   .vid-read .sent{scroll-margin:84px 0 12px}
+  .vid-card #readerBody > .row:has([data-story-play]){position:sticky;top:0;z-index:3;margin:0 0 6px!important;padding:10px 0;background:var(--surface)}
+  .vid-card .sent{scroll-margin:80px 0 12px}
 }
 .pb-row{display:flex;align-items:center;gap:4px}
 .pb-row+.pb-row{margin-top:8px}

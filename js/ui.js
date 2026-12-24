@@ -130,10 +130,10 @@ function wordPopFill(gloss, s, el){
 onUiLang(() => { const l = wordPopFill.last; if (l && l[2].isConnected && l[0].closest(".wpop")) wordPopFill(...l); });
 // scrolling on through the text closes the card (it must never sit over «Понял историю → упражнения» or the next lines)
 let popAt = 0, popByKey = null;          // popByKey: the word whose card was opened from the keyboard
-const popScrollY = () => { const c = document.querySelector(".sheet:not(.hidden) .sheet-card"); return c ? c.scrollTop : scrollY + $(".stage-card").scrollTop; };   // a story with a video scrolls in its card
+const popScrollY = () => { const c = document.querySelector(".sheet:not(.hidden) .sheet-card"); return c ? c.scrollTop + (c.contains($("#readerBody")) ? $("#readerBody").scrollTop : 0) : scrollY + $(".stage-card").scrollTop; };   // a story with a video scrolls in its card
 function popScrolled(){ if (document.querySelector(".wpop.open") && Math.abs(popScrollY() - popAt) > 48) closeWordPop(); }
 window.addEventListener("scroll", popScrolled, {passive: true});
-document.addEventListener("scroll", e => { if (e.target.classList && (e.target.classList.contains("sheet-card") || e.target.classList.contains("stage-card"))) popScrolled(); }, {passive: true, capture: true});
+document.addEventListener("scroll", e => { if (e.target.classList && (e.target.classList.contains("sheet-card") || e.target.classList.contains("stage-card") || e.target.id === "readerBody")) popScrolled(); }, {passive: true, capture: true});
 function closeWordPop(){
   const pop = document.querySelector(".wpop.open"); if (!pop) return false;
   const on = document.querySelector(".tg .w.on");

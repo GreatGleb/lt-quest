@@ -5,8 +5,9 @@
 // saySent(s, slow) is what the screens call for a WHOLE phrase: its piece of the video when it can play here, else say(s.tg)
 // (js/sound.js). Words are always the voice: a word cut out of running speech is too short to be clear.
 // Rules of YouTube: the player is seen while it sounds, ≥ 200 px, nothing over it → it plays only on the #play screen, with
-// its box shown and no sheet open; everywhere else (dictionary, reader) the voice is used.
-// The iframe never moves in the page (moving reloads it): #vidBox stands between the lesson bar and the card.
+// its box shown and no sheet open, or in the chapter reader (js/reader.js); everywhere else (dictionary) the voice is used.
+// #vidBox stands between the lesson bar and the card. Moving an iframe reloads it → going to the reader and back, the box
+// moves without its player (vidMove), a new one is made there.
 // Trouble (offline, removed, embedding forbidden, start blocked by the browser) → the same phrase by the voice, at once.
 const VID_HOST = window.LTQ_YT_HOST || "https://www.youtube.com";        // tests: a local fake player
 const VID_SLOW = 0.75, VID_DOWN_MS = 60 * 1000, VID_LEAD = 0.04;
@@ -18,11 +19,13 @@ function vidSpan(s){
   return Array.isArray(y) && /^[\w-]{11}$/.test(y[0]) && y[1] >= 0 && y[2] > y[1] ? {id: y[0], a: +y[1], b: +y[2]} : null;
 }
 const vidAlive = v => !!v && !VID.dead.has(v.id) && Date.now() >= VID.downUntil;
-const vidShown = () => document.body.dataset.screen === "play" && !$("#vidBox").classList.contains("hidden");
+const vidInReader = () => !!$("#vidBox").closest("#readerSheet");      // only while the reader is open
+const vidShown = () => (vidInReader() || document.body.dataset.screen === "play") && !$("#vidBox").classList.contains("hidden");
 /** the piece of the video for this phrase, if it can be played on the screen right now */
 function vidUse(s){
   const v = vidSpan(s);
-  return vidAlive(v) && vidShown() && VID.id === v.id && !document.querySelector(".sheet:not(.hidden)") ? v : null;
+  const rd = vidInReader();                                  // a chapter may have several videos: the player takes the one needed
+  return vidAlive(v) && vidShown() && (rd || VID.id === v.id) && !document.querySelector(".sheet:not(.hidden)" + (rd ? ":not(#readerSheet)" : "")) ? v : null;
 }
 function vidState(){ try { return VID.p && VID.p.getPlayerState ? VID.p.getPlayerState() : -1; } catch(e){ return -1; } }
 function vidPause(){ VID.quietTill = Date.now() + 1500; try { VID.p.pauseVideo(); } catch(e){} }
@@ -96,7 +99,7 @@ function vidTrouble(){
   if (!VID.dead.has(VID.id)) VID.downUntil = Date.now() + VID_DOWN_MS * [1, 5, 30][Math.min(VID.fails++, 2)];
   const end = VID.end; VID.end = null; clearInterval(VID.timer);
   vidDrop();
-  if (vidShown()){ vidBox(false); toast(t("play.video.trouble")); if (G && G.queue && G.queue[G.pos])vidRefit(); }
+  if (vidShown()){ vidBox(false); toast(t("play.video.trouble")); if (!vidInReader() && G && G.queue && G.queue[G.pos]) vidRefit(); }
   if (end) end("fail");
 }
 // the card is measured again; the player may be typing in it: the field keeps the focus, the cursor and the phone keyboard
@@ -110,11 +113,17 @@ function vidRefit(){
 }
 function vidBox(on, story){
   $("#vidBox").classList.toggle("hidden", !on);
+  if (vidInReader()) return void $(".reader-card").classList.toggle("vid-card", on);
   document.body.classList.toggle("vid-on", on);              // css: the emoji scene is hidden, the video is the picture
   document.body.classList.toggle("vid-read", !!(on && story));
   // reading: the text scrolls inside its card (css .vid-read) → the scroll keys go there
   const card = $(".stage-card"), read = on && story;
   if (read){ card.tabIndex = -1; if (document.activeElement === document.body) card.focus({preventScroll: true}); } else card.removeAttribute("tabindex");
+}
+
+function vidMove(parent, before){
+  const box = $("#vidBox"); if (box.parentElement === parent) return;
+  vidDrop(); parent.insertBefore(box, before);
 }
 
 // ---------- playing a piece ----------
@@ -128,8 +137,9 @@ function vidPlay(v, slow, onTick){
       if (r === "blocked"){ VID.needTap = true; VID.tapEnd = v.b; vidPause(); }   // tapped ▶ later → it still stops after this phrase
       resolve(r); };
     let timer = 0;
+    const ready = vidLoad(v.id);                            // first: another video stops what played before — not this piece
     VID.end = end;
-    vidLoad(v.id).then(() => {
+    ready.then(() => {
       if (over) return;
       since = Date.now(); t0 = vidTime(); VID.tapEnd = 0;
       try { VID.p.setPlaybackRate(rate); VID.p.seekTo(v.a, true); VID.p.playVideo(); } catch(e){ return vidTrouble(); }
@@ -210,6 +220,14 @@ function vidStep(step){
     if (!hides && G && G.queue && G.queue[G.pos] === step0 && !VID.end && vidState() === 2) VID.p.seekTo(v.a, true);
   }, () => {});
 }
+// «📖 Читать всю главу» (js/reader.js): the video over the text, as in a lesson. null = the reader is closed
+function vidReader(sents){
+  if (!sents){ if (vidInReader()){ vidHalt(); vidMsg(""); vidBox(false); vidMove($("#play"), $(".stage-card")); } return; }
+  const v = sents.map(vidSpan).find(vidAlive);
+  if (!v) return vidReader(null);
+  vidMove($(".reader-card"), $("#readerBody")); vidBox(true); vidMsg("");
+  vidLoad(v.id).catch(() => {});
+}
 function vidLeave(){ vidHalt(); vidBox(false); vidMsg(""); }   // another screen (js/home.js show)
 
 // the viewer plays the video with its own ▶ on the reading step → the phrase being said is marked and scrolled to; the voice stops;
@@ -232,9 +250,10 @@ setInterval(() => {
   if (vidFree === -1 && Date.now() < VID.quietTill) return;
   if (Date.now() - vidFreePing > 15000){ vidFreePing = Date.now(); if (typeof actPing === "function") actPing(); }
   if (vidFree === -1){ stopStory(); sayRun++; try { if (ttsAudio) ttsAudio.pause(); } catch(e){} endChunk(); vidMsg(""); vidCaptionsOff(); vidFree = -2; }
-  if (!G || !G.queue[G.pos] || G.queue[G.pos].type !== "read") return;
+  const rd = vidInReader();
+  if (rd ? !storyCtx : !G || !G.queue[G.pos] || G.queue[G.pos].type !== "read") return;
   if (vidFree === -2) vidFreeBtn(true);
-  const L = G.pack.sentences.map(vidSpan), k = vidAt(L, vidTime()), z = L[L.length - 1];
+  const L = (rd ? storyCtx.sents : G.pack.sentences).map(vidSpan).map(v => v && v.id === VID.id ? v : null), k = vidAt(L, vidTime()), z = L[L.length - 1];
   if (storyCtx && z && vidTime() >= z.b) storyCtx.at = null;      // ran past the lesson's last phrase: heard to the end
   if (k >= 0 && k !== vidFree) showPhrase(vidFree = k);
 }, 250);

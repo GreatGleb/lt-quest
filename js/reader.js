@@ -9,7 +9,7 @@ let readerCur = null;                      // [g, box] of the open reader (a lan
 async function openChapterReader(g, box, again){
   if (!again) readerFrom = document.activeElement;
   readerCur = [g, box];
-  const keep = again ? $("#readerSheet .sheet-card").scrollTop : 0;
+  const keep = again ? [$("#readerSheet .sheet-card").scrollTop, $("#readerBody").scrollTop] : [0, 0];   // with a video the text scrolls under it
   try {
     const packs = await withLoader(box, t("words.reader.otkryvayuGlavu"), () => Promise.all(g.lessons.map(loadLesson)));
     const parts = packs.map(p => p.sentences || []), sents = parts.flat();
@@ -26,9 +26,10 @@ async function openChapterReader(g, box, again){
       }
       at += p.length;
     });
-    wireStory(body, sents);
     $("#readerSheet").classList.remove("hidden");
-    $("#readerSheet .sheet-card").scrollTop = keep;
+    if (typeof vidReader === "function") vidReader(sents);        // 🎬 a chapter with a video (js/video.js)
+    wireStory(body, sents);
+    $("#readerSheet .sheet-card").scrollTop = keep[0]; body.scrollTop = keep[1];
     applySoundUI();
     if (!again) wordsRead(sents.map(s => s.tg));
   } catch(e){ toast("⚠️ " + esc(e.message)); }
@@ -36,6 +37,7 @@ async function openChapterReader(g, box, again){
 function closeReader(){
   if ($("#readerSheet").classList.contains("hidden")) return;
   stopStory(); stopSound(); storyCtx = null; readerCur = null;
+  if (typeof vidReader === "function") vidReader(null);
   $("#readerSheet").classList.add("hidden");
   $("#readerBody").innerHTML = "";        // no second copy of [data-say] / .sent on the page
   // ✕ / Esc / the backdrop: back to its «📖 Читать всю главу» (the list may have been redrawn — the same chapter's button)
