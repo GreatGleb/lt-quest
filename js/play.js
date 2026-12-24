@@ -333,7 +333,7 @@ function settleStage(){
 // the free space of a shorter card goes ABOVE its buttons/answer area, so they always sit right over the
 // navbar: «Понятно →» / «Проверить» / «Дальше →» and the ‹ › arrows stay a short hop apart
 const STAGE_BOTTOM = {learn:"#stage > .row:last-child", match:"#stage > .match", build:"#ans", type:"#typeIn",
-                      listen:"#stage > .listen-lt, #lIn", translate:"#trHint"};
+                      listen:"#stage > .ex-lt, #lIn", translate:"#trHint"};
 function pinStageBottom(type){
   let el = STAGE_BOTTOM[type] && $(STAGE_BOTTOM[type]);
   if (type === "type" && el) el = el.parentElement;
@@ -430,21 +430,16 @@ document.addEventListener("keydown", e => {
 });
 
 // the Lithuanian phrase as HTML with the words number `marks` (indexes in tokens()) marked — the word(s) the exercise
-// asked for; `bad` — the words answered wrong now (red wavy, priority over `marks`); punctuation stays outside the mark
+// asked for; `bad` — the words answered wrong now (red wavy, priority over `marks`);
+// punctuation stays outside the mark. Every word can be tapped (exercises.js twWord): its sound + the word card
 function markedTg(tg, marks, bad){
-  if (!(marks && marks.length) && !(bad && bad.length)) return esc(tg);
-  let k = -1;
-  return tg.split(/(\s+)/).map(part => {
-    if (/^\s+$/.test(part)) return part;
-    if (!isWordPart(part)) return esc(part);   // a lone dash / quote is not a word (tokens() skips it)
-    k++;
-    const isBad = bad && bad.includes(k);
-    const isMark = !isBad && marks && marks.includes(k);
-    if (!isBad && !isMark) return esc(part);
-    const m = /^([„"«(]*)(.*?)([.,!?;:…"»“)]*)$/.exec(part);
-    const why = isBad ? t("play.play.etomSloveOshibka") : t("play.play.etoSlovoSprashivalos");
-    return `${esc(m[1])}<span class="${isBad ? "sol-bad" : "sol-mark"}" data-why="${why}">${esc(m[2])}</span>${esc(m[3])}`;
-  }).join("");
+  let first = true;
+  return `<span class="tw">${twPhrase(tg, (k, part) => {
+    const isBad = bad && bad.includes(k), isMark = !isBad && marks && marks.includes(k), f = first;
+    first = false;
+    return twWord(part, f, isBad ? "sol-bad" : isMark ? "sol-mark" : "",
+      isBad ? t("play.play.etomSloveOshibka") : isMark ? t("play.play.etoSlovoSprashivalos") : "");
+  })}</span>`;
 }
 // a tap on a marked word in the solution line → a bubble with the reason (why this word is marked)
 function solWhy(el){
@@ -535,6 +530,7 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
   if (W) warmAnswered(s, res, hints, prev);             // warm-up: the same, inside the lesson
   renderPlaybar();
   G.pendingAdvance = true; saveSession();  // answer counted → on resume go to the next step
+  closeWordPop();                              // a word card opened before the check: locked, and over the result
   const P = langPraise();   // Я9: in the learned language (js/langs/<code>.js)
   const msg = {ok: P.ok[Math.random()*P.ok.length|0], meh: hints ? t("play.play.estPodskazkoy") : t("play.play.pochtiProverBukvyHvostikami"), bad: P.bad}[res];
   $("#fb").innerHTML = t("play.play.escheRazMedlennoDalshe2", {res, msg, markedTg: markedTg(s.tg, marks, bad), nt: esc(s.nt), note: s.note&&res!=="ok"?`<div class="sol">💡 ${esc(s.note)}</div>`:""});

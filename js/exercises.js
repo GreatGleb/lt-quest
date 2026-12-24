@@ -32,6 +32,61 @@ function wireWords(s){
   });
 }
 
+// ---------- words to tap in the exercises and in the result line ----------
+// Every word of a phrase shown by an exercise (🔗 match, ⌨️ type, 🎧 listen) and of the solution line (markedTg, play.js) is
+// a [data-tw] span: a tap says it and opens the word card of the reading (ui.js wordPop). What the card may show before the
+// check (#fb is still empty) — nothing that gives the answer away:
+//   match / listen — the translation is the task / a hint → «🔒 Сначала пройди упражнение…» instead of it;
+//   type — the phrase's translation is on the screen, so the word's too; but no «🔊 Фраза»: it would say the hidden word;
+//   all — no example phrase in the card (it would show the gaps). After the check the card is the full one.
+/** one part of the phrase (split by spaces) as HTML: the punctuation stays outside the word. first: the phrase's Tab stop. */
+function twWord(part, first, cls, why){
+  const m = /^([„"«(]*)(.*?)([.,!?;:…"»“)]*)$/.exec(part);
+  return `${esc(m[1])}<span class="w${cls ? " " + cls : ""}" data-tw data-w="${esc(m[2])}"${why ? ` data-why="${esc(why)}"` : ""} role="button" tabindex="${first ? 0 : -1}">${esc(m[2])}</span>${esc(m[3])}`;
+}
+/** the phrase with every word tappable; own(k, part) → HTML for the word number k (as in tokens()) or null = the usual word */
+function twPhrase(tg, own){
+  let k = -1, first = true;
+  return tg.split(/(\s+)/).map(part => {
+    if (/^\s+$/.test(part) || !isWordPart(part)) return esc(part);   // a lone dash / quote is not a word (tokens() skips it)
+    k++;
+    const x = own && own(k, part);
+    if (x != null) return x;
+    const html = twWord(part, first); first = false;
+    return html;
+  }).join("");
+}
+/** the phrase line of match / listen with the translation key at its side, as in the reading */
+const exLine = line => `<div class="ex-lt">${line}<button class="sbtn" type="button" id="exNt" title="${t("play.exercises.perevod")}">${t("play.exercises.perevodKod")}</button></div><div class="sru hidden" id="exNtText"></div>`;
+const stepAnswered = () => !!document.querySelector("#fb .feedback");
+$("#stage").addEventListener("click", e => {
+  const step = G && G.queue && G.queue[G.pos], s = step && step.s;
+  if (!s) return;
+  const key = e.target.closest("#exNt");
+  if (key){
+    if (!stepAnswered()) return void toast(t("play.exercises.snachalaUprazhnenie"));
+    const box = $("#exNtText"); box.textContent = s.nt;
+    key.classList.toggle("on", !box.classList.toggle("hidden"));
+    return;
+  }
+  const w = e.target.closest("[data-tw]");
+  if (!w) return;
+  let gloss = $("#stage .gloss.ex");
+  if (!gloss){ gloss = document.createElement("div"); gloss.className = "gloss ex"; $("#stage").append(gloss); }
+  document.querySelectorAll("#stage .w.on").forEach(x => x.classList.remove("on")); w.classList.add("on");
+  const open = !stepAnswered();
+  wordPop(gloss, s, w, open ? {noPhrase: true, lock: step.type !== "type", noSay: step.type === "type"} : {});
+  wordPopPlace(w);
+  say(w.dataset.w);
+});
+// a mouse click on a word leaves the focus where it is (the field being typed in, «Дальше»); a finger: the phone keyboard
+// closes, else it would hide the card
+let twMouse = false;
+$("#stage").addEventListener("pointerdown", e => { twMouse = e.pointerType === "mouse";
+  if (!twMouse && /INPUT/.test((document.activeElement || {}).tagName) && e.target.closest("[data-tw]")) popGrace = Date.now() + 900; });
+$("#stage").addEventListener("mousedown", e => { if (twMouse && e.target.closest("[data-tw]")) e.preventDefault(); });
+$("#stage").addEventListener("input", () => closeWordPop());     // typing goes on → the card leaves the field
+
 // ---------- story reading ----------
 // One story view for the 📖 read step of a lesson (renderRead) and for «📖 Читать всю главу» (js/reader.js):
 // storyHTML(sents, dw) = the phrases (🔊 · words · RU), wireStory(root, sents) = taps, «▶ Слушать всю…» and
@@ -189,7 +244,7 @@ function renderMatch(s){
   const pairs = matchWords(s);
   const decoys = s.matchDecoys || matchDecoys(s, G.pack.sentences, pairs);   // review / warm-up: chosen when the round was made
   const right = shuffle([...pairs.map((p, k) => ({tr: p.tr, k})), ...decoys.map(tr => ({tr, k: -1}))]);
-  $("#stage").innerHTML = t("play.exercises.soediniParyPovtoritMedlenno", {sceneHTML: sceneHTML(s), length: (s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:"", tg: esc(s.tg), join: pairs.map((p, k) => `<button class="mt lt-t" data-k="${k}">${esc(p.w)}</button>`).join(""), join2: right.map((r, j) => `<button class="mt" data-j="${j}">${esc(r.tr)}</button>`).join("")});
+  $("#stage").innerHTML = t("play.exercises.soediniParyPovtoritMedlenno", {sceneHTML: sceneHTML(s), line: exLine(`<div class="match-lt tw">${(s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:""}${twPhrase(s.tg)}</div>`), join: pairs.map((p, k) => `<button class="mt lt-t" data-k="${k}">${esc(p.w)}</button>`).join(""), join2: right.map((r, j) => `<button class="mt" data-j="${j}">${esc(r.tr)}</button>`).join("")});
   wireScene();
   $("#mSay").onclick = () => saySent(s);
   $("#mSlow").onclick = () => saySent(s, true);
@@ -313,17 +368,11 @@ function renderType(s){
   const cands = words.map((w,i)=>({w,i,score:w.length+(glossFor(s,w)?5:0)})).sort((a,b)=>b.score-a.score);
   const want = s.focus || s.gap;
   const target = (want && cands.find(c => norm(c.w) === want)) || cands[0];
-  let k = -1;
-  const shown = s.tg.split(/(\s+)/).map(part=>{
-    if (/^\s+$/.test(part)) return part;
-    if (!isWordPart(part)) return esc(part);       // a dialogue dash: not a word of tokens()
-    k++;
-    if (k===target.i){
-      const punct = (part.match(/[.,!?;:…"»“)]+$/)||[""])[0];
-      return `<span id="blank" style="color:var(--accent);letter-spacing:.08em">${"_".repeat(target.w.length)}</span>${esc(punct)}`;
-    }
-    return esc(part);
-  }).join("");
+  const shown = twPhrase(s.tg, (k, part) => {
+    if (k !== target.i) return null;
+    const punct = (part.match(/[.,!?;:…"»“)]+$/)||[""])[0];
+    return `<span id="blank" style="color:var(--accent);letter-spacing:.08em">${"_".repeat(target.w.length)}</span>${esc(punct)}`;
+  });
   const hint = glossFor(s, target.w);
   $("#stage").innerHTML = t("play.exercises.vpishiPropuschennoeSlovo", {sceneHTML: sceneHTML(s), shown, nt: esc(s.nt), hint: hint?` <span style="color:var(--accent)">· (${esc(hint)})</span>`:"", letterKeysHTML: letterKeysHTML()});
   wireScene();
@@ -447,16 +496,12 @@ function listenBlanks(s){
 }
 function renderListen(s){
   const blanks = listenBlanks(s), words = tokens(s.tg);
-  let k = -1;
-  const line = blanks ? s.tg.split(/(\s+)/).map(part => {
-    if (/^\s+$/.test(part)) return part;
-    if (!isWordPart(part)) return esc(part);
-    k++;
-    if (!blanks.includes(k)) return esc(part);
+  const line = blanks ? twPhrase(s.tg, (k, part) => {
+    if (!blanks.includes(k)) return null;
     const punct = (part.match(/[.,!?;:…"»“)]+$/) || [""])[0];
     return `<input type="text" class="lgap" data-k="${k}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${Math.max(5, words[k].length + 3)}ch">${esc(punct)}`;
-  }).join("") : "";
-  $("#stage").innerHTML = t("play.exercises.napishiChtoUslyshalMedlenno", {sceneHTML: sceneHTML(s), blanks: blanks ? `<div class="tg listen-lt">${line}</div>`
+  }) : "";
+  $("#stage").innerHTML = t("play.exercises.napishiChtoUslyshalMedlenno", {sceneHTML: sceneHTML(s), blanks: blanks ? exLine(`<div class="tg listen-lt">${line}</div>`)
              : t("play.exercises.text"), letterKeysHTML: letterKeysHTML()});
   wireScene();
   $("#noListenBtn").onclick = pauseListening;

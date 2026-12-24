@@ -97,18 +97,29 @@ function wordTags(el, k){
   tags.push(learned ? ["learned", t("core.ui.vyucheno")] : seen ? ["", tn("core.ui.vstrecheno", seen)] : ["", t("core.ui.novoeSlovo")]);
   return tags;
 }
-function wordPop(gloss, s, el){
-  wordPopFill(gloss, s, el);
+// o (exercises, js/exercises.js [data-tw]): lock — «сначала пройди упражнение» instead of the translation; noPhrase — no example
+// phrase; noSay — no «🔊 Фраза»
+function wordPop(gloss, s, el, o){
+  wordPopFill(gloss, s, el, o);
   const pop = gloss.closest(".wpop");
+  pop.classList.remove("up");
   pop.classList.add("open");
-  document.querySelectorAll(".tg .w[aria-expanded=true]").forEach(x => x.setAttribute("aria-expanded", "false"));
+  document.querySelectorAll(".w[aria-expanded=true]").forEach(x => x.setAttribute("aria-expanded", "false"));
   if (el.hasAttribute("aria-haspopup")) el.setAttribute("aria-expanded", "true");
   popAt = popScrollY();
 }
+// an exercise: the word may be low on the screen (the result line) → the card goes to the top, not over the word
+function wordPopPlace(el){
+  const pop = document.querySelector(".wpop.open"); if (!pop) return;
+  const r = el.getBoundingClientRect(), low = r.bottom + (el.dataset.why ? 56 : 8);     // 56: the bubble with the reason (solWhy)
+  if (low <= innerHeight - parseFloat(getComputedStyle(pop).bottom) - pop.offsetHeight) return;
+  pop.classList.add("up");
+  if (pop.offsetTop + pop.offsetHeight > r.top && r.top < innerHeight / 2) pop.classList.remove("up");   // no room above either
+}
 // the card's content (made once per word tap; a language switch makes it again, open or not: the card lives on in the step)
-function wordPopFill(gloss, s, el){
-  wordPopFill.last = [gloss, s, el];
-  const w = el.dataset.w, k = norm(w), g = glossFor(s, w) || t("core.ui.sprosiChatgpt"), m = dueGloss(el);
+function wordPopFill(gloss, s, el, o = {}){
+  wordPopFill.last = [gloss, s, el, o];
+  const w = el.dataset.w, k = norm(w), g = o.lock ? t("play.exercises.snachalaUprazhnenie") : glossFor(s, w) || t("core.ui.sprosiChatgpt"), m = dueGloss(el);
   gloss.innerHTML = `<span class="gw">${esc(w)}</span> — <span class="gt">${esc(g)}</span>${m ? `<span class="gm">${esc(m)}</span>` : ""}`;
   let pop = gloss.closest(".wpop");
   if (!pop){
@@ -121,24 +132,27 @@ function wordPopFill(gloss, s, el){
   const x = pop.querySelector(".wp-x"); x.setAttribute("aria-label", t("core.ui.close")); x.title = t("core.ui.closeEsc");
   pop.querySelector(".wp-more").innerHTML =
     `<div class="wp-tags">${wordTags(el, k).map(([c, txt]) => `<span class="wp-tag ${c}">${txt}</span>`).join("")}</div>
-     <div class="wp-ex"><div>${markWordIn(s.tg, k)}</div><div class="muted">${esc(s.nt || "")}</div></div>
+     ${o.noPhrase ? "" : `<div class="wp-ex"><div>${markWordIn(s.tg, k)}</div><div class="muted">${esc(s.nt || "")}</div></div>`}
      <div class="wp-act"><button class="btn ghost small sndbtn" data-wp="say">${t("core.ui.wpSay")}</button><button class="btn ghost small sndbtn" data-wp="slow">${t("core.ui.wpSlow")}</button>
-       <button class="btn ghost small sndbtn" data-wp="phrase">${t("core.ui.wpPhrase")}</button></div>`;
+       ${o.noSay ? "" : `<button class="btn ghost small sndbtn" data-wp="phrase">${t("core.ui.wpPhrase")}</button>`}</div>`;
   pop.querySelectorAll("[data-wp]").forEach(b => b.onclick = () => {
     if (b.dataset.wp === "phrase"){ if (storyCtx) storyMoveTo(storyCtx.sents.indexOf(s)); saySent(s); } else say(w, b.dataset.wp === "slow"); });
 }
 onUiLang(() => { const l = wordPopFill.last; if (l && l[2].isConnected && l[0].closest(".wpop")) wordPopFill(...l); });
 // scrolling on through the text closes the card (it must never sit over «Понял историю → упражнения» or the next lines)
-let popAt = 0, popByKey = null;          // popByKey: the word whose card was opened from the keyboard
+let popAt = 0, popGrace = 0, popByKey = null;          // popByKey: the word whose card was opened from the keyboard
 const popScrollY = () => { const c = document.querySelector(".sheet:not(.hidden) .sheet-card"); return c ? c.scrollTop + (c.contains($("#readerBody")) ? $("#readerBody").scrollTop : 0) : scrollY + $(".stage-card").scrollTop; };   // a story with a video scrolls in its card
-function popScrolled(){ if (document.querySelector(".wpop.open") && Math.abs(popScrollY() - popAt) > 48) closeWordPop(); }
+function popScrolled(){
+  if (Date.now() < popGrace){ popAt = popScrollY(); return; }     // the phone keyboard is closing: that scroll is not the player's
+  if (document.querySelector(".wpop.open") && Math.abs(popScrollY() - popAt) > 48) closeWordPop();
+}
 window.addEventListener("scroll", popScrolled, {passive: true});
 document.addEventListener("scroll", e => { if (e.target.classList && (e.target.classList.contains("sheet-card") || e.target.classList.contains("stage-card") || e.target.id === "readerBody")) popScrolled(); }, {passive: true, capture: true});
 function closeWordPop(){
   const pop = document.querySelector(".wpop.open"); if (!pop) return false;
-  const on = document.querySelector(".tg .w.on");
+  const on = document.querySelector(".tg .w.on, .tw .w.on");
   if (on && pop.contains(document.activeElement)) on.focus({preventScroll: true});   // ✕ / Esc from inside the card → back to its word
-  document.querySelectorAll(".tg .w[aria-expanded=true]").forEach(x => x.setAttribute("aria-expanded", "false"));
+  document.querySelectorAll(".w[aria-expanded=true]").forEach(x => x.setAttribute("aria-expanded", "false"));
   popByKey = null;
   pop.classList.remove("open");
   document.querySelectorAll(".w.on").forEach(x => x.classList.remove("on"));
@@ -154,9 +168,9 @@ function closeWordPop(){
 // «Читать всю главу», the sheet stays) and gives the focus back to the word.
 let wordKbd = false;
 addEventListener("pointerdown", () => { popByKey = null; wordKbd = false; }, true);
-const kbWord = t => t && t.matches && t.matches(".tg .w[role=button]") ? t : null;
+const kbWord = t => t && t.matches && t.matches(".tg .w[role=button], .tw .w[role=button]") ? t : null;
 document.addEventListener("click", e => {             // a tap / click on a word: the word does not keep the focus
-  const w = e.target.closest && e.target.closest(".tg .w[role=button]");
+  const w = e.target.closest && e.target.closest(".tg .w[role=button], .tw .w[role=button]");
   if (w && !wordKbd && document.activeElement === w) w.blur();
 }, true);
 const popKeys = pop => [...pop.querySelectorAll("[data-wp]"), pop.querySelector(".wp-x")].filter(Boolean);
@@ -189,7 +203,7 @@ window.addEventListener("keydown", e => {
   const d = {ArrowLeft: -1, ArrowRight: 1, Home: -Infinity, End: Infinity}[e.key];
   if (!d || !wordKbd) return;
   e.preventDefault(); e.stopImmediatePropagation();
-  const ws = [...w.closest(".tg").querySelectorAll(".w[role=button]")], i = ws.indexOf(w);
+  const ws = [...w.closest(".tg, .tw").querySelectorAll(".w[role=button]")], i = ws.indexOf(w);
   const to = ws[Math.max(0, Math.min(ws.length - 1, isFinite(d) ? i + d : (d < 0 ? 0 : ws.length - 1)))];
   if (to === w) return;
   ws.forEach(x => x.tabIndex = x === to ? 0 : -1);

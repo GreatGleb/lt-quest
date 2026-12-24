@@ -1664,3 +1664,18 @@ body[data-screen="play"] .wrap{overflow-x:clip}
 .ytq-d div{padding:4px 0}
 .ytq-lap{margin-top:14px}
 .ytq-key{overflow-wrap:anywhere;user-select:all}
+
+/* the words of an exercise's phrase and of the result line can be tapped as in the reading (js/exercises.js [data-tw]) */
+.ex-lt{display:flex;align-items:flex-start;gap:8px}
+.ex-lt > :first-child{flex:1;min-width:0}
+.ex-lt .sbtn{position:relative;margin-top:-4px;background:var(--surface-2)}
+.ex-lt .sbtn.on{background:var(--info-soft)}
+.ex-lt .sbtn::after{content:"";position:absolute;inset:-2px}
+.w[data-tw]{cursor:pointer;border-radius:4px;transition:color .12s,background .12s}
+.w[data-tw]:not(.sol-bad):not(.sol-mark):not(.on){text-decoration:underline dotted color-mix(in srgb,var(--muted) 60%,transparent);text-decoration-thickness:1.5px;text-underline-offset:.28em}
+.tw .w.on{text-decoration:none;background:var(--accent-soft);box-shadow:0 0 0 2px var(--accent-soft);color:var(--accent-text)}
+@media (hover:hover){ .tw .w:hover{color:var(--accent-text)} }
+.tw .w:focus{outline:none}
+.tw .w:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
+.feedback .sol .tw{line-height:1.7}
+#play .wpop.up{top:calc(8px + env(safe-area-inset-top));bottom:auto;padding-bottom:14px;border-radius:var(--r-lg)}
