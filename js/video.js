@@ -212,7 +212,7 @@ function vidStep(step){
 }
 function vidLeave(){ vidHalt(); vidBox(false); vidMsg(""); }   // another screen (js/home.js show)
 
-// the viewer plays the video with its own ▶ on the reading step → the phrase being said is marked; the voice stops;
+// the viewer plays the video with its own ▶ on the reading step → the phrase being said is marked and scrolled to; the voice stops;
 // «▶ Слушать всю историю» is «⏹ Стоп» while it runs (its click stops the video: wireStory, js/exercises.js)
 let vidFreeOn = false;
 function vidFreeBtn(on){
@@ -235,5 +235,5 @@ setInterval(() => {
   if (!G || !G.queue[G.pos] || G.queue[G.pos].type !== "read") return;
   if (vidFree === -2) vidFreeBtn(true);
   const k = vidAt(G.pack.sentences.map(vidSpan), vidTime());
-  if (k >= 0 && k !== vidFree) markPlaying(vidFree = k);
+  if (k >= 0 && k !== vidFree) showPhrase(vidFree = k);
 }, 250);

@@ -41,18 +41,18 @@ function sayAsync(s){               // a phrase (or a bare text): resolves when 
   return Promise.resolve(typeof s === "string" ? say(s) : saySent(s));
 }
 function markPlaying(k){ if (storyCtx) storyCtx.root.querySelectorAll(".sent").forEach(el=>el.classList.toggle("playing", +el.dataset.k === k)); }
+function showPhrase(k){             // the phrase being said: marked and scrolled into sight
+  markPlaying(k);
+  const el = storyCtx && storyCtx.root.querySelector(`.sent[data-k="${k}"]`);
+  if (el) el.scrollIntoView({block:"nearest", behavior:"smooth"});
+}
 function stopStory(){
   storyRun++; markPlaying(-1);
   if (storyCtx && storyCtx.btn) storyCtx.btn.textContent = storyCtx.label;
 }
 async function playStory(from){
-  const run = ++storyRun, {root, sents, btn} = storyCtx;
+  const run = ++storyRun, {sents, btn} = storyCtx;
   btn.textContent = t("play.exercises.stop");
-  const showPhrase = k => {
-    markPlaying(k);
-    const el = root.querySelector(`.sent[data-k="${k}"]`);
-    if (el) el.scrollIntoView({block:"nearest", behavior:"smooth"});
-  };
   const film = vidStory(sents, from, k => { if (run === storyRun) showPhrase(k); });   // a lesson with a video: it runs through (js/video.js)
   if (film){
     const r = await film;
