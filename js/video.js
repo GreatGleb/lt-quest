@@ -136,8 +136,10 @@ function vidMove(parent, before){
 function vidPlay(v, slow, onTick){
   return new Promise(resolve => {
     let over = false, moved = false, since = Date.now(), pinged = 0, t0 = 0, last = [0, 0], stall = 0;
+    let ad = false, seen = null, again = 0;                 // YouTube's advert before the video: state -1 while the clock runs (its own, from 0)
     const rate = slow ? VID_SLOW : 1, wait = VID.needTap ? VID_WAIT / 5 : VID_WAIT_START;
     const end = r => { if (over) return; over = true; clearInterval(timer); if (VID.end === end) VID.end = null;
+      if (ad && !moved) vidMsg("");
       if (r === "blocked"){ VID.needTap = true; VID.tapEnd = v.b; vidPause(); VID.quietTill = 0; }   // tapped ▶ later → it still stops after this phrase
       resolve(r); };
     let timer = 0;
@@ -150,9 +152,16 @@ function vidPlay(v, slow, onTick){
       timer = VID.timer = setInterval(() => {
         const st = vidState(), now = vidTime(), ms = Date.now();
         if (!moved){
+          const runs = seen !== null && now > seen && now - seen < 1; seen = now;
           // the old time may still be told for a moment after seekTo: the piece has begun when the time is inside it
           const old = ms - since < 400 && Math.abs(t0 - v.a) > 0.6 && Math.abs(now - t0 - (ms - since) / 1000 * rate) < 0.3;
           if (st === 1 && !old && now >= v.a - 0.6 && now < v.b){ moved = true; last = [now, ms]; stall = ms; VID.fails = 0; VID.needTap = false; vidMsg(""); vidCaptionsOff(); }
+          // the advert plays to its end (or the viewer skips it), then comes the phrase; if the video began elsewhere → to the phrase
+          else if (runs && (st === -1 || (ad && st === 1))){
+            since = ms;
+            if (!ad){ ad = true; vidMsg(t("play.video.ad")); }
+            else if (st === 1 && ms - again > 2000){ again = ms; try { VID.p.seekTo(v.a, true); } catch(e){} }
+          }
           else if (st === 3){ if (ms - since > VID_WAIT) vidTrouble(); }
           // the player is there and does nothing: a browser that wants a tap on the video itself (iPhone tells nobody)
           else if (ms - since > wait) end("blocked");

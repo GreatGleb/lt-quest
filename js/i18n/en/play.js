@@ -140,5 +140,6 @@ I18N.add("en", {
   "play.review.gotovoSlovaPrognany": "Done, words practiced!",
   "play.video.title": "Lesson video",
   "play.video.trouble": "🎬 The video did not load — the usual voice reads the phrases",
+  "play.video.ad": "📺 A YouTube advert. The phrase plays right after it",
   "play.video.tapOnce": "👆 Tap ▶ on the video itself once — after that the phrases play from it",
 });
