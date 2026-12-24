@@ -28,7 +28,7 @@ async function addLesson(raw){
     if (!lessons.some(x=>x.id===L.id)) lessons.unshift({...metaOf(L), ...(nt !== "ru" ? {ntLang: nt} : {})});   // Я6: the server knows ntLang from the request
     return {lesson:L, duplicate:r.duplicate};
   }
-  const ex = lessons.find(x=>!x.remote && sentKey(x)===sentKey(raw) && lessonNt(x) === nt);
+  const ex = lessons.find(x=>!x.remote && sentKey(x)===sentKey(raw) && hasVideo(x) === hasVideo(raw) && lessonNt(x) === nt);
   if (ex) return {lesson:ex, duplicate:true};
   const auto = assessLevel(raw.sentences), decl = String(raw.level||"").toUpperCase();
   // i18n-ignore: author:"я" is the stored author of a guest lesson (data, compared by isMine / archMine), not a text

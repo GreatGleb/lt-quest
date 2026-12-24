@@ -12,6 +12,7 @@ async function openChapterReader(g, box, again){
   const keep = again ? [$("#readerSheet .sheet-card").scrollTop, $("#readerBody").scrollTop] : [0, 0];   // with a video the text scrolls under it
   try {
     const packs = await withLoader(box, t("words.reader.otkryvayuGlavu"), () => Promise.all(g.lessons.map(loadLesson)));
+    if (document.body.dataset.screen !== "home") return;      // it loaded slowly and a lesson was started meanwhile
     const parts = packs.map(p => p.sentences || []), sents = parts.flat();
     if (!sents.length) throw new Error(t("words.reader.glaveNetTeksta"));
     const body = $("#readerBody");

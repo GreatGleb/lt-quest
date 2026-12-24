@@ -93,7 +93,7 @@ const lessonEmoji = l => l.emoji || (((l.sentences||[])[0]||{}).emoji||[])[0] ||
 const lessonCount = l => l.count != null ? l.count : (l.sentences||[]).length;
 // a lesson with a YouTube video (js/video.js): the logo of YouTube marks it wherever a lesson / chapter is named.
 // The flag comes with a lesson of the list (yt: true, no phrases there), else from the phrases themselves.
-const hasVideo = l => !!l && (l.yt === true || (l.sentences || []).some(s => s && s.yt));
+const hasVideo = l => !!l && (l.yt === true || (l.sentences || []).some(s => typeof vidSpan === "function" && vidSpan(s)));
 const YT_ICON = `<svg class="yt-i" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5.4" fill="#f03"/><path d="M11.2 5.7v8.6l7.4-4.3z" fill="#fff"/></svg>`;
 const ytIcon = l => hasVideo(l) ? YT_ICON + " " : "";
 const ytBadge = () => ` <span class="lv lv-yt" title="${t("core.home.videoTitle")}">${YT_ICON}${t("core.home.video")}</span>`;

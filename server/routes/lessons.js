@@ -91,7 +91,8 @@ function lessonLevel(p, course) {
   const lv = assessLevel(p.sentences, course), decl = String(p.declaredLevel || '').toUpperCase();
   return { level: p.chLevel || (CEFR.indexOf(decl) >= 0 ? decl : lv.level), score: lv.score };
 }
-const lessonHash = p => sha(p.sentences.map(s => s.tg.toLowerCase()).sort().join('|')).slice(0, 20);
+// the same phrases with a video = another lesson (else adding the video version of a lesson would answer the old one without it)
+const lessonHash = p => sha(p.sentences.map(s => s.tg.toLowerCase()).sort().join('|') + (p.sentences.some(s => s.yt) ? '|yt' : '')).slice(0, 20);
 
 // ---------- the index (chunks) ----------
 const MAX_CHUNK = 700000, chunkName = (pre, n) => pre + String(n).padStart(4, '0');
@@ -324,6 +325,7 @@ async function adminImport(t, me, list, publishNew) {
       const lv = lessonLevel(p, t.course);
       const lesson = Object.assign(p, { id: e.id, level: lv.level, score: lv.score, author: old.author || e.author, created: old.created || '', updated: new Date().toISOString() });
       if (!lesson.private) delete lesson.private;
+      delete e.yt;                                          // the new version may have no video
       Object.assign(e, entryOf(p, lv, hash, lesson.author, e.created, e.plays, t.course, e.ntLang || t.ntLang));
       e.access = lesson.private ? 'private' : 'public'; idx.touch(e);
       await t.set('lessons', e.id, lessonDoc(e, lesson, idx.chunkId(e)));

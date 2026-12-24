@@ -48,7 +48,8 @@ function showPhrase(k){             // the phrase of the story being said: marke
   markPlaying(k);
   if (storyCtx) storyCtx.at = k;
   const el = storyCtx && storyCtx.root.querySelector(`.sent[data-k="${k}"]`);
-  if (el) el.scrollIntoView({block:"nearest", behavior:"smooth"});
+  // a low screen (a phone on its side): the page scrolls with the video in it → a playing video must stay in sight
+  if (el && !(typeof vidPageScrolls === "function" && vidPageScrolls())) el.scrollIntoView({block:"nearest", behavior:"smooth"});
 }
 function stopStory(){
   storyRun++; markPlaying(-1);
@@ -58,18 +59,19 @@ async function playStory(from){
   const run = ++storyRun, ctx = storyCtx, {sents, btn} = ctx;
   ctx.at = from;
   btn.textContent = t("play.exercises.stop");
+  let voice = false;                                       // the browser wants a tap on the video first → the voice says the rest
   const film = vidStory(sents, from, k => { if (run === storyRun) showPhrase(k); });   // a lesson with a video: it runs through (js/video.js)
   if (film){
     const r = await film;
     if (run !== storyRun) return;
-    if (r === "blocked") vidMsg(t("play.video.tapOnce"));
+    if (r === "blocked"){ vidMsg(t("play.video.tapOnce")); voice = true; }
     if (r === "ok") ctx.at = null;
     if (r !== "fail" && r !== "blocked") return stopStory();
   }
   for (let k = ctx.at; k < sents.length; k++){
     if (run !== storyRun) return;
     showPhrase(k);
-    await sayAsync(sents[k]);
+    await (voice ? say(sents[k].tg) : sayAsync(sents[k]));
     if (run !== storyRun) return;
     ctx.at = k + 1 < sents.length ? k + 1 : null;          // said to its end: a stop in the pause goes on from the next one
     await new Promise(r=>setTimeout(r, 400));

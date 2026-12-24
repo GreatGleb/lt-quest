@@ -11,7 +11,8 @@
 // Trouble (offline, removed, embedding forbidden, start blocked by the browser) → the same phrase by the voice, at once.
 const VID_HOST = window.LTQ_YT_HOST || "https://www.youtube.com";        // tests: a local fake player
 const VID_SLOW = 0.75, VID_DOWN_MS = 60 * 1000, VID_LEAD = 0.04;
-const VID_WAIT = window.LTQ_YT_WAIT || 8000, VID_WAIT_BUF = VID_WAIT * 2;   // not started / still loading → the voice
+// how long a phrase waits in silence before the voice says it: still loading / the player does nothing (-1, cued) / no answer from YouTube
+const VID_WAIT = window.LTQ_YT_WAIT || 8000, VID_WAIT_START = VID_WAIT / 2, VID_WAIT_LOAD = VID_WAIT * 0.625;
 const VID = {id: "", p: null, ready: null, dead: new Set(), downUntil: 0, fails: 0, ok: false, needTap: false, tapEnd: 0, story: null, end: null, timer: 0, cc: "", quietTill: 0};   // quietTill: just paused by us — the player may still say «playing» for a moment
 
 function vidSpan(s){
@@ -50,7 +51,8 @@ function vidLoadApi(){
     const s = document.createElement("script");
     s.src = VID_HOST + "/iframe_api"; s.onerror = () => { s.remove(); rej(new Error("yt api")); };
     document.head.appendChild(s);
-    setTimeout(() => rej(new Error("yt api timeout")), VID_WAIT_BUF);
+    // YT.loading = 0: YouTube's loader does nothing on the next try while it thinks the first one is still loading
+    setTimeout(() => { if (window.YT && !YT.Player) YT.loading = 0; rej(new Error("yt api timeout")); }, VID_WAIT_LOAD);
   });
   vidApi = p;
   p.catch(() => { if (vidApi === p) vidApi = null; });     // the next try asks again
@@ -78,7 +80,7 @@ function vidLoad(id){
     f.title = t("play.video.title");
     f.src = `${VID_HOST}/embed/${id}?enablejsapi=1&playsinline=1&rel=0&hl=${encodeURIComponent(uiNtLang())}&origin=${encodeURIComponent(location.origin)}`;
     $("#vidFrame").replaceChildren(f);
-    const late = setTimeout(() => rej(new Error("yt player timeout")), VID_WAIT_BUF);
+    const late = setTimeout(() => rej(new Error("yt player timeout")), VID_WAIT_LOAD);
     VID.p = new YT.Player(f, {events: {
       onReady: () => { clearTimeout(late); if (VID.ready === mine) VID.ok = true; res(); },
       onError: e => {
@@ -99,7 +101,9 @@ function vidTrouble(){
   if (!VID.dead.has(VID.id)) VID.downUntil = Date.now() + VID_DOWN_MS * [1, 5, 30][Math.min(VID.fails++, 2)];
   const end = VID.end; VID.end = null; clearInterval(VID.timer);
   vidDrop();
-  if (vidShown()){ vidBox(false); toast(t("play.video.trouble")); if (!vidInReader() && G && G.queue && G.queue[G.pos]) vidRefit(); }
+  // a chapter in the reader with another, working video → the player takes that one
+  if (vidInReader() && storyCtx && storyCtx.sents.map(vidSpan).some(vidAlive)) vidReader(storyCtx.sents);
+  else if (vidShown()){ vidBox(false); toast(t("play.video.trouble")); if (!vidInReader() && G && G.queue && G.queue[G.pos]) vidRefit(); }
   if (end) end("fail");
 }
 // the card is measured again; the player may be typing in it: the field keeps the focus, the cursor and the phone keyboard
@@ -132,9 +136,9 @@ function vidMove(parent, before){
 function vidPlay(v, slow, onTick){
   return new Promise(resolve => {
     let over = false, moved = false, since = Date.now(), pinged = 0, t0 = 0, last = [0, 0], stall = 0;
-    const rate = slow ? VID_SLOW : 1, wait = VID.needTap ? VID_WAIT / 5 : VID.fails ? VID_WAIT / 2 : VID_WAIT;
+    const rate = slow ? VID_SLOW : 1, wait = VID.needTap ? VID_WAIT / 5 : VID_WAIT_START;
     const end = r => { if (over) return; over = true; clearInterval(timer); if (VID.end === end) VID.end = null;
-      if (r === "blocked"){ VID.needTap = true; VID.tapEnd = v.b; vidPause(); }   // tapped ▶ later → it still stops after this phrase
+      if (r === "blocked"){ VID.needTap = true; VID.tapEnd = v.b; vidPause(); VID.quietTill = 0; }   // tapped ▶ later → it still stops after this phrase
       resolve(r); };
     let timer = 0;
     const ready = vidLoad(v.id);                            // first: another video stops what played before — not this piece
@@ -149,7 +153,7 @@ function vidPlay(v, slow, onTick){
           // the old time may still be told for a moment after seekTo: the piece has begun when the time is inside it
           const old = ms - since < 400 && Math.abs(t0 - v.a) > 0.6 && Math.abs(now - t0 - (ms - since) / 1000 * rate) < 0.3;
           if (st === 1 && !old && now >= v.a - 0.6 && now < v.b){ moved = true; last = [now, ms]; stall = ms; VID.fails = 0; VID.needTap = false; vidMsg(""); vidCaptionsOff(); }
-          else if (st === 3){ if (ms - since > wait * 2) vidTrouble(); }
+          else if (st === 3){ if (ms - since > VID_WAIT) vidTrouble(); }
           // the player is there and does nothing: a browser that wants a tap on the video itself (iPhone tells nobody)
           else if (ms - since > wait) end("blocked");
           return;
@@ -203,6 +207,9 @@ function vidStory(sents, from, onPhrase){
 }
 const vidAt = (L, now) => L.reduce((k, v, i) => v && now >= v.a - 0.05 && now < v.b + 0.05 ? i : k, -1);
 
+/** a low screen: the css .vid-read / .vid-card layout is off, the video scrolls away with the page — not while it plays */
+const vidPageScrolls = () => vidShown() && !!(VID.end || vidState() === 1) && !matchMedia("(min-height:520px)").matches;
+
 // ---------- the lesson screen ----------
 // called by next() (js/play.js) before the card is measured: the box is shown for a step with a video, else hidden
 function vidStep(step){
@@ -216,8 +223,9 @@ function vidStep(step){
   vidMsg("");
   // a video may have the phrase written in the picture → before an answer it is not moved there
   const step0 = step, hides = !story && EXERCISE[step.type] && step.type !== "match";
+  const same = VID.id === v.id && VID.ok;                    // a video just put in is not moved: seekTo would start it by itself
   vidLoad(v.id).then(() => {        // the picture of this phrase, if the video already ran and stands still now
-    if (!hides && G && G.queue && G.queue[G.pos] === step0 && !VID.end && vidState() === 2) VID.p.seekTo(v.a, true);
+    if (same && !hides && G && G.queue && G.queue[G.pos] === step0 && !VID.end && vidState() === 2) VID.p.seekTo(v.a, true);
   }, () => {});
 }
 // «📖 Читать всю главу» (js/reader.js): the video over the text, as in a lesson. null = the reader is closed
