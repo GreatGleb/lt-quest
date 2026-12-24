@@ -165,6 +165,8 @@ function reviewSentence(card){
     const x = P && (P.sentences || []).find(y => y.tg === card.tg);
     if (x){ s = x; src = P.sentences; break; }
   }
+  // 🎬 the same phrase may be in several lessons: said in a video anywhere → the training has the video (js/video.js)
+  if (s && !s.yt){ const f = pools.flatMap(P => P && P.sentences || []).find(y => y.tg === card.tg && y.yt); if (f) s = {...s, yt: f.yt}; }
   const nt = (s && s.nt) || card.nt;
   if (!nt || !tokens(card.tg).length) return null;
   return { s: {...(s || {}), tg: card.tg, nt}, src, card };
