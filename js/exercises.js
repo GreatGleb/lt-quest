@@ -36,13 +36,17 @@ function wireWords(s){
 // One story view for the 📖 read step of a lesson (renderRead) and for «📖 Читать всю главу» (js/reader.js):
 // storyHTML(sents, dw) = the phrases (🔊 · words · RU), wireStory(root, sents) = taps, «▶ Слушать всю…» and
 // «Показать весь перевод» inside root ([data-story-play], [data-story-ru], .gloss). The phrase being voiced: storyCtx.
+// storyCtx.at = the phrase «▶ Слушать всю…» goes on from after a stop (null: from the first). It appears only once the story
+// was listened to (the button, or the video's own ▶); then a phrase voiced by its 🔊 moves it; heard to the end → null again.
 let storyRun = 0, storyCtx = null;
 function sayAsync(s){               // a phrase (or a bare text): resolves when it has finished (all its pieces) or was interrupted
   return Promise.resolve(typeof s === "string" ? say(s) : saySent(s));
 }
 function markPlaying(k){ if (storyCtx) storyCtx.root.querySelectorAll(".sent").forEach(el=>el.classList.toggle("playing", +el.dataset.k === k)); }
-function showPhrase(k){             // the phrase being said: marked and scrolled into sight
+function storyMoveTo(k){ if (storyCtx && storyCtx.at != null && k >= 0) storyCtx.at = k; }     // a single phrase was voiced
+function showPhrase(k){             // the phrase of the story being said: marked, scrolled into sight, remembered
   markPlaying(k);
+  if (storyCtx) storyCtx.at = k;
   const el = storyCtx && storyCtx.root.querySelector(`.sent[data-k="${k}"]`);
   if (el) el.scrollIntoView({block:"nearest", behavior:"smooth"});
 }
@@ -51,20 +55,23 @@ function stopStory(){
   if (storyCtx && storyCtx.btn) storyCtx.btn.textContent = storyCtx.label;
 }
 async function playStory(from){
-  const run = ++storyRun, {sents, btn} = storyCtx;
+  const run = ++storyRun, ctx = storyCtx, {sents, btn} = ctx;
+  ctx.at = from;
   btn.textContent = t("play.exercises.stop");
   const film = vidStory(sents, from, k => { if (run === storyRun) showPhrase(k); });   // a lesson with a video: it runs through (js/video.js)
   if (film){
     const r = await film;
     if (run !== storyRun) return;
     if (r === "blocked") vidMsg(t("play.video.tapOnce"));
+    if (r === "ok") ctx.at = null;
     if (r !== "fail" && r !== "blocked") return stopStory();
   }
-  for (let k = from; k < sents.length; k++){
+  for (let k = ctx.at; k < sents.length; k++){
     if (run !== storyRun) return;
     showPhrase(k);
     await sayAsync(sents[k]);
     if (run !== storyRun) return;
+    ctx.at = k + 1 < sents.length ? k + 1 : null;          // said to its end: a stop in the pause goes on from the next one
     await new Promise(r=>setTimeout(r, 400));
   }
   if (run === storyRun) stopStory();
@@ -76,7 +83,9 @@ function wireStory(root, sents){
   ttsAhead(sents.filter(x => !vidUse(x)).map(x => x.tg), [...new Set(sents.flatMap(x => tokens(x.tg)))]);   // 🔮 the whole text ahead (js/sound.js)
   const btn = root.querySelector("[data-story-play]"), ruBtn = root.querySelector("[data-story-ru]"), gloss = root.querySelector(".gloss");
   storyRun++;
-  storyCtx = {root, sents, btn, label: btn.textContent};
+  // drawn again (back from an exercise, another interface language) — the same text of the same lesson keeps its place
+  const key = sents.map(x => x.tg).join("\n"), old = storyCtx;
+  storyCtx = {root, sents, btn, label: btn.textContent, key, game: G, at: old && old.root === root && old.key === key && old.game === G ? old.at : null};
   root.querySelectorAll(".sent").forEach(el=>{
     const s = sents[+el.dataset.k];
     el.querySelectorAll(".w").forEach(w=>{ w.setAttribute("aria-haspopup", "dialog"); w.setAttribute("aria-expanded", "false"); });
@@ -87,7 +96,7 @@ function wireStory(root, sents){
       say(w.dataset.w);
     });
   });
-  root.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>{ stopStory(); markPlaying(+b.dataset.say); saySent(sents[+b.dataset.say]); });
+  root.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>{ stopStory(); markPlaying(+b.dataset.say); storyMoveTo(+b.dataset.say); saySent(sents[+b.dataset.say]); });
   root.querySelectorAll("[data-ru]").forEach(b=>b.onclick=()=>{
     const nt = b.parentElement.querySelector(".sru"); nt.classList.toggle("hidden"); b.classList.toggle("on", !nt.classList.contains("hidden"));
   });
@@ -98,7 +107,7 @@ function wireStory(root, sents){
     ruBtn.dataset.shown = show ? "1" : "0";
     ruBtn.textContent = show ? t("play.exercises.skrytPerevod") : t("play.exercises.pokazatVesPerevod");
   };
-  btn.onclick = () => { if (btn.textContent.startsWith("⏹")) { stopStory(); stopSound(); } else playStory(0); };
+  btn.onclick = () => { if (btn.textContent.startsWith("⏹")) { stopStory(); stopSound(); } else playStory(storyCtx.at || 0); };
 }
 function renderRead(){
   const sents = G.pack.sentences;

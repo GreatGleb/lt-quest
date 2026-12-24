@@ -125,7 +125,7 @@ function wordPopFill(gloss, s, el){
      <div class="wp-act"><button class="btn ghost small sndbtn" data-wp="say">${t("core.ui.wpSay")}</button><button class="btn ghost small sndbtn" data-wp="slow">${t("core.ui.wpSlow")}</button>
        <button class="btn ghost small sndbtn" data-wp="phrase">${t("core.ui.wpPhrase")}</button></div>`;
   pop.querySelectorAll("[data-wp]").forEach(b => b.onclick = () => {
-    if (b.dataset.wp === "phrase") saySent(s); else say(w, b.dataset.wp === "slow"); });
+    if (b.dataset.wp === "phrase"){ if (storyCtx) storyMoveTo(storyCtx.sents.indexOf(s)); saySent(s); } else say(w, b.dataset.wp === "slow"); });
 }
 onUiLang(() => { const l = wordPopFill.last; if (l && l[2].isConnected && l[0].closest(".wpop")) wordPopFill(...l); });
 // scrolling on through the text closes the card (it must never sit over «Понял историю → упражнения» or the next lines)

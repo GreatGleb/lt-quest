@@ -234,6 +234,7 @@ setInterval(() => {
   if (vidFree === -1){ stopStory(); sayRun++; try { if (ttsAudio) ttsAudio.pause(); } catch(e){} endChunk(); vidMsg(""); vidCaptionsOff(); vidFree = -2; }
   if (!G || !G.queue[G.pos] || G.queue[G.pos].type !== "read") return;
   if (vidFree === -2) vidFreeBtn(true);
-  const k = vidAt(G.pack.sentences.map(vidSpan), vidTime());
+  const L = G.pack.sentences.map(vidSpan), k = vidAt(L, vidTime()), z = L[L.length - 1];
+  if (storyCtx && z && vidTime() >= z.b) storyCtx.at = null;      // ran past the lesson's last phrase: heard to the end
   if (k >= 0 && k !== vidFree) showPhrase(vidFree = k);
 }, 250);
