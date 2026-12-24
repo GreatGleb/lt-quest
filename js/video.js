@@ -145,6 +145,7 @@ function vidPlay(v, slow, onTick){
           return;
         }
         if (Date.now() - pinged > 15000){ pinged = Date.now(); if (typeof actPing === "function") actPing(); }   // ⏱ listening = activity
+        if (st === 2 && VID.story === end) return end("cut");            // the story paused in the player itself: the button is ▶ again
         if (now !== last[0] || st !== 3) stall = ms;
         else if (ms - stall > VID_WAIT) return vidTrouble();             // the network went away in the middle
         const ran = now - last[0] <= (ms - last[1]) / 1000 * rate + 0.7;  // it played on (a frozen page) — not a jump by the viewer
@@ -211,16 +212,28 @@ function vidStep(step){
 }
 function vidLeave(){ vidHalt(); vidBox(false); vidMsg(""); }   // another screen (js/home.js show)
 
-// the viewer plays the video with its own ▶ on the reading step → the phrase being said is marked; the voice stops
+// the viewer plays the video with its own ▶ on the reading step → the phrase being said is marked; the voice stops;
+// «▶ Слушать всю историю» is «⏹ Стоп» while it runs (its click stops the video: wireStory, js/exercises.js)
+let vidFreeOn = false;
+function vidFreeBtn(on){
+  if (on === vidFreeOn) return;
+  vidFreeOn = on;
+  if (!on && VID.end) return;                                 // a phrase / the story took over: the button is theirs
+  if (storyCtx && storyCtx.btn) storyCtx.btn.textContent = on ? t("play.exercises.stop") : storyCtx.label;
+  if (!on) markPlaying(-1);
+}
 let vidFree = -1, vidFreePing = 0;
 setInterval(() => {
   if (VID.p && vidState() === 1 && !vidShown()) vidPause();       // never a sound from a hidden player
-  if (!VID.p || VID.end || !vidShown() || vidState() !== 1){ vidFree = -1; return; }
+  const st = vidState();
+  if (vidFreeOn && st === 3 && !VID.end && vidShown()) return;    // loading in the middle: still running
+  if (!VID.p || VID.end || !vidShown() || st !== 1){ vidFree = -1; vidFreeBtn(false); return; }
   if (VID.tapEnd && vidTime() >= VID.tapEnd - VID_LEAD){ VID.tapEnd = 0; VID.needTap = false; return vidPause(); }
   if (vidFree === -1 && Date.now() < VID.quietTill) return;
   if (Date.now() - vidFreePing > 15000){ vidFreePing = Date.now(); if (typeof actPing === "function") actPing(); }
   if (vidFree === -1){ stopStory(); sayRun++; try { if (ttsAudio) ttsAudio.pause(); } catch(e){} endChunk(); vidMsg(""); vidCaptionsOff(); vidFree = -2; }
   if (!G || !G.queue[G.pos] || G.queue[G.pos].type !== "read") return;
+  if (vidFree === -2) vidFreeBtn(true);
   const k = vidAt(G.pack.sentences.map(vidSpan), vidTime());
   if (k >= 0 && k !== vidFree) markPlaying(vidFree = k);
 }, 250);
