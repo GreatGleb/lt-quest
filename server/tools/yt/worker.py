@@ -80,6 +80,7 @@ def lessons_cut(S):
 def short(t, n): return t if len(t) <= n else t[:n - 1].rstrip() + '…'
 def title_of(channel, name):
     """«Channel — name»; of «Name | tags for the search | …» as many parts as make it recognisable"""
+    if name.lower().startswith(channel.lower()) and len(name) > len(channel) + 5: name = name[len(channel):].lstrip(' :|–—-')      # the channel says its name twice
     p = [x.strip() for x in name.split('|') if x.strip()] or [name]; n = p.pop(0)
     while p and len(n) < 30: n += ' | ' + p.pop(0)
     return short(' '.join(f'{channel} — {n}'.split()), 80)
