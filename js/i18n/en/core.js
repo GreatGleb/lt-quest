@@ -229,6 +229,8 @@ I18N.add("en", {
   "core.home.nbspSnachalaProydi": "&nbsp;· first complete {bookPrev}",
   "core.home.predl": "<span class=\"nw\">{lessonCount} phrases</span>{contBy}{mine}{locked}",
   "core.home.istoriya": " <span class=\"lv lv-story\">📖 story</span>",
+  "core.home.video": "video",
+  "core.home.videoTitle": "A lesson from a YouTube video",
   "core.home.nbspSygrano": "&nbsp;· <span class=\"nw\">played {plays}×</span>",
   "core.home.nbspSnachalaProydiGlavu": "&nbsp;· <span class=\"nw\">🔒 first complete chapter {bookNo}</span>",
   "core.home.predl2": "{levelBadge}{story}{accBadge} <span class=\"nw\">{authorChip} · {lessonCount} phrases</span>{plays}{mine}{locked}",

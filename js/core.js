@@ -91,6 +91,12 @@ function assessLevel(sentences){
 const sentKey = l => (l.sentences||[]).map(s=>s.tg.toLowerCase()).sort().join("|");
 const lessonEmoji = l => l.emoji || (((l.sentences||[])[0]||{}).emoji||[])[0] || "📘";
 const lessonCount = l => l.count != null ? l.count : (l.sentences||[]).length;
+// a lesson with a YouTube video (js/video.js): the logo of YouTube marks it wherever a lesson / chapter is named.
+// The flag comes with a lesson of the list (yt: true, no phrases there), else from the phrases themselves.
+const hasVideo = l => !!l && (l.yt === true || (l.sentences || []).some(s => s && s.yt));
+const YT_ICON = `<svg class="yt-i" viewBox="0 0 28 20" aria-hidden="true"><rect width="28" height="20" rx="5.4" fill="#f03"/><path d="M11.2 5.7v8.6l7.4-4.3z" fill="#fff"/></svg>`;
+const ytIcon = l => hasVideo(l) ? YT_ICON + " " : "";
+const ytBadge = () => ` <span class="lv lv-yt" title="${t("core.home.videoTitle")}">${YT_ICON}${t("core.home.video")}</span>`;
 const levelBadge = lv => `<span class="lv lv-${esc(lv||"")}">${esc(lv||"?")}</span>`;
 // #banner = the one STATUS line on home that stays while it is true («👤 Ты играешь как гость…»); events go to toast()
 function banner(html){ const b=$("#banner"); b.innerHTML=html; b.classList.toggle("hidden",!html); }

@@ -2,7 +2,7 @@
 
 // ---------- lessons ----------
 function metaOf(L){ return {id:L.id, emoji:lessonEmoji(L), pack:L.pack, level:L.level, score:L.score, author:L.author, count:L.sentences.length, created:L.created||"", plays:0, story:!!L.story,
-  access: L.private ? "private" : "public", ...(L.ntLang ? {ntLang: L.ntLang} : {}), ...(L.chapter ? {chapter: {...L.chapter}} : {}), ...(L.chLevel ? {chLevel: L.chLevel} : {})}; }
+  access: L.private ? "private" : "public", ...(hasVideo(L) ? {yt: true} : {}), ...(L.ntLang ? {ntLang: L.ntLang} : {}), ...(L.chapter ? {chapter: {...L.chapter}} : {}), ...(L.chLevel ? {chLevel: L.chLevel} : {})}; }
 // guest: only the guest's own lessons stay in this browser (🌐 published ones come from the server at every start)
 const saveGuestLessons = () => store.set(ckey("ltq_packs"), lessons.filter(l => !l.remote).slice(0, 100));
 // A new lesson is 🔒 private (only its author sees it) unless raw.private === false (✅ «сразу опубликовать»).

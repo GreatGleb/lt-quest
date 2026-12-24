@@ -69,7 +69,7 @@ note?, practice?: false, drill?: false, yt?: [id видео YouTube, с, по] (
 
 | path | вход | ответ | правила |
 |---|---|---|---|
-| `lessons` | — | `{lessons: [индекс]}` | индекс без фраз, **новые первыми** (reverse порядка добавления): `{id, emoji, pack, level, score, author, count, created ISO, plays, story, access: private/public, byAdmin?, chapter?{title,k,n,base?}, chLevel?(=level, если глава), declaredLevel?}`. emoji = первое emoji первой фразы или 📘 |
+| `lessons` | — | `{lessons: [индекс]}` | индекс без фраз, **новые первыми** (reverse порядка добавления): `{id, emoji, pack, level, score, author, count, created ISO, plays, story, yt? (true: урок с видео YouTube), access: private/public, byAdmin?, chapter?{title,k,n,base?}, chLevel?(=level, если глава), declaredLevel?}`. emoji = первое emoji первой фразы или 📘 |
 | `lesson` | `{id}` | `{lesson: блоб}` | не видит / нет → «урок не найден» |
 | `lessons-status` | `{ids}` | `{archived: [...]}` | см. `archivedOf_` Code.gs:592: из ids (≤2000, `^L[0-9a-z]{4,30}$`) — те, что не видны: `{id, why: hidden/deleted, author?, title?, by?: admin/owner}`; автор/название — только если урок у игрока в `_use` или он автор |
 | `add-lesson` 🔑 | `{pack}` | `{duplicate, lesson}` | `private` только если `pack.private === true`. Дубль по хешу среди общих и своих → `{duplicate: true, lesson}`. Лимит 20 уроков/день (greatgleb 100), счётчик на день UTC, «лимит: не больше N уроков в день» |

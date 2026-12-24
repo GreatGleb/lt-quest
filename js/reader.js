@@ -15,7 +15,7 @@ async function openChapterReader(g, box, again){
     const parts = packs.map(p => p.sentences || []), sents = parts.flat();
     if (!sents.length) throw new Error(t("words.reader.glaveNetTeksta"));
     const body = $("#readerBody");
-    $("#readerTitle").textContent = "📖 " + g.title;
+    $("#readerTitle").innerHTML = (sents.some(s => s.yt) ? YT_ICON : "📖") + " " + esc(g.title);
     body.innerHTML = t("words.reader.tolkoChtenieBezZadaniy", {count: tn("words.reader.fraz", sents.length), count2: tn("words.reader.urokov", parts.length), storyHTML: storyHTML(sents, dueWords()), some: packs.some(p => p.source === "text") ? t("words.reader.perevodMashinnyyGoogle") : ""});
     // where each lesson starts: a thin «Урок k» line (only between lessons, not before the first)
     let at = 0;

@@ -223,6 +223,8 @@ I18N.add("ru", {
   "core.home.nbspSnachalaProydi": "&nbsp;· сначала пройди {bookPrev}",
   "core.home.predl": "<span class=\"nw\">{lessonCount} предл.</span>{contBy}{mine}{locked}",
   "core.home.istoriya": " <span class=\"lv lv-story\">📖 история</span>",
+  "core.home.video": "видео",
+  "core.home.videoTitle": "Урок по видео с YouTube",
   "core.home.nbspSygrano": "&nbsp;· <span class=\"nw\">сыграно {plays}×</span>",
   "core.home.nbspSnachalaProydiGlavu": "&nbsp;· <span class=\"nw\">🔒 сначала пройди главу {bookNo}</span>",
   "core.home.predl2": "{levelBadge}{story}{accBadge} <span class=\"nw\">{authorChip} · {lessonCount} предл.</span>{plays}{mine}{locked}",

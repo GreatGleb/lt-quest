@@ -138,6 +138,7 @@ const byId = (idx, id) => idx.items.find(e => e.id === id);
 function toIndex(e) {   // lessonIndex_ of Code.gs: what the client gets (no hash / authorId / course; ntLang only when it is not ru)
   const o = { id: e.id, emoji: unq(e.emoji), pack: unq(e.pack), level: String(e.level), score: Number(e.score), author: e.author,
     count: Number(e.count), created: e.created || '', plays: Number(e.plays) || 0, story: !!e.story, access: isPriv(e) ? 'private' : 'public' };
+  if (e.yt) o.yt = true;                                    // a lesson with a YouTube video: its logo in the list
   if (A.ADMINS.includes(e.authorId)) o.byAdmin = true;
   const kn = /^(\d+)\/(\d+)$/.exec(unq(e.kn || ''));
   if (e.chTitle && kn) { o.chapter = { title: unq(e.chTitle), k: +kn[1], n: +kn[2] }; o.chLevel = o.level; }
@@ -152,7 +153,7 @@ function entryOf(p, lv, hash, author, created, plays, course, ntLang) {
   return { emoji: cell((p.sentences[0].emoji || [])[0] || '📘'), pack: cell(p.pack), level: lv.level, score: lv.score, author,
     authorId: author.toLowerCase(), count: p.sentences.length, created, plays, story: !!p.story, access: p.private ? 'private' : 'public',
     chTitle: c ? cell(c.title) : '', kn: c ? c.k + '/' + c.n : '', declared: str(p.declaredLevel, 10), base: c && c.base ? cell(c.base) : '',
-    hash, course, ntLang };
+    hash, course, ntLang, ...(p.sentences.some(s => s.yt) ? { yt: true } : {}) };
 }
 const lessonDoc = (e, lesson, chunk) => ({ authorId: e.authorId, access: e.access, chunk, course: e.course, ntLang: e.ntLang, data: JSON.stringify(lesson) });
 async function newId(t, idx) {

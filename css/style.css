@@ -652,6 +652,10 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 .ch.fin{opacity:.85}
 /* 📚 a book: its chapters inside, a step lighter */
 .lv-book{background:var(--lv-story)}
+/* YouTube: its red logo on a white chip */
+.lv-yt{background:#fff;color:#10160f;box-shadow:inset 0 0 0 1px rgba(16,22,15,.13)}
+.yt-i{display:inline-block;width:1.4em;height:1em;vertical-align:-.12em}
+.lv-yt .yt-i{width:19px;height:13.6px;margin-right:5px;vertical-align:-2.5px}
 .bk > .ch-body > .ch{background:var(--surface);margin-bottom:6px}
 .bk > .ch-body > .ch .ch-body .pk{background:var(--surface-2)}
 .bk > .ch-body > .ch > .ch-head > span[style*="font-size"]{background:var(--surface-2)}

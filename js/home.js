@@ -46,7 +46,7 @@ function renderHome(){
     const shown = started.slice(0, 3);             // compact: 3 rows at most, the rest are ▶ in the lesson list
     rc.innerHTML = t("core.home.nachatyeUroki", {join: shown.map((a,k)=>{
       const p = AT.packs[a.key];
-      return t("core.home.text", {lessonEmoji: esc(lessonEmoji(p)), pack: titleHTML(p.pack), attemptLine: esc(attemptLine(a)), attemptDate: esc(attemptDate(a)), archivedWhy: archivedWhy(a.key) ? t("core.home.mozhnoDoigrat", {archText: archText(a.key)}) : "", aid: a.aid, k: k===0?' id="resumeBtn"':""});
+      return t("core.home.text", {lessonEmoji: esc(lessonEmoji(p)), pack: ytIcon(p) + titleHTML(p.pack), attemptLine: esc(attemptLine(a)), attemptDate: esc(attemptDate(a)), archivedWhy: archivedWhy(a.key) ? t("core.home.mozhnoDoigrat", {archText: archText(a.key)}) : "", aid: a.aid, k: k===0?' id="resumeBtn"':""});
     }).join(""), length: started.length > 3 ? t("core.home.escheSpiskeUrokov", {length: started.length-3}) : ""});
     rc.classList.remove("hidden");
     rc.querySelectorAll("[data-res]").forEach(b=>b.onclick=()=>resumeAttempt(b.dataset.res));
@@ -121,7 +121,7 @@ function renderLessons(){
     const mine = st ? t("core.home.nbspTvoyLuchshiy", {best: st.best}) : "";
     const contBy = inCh && isContinuation(l) ? t("core.home.nbspProdolzhenie", {authorChip: authorChip(l), accBadge: accBadge([l])}) : "";
     const info = inCh ? t("core.home.predl", {lessonCount: lessonCount(l), contBy, mine, locked: locked ? t("core.home.nbspSnachalaProydi", {bookPrev: g.bookPrev && !g.bookPrev.finished ? t("core.home.glavu", {bookNo: g.bookNo-1}) : t("core.home.urok", {_k: l._k-1})}) : ""})
-      : t("core.home.predl2", {levelBadge: levelBadge(l.level), story: l.story?t("core.home.istoriya"):"", accBadge: accBadge([l]), authorChip: authorChip(l), lessonCount: lessonCount(l), plays: l.plays?t("core.home.nbspSygrano", {plays: l.plays}):"", mine, locked: locked ? t("core.home.nbspSnachalaProydiGlavu", {bookNo: g.bookNo-1}) : ""});
+      : t("core.home.predl2", {levelBadge: levelBadge(l.level), story: hasVideo(l) ? ytBadge() : l.story?t("core.home.istoriya"):"", accBadge: accBadge([l]), authorChip: authorChip(l), lessonCount: lessonCount(l), plays: l.plays?t("core.home.nbspSygrano", {plays: l.plays}):"", mine, locked: locked ? t("core.home.nbspSnachalaProydiGlavu", {bookNo: g.bookNo-1}) : ""});
     const head = inCh ? `<span class="pk-k">${st ? "✓" : locked ? "🔒" : l._k}</span>` : `<span style="font-size:26px">${esc(lessonEmoji(l))}</span>`;
     const btns = locked ? ""                       // 🔒 is on the left, the reason in the grey line
       : att.length ? t("core.home.text7", {i, pos: att[0].pos+1, length: att[0].queue.length, length2: att.length>1?` <span style="opacity:.7">+${att.length-1}</span>`:""})
@@ -139,7 +139,7 @@ function renderLessons(){
   // 📚 a book: its chapters inside (js/chapters.js bookGroups); the chapter to do now is open
   const book = (B, isCurrent) => {
     const n = B.chapters.length, open = B.key in chOpen ? chOpen[B.key] : (compact ? !!isCurrent : true);
-    return t("core.home.kniga", {open: open?" open":"", finished: B.finished?" fin":"", key: esc(B.key), finished2: B.finished?"✓ ":"", title: titleHTML(B.title), join: B.levels.map(levelBadge).join(""), authorChip: authorChip(B.lessons[0]), done: B.done, count: tn("core.home.glav", n), round: Math.round(100*B.done/n), join2: B.chapters.map(g=>group(g, g===B.cur)).join("")});
+    return t("core.home.kniga", {open: open?" open":"", finished: B.finished?" fin":"", key: esc(B.key), finished2: B.finished?"✓ ":"", title: titleHTML(B.title), join: B.levels.map(levelBadge).join("") + (B.lessons.some(hasVideo) ? ytBadge() : ""), authorChip: authorChip(B.lessons[0]), done: B.done, count: tn("core.home.glav", n), round: Math.round(100*B.done/n), join2: B.chapters.map(g=>group(g, g===B.cur)).join("")});
   };
   const group = (g, isCurrent) => {
     if (g.isBook) return book(g, isCurrent);
@@ -151,7 +151,7 @@ function renderLessons(){
     const c = chs.push(g) - 1, own = g.lessons.filter(l => !isContinuation(l)).some(canManage);
     const who = inBook ? `<span class="nw">${g.done} / ${tn("core.home.urokov", n)}</span>${chLocked ? t("core.home.snachalaProydiGlavu", {bookNo: g.bookNo-1}) : ""}`
       : `<span class="nw">${authorChip(g.lessons[0])} · ${g.done} / ${tn("core.home.urokov", n)}</span>`;
-    return t("core.home.chitatVsyuGlavu", {open: open?" open":"", finished: g.finished?" fin":"", chLocked: chLocked?" locked":"", key: esc(g.key), lessonEmoji: esc(lessonEmoji(l0)), finished2: g.finished?"✓ ":"", inBook: inBook ? t("core.home.glava", {bookNo: g.bookNo}) : "", title: titleHTML(g.title), levelBadge: levelBadge(g.level), story: story && !inBook?t("core.home.istoriya"):"", accBadge: accBadge(g.lessons.filter(l => !isContinuation(l))), who, round: Math.round(100*g.done/n), own: own ? `<span class="ch-tools">${more(accBtn(`data-chacc="${c}"`, g.lessons) + t("core.home.text11", {c, lbl: lbl(t("core.home.udalitGlavu"))}))}</span>` : "", c, join: g.lessons.map(l=>row(g, l)).join("")});
+    return t("core.home.chitatVsyuGlavu", {open: open?" open":"", finished: g.finished?" fin":"", chLocked: chLocked?" locked":"", key: esc(g.key), lessonEmoji: esc(lessonEmoji(l0)), finished2: g.finished?"✓ ":"", inBook: inBook ? t("core.home.glava", {bookNo: g.bookNo}) : "", title: titleHTML(g.title), levelBadge: levelBadge(g.level), story: g.lessons.some(hasVideo) ? ytBadge() : story && !inBook?t("core.home.istoriya"):"", accBadge: accBadge(g.lessons.filter(l => !isContinuation(l))), who, round: Math.round(100*g.done/n), own: own ? `<span class="ch-tools">${more(accBtn(`data-chacc="${c}"`, g.lessons) + t("core.home.text11", {c, lbl: lbl(t("core.home.udalitGlavu"))}))}</span>` : "", c, join: g.lessons.map(l=>row(g, l)).join("")});
   };
   const fold = (id, title, list, extra = "") => list.length || extra ? `<div class="fold${foldOpen[id]?" open":""}" data-fold="${id}">
       <div class="fold-head" role="button" tabindex="0">${title} <span class="ch-arrow">▸</span></div>
