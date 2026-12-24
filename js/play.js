@@ -213,7 +213,7 @@ function next(){
   G.seen[G.pos] = true;
   saveSession();
   renderPlaybar();
-  window.scrollTo(0,0);
+  window.scrollTo(0,0); $(".stage-card").scrollTop = 0;   // the card itself scrolls on the reading step with a video
   if (step.type === "listen" && !listenOn() && !G.answers[G.pos]) listenFallback(step);   // 🔇 / paused → build / type
   vidStep(step);                             // 🎬 the video of this step (js/video.js)
   fitStage();

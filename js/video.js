@@ -108,11 +108,13 @@ function vidRefit(){
   el.focus({preventScroll: true});
   try { if (sel && sel[0] != null) el.setSelectionRange(sel[0], sel[1]); } catch(e){}
 }
-function vidBox(on, sticky){
+function vidBox(on, story){
   $("#vidBox").classList.toggle("hidden", !on);
   document.body.classList.toggle("vid-on", on);              // css: the emoji scene is hidden, the video is the picture
-  document.body.classList.toggle("vid-read", !!(on && sticky));
-  if (on && sticky) document.body.style.setProperty("--vid-top", $(".playbar").offsetHeight + "px");
+  document.body.classList.toggle("vid-read", !!(on && story));
+  // reading: the text scrolls inside its card (css .vid-read) → the scroll keys go there
+  const card = $(".stage-card"), read = on && story;
+  if (read){ card.tabIndex = -1; if (document.activeElement === document.body) card.focus({preventScroll: true}); } else card.removeAttribute("tabindex");
 }
 
 // ---------- playing a piece ----------

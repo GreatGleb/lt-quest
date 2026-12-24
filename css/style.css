@@ -189,13 +189,29 @@ input[type=checkbox]{accent-color:var(--accent)}
 body[data-screen=play] header{display:none}
 .playbar{position:sticky;top:0;z-index:5;margin:-12px -16px 8px;padding:calc(6px + env(safe-area-inset-top)) 8px 6px;
   background:linear-gradient(var(--bg) 72%,transparent)}
-/* 🎬 the lesson's video (js/video.js): 16:9, never under 200px (YouTube's minimum); on the reading step it stays over the text */
-.vid{margin:0 auto 10px;width:min(100%,max(356px,64vh))}
+/* 🎬 the lesson's video (js/video.js): 16:9, never under 200px (YouTube's minimum) */
+.vid{margin:0 auto 10px;width:min(100%,max(356px,52vh))}
 .vid-frame{aspect-ratio:16/9;min-height:200px;width:100%;background:#000;border-radius:var(--r-md);overflow:hidden}
 .vid-frame iframe{display:block;width:100%;height:100%;border:0}
 .vid-msg{padding:8px 4px 0;font-size:14px;color:var(--muted);text-align:center}
 .vid-on .scene{display:none}
-@media (min-height:560px){ .vid-read .vid{position:sticky;top:var(--vid-top,56px);z-index:4} .vid-read .sent{scroll-margin:calc(max(200px,min(56vw,36vh)) + 90px) 0 110px} }
+/* the reading step with a video: everything fits the screen — the bar, the video, the card, the arrows; only the text scrolls,
+   inside its card, so the video never covers it. A low screen (a phone on its side): the page scrolls, the video with it */
+.vid-read .stage-card{outline:0}
+@media (min-height:520px){
+  .vid-read #play{display:flex;flex-direction:column;height:calc(100vh - 28px - env(safe-area-inset-bottom));height:calc(100dvh - 28px - env(safe-area-inset-bottom))}
+  .vid-read :is(.playbar,.vid,.navbar){flex:none}
+  .vid-read .vid{margin-left:auto;margin-right:auto}
+  .vid-read .stage-card{flex:1;min-height:0!important;overflow-y:auto;overscroll-behavior:contain}
+  .vid-read #stage{flex:none}
+  .vid-read .navbar::before{bottom:calc(-16px - env(safe-area-inset-bottom))}   /* not past the page: it must not scroll */
+  .vid-read .sent{scroll-margin:12px 0}
+}
+/* a big enough card: «▶ / ⏹» stay at its top while the text scrolls */
+@media (min-height:600px) and (min-width:600px){
+  .vid-read #stage > .row:has([data-story-play]){position:sticky;top:-18px;z-index:3;margin:0 -16px 6px;padding:10px 16px;background:var(--surface)}
+  .vid-read .sent{scroll-margin:84px 0 12px}
+}
 .pb-row{display:flex;align-items:center;gap:4px}
 .pb-row+.pb-row{margin-top:8px}
 .x-btn{flex:none;width:48px;height:48px;display:grid;place-items:center;background:none;color:var(--muted);border:0;border-radius:50%;padding:0;cursor:pointer;
