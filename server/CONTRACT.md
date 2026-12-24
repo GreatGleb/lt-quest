@@ -61,7 +61,7 @@
 
 Урок (блоб): `{id, pack, declaredLevel, sentences[], story?, source?, chLevel?, chapter?{title,k,n,base?}, private?,
 level, score, author, created, updated?}`. Фраза: `{lt ≤200, ru ≤200, scene ∈ SCENES | "", emoji[≤5], words{≤25},
-note?, practice?: false, drill?: false}`; фраз ≤ 30, без lt/ru отбрасываются; ни одной → «в уроке нет предложений с lt и ru»;
+note?, practice?: false, drill?: false, yt?: [id видео YouTube, с, по] (секунды)}`; фраз ≤ 30, без lt/ru отбрасываются; ни одной → «в уроке нет предложений с lt и ru»;
 нет массива → «в уроке нет sentences». id = `'L' + base36(ms) + base36(rand 0..1295)`.
 Уровень: `chLevel` → заявленный A1–C2 → авто (`assessLevel_`, Code.gs:305 — перенести 1:1); score всегда авто.
 Хеш урока: sha256hex(отсортированные lt в нижнем регистре через `|`)[0..20].

@@ -34,6 +34,12 @@ const unq = v => String(v).replace(/^'/, '');
 const limitOf = id => Object.hasOwn(LESSONS_PER_DAY_FOR, id) ? LESSONS_PER_DAY_FOR[id] : LESSONS_PER_DAY;
 
 // ---------- cleaning and level (verbatim from Code.gs) ----------
+// yt: [videoId, from, to] in seconds, kept only when it is exactly that (hundredths, from < to, ≤ 12 hours)
+function ytSpan(y) {
+  if (!Array.isArray(y) || typeof y[0] !== 'string' || !/^[\w-]{11}$/.test(y[0]) || typeof y[1] !== 'number' || typeof y[2] !== 'number') return null;
+  const a = Math.round(y[1] * 100) / 100, b = Math.round(y[2] * 100) / 100;
+  return a >= 0 && b > a && b <= 43200 ? [y[0], a, b] : null;
+}
 function cleanPack(p) {
   p = N.normPack(p);
   if (!p || !Array.isArray(p.sentences)) fail('в уроке нет sentences', 'lesson_no_sentences');
@@ -47,6 +53,7 @@ function cleanPack(p) {
       words
     };
     if (x.note) s.note = str(x.note, 300);
+    const y = ytSpan(x.yt); if (y) s.yt = y;       // the piece of a YouTube video where the phrase is said (js/video.js)
     if (x.practice === false) s.practice = false;
     if (x.drill === false) s.drill = false;
     return s;

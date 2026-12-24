@@ -138,4 +138,7 @@ I18N.add("en", {
   "play.review.podbirayuFrazyPodSlova": "picking phrases for the words…",
   "play.review.netFrazSEtimiSlovami": "ℹ️ No phrases with these words.",
   "play.review.gotovoSlovaPrognany": "Done, words practiced!",
+  "play.video.title": "Lesson video",
+  "play.video.trouble": "🎬 The video did not load — the usual voice reads the phrases",
+  "play.video.tapOnce": "👆 Tap ▶ on the video itself once — after that the phrases play from it",
 });

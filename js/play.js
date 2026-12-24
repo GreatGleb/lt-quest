@@ -215,6 +215,7 @@ function next(){
   renderPlaybar();
   window.scrollTo(0,0);
   if (step.type === "listen" && !listenOn() && !G.answers[G.pos]) listenFallback(step);   // 🔇 / paused → build / type
+  vidStep(step);                             // 🎬 the video of this step (js/video.js)
   fitStage();
   drawStep(step, G.pos);
   if (step.type !== "read") ttsAheadQueue(G.queue, G.pos);   // 🔮 the sounds of the steps ahead (js/sound.js); a story: wireStory
@@ -243,15 +244,15 @@ function drawStep(step, i){
 const fitLongMsg = () => t("play.play.pochtiProverBukvyHvostikami");
 function fitStage(){
   const card = $(".stage-card"), w = card.clientWidth;
-  const key = [w, G.queue.map(q => q.type).join(), !!listenOffHTML(), warmCount(), noXP()].join("|");
+  const key = [w, G.queue.map(q => q.type).join(), !!listenOffHTML(), warmCount(), noXP(), document.body.classList.contains("vid-on")].join("|");
   if (!w || G.fitKey === key) return applyStageHeight();
   // the real stage leaves the page while the copy is drawn: the renderers look their elements up by id
   const real = $("#stage"), mark = document.createComment("stage"), box = card.cloneNode(false);
   box.style.cssText = "position:absolute;left:-9999px;top:0;visibility:hidden;width:" + card.offsetWidth + "px;min-height:0";
   real.replaceWith(mark); box.innerHTML = '<div id="stage"></div>'; document.body.appendChild(box);
   // no sound, no focus jumps; shuffle → longest first, so the random extra tiles are the widest ones
-  const keep = {say, applySoundUI, shuffle, sents: G.pack.sentences};
-  say = () => {}; applySoundUI = () => {}; shuffle = a => [...a].sort((x, y) => String(y).length - String(x).length);
+  const keep = {say, saySent, applySoundUI, shuffle, sents: G.pack.sentences};
+  say = saySent = () => {}; applySoundUI = () => {}; shuffle = a => [...a].sort((x, y) => String(y).length - String(x).length);
   const done = new Set(), n = warmCount();
   let h = 0;
   const grow = () => { h = Math.max(h, box.offsetHeight); };
@@ -284,7 +285,7 @@ function fitStage(){
       grow();
     });
   } finally {
-    say = keep.say; applySoundUI = keep.applySoundUI; shuffle = keep.shuffle; G.pack.sentences = keep.sents;
+    say = keep.say; saySent = keep.saySent; applySoundUI = keep.applySoundUI; shuffle = keep.shuffle; G.pack.sentences = keep.sents;
     box.remove(); mark.replaceWith(real);
   }
   // the same width: never lower than before (a retry step / the 🔇 bar re-measure; settleStage may have grown it)
@@ -520,8 +521,8 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
   const msg = {ok: P.ok[Math.random()*P.ok.length|0], meh: hints ? t("play.play.estPodskazkoy") : t("play.play.pochtiProverBukvyHvostikami"), bad: P.bad}[res];
   $("#fb").innerHTML = t("play.play.escheRazMedlennoDalshe2", {res, msg, markedTg: markedTg(s.tg, marks, bad), nt: esc(s.nt), note: s.note&&res!=="ok"?`<div class="sol">💡 ${esc(s.note)}</div>`:""});
   // sound buttons appear only after the answer — before it, hearing the phrase would give the answer away
-  $("#sayBtn").onclick = () => say(s.tg);
-  $("#slowBtn").onclick = () => say(s.tg, true);
+  $("#sayBtn").onclick = () => saySent(s);
+  $("#slowBtn").onclick = () => saySent(s, true);
   $("#fb").onclick = e => { const w = e.target.closest("[data-why]"); if (w) solWhy(w); };
   applySoundUI();
   // the result stays on screen until "Дальше" / a second Enter; a keyboard press arriving together with

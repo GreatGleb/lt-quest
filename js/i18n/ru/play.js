@@ -139,4 +139,7 @@ I18N.add("ru", {
   "play.review.podbirayuFrazyPodSlova": "подбираю фразы под слова…",
   "play.review.netFrazSEtimiSlovami": "ℹ️ Нет фраз с этими словами.",
   "play.review.gotovoSlovaPrognany": "Готово, слова прогнаны!",
+  "play.video.title": "Видео урока",
+  "play.video.trouble": "🎬 Видео не загрузилось — фразы читает обычный голос",
+  "play.video.tapOnce": "👆 Нажми ▶ на самом видео один раз — дальше фразы будут звучать из него",
 });

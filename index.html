@@ -292,6 +292,8 @@
         <button data-i18n-attr="aria-label:core.index.zvuk" class="x-btn snd" id="soundCtl" aria-label="Звук"></button>
       </div>
     </div>
+    <!-- 🎬 the video of a lesson (js/video.js); the frame must never move in the page -->
+    <div class="vid hidden" id="vidBox"><div class="vid-frame" id="vidFrame"></div><div class="vid-msg hidden" id="vidMsg" role="status"></div></div>
     <div class="card stage-card"><div class="ld-mini" id="playSave"></div><div id="stage"></div></div>
     <div class="navbar">
       <button data-i18n-attr="title:core.index.predyduschiyShag;aria-label:core.index.nazad" class="nav-arrow" id="prevStepBtn" title="Предыдущий шаг (←)" aria-label="Назад">‹</button>
@@ -542,6 +544,7 @@
 <script src="js/auth.js?v=202612061635"></script>
 <script src="js/play.js?v=202612061635"></script>
 <script src="js/exercises.js?v=202612061635"></script>
+<script src="js/video.js?v=202612061635"></script>
 <script src="js/report.js?v=202612061635"></script>
 <script src="js/review.js?v=202612061635"></script>
 <script src="js/streak.js?v=202612061635"></script>

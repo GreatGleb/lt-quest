@@ -23,7 +23,8 @@ let ttsAudio = null, gttsBrokenUntil = 0;
 let saySilent = false;               // the last piece was skipped: Google unavailable
 // Sound mode (per device): "normal" | "slow" (everything slow) | "off" (silence everywhere)
 let soundMode = ["normal","slow","off"].includes(store.get("ltq_sound","normal")) ? store.get("ltq_sound","normal") : "normal";
-function stopSound(){ sayRun++; try { if (ttsAudio) ttsAudio.pause(); } catch(e){} endChunk(); }
+function stopSound(){ sayRun++; vidHalt();   // 🎬 js/video.js
+  try { if (ttsAudio) ttsAudio.pause(); } catch(e){} endChunk(); }
 function applySoundUI(){
   const sc = $("#soundCtl");
   sc.textContent = {normal:"🔊", slow:"🐢", off:"🔇"}[soundMode];
@@ -41,7 +42,7 @@ function setSound(m){
   if (m === "off"){ stopStory(); stopSound();
     const st = G && G.queue[G.pos];
     if (st && st.type === "listen" && !(G.answers && G.answers[G.pos]) && !$("#play").classList.contains("hidden")) next(); }
-  else if (G && G.queue[G.pos] && G.queue[G.pos].type === "learn") say(G.queue[G.pos].s.tg);  // let them hear the change
+  else if (G && G.queue[G.pos] && G.queue[G.pos].type === "learn") saySent(G.queue[G.pos].s);  // let them hear the change
 }
 $("#soundCtl").onclick = () => setSound({normal:"slow", slow:"off", off:"normal"}[soundMode]);
 applySoundUI();
@@ -82,6 +83,7 @@ function say(text, slow){
   const parts = ttsChunks(ttsText(text));
   if (!parts.length) return Promise.resolve();
   const run = ++sayRun;
+  vidHalt();   // 🎬 the video never talks over the voice (js/video.js)
   try { if (ttsAudio) ttsAudio.pause(); } catch(e){}
   return (async () => { for (const p of parts){ if (run !== sayRun) return; await sayChunk(p, slow); } })();
 }
@@ -177,7 +179,7 @@ function ttsAhead(phrases, words){
 // the phrases of the steps after `pos` (the one on screen is being said already) + the words of every phrase still ahead
 function ttsAheadQueue(queue, pos){
   const steps = (queue || []).slice(pos).filter(q => q && q.s && q.s.tg);
-  const later = steps.slice(1).map(q => q.s.tg);
+  const later = steps.slice(1).filter(q => !vidUse(q.s)).map(q => q.s.tg);   // 🎬 a phrase with a video needs no voice
   ttsAhead(later, [...new Set(steps.flatMap(q => tokens(q.s.tg)))]);
 }
 

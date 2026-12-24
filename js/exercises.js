@@ -37,8 +37,8 @@ function wireWords(s){
 // storyHTML(sents, dw) = the phrases (🔊 · words · RU), wireStory(root, sents) = taps, «▶ Слушать всю…» and
 // «Показать весь перевод» inside root ([data-story-play], [data-story-ru], .gloss). The phrase being voiced: storyCtx.
 let storyRun = 0, storyCtx = null;
-function sayAsync(text){            // resolves when this phrase has finished (all its pieces) or was interrupted
-  return Promise.resolve(say(text));
+function sayAsync(s){               // a phrase (or a bare text): resolves when it has finished (all its pieces) or was interrupted
+  return Promise.resolve(typeof s === "string" ? say(s) : saySent(s));
 }
 function markPlaying(k){ if (storyCtx) storyCtx.root.querySelectorAll(".sent").forEach(el=>el.classList.toggle("playing", +el.dataset.k === k)); }
 function stopStory(){
@@ -48,12 +48,22 @@ function stopStory(){
 async function playStory(from){
   const run = ++storyRun, {root, sents, btn} = storyCtx;
   btn.textContent = t("play.exercises.stop");
-  for (let k = from; k < sents.length; k++){
-    if (run !== storyRun) return;
+  const showPhrase = k => {
     markPlaying(k);
     const el = root.querySelector(`.sent[data-k="${k}"]`);
     if (el) el.scrollIntoView({block:"nearest", behavior:"smooth"});
-    await sayAsync(sents[k].tg);
+  };
+  const film = vidStory(sents, from, k => { if (run === storyRun) showPhrase(k); });   // a lesson with a video: it runs through (js/video.js)
+  if (film){
+    const r = await film;
+    if (run !== storyRun) return;
+    if (r === "blocked") vidMsg(t("play.video.tapOnce"));
+    if (r !== "fail") return stopStory();
+  }
+  for (let k = from; k < sents.length; k++){
+    if (run !== storyRun) return;
+    showPhrase(k);
+    await sayAsync(sents[k]);
     if (run !== storyRun) return;
     await new Promise(r=>setTimeout(r, 400));
   }
@@ -63,7 +73,7 @@ function storyHTML(sents, dw){
   return `<div class="story">${sents.map((s,k)=>t("play.exercises.ru", {k, length: (s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:"", tgWords: tgWords(s, dw), nt: esc(s.nt)})).join("")}</div>`;
 }
 function wireStory(root, sents){
-  ttsAhead(sents.map(x => x.tg), [...new Set(sents.flatMap(x => tokens(x.tg)))]);   // 🔮 the whole text ahead (js/sound.js)
+  ttsAhead(sents.filter(x => !vidUse(x)).map(x => x.tg), [...new Set(sents.flatMap(x => tokens(x.tg)))]);   // 🔮 the whole text ahead (js/sound.js)
   const btn = root.querySelector("[data-story-play]"), ruBtn = root.querySelector("[data-story-ru]"), gloss = root.querySelector(".gloss");
   storyRun++;
   storyCtx = {root, sents, btn, label: btn.textContent};
@@ -77,7 +87,7 @@ function wireStory(root, sents){
       say(w.dataset.w);
     });
   });
-  root.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>{ stopStory(); markPlaying(+b.dataset.say); say(sents[+b.dataset.say].tg); });
+  root.querySelectorAll("[data-say]").forEach(b=>b.onclick=()=>{ stopStory(); markPlaying(+b.dataset.say); saySent(sents[+b.dataset.say]); });
   root.querySelectorAll("[data-ru]").forEach(b=>b.onclick=()=>{
     const nt = b.parentElement.querySelector(".sru"); nt.classList.toggle("hidden"); b.classList.toggle("on", !nt.classList.contains("hidden"));
   });
@@ -102,12 +112,12 @@ function renderRead(){
 function renderLearn(s){
   $("#stage").innerHTML = t("play.exercises.novoePredlozhenieNazhimaySlova", {sceneHTML: sceneHTML(s), tgWords: tgWords(s, dueWords()), nt: esc(s.nt), note: s.note?`<div class="note">💡 ${esc(s.note)}</div>`:""});
   wireScene(); wireWords(s); fillDueLegend();
-  $("#sayBtn").onclick = ()=>say(s.tg);
-  $("#slowBtn").onclick = ()=>say(s.tg, true);
+  $("#sayBtn").onclick = ()=>saySent(s);
+  $("#slowBtn").onclick = ()=>saySent(s, true);
   $("#nextBtn").onclick = advance;
   $("#nextBtn").focus();
   applySoundUI();
-  say(s.tg);   // new phrase → play it right away (unless sound is off)
+  saySent(s);   // new phrase → play it right away (unless sound is off)
 }
 
 // ---------- match: "🔗 Соедини пары" — the words of ONE sentence ↔ their translations + 1–2 decoys ----------
@@ -169,8 +179,8 @@ function renderMatch(s){
   const decoys = s.matchDecoys || matchDecoys(s, G.pack.sentences, pairs);   // review / warm-up: chosen when the round was made
   const right = shuffle([...pairs.map((p, k) => ({tr: p.tr, k})), ...decoys.map(tr => ({tr, k: -1}))]);
   $("#stage").innerHTML = t("play.exercises.soediniParyPovtoritMedlenno", {length: (s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:"", tg: esc(s.tg), join: pairs.map((p, k) => `<button class="mt lt-t" data-k="${k}">${esc(p.w)}</button>`).join(""), join2: right.map((r, j) => `<button class="mt" data-j="${j}">${esc(r.tr)}</button>`).join("")});
-  $("#mSay").onclick = () => say(s.tg);
-  $("#mSlow").onclick = () => say(s.tg, true);
+  $("#mSay").onclick = () => saySent(s);
+  $("#mSlow").onclick = () => saySent(s, true);
   applySoundUI();
   let selL = null, selR = null, done = 0;
   const wrong = [], wrongL = new Set();   // wrongL: the Lithuanian words of the pairs joined wrong (📖 Словарь)
@@ -195,7 +205,7 @@ function renderMatch(s){
   const finish = () => {
     R.filter(b => !b.disabled).forEach(b => { b.classList.add("extra"); b.disabled = true; });   // the decoys: faded, "лишние"
     $("#mLeftNote").textContent = wrong.length ? t("play.exercises.vseParyNaydenyByli") : decoys.length ? t("play.exercises.vseParyNaydenyZacherknutye") : t("play.exercises.vseParyNaydeny");
-    say(s.tg);
+    saySent(s);
     const ws = {}; pairs.forEach((p, k) => { const w = norm(p.w); if (w) ws[w] = wsWorst(ws[w], wrongL.has(k) ? "bad" : "ok"); });
     // the words answered wrong now → red wavy in the solution line (bad = their indexes in tokens(), not the pairs' k)
     const bad = [...wrongL].map(k => pairs[k].i);
@@ -242,7 +252,7 @@ function renderBuild(s, step){
     const got = picked.map(i=>tiles[i]).join(" ");
     const ok = norm(got)===norm(s.tg);
     document.querySelectorAll("#stage .tile").forEach(b=>b.disabled=true);
-    $("#checkBtn").remove(); say(s.tg);
+    $("#checkBtn").remove(); saySent(s);
     // i18n-ignore: stored grade kind
     grade(s, ok?"ok":"bad", "сборка", got, 0, null, phraseWordRes(s.tg, ok ? "ok" : "bad", got), ok ? null : wrongWordIdx(got, s.tg));
   };
@@ -331,7 +341,7 @@ function renderType(s){
     if (norm(v)===norm(target.w)) res = "ok";
     else if (v && plain(v)===plain(target.w)) res = "meh";
     inp.disabled = true; ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#letters","#typeHint"].forEach(q=>{const e=$(q); if(e) e.remove()});
-    say(s.tg);
+    saySent(s);
     // the answer line marks the word that was asked — not the whole phrase
     // i18n-ignore: keyboard layout / stored grade kind: data
     grade(s, res, "впиши «"+target.w+"»", v||"(не знаю)", hints && res!=="bad" ? hints : 0, [target.i],
@@ -382,7 +392,7 @@ function renderTranslate(s){
     if (order) res = "meh";
     inp.disabled = true; inp.classList.add(res);
     ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#typeHint"].forEach(q => { const e = $(q); if (e) e.remove(); });
-    say(s.tg);   // the sound only now, together with the answer
+    saySent(s);   // the sound only now, together with the answer
     // i18n-ignore: keyboard layout / stored grade kind: data
     grade(s, res, "перевод «" + s.nt + "»", v || "(не знаю)", hints && res !== "bad" ? hints : 0, null,
           phraseWordRes(s.tg, hints && res !== "bad" ? "meh" : res, v), res === "bad" && v ? wrongWordIdx(v, s.tg) : null);
@@ -455,8 +465,8 @@ function renderListen(s){
   });
   wireLetterKeys(() => last);
   // after 🔊 / 🐢 the cursor goes back to the field — the player keeps typing what they just heard
-  $("#lSay").onclick = () => { say(s.tg); if (!last.disabled) last.focus(); };
-  $("#lSlow").onclick = () => { say(s.tg, true); if (!last.disabled) last.focus(); };
+  $("#lSay").onclick = () => { saySent(s); if (!last.disabled) last.focus(); };
+  $("#lSlow").onclick = () => { saySent(s, true); if (!last.disabled) last.focus(); };
   inputs[0].focus();
   const check = (skip) => {
     const vals = inputs.map(x => skip ? "" : x.value.trim());
@@ -464,7 +474,7 @@ function renderListen(s){
     const res = res1.includes("bad") ? "bad" : res1.includes("meh") ? "meh" : "ok";
     inputs.forEach((x, i) => { x.disabled = true; x.classList.add(res1[i]); });
     ["#checkBtn","#skipBtn","#ltkeys","#noListenBtn","#typeHint"].forEach(q => { const e = $(q); if (e) e.remove(); });
-    say(s.tg);
+    saySent(s);
     // blanks → the answer line marks the words that were asked; a short phrase was typed whole → nothing marked
     // 📖 each gap on its own; a short phrase typed whole — word by word
     const ws = {};
@@ -476,7 +486,7 @@ function renderListen(s){
   };
   $("#checkBtn").onclick = () => check(false);
   $("#skipBtn").onclick = () => check(true);
-  say(s.tg);   // the phrase plays at once
+  saySent(s);   // the phrase plays at once
 }
 // 🔇 "Не могу сейчас слушать": listening off for an hour; this step and every not answered listening step of the
 // lesson / review become build / type; the step is drawn again. "Включить" (listenResume) turns it back on.
