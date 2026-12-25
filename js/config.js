@@ -12,3 +12,5 @@ let CURRENT_COURSE = (() => { try { const c = JSON.parse(localStorage.getItem("l
 const CLOUD_URL = "https://europe-central2-lt-quest-9489c.cloudfunctions.net/api";
 // Свой голос — Ingutė (Piper) на Firebase (tts/, codebase "tts"). Звучит только в курсе с ttsOwn (js/langs/); сейчас ни в одном — везде Google.
 const TTS_OWN_URL = "https://europe-central2-lt-quest-9489c.cloudfunctions.net/tts/translate_tts";
+// 🎙 Записанная озвучка главы (js/recvoice.js, tools/mkvoice.py): откуда брать mp3. Пусто → главу тоже читает Google.
+const REC_URL = "voice/";

@@ -96,35 +96,37 @@ function sayChunk(text, slow){
     const done = () => { if (fin) return; fin = true; clearTimeout(t); clearTimeout(retry); if (chunkDone === done) chunkDone = null; resolve(); };
     chunkDone = done;
     const t = setTimeout(done, 40000);   // a piece that never reports its end (≤200 characters, slow: ~25 s)
+    const rec = recUrl(text), ck = rec || text;   // 🎙 a recording of this phrase / word (js/recvoice.js)
     const ownOk = !!TTS_OWN && !!TTS_OWN_VOICE;   // own voice only where the course has one (Ingutė: lt); others: Google only
     const keyOwn = ownOk ? ttsKeyFor(true, text) : null, keyG = ttsKeyFor(false, text);
     // own voice: when it is up, or when this piece is already in the voice cache (plays offline too)
     const useOwn = ownOk && (Date.now() >= ownDownUntil || ttsKnown.has(keyOwn));
     // Google paused after an error: only what is in the voice cache still plays from it (also offline), the rest is silent
-    saySilent = !useOwn && Date.now() < gttsBrokenUntil && !ttsKnown.has(keyG);
+    saySilent = !rec && !useOwn && Date.now() < gttsBrokenUntil && !ttsKnown.has(keyG);
     if (saySilent) return done();
     // being fetched ahead right now (ttsAhead) → wait for it instead of asking the server a second time
-    const pend = useOwn && aheadPending.get(keyOwn);
+    const pend = !rec && useOwn && aheadPending.get(keyOwn);
     if (pend) return void pend.then(() => { if (!fin) start(); });
     start();
     function start(){
-    // the attempts in order: [own] → Google → Google again after TTS_RETRY_MS
-    const steps = (useOwn ? [{own: true}] : []).concat([{own: false}, {own: false, again: true}]);
+    // the attempts in order: [🎙 recording] → [own] → Google → Google again after TTS_RETRY_MS
+    const steps = (rec ? [{rec: true}] : []).concat(useOwn ? [{own: true}] : [], [{own: false}, {own: false, again: true}]);
     const play = n => {
-      const st = steps[n], own = st.own, again = !!st.again, key = own ? keyOwn : keyG;
-      let a = n ? null : ttsCache.get(text);
+      const st = steps[n], own = !!st.own, again = !!st.again, key = own ? keyOwn : keyG;
+      let a = n ? null : ttsCache.get(ck);
       if (!a){   // the retry: a fresh URL, so no HTTP cache gives the failed answer back (the voice-cache key is the same)
-        a = new Audio(own ? TTS_OWN + "?tl=" + LANG.tts + "&v=" + TTS_OWN_VOICE + "&q=" + encodeURIComponent(text)
+        a = new Audio(st.rec ? rec : own ? TTS_OWN + "?tl=" + LANG.tts + "&v=" + TTS_OWN_VOICE + "&q=" + encodeURIComponent(text)
           : TTS_URL + "?ie=UTF-8&tl=" + LANG.tts + "&client=tw-ob&q=" + encodeURIComponent(text) + (again ? "&r=" + Date.now() : ""));
         a.preload = "auto";
-        ttsCache.set(text, a);
+        ttsCache.set(st.rec ? ck : text, a);
       }
       ttsAudio = a;
       a.currentTime = 0;
       a.playbackRate = slow ? 0.7 : 1;   // 🐢 = the same sound (and the same cache entry), only slower
       let failed = false;
       const fail = () => {
-        if (failed || fin) return; failed = true; ttsCache.delete(text);
+        if (failed || fin) return; failed = true; ttsCache.delete(st.rec ? ck : text);
+        if (st.rec){ recFail(rec); return play(n + 1); }   // → the usual voice at once
         if (a.error) ttsForget(key);                 // bad / empty answer: never kept
         if (own){ ownDownUntil = Date.now() + TTS_OWN_PAUSE_MS; return play(n + 1); }   // → Google at once
         if (!again){ retry = setTimeout(() => { if (!fin) play(n + 1); }, TTS_RETRY_MS); return; }
@@ -134,7 +136,7 @@ function sayChunk(text, slow){
       };
       a.onerror = fail;
       a.onended = done;
-      a.onplaying = () => ttsPlaying(key);
+      a.onplaying = () => { if (!st.rec) ttsPlaying(key); };
       a.play().catch(e => {
         if (e.name === "NotAllowedError") done();        // no autoplay before a click: silence, nothing to wait for
         else if (e.name !== "AbortError") fail();
