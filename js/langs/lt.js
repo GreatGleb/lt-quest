@@ -41,7 +41,7 @@ window.LANGS.lt = {
   name: "Lietuvių",
   flag: "🇱🇹",
   tts: "lt",
-  ttsOwn: "ingute-x2.r2",   // Ingutė, 2× slower (tts/engine.py VOICES); .r2 = new cache keys after a recipe change
+  ttsOwn: "",   // 2026-12-25: back to the Google voice. Our Ingutė (2× slower, tts/engine.py VOICES) again = ttsOwn: "ingute-x2.r2"
   translateCode: "lt",
   sortLocale: "lt",
   letters: "ąčęėįšųūž",

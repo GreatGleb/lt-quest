@@ -1,17 +1,18 @@
 // LT Quest — sound: own voice Ingutė, then Google voice (retry, then silence — no browser voice), sound mode
 
 // ---------- TTS ----------
-// First our own voice: Ingutė (Piper, our server tts/ — js/config.js TTS_OWN_URL; same URL contract as Google's).
+// Since 2026-12-25 every course speaks with Google's voice only. A course with ttsOwn (js/langs/) has our own voice first:
+// Ingutė (Piper, our server tts/ — js/config.js TTS_OWN_URL; same URL contract as Google's).
 // It fails → the same piece at once from Google, and for TTS_OWN_PAUSE_MS every piece goes straight to Google.
 // Then the Google Translate voice (unofficial endpoint; needs no Referer → <meta name="referrer" content="no-referrer">).
 // The browser's own voice is NOT used: for Lithuanian it is mostly another language reading the letters — worse than
 // silence. Google fails → one more try after TTS_RETRY_MS; fails again → this piece stays silent, one toast, and for
 // TTS_PAUSE_MS only the cached phrases play (no requests), then Google is tried again.
 const TTS_URL = window.LTQ_TTS_URL || "https://translate.google.com/translate_tts";   // tests: a local fake
-// tests: LTQ_TTS_URL alone = the fake is the only voice (as before); LTQ_TTS_OWN = a fake own voice
+// tests: LTQ_TTS_URL alone = the fake is the only voice (as before); LTQ_TTS_OWN = a fake own voice, LTQ_TTS_OWN_VOICE = its name
 const TTS_OWN = window.LTQ_TTS_OWN !== undefined ? window.LTQ_TTS_OWN
   : window.LTQ_TTS_URL ? "" : (typeof TTS_OWN_URL === "string" ? TTS_OWN_URL : "");
-const TTS_OWN_VOICE = LANG.ttsOwn || "", TTS_OWN_PAUSE_MS = 60 * 1000;
+const TTS_OWN_VOICE = window.LTQ_TTS_OWN_VOICE || LANG.ttsOwn || "", TTS_OWN_PAUSE_MS = 60 * 1000;
 let ownDownUntil = 0;
 // the cache key carries the voice: a sound of Google never stands in for Ingutė's (and old Google sounds don't stay)
 const ttsKeyFor = (own, text) => ttsKey(own ? LANG.tts + "@" + TTS_OWN_VOICE : LANG.tts, text);

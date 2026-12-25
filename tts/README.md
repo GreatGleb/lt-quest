@@ -1,5 +1,7 @@
 # tts/ — свой голос LT Quest: Ingutė (Piper)
 
+**С 2026-12-25 сайт говорит голосом Google**, этот сервер не используется. Вернуть Ингуте: `ttsOwn: "ingute-x2.r2"` в `js/langs/lt.js`.
+
 Отдельная функция Firebase (codebase `tts`, Python 3.12, europe-central2) с тем же URL-контрактом, что у Google:
 
     GET https://europe-central2-lt-quest-9489c.cloudfunctions.net/tts/translate_tts?tl=lt&v=ingute&q=<текст>  →  audio/mpeg
