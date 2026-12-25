@@ -231,7 +231,7 @@ function vidStep(step){
   vidBox(true, story);
   vidMsg("");
   // a video may have the phrase written in the picture → before an answer it is not moved there
-  const step0 = step, hides = !story && EXERCISE[step.type] && step.type !== "match";
+  const step0 = step, hides = !story && EXERCISE[step.type] && step.type !== "match" && !stepDone();
   const same = VID.id === v.id && VID.ok;                    // a video just put in is not moved: seekTo would start it by itself
   vidLoad(v.id).then(() => {        // the picture of this phrase, if the video already ran and stands still now
     if (same && !hides && G && G.queue && G.queue[G.pos] === step0 && !VID.end && vidState() === 2) VID.p.seekTo(v.a, true);

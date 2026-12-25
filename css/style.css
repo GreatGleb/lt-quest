@@ -236,6 +236,16 @@ body[data-screen=play] header{display:none}
 .stage-card{position:relative;display:flex;flex-direction:column;padding:18px 16px 16px;box-shadow:0 3px 0 var(--edge)}
 #stage{flex:1;display:flex;flex-direction:column}
 .stage-grow{flex:1}
+/* an answered exercise opened again: the player's own answer (js/play.js drawAnswered) */
+.av-label{font-size:13px;font-weight:700;color:var(--muted);margin:14px 0 6px}
+.av{font-size:20px;font-weight:700;overflow-wrap:anywhere}
+.av-gap{border-bottom:2px solid;padding:0 4px}
+.av-gap.ok{color:var(--ok-text)} .av-gap.meh{color:var(--meh-text)} .av-gap.bad{color:var(--bad-text)}
+.av-tiles{display:flex;flex-wrap:wrap;gap:8px}
+.av-tile{border-radius:var(--r-sm);padding:7px 12px;font-size:18px}
+.av-tile.ok{background:var(--ok-soft);color:var(--ok-text)} .av-tile.meh{background:var(--meh-soft);color:var(--meh-text)} .av-tile.bad{background:var(--bad-soft);color:var(--bad-text)}
+.av-pair{display:flex;gap:8px;font-size:16px;line-height:1.6;font-weight:500}
+.av-pair > :first-child{flex:none} .av-pair.ok > :first-child{color:var(--ok-text)} .av-pair.bad{color:var(--bad-text)}
 #stage > .warm-chip,#stage > .linkbtn{align-self:flex-start}
 .stage-card h2{font-size:22px;margin:2px 0 14px}
 html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-area-inset-bottom))}

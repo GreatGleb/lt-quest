@@ -217,13 +217,61 @@ function next(){
   if (step.type === "listen" && !listenOn() && !G.answers[G.pos]) listenFallback(step);   // 🔇 / paused → build / type
   vidStep(step);                             // 🎬 the video of this step (js/video.js)
   fitStage();
-  drawStep(step, G.pos);
+  const view = stepDone();
+  if (view) drawAnswered(step, G.pos); else drawStep(step, G.pos);
   if (step.type !== "read") ttsAheadQueue(G.queue, G.pos);   // 🔮 the sounds of the steps ahead (js/sound.js); a story: wireStory
   const prev = G.answers[G.pos];
-  if (prev && EXERCISE[step.type]){
-    $("#stage").insertAdjacentHTML("afterbegin", t("play.play.tyUzheOtvechalZdes", {res: prev.res==="ok"?t("play.play.verno"):prev.res==="meh"?t("play.play.pochti"):t("play.play.oshibka")}));
-  }
+  if (prev && !view && EXERCISE[step.type]) $("#stage").insertAdjacentHTML("afterbegin", t("play.play.tyUzheOtvechalZdes", {res: resName(prev.res)}));
   settleStage();
+}
+const resName = r => r === "ok" ? t("play.play.verno") : r === "meh" ? t("play.play.pochti") : t("play.play.oshibka");
+// ---------- an answered exercise opened again: first HOW it was answered, «🔁 Пройти заново» draws the exercise ----------
+// G.redo = the queue index being passed again (cleared by any move and by the new answer; not saved: a reload shows the
+// result). The old answer stays until the new one is given.
+const stepDone = () => !!(G && G.answers && G.answers[G.pos] && G.queue[G.pos] && EXERCISE[G.queue[G.pos].type] && G.redo !== G.pos);
+/** The player's answer of a step: "" = «Не знаю», null = unknown (a right answer of an attempt saved before `got`).
+ *  Answers with a mistake saved before `got` have it inside err: `вид: «ответ»` + a suffix. */
+function answerGot(a){
+  if (a.got != null) return a.got;
+  // i18n-ignore: the stored text of grade()
+  const m = /^.*?: (?:ответил )?«([^]*)»(?: с подсказкой| — забыл диакритику)?$/.exec(String(a.err || "").replace(/^впиши «.*?»: /, "впиши: "));
+  return !m ? null : m[1] === "(не знаю)" ? "" : m[1];
+}
+function answeredHTML(step, a){
+  const s = step.s, got = answerGot(a), words = tokens(s.tg);
+  const dunno = `<span class="muted">${t("play.play.neZnayu")}</span>`;
+  if (step.type === "match"){                 // the wrong pairs the player tried, then the right ones
+    const row = (cls, l, r) => `<div class="av-pair ${cls}"><span>${cls === "bad" ? "✗" : "✓"}</span><b>${esc(l)}</b><span>→ ${esc(r)}</span></div>`;
+    return (a.err && got ? got.split("; ") : []).map(p => { const k = p.indexOf(" → "); return row("bad", p.slice(0, k), p.slice(k + 3)); }).join("")
+      + matchWords(s).map(p => row("ok", p.w, p.tr)).join("");
+  }
+  const cls = a.res;
+  if (a.marks && a.marks.length && (step.type === "type" || step.type === "listen")){   // the phrase with the answer in its gaps
+    const vals = got == null ? a.marks.map(i => words[i]) : a.marks.length === 1 ? [got] : got.split(" … ");
+    return `<div class="tg tw">${twPhrase(s.tg, (k, part) => {
+      const n = a.marks.indexOf(k);
+      if (n < 0) return null;
+      const v = (vals[n] || "").trim(), w = words[k];
+      const c = norm(v) === norm(w) ? (a.hint ? "meh" : "ok") : v && plain(v) === plain(w) ? "meh" : "bad";
+      return `<span class="av-gap ${c}">${v ? esc(v) : "—"}</span>${esc((part.match(/[.,!?;:…"»“)]+$/) || [""])[0])}`;
+    })}</div>${got === "" ? dunno : ""}`;
+  }
+  const text = got == null ? (a.res === "ok" ? s.tg : "") : got;
+  if (!text) return got === "" ? dunno : "";
+  return step.type === "build" ? `<div class="av-tiles">${text.split(" ").map(w => `<span class="av-tile ${cls}">${esc(w)}</span>`).join("")}</div>`
+                               : `<div><span class="av-gap ${cls}">${esc(text)}</span></div>`;
+}
+function drawAnswered(step, i){
+  const s = step.s, a = G.answers[i], mine = answeredHTML(step, a), fit = (G.sceneFit || {})[stepFitId(step, i)];
+  $("#stage").innerHTML = `<div class="task">${STEP_ICON[step.type]} ${STEP_NAME[step.type]}</div>${fit === "none" ? "" : sceneHTML(s)}
+    <div class="nt" style="color:var(--text)">${esc(s.nt)}</div><div class="stage-grow"></div>
+    ${mine ? `<div class="av-label">${t("play.play.tvoyOtvet")}</div><div class="av" id="avMine">${mine}</div>` : ""}<div id="fb"></div>`;
+  if (fit === "low") $("#stage > .scene").classList.add("low");
+  wireScene();
+  warmChip(step, i);
+  showFeedback(s, a, resName(a.res) + (a.hint ? " · " + t("play.play.sPodskazkoy") : ""));
+  $("#fb").insertAdjacentHTML("beforeend", `<div class="row" style="margin-top:10px"><button class="btn ghost small" id="redoBtn">${t("play.play.proytiZanovo")}</button></div>`);
+  $("#redoBtn").onclick = () => { stopSound(); G.redo = G.pos; next(); };
 }
 // step number i of the queue into #stage, with everything over it: 🎧-off bar, warm-up chip, «без XP» note
 // (fitStage draws every step the same way into its hidden copy, so the measured card = the real one)
@@ -348,7 +396,7 @@ function goTo(i){
   // the phrase that is playing is NOT cut off: it plays to the end, or until the next card starts its own sound
   // (say() stops the previous audio itself). A story read-through stops after the current phrase.
   stopStory(); closeSteps();
-  G.pendingAdvance = false;
+  G.pendingAdvance = false; G.redo = null;
   G.pos = Math.max(0, Math.min(i, G.queue.length));
   next();
 }
@@ -525,7 +573,9 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
     wordsRead(s.tg);                            // 📖 «Прочитано» + meetings: words of this phrase (js/vocab.js)
     if (res==="ok" && !hints && combo>=3) comboFlash(combo);
   }
-  G.answers[G.pos] = {res, okd, err};
+  // got / marks (the words of the gaps) / bad / hint: the result is shown again when the player comes back (drawAnswered)
+  G.answers[G.pos] = {res, okd, err, ...(err ? {got: got === "(не знаю)" ? "" : got} : {}), ...(marks ? {marks} : {}), ...(bad && bad.length ? {bad} : {}), ...(hints ? {hint: 1} : {})};   // i18n-ignore
+  G.redo = null;
   if (G.review) reviewAnswered(s, res, hints, prev);   // review mode: the answer goes to SRS
   if (W) warmAnswered(s, res, hints, prev);             // warm-up: the same, inside the lesson
   renderPlaybar();
@@ -533,6 +583,12 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
   closeWordPop();                              // a word card opened before the check: locked, and over the result
   const P = langPraise();   // Я9: in the learned language (js/langs/<code>.js)
   const msg = {ok: P.ok[Math.random()*P.ok.length|0], meh: hints ? t("play.play.estPodskazkoy") : t("play.play.pochtiProverBukvyHvostikami"), bad: P.bad}[res];
+  showFeedback(s, G.answers[G.pos], msg);
+  settleStage();                               // the feedback is in: the card may only grow, the navbar stays put
+}
+// the result under an exercise (a = its answer): right after the check and when the player comes back to it
+function showFeedback(s, a, msg){
+  const {res, marks, bad} = a;
   $("#fb").innerHTML = t("play.play.escheRazMedlennoDalshe2", {res, msg, markedTg: markedTg(s.tg, marks, bad), nt: esc(s.nt), note: s.note&&res!=="ok"?`<div class="sol">💡 ${esc(s.note)}</div>`:""});
   // sound buttons appear only after the answer — before it, hearing the phrase would give the answer away
   $("#sayBtn").onclick = () => saySent(s);
@@ -544,7 +600,6 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
   const shownAt = Date.now();
   $("#contBtn").onclick = e => { if (e.detail === 0 && Date.now() - shownAt < 400) return; advance(); };
   $("#contBtn").focus();
-  settleStage();                               // the feedback is in: the card may only grow, the navbar stays put
 }
 
 function addXP(n){ xp+=n; $("#xp").textContent=xp; if (!CLOUD){ progress.xp=xp; store.set(ckey("ltq_progress"), progress); } } // cloud: XP goes with the step save

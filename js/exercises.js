@@ -552,6 +552,7 @@ function renderListen(s){
 function pauseListening(){
   store.set(LISTEN_PAUSE_KEY, Date.now() + LISTEN_PAUSE_MS);
   if (G) G.queue.forEach((q, i) => { if (q.type === "listen" && !(G.answers && G.answers[i])) listenFallback(q); });
+  if (G) G.redo = null;                          // 🎧 being passed again → back to its result
   stopSound(); saveSession(); next();
 }
 function listenResume(){ store.set(LISTEN_PAUSE_KEY, 0); document.querySelectorAll(".listen-off").forEach(e => e.remove()); }
