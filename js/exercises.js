@@ -115,16 +115,18 @@ async function playStory(from){
   ctx.at = from;
   btn.textContent = t("play.exercises.stop");
   let voice = false;                                       // the browser wants a tap on the video first → the voice says the rest
-  const film = vidStory(sents, from, k => { if (run === storyRun) showPhrase(k); });   // a lesson with a video: it runs through (js/video.js)
-  if (film){
-    const r = await film;
+  for (let k = from; k < sents.length; k++){
     if (run !== storyRun) return;
-    if (r === "blocked"){ vidMsg(t("play.video.tapOnce")); voice = true; }
-    if (r === "ok") ctx.at = null;
-    if (r !== "fail" && r !== "blocked") return stopStory();
-  }
-  for (let k = ctx.at; k < sents.length; k++){
-    if (run !== storyRun) return;
+    // a lesson with a video: it runs through (js/video.js) — from the first phrase at which the video is known to run
+    const film = voice ? null : vidStory(sents, k, i => { if (run === storyRun) showPhrase(i); });
+    if (film){
+      const r = await film;
+      if (run !== storyRun) return;
+      if (r === "blocked"){ vidMsg(t("play.video.tapOnce")); voice = true; }
+      if (r === "ok") ctx.at = null;
+      if (!["fail", "blocked", "late"].includes(r)) return stopStory();
+      k = ctx.at;
+    }
     showPhrase(k);
     await (voice ? say(sents[k].tg) : sayAsync(sents[k]));
     if (run !== storyRun) return;

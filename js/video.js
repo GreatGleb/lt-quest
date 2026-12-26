@@ -8,15 +8,18 @@
 // its box shown and no sheet open, or in the chapter reader (js/reader.js); everywhere else (dictionary) the voice is used.
 // #vidBox stands between the lesson bar and the card. Moving an iframe reloads it → going to the reader and back, the box
 // moves without its player (vidMove), a new one is made there.
+// The voice is the default: until this video has really run in this player (VID.live), a phrase is said by the voice at once and
+// the video is tried meanwhile without sound (vidTry); it ran → the next phrase comes from it. A video that then does not start
+// in 2 s → the voice again, and the video is tried anew. So a stuck YouTube never makes a silence.
 // Trouble (offline, removed, embedding forbidden, start blocked by the browser) → the same phrase by the voice, at once.
 const VID_HOST = window.LTQ_YT_HOST || "https://www.youtube.com";        // tests: a local fake player
-const VID_SLOW = 0.75, VID_DOWN_MS = 60 * 1000, VID_LEAD = 0.04;
-// how long a phrase waits in silence before the voice says it: still loading / the player does nothing (-1, cued) / no answer from YouTube
-const VID_WAIT = window.LTQ_YT_WAIT || 8000, VID_WAIT_START = VID_WAIT / 2, VID_WAIT_LOAD = VID_WAIT * 0.625;
+const VID_SLOW = 0.75, VID_DOWN_S = [5, 5, 5, 60, 300], VID_LEAD = 0.04;
+// how long: a silent try may take in all / a phrase that stopped in its middle / no answer from YouTube / a phrase waits for a video known to run
+const VID_WAIT = window.LTQ_YT_WAIT || 8000, VID_WAIT_START = VID_WAIT / 2, VID_WAIT_LOAD = VID_WAIT * 0.625, VID_WAIT_LIVE = VID_WAIT / 4;
 // Chrome tells about a forbidden start itself (onAutoplayBlocked); Safari / iPhone and others stay silent → there a player that
 // does nothing is taken for one that waits for a tap. In Chrome the same silence means a stuck load: no tap would help
 const VID_TELLS_BLOCK = /Chrome\//.test(navigator.userAgent);
-const VID = {id: "", p: null, ready: null, dead: new Set(), downUntil: 0, fails: 0, ok: false, needTap: false, tapEnd: 0, story: null, end: null, timer: 0, cc: "", quietTill: 0};   // quietTill: just paused by us — the player may still say «playing» for a moment
+const VID = {id: "", p: null, ready: null, dead: new Set(), downUntil: 0, fails: 0, ok: false, needTap: false, tapEnd: 0, story: null, end: null, live: !!window.LTQ_YT_LIVE, sounded: false, waited: 0, timer: 0, cc: "", quietTill: 0};   // quietTill: just paused by us — the player may still say «playing» for a moment
 
 function vidSpan(s){
   const y = s && s.yt;
@@ -61,15 +64,18 @@ function vidLoadApi(){
   p.catch(() => { if (vidApi === p) vidApi = null; });     // the next try asks again
   return p;
 }
+function vidUnknown(){ VID.live = !!window.LTQ_YT_LIVE; VID.waited = 0; }   // not known to run (LTQ_YT_LIVE: tests of the video sound)
+/** the phrase may be asked from the video itself: it has run here, and the browser does not wait for a tap on it */
+const vidSure = v => VID.live && VID.id === v.id && (!VID.needTap || VID_TELLS_BLOCK);
 function vidDrop(){                                          // the player goes away whole (trouble): the next try makes a new one
   vidHalt();
   try { if (VID.p && VID.p.destroy) VID.p.destroy(); } catch(e){}
-  VID.p = null; VID.ready = null; VID.id = ""; VID.cc = ""; VID.ok = false; VID.tapEnd = 0; $("#vidFrame").innerHTML = "";
+  VID.p = null; VID.ready = null; VID.id = ""; VID.cc = ""; VID.ok = false; VID.tapEnd = 0; VID.sounded = false; vidUnknown(); $("#vidFrame").innerHTML = "";
 }
 function vidLoad(id){
   if (VID.id === id && VID.ready) return VID.ready;
   if (VID.ready && VID.ok){                                  // another video (a review): the same player takes it — the tap that
-    vidHalt(); VID.id = id; VID.tapEnd = 0;                  // allowed it to play stays valid, nothing is loaded anew
+    vidHalt(); VID.id = id; VID.tapEnd = 0; vidUnknown();                  // allowed it to play stays valid, nothing is loaded anew
     try { VID.p.cueVideoById({videoId: id}); return VID.ready; } catch(e){}
   }
   if (VID.ready) vidDrop();
@@ -100,13 +106,15 @@ function vidLoad(id){
 }
 // the video can't be played: the box goes away, a phrase waiting for it is said by the voice
 function vidTrouble(){
-  // one dead video says nothing about the others; no YouTube at all → asked again after 1, 5, then every 30 minutes
-  if (!VID.dead.has(VID.id)) VID.downUntil = Date.now() + VID_DOWN_MS * [1, 5, 30][Math.min(VID.fails++, 2)];
+  // one dead video says nothing about the others; a stuck load → asked again 5 s later. Each try may cost a phrase
+  // some seconds of silence → after 3 tries in a row more seldom: 1, then every 5 minutes. The message comes once per row
+  const first = VID.dead.has(VID.id) || !VID.fails;
+  if (!VID.dead.has(VID.id)) VID.downUntil = Date.now() + 1000 * VID_DOWN_S[Math.min(VID.fails++, VID_DOWN_S.length - 1)];
   const end = VID.end; VID.end = null; clearInterval(VID.timer);
   vidDrop();
   // a chapter in the reader with another, working video → the player takes that one
   if (vidInReader() && storyCtx && storyCtx.sents.map(vidSpan).some(vidAlive)) vidReader(storyCtx.sents);
-  else if (vidShown()){ vidBox(false); toast(t("play.video.trouble")); if (!vidInReader() && G && G.queue && G.queue[G.pos]) vidRefit(); }
+  else if (vidShown()){ vidBox(false); if (first) toast(t("play.video.trouble")); if (!vidInReader() && G && G.queue && G.queue[G.pos]) vidRefit(); }
   if (end) end("fail");
 }
 // the card is measured again; the player may be typing in it: the field keeps the focus, the cursor and the phone keyboard
@@ -135,15 +143,21 @@ function vidMove(parent, before){
 
 // ---------- playing a piece ----------
 /** Plays a..b, stops at b. → "ok" played to the end · "cut" something else took over · "blocked" the browser wants a tap on
- *  the video first · "fail" no video. onTick(time) while it plays. */
-function vidPlay(v, slow, onTick){
+ *  the video first · "late" it did not start in time · "fail" no video. onTick(time) while it plays.
+ *  probe: without sound, only to learn whether it runs → "live" as soon as it does. */
+function vidPlay(v, slow, onTick, probe){
   return new Promise(resolve => {
     let over = false, moved = false, since = Date.now(), pinged = 0, t0 = 0, last = [0, 0], stall = 0;
     let ad = false, seen = null, again = 0;                 // YouTube's advert before the video: state -1 while the clock runs (its own, from 0)
-    const rate = slow ? VID_SLOW : 1, wait = VID.needTap ? VID_WAIT / 5 : VID_WAIT_START;
+    const rate = slow ? VID_SLOW : 1, wait = probe ? VID_WAIT - VID.waited : VID_WAIT_LIVE; let hush = false;
     const end = r => { if (over) return; over = true; clearInterval(timer); if (VID.end === end) VID.end = null;
       if (ad && !moved) vidMsg("");
+      // a browser that tells nothing (iPhone) and never let the sound start: it waits for a tap
+      if (r === "late"){ if (!VID_TELLS_BLOCK && !VID.sounded) r = "blocked"; else { vidPause(); vidUnknown(); VID.live = false; } }
+      if (probe && r === "cut" && !ad) VID.waited += Date.now() - since;      // quick taps one after another: the time adds up
+      if (probe && r === "live"){ vidPause(); VID.live = true; VID.waited = 0; }
       if (r === "blocked"){ VID.needTap = true; VID.tapEnd = v.b; vidPause(); VID.quietTill = 0; }   // tapped ▶ later → it still stops after this phrase
+      if (hush) try { VID.p.unMute(); } catch(e){}
       resolve(r); };
     let timer = 0;
     const ready = vidLoad(v.id);                            // first: another video stops what played before — not this piece
@@ -151,6 +165,7 @@ function vidPlay(v, slow, onTick){
     ready.then(() => {
       if (over) return;
       since = Date.now(); t0 = vidTime(); VID.tapEnd = 0;
+      if (probe) try { hush = !VID.p.isMuted(); VID.p.mute(); } catch(e){}
       try { VID.p.setPlaybackRate(rate); VID.p.seekTo(v.a, true); VID.p.playVideo(); } catch(e){ return vidTrouble(); }
       timer = VID.timer = setInterval(() => {
         const st = vidState(), now = vidTime(), ms = Date.now();
@@ -158,23 +173,26 @@ function vidPlay(v, slow, onTick){
           const runs = seen !== null && now > seen && now - seen < 1; seen = now;
           // the old time may still be told for a moment after seekTo: the piece has begun when the time is inside it
           const old = ms - since < 400 && Math.abs(t0 - v.a) > 0.6 && Math.abs(now - t0 - (ms - since) / 1000 * rate) < 0.3;
-          if (st === 1 && !old && now >= v.a - 0.6 && now < v.b){ moved = true; last = [now, ms]; stall = ms; VID.fails = 0; VID.needTap = false; vidMsg(""); vidCaptionsOff(); }
+          if (st === 1 && !old && now >= v.a - 0.6 && now < v.b){ moved = true; last = [now, ms]; stall = ms; VID.fails = 0; vidCaptionsOff();
+            if (probe) return end("live");
+            VID.sounded = true; VID.needTap = false; vidMsg(""); }
           // the advert plays to its end (or the viewer skips it), then comes the phrase; if the video began elsewhere → to the phrase
           else if (runs && (st === -1 || (ad && st === 1))){
             since = ms;
             if (!ad){ ad = true; vidMsg(t("play.video.ad")); }
             else if (st === 1 && ms - again > 2000){ again = ms; try { VID.p.seekTo(v.a, true); } catch(e){} }
           }
-          else if (st === 3){ if (ms - since > VID_WAIT) vidTrouble(); }
+          else if (!probe){ if (ms - since > wait) end("late"); }
+          else if (st === 3){ if (ms - since > wait) vidTrouble(); }
           // the player is there and does nothing: a browser that wants a tap on the video itself (iPhone tells nobody), or a stuck
-          // load → the video goes away (no picture with another voice) and a new player is tried a minute later
+          // load → the video goes away (no picture with another voice) and a new player is tried 5 s later
           else if (ms - since > wait){ if (VID_TELLS_BLOCK && !VID.needTap) vidTrouble(); else end("blocked"); }
           return;
         }
         if (Date.now() - pinged > 15000){ pinged = Date.now(); if (typeof actPing === "function") actPing(); }   // ⏱ listening = activity
         if (st === 2 && VID.story === end) return end("cut");            // the story paused in the player itself: the button is ▶ again
         if (now !== last[0] || st !== 3) stall = ms;
-        else if (ms - stall > VID_WAIT) return vidTrouble();             // the network went away in the middle
+        else if (ms - stall > VID_WAIT_START) return vidTrouble();             // the network went away in the middle
         const ran = now - last[0] <= (ms - last[1]) / 1000 * rate + 0.7;  // it played on (a frozen page) — not a jump by the viewer
         last = [now, ms];
         if (st === 0 || (now >= v.b - VID_LEAD && (now < v.b + 1.5 || ran))){ if (st !== 0) vidPause(); return end("ok"); }
@@ -191,24 +209,40 @@ function vidHalt(){
   if (VID.p && (end || [1, 3].includes(vidState()))) vidPause();
   if (end) end("cut");
 }
+/** the phrase by the voice, now; meanwhile the video is tried without sound */
+function vidVoice(s, slow, v){
+  const said = say(s.tg, slow);                             // first: say() stops the video
+  if (VID.needTap && !VID_TELLS_BLOCK) vidMsg(t("play.video.tapOnce"));
+  else if (!vidSure(v)) vidPlay(v, false, null, true).then(r => { if (r === "blocked") vidMsg(t("play.video.tapOnce")); });
+  return said;
+}
+/** the video went away on this very step / in this chapter and its pause is over → it is back with the next phrase asked */
+function vidBack(s){
+  if (!VID.fails || !$("#vidBox").classList.contains("hidden") || !vidAlive(vidSpan(s))) return;
+  if (vidInReader()) return void (storyCtx && vidReader(storyCtx.sents));
+  if (document.body.dataset.screen === "play" && G && G.queue && G.queue[G.pos]){ vidStep(G.queue[G.pos]); vidRefit(); }
+}
 /** a whole phrase: from the video, else by the voice. Resolves like say(): at its end or when something cut it off. */
 function saySent(s, slow){
+  if (soundMode !== "off") vidBack(s);
   const v = vidUse(s);
   if (!v) return say(s.tg, slow);
   if (soundMode === "off") return Promise.resolve();
+  if (!vidSure(v)) return vidVoice(s, slow, v);
   stopSound();
   const my = sayRun;
   return vidPlay(v, slow || soundMode === "slow").then(r => {
     if (my !== sayRun) return;
     if (r === "blocked") vidMsg(t("play.video.tapOnce"));
+    if (r === "late") return vidVoice(s, slow, v);
     if (r === "blocked" || r === "fail") return say(s.tg, slow);
   });
 }
 /** «▶ Слушать всю историю» with one video for all its phrases: it runs from the first to the last without stops,
- *  the phrase being said is marked. → the result of vidPlay, or null: no such video here */
+ *  the phrase being said is marked. → the result of vidPlay, or null: no such video here, or not known to run yet */
 function vidStory(sents, from, onPhrase){
   const L = sents.map(vidUse);
-  if (!L.length || soundMode === "off" || L.some((v, i) => !v || v.id !== L[0].id || (i && v.a < L[i - 1].a))) return null;
+  if (!L.length || soundMode === "off" || L.some((v, i) => !v || v.id !== L[0].id || (i && v.a < L[i - 1].a)) || !vidSure(L[0])) return null;
   stopSound();
   let cur = -1;
   const p = vidPlay({id: L[0].id, a: L[from].a, b: L[L.length - 1].b}, soundMode === "slow", now => {
@@ -270,7 +304,7 @@ setInterval(() => {
   if (VID.tapEnd && vidTime() >= VID.tapEnd - VID_LEAD){ VID.tapEnd = 0; VID.needTap = false; return vidPause(); }
   if (vidFree === -1 && Date.now() < VID.quietTill) return;
   if (Date.now() - vidFreePing > 15000){ vidFreePing = Date.now(); if (typeof actPing === "function") actPing(); }
-  if (vidFree === -1){ stopStory(); sayRun++; try { if (ttsAudio) ttsAudio.pause(); } catch(e){} endChunk(); vidMsg(""); vidCaptionsOff(); vidFree = -2; }
+  if (vidFree === -1){ VID.live = VID.sounded = true; VID.needTap = false; stopStory(); sayRun++; try { if (ttsAudio) ttsAudio.pause(); } catch(e){} endChunk(); vidMsg(""); vidCaptionsOff(); vidFree = -2; }
   const rd = vidInReader();
   if (rd ? !storyCtx : !G || !G.queue[G.pos] || G.queue[G.pos].type !== "read") return;
   if (vidFree === -2) vidFreeBtn(true);
