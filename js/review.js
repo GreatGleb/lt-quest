@@ -54,13 +54,13 @@ const REVIEW_MODES = {
 // word of a later tier never overtakes an earlier one (wordOrder, 2026-12-16: before, frequent words came first):
 //   1. ⚠️ the last answer on the word was wrong (wsProblem), or only its retry in the same round was right (wsUnproven);
 //   2. had mistakes and isn't fixed yet: < WORDS_FIXED right answers in a row since (not again on the day it was answered);
-//   3. 🔁 due and rare: in ≤ WORDS_RARE phrases;
-//   4. 🔁 the other due words;   5. 🌱 the other words still learned;
+//   3. 🔁 due words (a learned one only when it is in ≤ WORDS_RARE phrases);   5. 🌱 the other words still learned;
 //   6. familiar words (wordStats known: right in many phrases — «mama») even when a phrase of theirs is due, and names
 //      («Lina»): the gap on them teaches little. A real mistake in such a word puts it into 1, but an old one (wsOld —
 //      it could belong to another word of the phrase) doesn't;
 //   7. 🎓 learned — ONLY when the scope has no unlearned word at all; the freshest first.
-// Inside a tier: not answered today first, then more mistakes per phrase, then fewer phrases, then the longest unseen.
+// Inside a tier: not answered today first, then more mistakes per phrase, then fewer MEETINGS (progress.wstat, as «Редкие» in the
+// dictionary; 2026-12-27: was fewer phrases — a word drilled 40 times in one phrase came before one seen 3 times), then the longest unseen.
 // Each word gets WORDS_PER phrases with the gap on it (WORDS_PER_ONE when it is the only word of the scope — several
 // contexts), as far as there are phrases: not shown in this run first, due +, short +, and rather not the only phrase
 // of another word. Each picked card gets
@@ -91,14 +91,14 @@ function wordOrder(scope){
     const a = wsGet(k), easy = x.known || names.has(k), now = x.last === today, rare = x.ph <= WORDS_RARE;
     const tier = (wsProblem(k) && !(easy && wsOld(a))) || wsUnproven(a) ? 1
       : a[1] && !easy && !now && wsStreak(a) < WORDS_FIXED ? 2
-      : due.has(k) && rare && !names.has(k) ? 3
+      : due.has(k) && !names.has(k) && (rare || !easy) ? 3
       : x.learned ? (due.has(k) ? WORDS_FAMILIAR : WORDS_LEARNED)
-      : easy ? WORDS_FAMILIAR : due.has(k) ? 4 : 5;
-    out.push({k, tier, now, ph: x.ph, last: x.last, fresh: x.fresh, learned: x.learned, err: tier <= 2 ? Math.min(5, a[1]) / x.ph : 0});
+      : easy ? WORDS_FAMILIAR : 5;
+    out.push({k, tier, now, seen: a[0], last: x.last, fresh: x.fresh, learned: x.learned, err: tier <= 2 ? Math.min(5, a[1]) / x.ph : 0});
   });
   const left = out.some(o => !o.learned) ? out.filter(o => o.tier < WORDS_LEARNED) : out;
   return left.sort((a, b) => a.tier - b.tier || (a.tier === WORDS_LEARNED ? b.fresh.localeCompare(a.fresh)
-    : a.now - b.now || b.err - a.err || a.ph - b.ph || a.last.localeCompare(b.last)));
+    : a.now - b.now || b.err - a.err || a.seen - b.seen || a.last.localeCompare(b.last)));
 }
 /** phrases for the words, in their order: cards + focus. skip — phrases not to take; max — phrases per word. */
 function wordCards(order, skip, max = WORDS_PER){
