@@ -9,7 +9,7 @@
 // #vidBox stands between the lesson bar and the card. Moving an iframe reloads it → going to the reader and back, the box
 // moves without its player (vidMove), a new one is made there.
 // The voice is the default: until this video has really run in this player (VID.live), a phrase is said by the voice at once and
-// the video is tried meanwhile without sound (vidTry); it ran → the next phrase comes from it. A video that then does not start
+// the video is tried without sound: as soon as the step is open (vidAhead), else beside the voice; it ran → phrases come from it. A video that then does not start
 // in 2 s → the voice again, and the video is tried anew. So a stuck YouTube never makes a silence.
 // Trouble (offline, removed, embedding forbidden, start blocked by the browser) → the same phrase by the voice, at once.
 const VID_HOST = window.LTQ_YT_HOST || "https://www.youtube.com";        // tests: a local fake player
@@ -216,6 +216,11 @@ function vidVoice(s, slow, v){
   else if (!vidSure(v)) vidPlay(v, false, null, true).then(r => { if (r === "blocked") vidMsg(t("play.video.tapOnce")); });
   return said;
 }
+/** nothing was asked to sound yet: the video is tried without sound ahead → the first phrase may already come from it */
+function vidAhead(v){
+  if (soundMode === "off" || !vidShown() || VID.id !== v.id || VID.end || VID.live || VID.needTap || [1, 3].includes(vidState())) return;
+  vidPlay(v, false, null, true).then(r => { if (r === "blocked") vidMsg(t("play.video.tapOnce")); });
+}
 /** the video went away on this very step / in this chapter and its pause is over → it is back with the next phrase asked */
 function vidBack(s){
   if (!VID.fails || !$("#vidBox").classList.contains("hidden") || !vidAlive(vidSpan(s))) return;
@@ -272,7 +277,10 @@ function vidStep(step){
   const step0 = step, hides = !story && EXERCISE[step.type] && step.type !== "match" && !stepDone();
   const same = VID.id === v.id && VID.ok;                    // a video just put in is not moved: seekTo would start it by itself
   vidLoad(v.id).then(() => {        // the picture of this phrase, if the video already ran and stands still now
-    if (same && !hides && G && G.queue && G.queue[G.pos] === step0 && !VID.end && vidState() === 2) VID.p.seekTo(v.a, true);
+    if (!G || !G.queue || G.queue[G.pos] !== step0 || VID.end) return;
+    // before an answer another place of the video is tried: the picture or the captions could show the phrase
+    if (!VID.live){ if (!hides) vidAhead(v); else if (v.a > 10) vidAhead({id: v.id, a: 0, b: 5}); }
+    else if (same && !hides && vidState() === 2) VID.p.seekTo(v.a, true);
   }, () => {});
 }
 // «📖 Читать всю главу» (js/reader.js): the video over the text, as in a lesson. null = the reader is closed
@@ -281,7 +289,7 @@ function vidReader(sents){
   const v = sents.map(vidSpan).find(vidAlive);
   if (!v) return vidReader(null);
   vidMove($(".reader-card"), $("#readerBody")); vidBox(true); vidMsg("");
-  vidLoad(v.id).catch(() => {});
+  vidLoad(v.id).then(() => { if (vidInReader()) vidAhead(v); }, () => {});
 }
 function vidLeave(){ vidHalt(); vidBox(false); vidMsg(""); }   // another screen (js/home.js show)
 
