@@ -36,6 +36,8 @@ I18N.add("ru", {
   "core.index.poryadok": "Порядок",
   "core.index.dateDobavleniyaSlovar": "по дате добавления в словарь",
   "core.index.novye": "Новые",
+  "core.index.rezheVstrechalis": "сначала слова, которые ты видел меньше всего раз",
+  "core.index.redkie": "Редкие",
   "core.index.ya2": "А–Я",
   "core.index.vstavUrokOtChatgpt": "Вставь урок от ChatGPT — или просто {tgNom} текст истории",
   "core.index.jsonOtChatgptMozhno": "JSON от ChatGPT (можно прямо с ```json ... ```) — или просто текст истории на {tgPrep}: первая короткая строка станет названием, перевод сделает Google.",

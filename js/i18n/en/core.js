@@ -42,6 +42,8 @@ I18N.add("en", {
   "core.index.poryadok": "Order",
   "core.index.dateDobavleniyaSlovar": "by date added to the dictionary",
   "core.index.novye": "Newest",
+  "core.index.rezheVstrechalis": "words you have seen the fewest times first",
+  "core.index.redkie": "Least seen",
   "core.index.ya2": "A–Z",
   "core.index.vstavUrokOtChatgpt": "Paste a lesson from ChatGPT — or just a {tgNom} story text",
   "core.index.jsonOtChatgptMozhno": "JSON from ChatGPT (you can paste it with ```json ... ```) — or just a story text in {tgNom}: the first short line becomes the title, Google does the translation.",

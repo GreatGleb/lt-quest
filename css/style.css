@@ -813,6 +813,7 @@ body[data-screen=play] .toast.out{transform:translateY(-10px) scale(.98)}
 .dw-ph-ru{font-size:14px;margin-top:2px;overflow-wrap:anywhere}
 .dw-ph-more{font-size:13px;margin-top:6px}
 .dw-meet{font-size:14px;font-weight:600;margin-bottom:8px;display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.dw-seen{font-size:14px;font-weight:600;margin:0 0 8px}
 .dw-note{font-size:14px;font-weight:600;color:var(--muted);margin:0 0 8px}   /* как подпись .due-done на главной (и .dw-meet) */
 .dict-more{margin-top:10px;align-self:center}
 .dict-empty{padding:10px 0}
@@ -942,6 +943,7 @@ header .pill:not(#mePill){padding:0 10px}
 #lessonSort:active{transform:none}
 #dictSearch{min-height:48px!important}
 .dict-tools .seg-sw{align-self:stretch;align-items:center}
+@media (max-width:520px){ .dict-tools{flex-wrap:wrap} .dict-tools #dictSearch{flex:1 1 100%} .dict-tools .seg-sw{flex:1 1 100%} .dict-tools .seg-sw button{flex:1 1 0} }   /* three orders: the search gets its own line */
 
 /* ---- one hierarchy: card (surface) → row (surface-2) → helper line (text only) ---- */
 /* titles: up to 2 lines, ellipsis at the end of the 2nd line; meta lines never leave one word alone */

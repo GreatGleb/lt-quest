@@ -21,7 +21,9 @@
 // - Word translation: s.words of lessons already in the browser (no extra requests); none → «—».
 // - 📖 «Встретилось в N фразах»: how many distinct phrases contain this exact form (one per phrase, repeats not counted).
 // - Order: «Новые» (default — by the date the word came into the dictionary: the first finished lesson with it, ISO
-//   time, then its phrase's place in that lesson and its place in the phrase; no session → the SRS card day) or «А–Я»;
+//   time, then its phrase's place in that lesson and its place in the phrase; no session → the SRS card day), «Редкие»
+//   (the fewest meetings first — progress.wstat, js/vocab.js: every time the word was read / answered, so one phrase
+//   trained 30 times = 30; a tie → the newest) or «А–Я»;
 //   kept in ltq_dictsort.
 // - Phrases of a word: newest first — date of a phrase = the latest of its SRS card (last answer / added),
 //   progress.sentences[lt].last and the lesson sessions that had it (progress.sessions[].results), all ISO.
@@ -215,7 +217,7 @@ function dictBuild(){
   out.forEach(e => {
     if (!e.nt) e.nt = anyGloss.get(e.k) || "";
     e.phrases.sort((a, b) => String(b.when).localeCompare(String(a.when)));
-    e.when = e.phrases[0].when; e.n = e.phrases.length; e.problem = wsProblem(e.k);
+    e.when = e.phrases[0].when; e.n = e.phrases.length; e.problem = wsProblem(e.k); e.seen = wsGet(e.k)[0];
     e.stage = e.problem ? "problem" : e.due ? "due" : e.learned ? "learned" : "learning";
     e.plain = plain(e.k); e.ntLow = e.nt.toLowerCase();
     const sh = shows.get(e.k); e.disp = named.get(e.k) || (sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
@@ -224,7 +226,10 @@ function dictBuild(){
 }
 const dictAbc = (a, b) => a.k.localeCompare(b.k, LANG.sortLocale);
 // «Новые»: by the moment the word came into the dictionary, the newest on top (later in the same lesson = newer)
-const dictSort = list => list.sort(dict.sort === "abc" ? dictAbc : (a, b) => String(b.added).localeCompare(String(a.added)) || dictAbc(a, b));
+const dictNew = (a, b) => String(b.added).localeCompare(String(a.added)) || dictAbc(a, b);
+// «Редкие»: the words the player has seen the fewest times on top
+const dictRare = (a, b) => a.seen - b.seen || dictNew(a, b);
+const dictSort = list => list.sort(dict.sort === "abc" ? dictAbc : dict.sort === "rare" ? dictRare : dictNew);
 const dictIn = (e, stage) => stage === "all" || (stage === "learned" ? e.learned : stage === "learning" ? !e.learned : e[stage]);
 function dictCounts(words){
   const n = {all: 0, learned: 0, learning: 0, problem: 0, due: 0};
@@ -350,7 +355,9 @@ $("#dictSort").querySelectorAll("button").forEach(b => b.onclick = () => {
   dictSort(dict.words); dictSortUI(); dictFilter();
 });
 const dictInPhrases = n => `${tn("words.dict.frazah", n, {n: fmtNum(n)})}`;
-const dictRow = e => t("words.dict.text", {k: esc(e.k), disp: esc(e.disp || e.k), nt: e.nt ? "" : " none", nt2: esc(e.nt || "—"), dictInPhrases: dictInPhrases(e.n), phrases: tn("words.dict.fraz", e.n, {n: fmtNum(e.n)}), stage: e.stage, v: dictBadgeTitle(e.stage), v2: DICT_BADGE[e.stage]});
+const dictRow = e => t("words.dict.text", {k: esc(e.k), disp: esc(e.disp || e.k), nt: e.nt ? "" : " none", nt2: esc(e.nt || "—"), ...(dict.sort === "rare"   // «Редкие»: the number the order goes by, instead of «N фраз»
+  ? {nTitle: t("words.dict.seenTitle"), phrases: "👁 " + fmtNum(e.seen)}
+  : {nTitle: t("words.dict.inPhrases", {dictInPhrases: dictInPhrases(e.n)}), phrases: tn("words.dict.fraz", e.n, {n: fmtNum(e.n)})}), stage: e.stage, v: dictBadgeTitle(e.stage), v2: DICT_BADGE[e.stage]});
 // draws the rows from `from` to dict.shown, then the «Показать ещё» sentinel if there is more
 function dictMore(from){
   const box = $("#dictList");
@@ -416,7 +423,7 @@ function dictToggle(row){
   const e = dict.list.find(x => x.k === k); if (!e) return;
   const ph = e.phrases.slice(0, 3), more = e.phrases.length - ph.length;
   w.insertAdjacentHTML("beforeend", t("words.dict.vstretilos", {dictInPhrases: dictInPhrases(e.n), dictTrainable: dictTrainable(e)
-      ? t("words.dict.trenirovatSlovo", {k: esc(k)}) : "", dictNote: dictNote(e), join: ph.map(p => dictPhrase(p, k)).join(""), more: more > 0
+      ? t("words.dict.trenirovatSlovo", {k: esc(k)}) : "", seen: t("words.dict.seen", {count: tn("words.dict.raz", e.seen, {n: fmtNum(e.seen)})}), dictNote: dictNote(e), join: ph.map(p => dictPhrase(p, k)).join(""), more: more > 0
     ? t("words.dict.vseFrazy", {k: esc(k), length: fmtNum(e.phrases.length)}) : ""}));
   w.classList.add("open"); dict.open = k;
 }
