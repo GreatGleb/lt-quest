@@ -13,6 +13,9 @@ const VID_HOST = window.LTQ_YT_HOST || "https://www.youtube.com";        // test
 const VID_SLOW = 0.75, VID_DOWN_MS = 60 * 1000, VID_LEAD = 0.04;
 // how long a phrase waits in silence before the voice says it: still loading / the player does nothing (-1, cued) / no answer from YouTube
 const VID_WAIT = window.LTQ_YT_WAIT || 8000, VID_WAIT_START = VID_WAIT / 2, VID_WAIT_LOAD = VID_WAIT * 0.625;
+// Chrome tells about a forbidden start itself (onAutoplayBlocked); Safari / iPhone and others stay silent → there a player that
+// does nothing is taken for one that waits for a tap. In Chrome the same silence means a stuck load: no tap would help
+const VID_TELLS_BLOCK = /Chrome\//.test(navigator.userAgent);
 const VID = {id: "", p: null, ready: null, dead: new Set(), downUntil: 0, fails: 0, ok: false, needTap: false, tapEnd: 0, story: null, end: null, timer: 0, cc: "", quietTill: 0};   // quietTill: just paused by us — the player may still say «playing» for a moment
 
 function vidSpan(s){
@@ -163,8 +166,9 @@ function vidPlay(v, slow, onTick){
             else if (st === 1 && ms - again > 2000){ again = ms; try { VID.p.seekTo(v.a, true); } catch(e){} }
           }
           else if (st === 3){ if (ms - since > VID_WAIT) vidTrouble(); }
-          // the player is there and does nothing: a browser that wants a tap on the video itself (iPhone tells nobody)
-          else if (ms - since > wait) end("blocked");
+          // the player is there and does nothing: a browser that wants a tap on the video itself (iPhone tells nobody), or a stuck
+          // load → the video goes away (no picture with another voice) and a new player is tried a minute later
+          else if (ms - since > wait){ if (VID_TELLS_BLOCK && !VID.needTap) vidTrouble(); else end("blocked"); }
           return;
         }
         if (Date.now() - pinged > 15000){ pinged = Date.now(); if (typeof actPing === "function") actPing(); }   // ⏱ listening = activity
