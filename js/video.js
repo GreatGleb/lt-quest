@@ -263,12 +263,18 @@ const vidAt = (L, now) => L.reduce((k, v, i) => v && now >= v.a - 0.05 && now < 
 const vidPageScrolls = () => vidShown() && !!(VID.end || vidState() === 1) && !matchMedia("(min-height:520px)").matches;
 
 // ---------- the lesson screen ----------
+/** a step without a video: the player of the next step that has one is loaded ahead, hidden. It is NOT played there (YouTube
+ *  forbids a hidden player to play) — but no YouTube / a removed video is known before that step comes */
+function vidNext(){
+  const v = G && G.queue ? G.queue.slice(G.pos + 1).map(q => q.type === "read" ? (G.pack.sentences || []).map(vidSpan).find(Boolean) : vidSpan(q.s)).find(vidAlive) : null;
+  if (v) vidLoad(v.id).catch(() => {});
+}
 // called by next() (js/play.js) before the card is measured: the box is shown for a step with a video, else hidden
 function vidStep(step){
   const story = step && step.type === "read";
   const v = story ? (G.pack.sentences || []).map(vidSpan).find(Boolean) : step && vidSpan(step.s);
   const on = vidAlive(v);
-  if (!on){ vidHalt(); vidMsg(""); return vidBox(false); }
+  if (!on){ vidHalt(); vidMsg(""); vidBox(false); return vidNext(); }
   // the whole story, or the viewer's own ▶, stops here: it would say the phrases the next exercises hide
   if (VID.end ? VID.end === VID.story : [1, 3].includes(vidState())) vidHalt();
   vidBox(true, story);
