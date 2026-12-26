@@ -11,7 +11,7 @@ At the start, ask what my {{TARGET_GEN}} level is and why I'm learning it (café
 ## Rules
 - "title" — the title of the story with an emoji. "level" — A1 / A2 / B1 / B2, honestly for the difficulty of the text.
 - "story" — phrases strictly in the order of the story. A coherent plot: characters, place, what happened, how it ended.
-- Each phrase: "{{TG}}", "{{NT}}" (a natural translation), "scene", "emoji", "words", optionally "note" and "practice".
+- Each phrase: "{{TG}}", "{{NT}}" (a natural translation; keep the word order of "{{TG}}" where English allows it: I rebuild the phrase from the translation), "scene", "emoji", "words", optionally "note" and "practice".
 - "scene" — strictly one of: cafe, forest, home, city, lake, shop, street, school, night, beach, work.
 - "emoji" — 2–4 emoji that together draw a funny picture for the phrase.
 - "words" — EVERY word of the phrase exactly in the form it has in "{{TG}}" (with the same capital letter, without punctuation). For case forms — the case and the base form, for verbs — the infinitive. The explanations are in English.

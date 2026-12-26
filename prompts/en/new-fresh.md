@@ -16,7 +16,7 @@ You are my {{TARGET_GEN}} teacher for the LT Quest game ({{SITE}}). You don't en
 
 ## Rules
 - "title" — the title of the story with an emoji. "level" — A1 / A2 / B1 / B2.
-- "story" — an array of phrases. Each phrase: "{{TG}}", "{{NT}}" (a natural translation), "scene", "emoji", "words", optionally "note".
+- "story" — an array of phrases. Each phrase: "{{TG}}", "{{NT}}" (a natural translation; keep the word order of "{{TG}}" where English allows it: I rebuild the phrase from the translation), "scene", "emoji", "words", optionally "note".
 - "scene" — strictly one of: cafe, forest, home, city, lake, shop, street, school, night, beach, work.
 - "emoji" — 2–4 emoji that together draw a funny picture for the phrase.
 - "words" — EVERY word of the phrase exactly in the form it has in "{{TG}}" (with the same capital letter, without punctuation). For case forms — the case and the base form, for verbs — the infinitive. The explanations are in English.

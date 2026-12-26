@@ -33,7 +33,7 @@ Format:
 ```
 
 Field rules:
-- "{{NT}}" — a natural translation of the phrase.
+- "{{NT}}" — a natural translation of the phrase; keep the word order of "{{TG}}" where English allows it: I rebuild the phrase from the translation.
 - "scene" — strictly one of: cafe, forest, home, city, lake, shop, street, school, night, beach, work.
 - "emoji" — 2–4 emoji that together draw a funny picture for the phrase.
 - "words" — EVERY word of the phrase exactly in the form it has in "{{TG}}" (with the same capital letter, without punctuation). For case forms — the case and the base form, for verbs — the infinitive.
