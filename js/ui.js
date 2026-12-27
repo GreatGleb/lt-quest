@@ -134,7 +134,9 @@ function wordPopFill(gloss, s, el, o = {}){
     `<div class="wp-tags">${wordTags(el, k).map(([c, txt]) => `<span class="wp-tag ${c}">${txt}</span>`).join("")}</div>
      ${o.noPhrase ? "" : `<div class="wp-ex"><div>${markWordIn(s.tg, k)}</div><div class="muted">${esc(s.nt || "")}</div></div>`}
      <div class="wp-act"><button class="btn ghost small sndbtn" data-wp="say">${t("core.ui.wpSay")}</button><button class="btn ghost small sndbtn" data-wp="slow">${t("core.ui.wpSlow")}</button>
-       ${o.noSay ? "" : `<button class="btn ghost small sndbtn" data-wp="phrase">${t("core.ui.wpPhrase")}</button>`}</div>`;
+       ${o.noSay ? "" : `<button class="btn ghost small sndbtn" data-wp="phrase">${t("core.ui.wpPhrase")}</button>`}${typeof isPinned === "function" ? `<button type="button" class="btn ghost small pin-btn${isPinned(k) ? " on" : ""}" data-wp-pin aria-pressed="${isPinned(k)}">${isPinned(k) ? t("words.pins.marked1") : t("words.pins.mark1")}</button>` : ""}</div>`;
+  const pin = pop.querySelector("[data-wp-pin]");                        // 📌 into the next stories (js/pins.js)
+  if (pin) pin.onclick = () => { pinSet([k], !isPinned(k)); const on = isPinned(k); pin.classList.toggle("on", on); pin.setAttribute("aria-pressed", on); pin.textContent = on ? t("words.pins.marked1") : t("words.pins.mark1"); };
   pop.querySelectorAll("[data-wp]").forEach(b => b.onclick = () => {
     if (b.dataset.wp === "phrase"){ if (storyCtx) storyMoveTo(storyCtx.sents.indexOf(s)); saySent(s); } else say(w, b.dataset.wp === "slow"); });
 }

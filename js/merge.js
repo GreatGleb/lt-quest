@@ -69,6 +69,9 @@ function mergeProgress(a, b){
   // words (js/vocab.js): meetings n or [n, e, l] — the copy with more meetings
   const wn = v => typeof v === "number" ? v : num(arr(v)[0]);
   if (a.wstat || b.wstat) o.wstat = map(a.wstat, b.wstat, (x, y) => wn(x) > wn(y) ? x : y);
+  // 📌 words for stories (js/pins.js): the later mark / unmark wins, the stories of both copies are kept
+  if (a.pins || b.pins) o.pins = map(a.pins, b.pins, (x, y) => { x = obj(x); y = obj(y);
+    return Object.assign({}, y, num(x.t) > num(y.t) ? {on: x.on, t: x.t, g: x.g} : {}, {s: map(x.s, y.s, (p, q) => q)}); });
   if (a.words || b.words) o.words = Object.assign({}, obj(a.words), obj(b.words), {read: Math.max(num(obj(a.words).read), num(obj(b.words).read))});
   if (a.attSent || b.attSent) o.attSent = map(a.attSent, b.attSent, (x, y) => y);
   // 🔥 streak / 🎯 goal of the day (as goalMergeLocal, js/streak.js)

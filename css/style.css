@@ -1691,3 +1691,20 @@ body[data-screen="play"] .wrap{overflow-x:clip}
 .tw .w:focus-visible{outline:2px solid var(--focus);outline-offset:1px}
 .feedback .sol .tw{line-height:1.7}
 #play .wpop.up{top:calc(8px + env(safe-area-inset-top));bottom:auto;padding-bottom:14px;border-radius:var(--r-lg)}
+
+/* 📌 words for stories (js/pins.js): the list in the prompt sheet, the mark in the dictionary */
+.pin-list{display:flex;flex-wrap:wrap;gap:8px;max-height:196px;overflow-y:auto;margin:6px 0}
+.pin-chip{display:inline-flex;align-items:stretch;border-radius:999px;background:var(--surface-2);overflow:hidden}
+.pin-chip button{min-height:38px;padding:6px 6px 6px 14px;border:0;background:none;color:var(--text);font:inherit;font-size:14px;font-weight:700;cursor:pointer}
+.pin-chip button:only-child{padding-right:14px}
+.pin-chip i{font-style:normal;font-weight:600;color:var(--muted);margin-left:2px}
+.pin-chip .pin-x{min-width:38px;padding:6px 10px 6px 6px;color:var(--muted)}
+.pin-chip.off button:first-child{text-decoration:line-through;color:var(--muted)}
+.pin-chip button:focus-visible{outline:2px solid var(--focus);outline-offset:-2px;border-radius:999px}
+.pin-undo:empty{display:none}
+#promptPinsDone summary{min-height:38px;display:flex;align-items:center;cursor:pointer;font-size:14px}
+.pin-btn.on{background:var(--accent-soft);color:var(--accent-text)}
+.dw.pinned .dw-lt::after{content:" 📌";font-size:.7em}
+.wpop .wp-act{flex-wrap:wrap}
+.wpop .wp-act .pin-btn{flex:1 0 100%}
+@media (max-width:350px){ .wp-act .btn{padding:10px 3px;font-size:12px} }

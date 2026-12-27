@@ -38,7 +38,7 @@ async function loadPromptCtx(key){
 }
 let promptMode = "new", promptPart = 1;
 
-const promptOpts = () => ({style: "daily", level: "auto", size: "lesson", weave: true, fresh: true, ...store.get(promptOptsKey(), {})});
+const promptOpts = () => ({style: "daily", level: "auto", size: "lesson", weave: true, fresh: true, pins: true, ...store.get(promptOptsKey(), {})});
 
 // ---------- «Авто» level ----------
 function autoLevel(){
@@ -65,12 +65,20 @@ function promptWords(max = PROMPT_WORDS_MAX){
   return out;
 }
 
+// 📌 the words the player marked (js/pins.js) go first; my weak words only fill the room that is left
+const promptPinAsk = o => typeof pinAsk === "function" && o.pins ? pinAsk(o.size) : null;
+function promptWeaveWords(o){
+  const ask = promptPinAsk(o); if (!ask || !ask.words.length) return promptWords();
+  const has = new Set(ask.words), room = Math.min(PROMPT_WORDS_MAX, (PIN_AIM[o.size] || PIN_AIM.lesson) - ask.need);
+  return room > 0 ? promptWords(PROMPT_WORDS_MAX * 2).filter(w => !has.has(norm(w))).slice(0, room) : [];
+}
+
 // ---------- the texts ----------
 function promptParts(o){
   const style = promptStyles().find(s => s[0] === o.style) || promptStyles()[0];
   const size = promptSizes().find(s => s[0] === o.size) || promptSizes()[0];
   const level = o.level === "auto" ? autoLevel() : o.level;
-  return {style: promptFrag("style_" + style[0]), size: promptFrag("size_" + size[0]), level, topic: String(o.topic || "").trim(), words: o.weave ? promptWords() : []};
+  return {style: promptFrag("style_" + style[0]), size: promptFrag("size_" + size[0]), level, topic: String(o.topic || "").trim(), words: o.weave ? promptWeaveWords(o) : []};
 }
 // the text itself: prompts/<ui>/new-fresh.md (a new chat: the full rules) / new-followup.md (a short follow-up), js/prompts.js
 function buildPrompt(o){
@@ -80,7 +88,8 @@ function buildPrompt(o){
     .concat(c.last.length ? [promptFrag("cont_last"), ...c.last.map(x => "  " + x)] : []);
   const v = {STYLE: p.style, LEVEL: p.level, SIZE: p.size, MAX_SENTS: CH_MAX_SENTS,
     TOPIC_LINE: p.topic ? promptFrag("topic", {TOPIC: p.topic}) : "",
-    WORDS_LINE: p.words.length ? promptFrag("words", {WORDS: p.words.join(", ")}) : ""};
+    WORDS_LINE: [...(p.words.length ? [promptFrag("words", {WORDS: p.words.join(", ")})] : []),
+      ...(typeof pinPrompt === "function" ? pinPrompt(promptPinAsk(o), o.size) : [])].join(o.fresh ? "\n- " : "\n")};
   if (!o.fresh) return renderPrompt("new-followup", {...v, WHAT: promptFrag(c ? "what_cont" : "what_new"), CONT_LINES: contLines.join("\n")});
   return renderPrompt("new-fresh", {...v, CONT_LINES: contLines.map(x => x.startsWith("  ") ? x : "- " + x).join("\n"),
     EXAMPLE_STORY_JSON: JSON.stringify(promptExample("story"), null, 2)});
@@ -106,14 +115,15 @@ function renderPromptSheet(){
   $("#promptOwnBox").classList.toggle("hidden", promptMode !== "own");
   $("#promptReport").classList.toggle("hidden", promptMode !== "new");
   if (promptMode === "own"){ renderOwnBox(); return updatePromptText(); }
-  const o = promptOpts(), words = promptWords();
+  const o = promptOpts(), words = promptWeaveWords(o);
   const levels = PROMPT_LEVELS.map(v => [v, v === "auto" ? t("words.prompt.avto", {autoLevel: autoLevel()}) : v]);
   $("#promptStyle").outerHTML = promptChips("promptStyle", promptStyles(), o.style);
   $("#promptLevel").outerHTML = promptChips("promptLevel", levels, o.level);
   $("#promptSize").outerHTML = promptChips("promptSize", promptSizes(), o.size);
   const weave = $("#promptWeave");
   weave.disabled = !words.length; weave.checked = !!words.length && o.weave;
-  $("#promptWeaveNote").textContent = words.length ? `(${words.length}: ${words.slice(0, 3).join(", ")}${words.length > 3 ? "…" : ""})` : t("words.prompt.pokaNetPoyavyatsyaPosle");
+  $("#promptWeaveNote").textContent = words.length ? `(${words.length}: ${words.slice(0, 3).join(", ")}${words.length > 3 ? "…" : ""})` : promptPinAsk(o) && promptPinAsk(o).words.length ? "" : t("words.prompt.pokaNetPoyavyatsyaPosle");
+  renderPins();
   $("#promptFresh").checked = o.fresh;
   [["promptStyle", "style"], ["promptLevel", "level"], ["promptSize", "size"]].forEach(([id, k]) =>
     $("#" + id).querySelectorAll("button").forEach(b => b.onclick = () => savePromptOpt(k, b.dataset.v)));
@@ -170,6 +180,7 @@ $("#promptCopy").onclick = async e => {
   const t = currentPrompt(); $("#promptBox").value = t;
   if (!t){ flash(e.target, promptMode === "cont" ? I18N.t("words.prompt.snachalaVyberiGlavu") : I18N.t("words.prompt.snachalaVstavSvoyTekst")); return; }
   if (promptMode === "cont" && promptCtx){ renderAppendTo(); $("#appendTo").value = promptCtx.key; }   // the answer goes into that chapter
+  if (promptMode !== "own") pinAsked(promptPinAsk(promptOpts()));      // the import tells how many of them came in
   if (await copyText(t)) flash(e.target, I18N.t("words.prompt.skopirovanoVstavChatgpt"));
   else { $("#promptMore").open = true; $("#promptBox").select(); flash(e.target, I18N.t("words.prompt.vydelenoNizheNazhmiCtrl")); }
 };

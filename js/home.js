@@ -291,6 +291,7 @@ $("#loadBtn").onclick = async () => {
   let added = [];
   try {
     if (isText){ const p = await packFromText(raw); err.textContent = ""; chs = [{title: p.pack, story: true, source: "text", sentences: p.sentences, total: p.total}]; }
+    const used = Object.assign({}, ...chs.map(c => c.used || {}));             // 📌 which words of the list ChatGPT put in (js/pins.js)
     const pub = CLOUD && $("#publishNow").checked, target = $("#appendTo") ? $("#appendTo").value : "";
     if (target){          // «➕ В главу: …» (js/append.js)
       const res = await appendToChapter(target, chs, err);
@@ -298,7 +299,7 @@ $("#loadBtn").onclick = async () => {
       const L0 = res[0].lesson, k0 = chapterOf(L0);
       toast((res.oldServer ? t("core.home.serverIgryEscheObnovlen", {k0: esc(k0 ? k0.title : "")})
           : t("core.home.dobavlenoGlavu", {k0: esc(k0 ? k0.title : ""), count: tn("core.home.urokov", res.length), cont: isContinuation(L0) ? (CLOUD ? (L0.private ? t("core.home.lichnyyVidishTolkoTy") : t("core.home.obschiyVidyatVse")) : "") + t("core.home.otkroetsyaPosleUroka") : ""}))
-        + (ownFix && ownFix.fixes.length ? ownFixesLine(ownFix.fixes) : "") + (ownFix && ownFix.note ? `<br>ℹ️ ${esc(ownFix.note)}` : ""));
+        + (ownFix && ownFix.fixes.length ? ownFixesLine(ownFix.fixes) : "") + (ownFix && ownFix.note ? `<br>ℹ️ ${esc(ownFix.note)}` : "") + pinImport(res.map(x => x.lesson), used));
       if (ownFix && ownFix.done) ownFix.done();
       renderHome(); setTab("lessons"); return;
     }
@@ -309,7 +310,7 @@ $("#loadBtn").onclick = async () => {
     catch(e){ added = e.added || []; if (!added.length) throw e;
       $("#packInput").value = ""; err.textContent = "";
       // i18n-ignore (next line): /лимит/ looks for a word in the Russian error text of the server (no `code` yet — Я4d)
-      toast(t("core.home.dobavlenoUrokovVstavTot", {length: added.length, length2: packs.length, message: esc(e.message), limit: (e.code ? e.code === "lesson_limit" : /лимит/.test(e.message)) ? askInvite("limit") : ""}));
+      toast(t("core.home.dobavlenoUrokovVstavTot", {length: added.length, length2: packs.length, message: esc(e.message), limit: (e.code ? e.code === "lesson_limit" : /лимит/.test(e.message)) ? askInvite("limit") : ""}) + pinImport(added.map(x => x.lesson), used));
       return startLesson(added[0].lesson, err); }
     $("#packInput").value = ""; err.textContent = ""; $("#publishNow").checked = false;
     const r = added[0], n = added.length, ch = chs.length === 1 && n > 1 ? chapterOf(r.lesson) : null;
@@ -319,7 +320,7 @@ $("#loadBtn").onclick = async () => {
       : r.duplicate ? t("core.home.takoyUrokUzheEst", {pack: esc(r.lesson.pack), author: esc(r.lesson.author||"?")})
       : t("core.home.urokDobavlenUroven", {pack: esc(r.lesson.pack), levelBadge: levelBadge(r.lesson.level), where}))
       + (cut ? t("core.home.tekstDlinneeFrazVzyali", {CH_MAX_SENTS, askInvite: askInvite("long")}) : "")
-      + (ownFix && ownFix.fixes.length ? ownFixesLine(ownFix.fixes) : "") + (ownFix && ownFix.note ? `<br>ℹ️ ${esc(ownFix.note)}` : ""));
+      + (ownFix && ownFix.fixes.length ? ownFixesLine(ownFix.fixes) : "") + (ownFix && ownFix.note ? `<br>ℹ️ ${esc(ownFix.note)}` : "") + pinImport(added.map(x => x.lesson), used));
     if (ownFix && ownFix.done) ownFix.done();          // the own text is in → forget its source (js/owntext.js)
     askCountImport();
     // a chapter starts from its first lesson that is not finished yet (a re-import of a half-played chapter)

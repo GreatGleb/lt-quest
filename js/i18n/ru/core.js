@@ -86,6 +86,7 @@ I18N.add("ru", {
   "core.index.obem": "Объём",
   "core.index.chemIstoriya": "О чём история?",
   "core.index.naprimerZabylKlyuchiDoma": "например: забыл ключи дома, разговор у врача, покупка билета",
+  "core.index.pinsMine": "📌 Мои слова для историй",
   "core.index.vplestiMoiProblemnyeSlova": "Вплести мои проблемные слова",
   "core.index.etoNovyyChatChatgpt": "Это новый чат в ChatGPT <span class=\"muted\">(выкл — короткое продолжение)</span>",
   "core.index.skopirovatPrompt": "📋 Скопировать промпт",

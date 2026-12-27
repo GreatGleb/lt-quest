@@ -92,6 +92,7 @@ I18N.add("en", {
   "core.index.obem": "Length",
   "core.index.chemIstoriya": "What is the story about?",
   "core.index.naprimerZabylKlyuchiDoma": "for example: forgot the keys at home, a talk at the doctor's, buying a ticket",
+  "core.index.pinsMine": "📌 My words for stories",
   "core.index.vplestiMoiProblemnyeSlova": "Weave in my problem words",
   "core.index.etoNovyyChatChatgpt": "This is a new chat in ChatGPT <span class=\"muted\">(off — a short follow-up)</span>",
   "core.index.skopirovatPrompt": "📋 Copy prompt",
