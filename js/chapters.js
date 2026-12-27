@@ -105,7 +105,7 @@ function parseImport(raw){
     const title = String(c.title || c.pack || I18N.t("words.chapters.urok3", {date: fmtDate(new Date())}));
     const old = !c.title && !Array.isArray(c.story);
     return {title, level: c.level || "", story: Array.isArray(c.story) || c.story === true, source: c.source === "text" ? "text" : "",
-      sentences, ...(c.used && typeof c.used === "object" ? {used: c.used} : {}), ...(old ? {raw: {...c, pack: title, used: undefined}} : {})};   // used: js/pins.js, not stored with the lesson
+      sentences, ...(old ? {raw: {...c, pack: title}} : {})};
   };
   if (Array.isArray(d.chapters)){
     if (!d.chapters.length) throw new Error(I18N.t("words.chapters.spisokChaptersPust"));

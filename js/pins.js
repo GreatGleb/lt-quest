@@ -7,8 +7,8 @@
 // Marks change neither SRS nor «⚠️ problem»: it is only a list for the prompt.
 // The prompt (js/prompt.js): the words met in the fewest stories go first. A lesson takes ~14 words, a chapter ~50 (≈ 20% of its
 // words); a longer list is sent up to twice that and ChatGPT picks what fits one plot, the rest waits for the next story.
-// The import (js/home.js) counts a word only when the text has it: the same form, a form with the same base form in the
-// notes («kavos» — «кофе (kava)»), or a form ChatGPT named in "used" — if it is in the text and looks like the word.
+// The import (js/home.js) counts a word only when the text has EXACTLY this form (case ignored, diacritics kept: kavą ≠ kavos) —
+// Глеб 2026-12-27: the player marked that very form. The prompt asks ChatGPT to build the phrases around it.
 const PIN_GOAL = 3, PIN_AIM = {lesson: 14, chapter: 50}, PIN_SEND = 2;
 const pinSkip = new Set();                             // «не в эту историю»: page memory, cleared by the next counted import
 const pinsAll = () => progress.pins || {};
@@ -47,51 +47,25 @@ function pinPrompt(ask, size){
   if (!ask || !ask.words.length) return [];
   const all = ask.words.length <= ask.need;
   return [promptFrag(all ? "pins_all" : "pins_some", {N: ask.need, TOTAL: ask.words.length, WORDS: ask.words.join(", ")})
-    + (size === "chapter" && ask.need > 30 ? " " + promptFrag("pins_long") : ""), promptFrag("pins_used")];
+    + (size === "chapter" && ask.need > 30 ? " " + promptFrag("pins_long") : ""), promptFrag("pins_check")];
 }
 const pinAskKey = () => ckey("ltq_pin_ask");           // the last copied prompt with these words: «вошло 46 из 50»
 const pinAsked = ask => store.set(pinAskKey(), ask && ask.words.length ? {need: ask.need, words: ask.words} : null);
 
 // ---------- the import ----------
-// base forms named in brackets of a note: «кофе — вин. п. (kava)» → kava. An English note has other Latin words there
-// («plural only») → only a word that begins like the word itself.
-function pinBases(w, note){
-  const out = [], own = /\p{Script=Cyrillic}/u.test(String(note || ""));
-  for (const m of String(note || "").matchAll(/\(([^()]*)\)/g))
-    m[1].split(/[\s,;:/—–]+/).forEach(x => { if (/^[\p{Script=Latin}-]+$/u.test(x) && norm(x) && (own || plain(x).slice(0, 2) === plain(w).slice(0, 2))) out.push(norm(x)); });
-  return out;
+/** the pinned words (keys) that the sentences really have, in exactly that form */
+function pinFind(sents, keys = pinList().map(x => x.k)){
+  const forms = new Set(sents.flatMap(s => tokens(String(s.tg || "")).map(norm)));
+  return keys.filter(k => forms.has(k));
 }
-function pinLooksLike(a, b){
-  const x = plain(a), y = plain(b), need = Math.ceil(Math.min(x.length, y.length) / 2);
-  return need > 0 && x.slice(0, need) === y.slice(0, need);
-}
-/** the pinned words (keys) that the sentences really have; used — {word of the list: form in the text} from ChatGPT */
-function pinFind(sents, used, keys = pinList().map(x => x.k)){
-  if (!keys.length) return [];
-  const want = new Set(keys), forms = new Map();       // form of the story → its base forms
-  const base = new Map(keys.map(k => [k, new Set([k])]));
-  const pools = [...lessons, ...Object.values(lessonCache), ...BUILTIN];
-  pools.forEach(P => (P && P.sentences || []).forEach(s => Object.entries(s && s.words || {}).forEach(([w, g]) => { const k = norm(w); if (want.has(k)) pinBases(k, g).forEach(x => base.get(k).add(x)); })));
-  sents.forEach(s => {
-    tokens(String(s.tg || "")).forEach(w => { const k = norm(w); if (k && !forms.has(k)) forms.set(k, new Set([k])); });
-    Object.entries(s.words || {}).forEach(([w, g]) => { const k = norm(w); if (forms.has(k)) pinBases(k, g).forEach(x => forms.get(k).add(x)); });
-  });
-  // the base form of the word is not known here (its lesson is not in the browser) → the stem: all but the last letter, ≥ 3
-  const stem = (a, b) => { const x = plain(a), y = plain(b), n = Math.max(3, Math.min(x.length, y.length) - 1); return x.length >= n && y.length >= n && x.slice(0, n) === y.slice(0, n); };
-  const same = (k, f) => { const B = base.get(k), F = [...forms.get(f)]; return F.some(x => B.has(x)) || (B.size < 2 && F.length > 1 && F.slice(1).some(x => stem(k, x))); };
-  const claim = new Map();
-  if (used && typeof used === "object" && !Array.isArray(used)) Object.entries(used).forEach(([w, f]) => claim.set(norm(w), tokens(String(f || "")).map(norm)));
-  const fs = [...forms.keys()];
-  return keys.filter(k => forms.has(k) || fs.some(f => same(k, f)) || (claim.get(k) || []).some(f => forms.has(f) && pinLooksLike(k, f)));
-}
-/** after an import: lessons — the added ones (in order), used — merged "used" of the JSON. Counts, saves; → a line for the toast */
-function pinImport(added, used){
+/** after an import: lessons — the added ones (in order). Counts, saves; → a line for the toast */
+function pinImport(added){
   const ask = store.get(pinAskKey(), null), keys = pinList().map(x => x.k), groups = new Map();
   if (!keys.length) return "";
   added.forEach(L => { if (!L || !L.sentences) return; const c = chapterOf(L), g = c ? "c|" + c.title : "l|" + L.id;
     if (!groups.has(g)) groups.set(g, {id: L.id, sents: []}); groups.get(g).sents.push(...L.sentences); });
   const hit = new Set();
-  groups.forEach(g => { if (g.id) pinFind(g.sents, used, keys).forEach(k => { hit.add(k); const p = progress.pins[k]; progress.pins[k] = {...p, s: {...(p.s || {}), [g.id]: 1}}; }); });
+  groups.forEach(g => { if (g.id) pinFind(g.sents, keys).forEach(k => { hit.add(k); const p = progress.pins[k]; progress.pins[k] = {...p, s: {...(p.s || {}), [g.id]: 1}}; }); });
   if (!hit.size && !ask) return "";
   pinAsked(null); pinSkip.clear();
   if (hit.size) saveProgress();
