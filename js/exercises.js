@@ -363,6 +363,38 @@ function wireLetterKeys(getInput){
   });
 }
 
+// The hint of ⌨️ «впиши слово»: the translation and the grammar WITHOUT words of the learned language — the base form in
+// the note often IS the answer ("подарок (им. п.; dovana)" → "подарок (им. п.)"; "сюрприз — вин. п. (staigmena)" → "сюрприз — вин. п.").
+// A Cyrillic note: every word with Latin letters goes. A Latin one (English): words with the language's own letters, the
+// answer or its relatives, a lone word in brackets; its main translation (before the first bracket / «;») is not touched.
+const GRAM_RE = /падеж|тельный|числ|лиц[оа]|род(?![а-яё])|форм|причаст|инфинитив|[а-яё]\. ?п\.|(^|\s)(п|ч|л|вр|р)\.|\b(acc|gen|dat|loc|instr|nom|voc|pl|sg|accusative|genitive|dative|locative|instrumental|nominative|vocative|case|plural|singular|feminine|masculine|neuter|participle|infinitive|form|person|tense)\b/i;
+function blankHint(gloss, answer){
+  const g = String(gloss || ""), cyr = /[а-яё]/i.test(g), a = plain(answer);
+  const own = new RegExp("[" + LANG.letters + "]", "i");
+  const foreign = w => cyr ? /\p{Script=Latin}/u.test(w) : own.test(w) || plain(w) === a || (a.length > 3 && plain(w).slice(0, 3) === a.slice(0, 3));
+  const WORD = /[\p{L}\p{M}\p{N}'’-]+/gu;
+  const strip = t => t.replace(/(^|\s)(?:от|from|of)\s+([\p{L}\p{M}\p{N}'’-]+)/gu, (m, sp, w) => foreign(w) ? sp : m).replace(WORD, w => foreign(w) ? "" : w);
+  const piece = (t, main) => {                          // one part between «;»
+    if (main) return cyr ? strip(t) : t;
+    if (!(t.match(WORD) || []).some(foreign)) return t;
+    const left = t.split(/\s+[—–=]\s+/).map(x => {
+      const n = (x.match(WORD) || []).filter(foreign).length;
+      return !n ? x : n === 1 ? strip(x) : "";
+    }).filter(x => GRAM_RE.test(x));                    // "važiuoti — ехать" says nothing new, "kava — род. п." does
+    return left.join(" — ");
+  };
+  const tidy = t => t.replace(/[«„“"]\s*[»“”"]/g, "").replace(/\s+/g, " ").replace(/\s+([,;.)])/g, "$1").replace(/^[\s,;:=—–]+|[\s,;:=—–]+$/g, "");
+  const pieces = (t, main) => t.split(";").map((x, i) => tidy(piece(x, main && !i))).filter(Boolean).join("; ");
+  const inside = t => {
+    if (!cyr && /^\s*[\p{L}\p{M}'’-]+\s*$/u.test(t) && !GRAM_RE.test(t)) return "";   // "friend (draugas)"
+    const x = pieces(t, false); return x ? "(" + x + ")" : "";
+  };
+  const notes = [];
+  const out = pieces(g.replace(/\(([^()]*)\)/g, (m, t) => { notes.push(inside(t)); return notes[notes.length - 1] ? "\u0001" + "\u0002".repeat(notes.length) + "\u0001" : " "; }), true)
+    .replace(/\u0001(\u0002+)\u0001/g, (m, n) => notes[n.length - 1]);
+  return tidy(out);
+}
+
 function renderType(s){
   const words = tokens(s.tg);
   // hide the most "interesting" word: prefer glossed & longest; 🎯 a phrase picked for a word (s.focus, review.js) or
@@ -375,7 +407,7 @@ function renderType(s){
     const punct = (part.match(/[.,!?;:…"»“)]+$/)||[""])[0];
     return `<span id="blank" style="color:var(--accent);letter-spacing:.08em">${"_".repeat(target.w.length)}</span>${esc(punct)}`;
   });
-  const hint = glossFor(s, target.w);
+  const hint = blankHint(glossFor(s, target.w), target.w);
   $("#stage").innerHTML = t("play.exercises.vpishiPropuschennoeSlovo", {sceneHTML: sceneHTML(s), shown, nt: esc(s.nt), hint: hint?` <span style="color:var(--accent)">· (${esc(hint)})</span>`:"", letterKeysHTML: letterKeysHTML()});
   wireScene();
   const inp = $("#typeIn"); inp.focus();
