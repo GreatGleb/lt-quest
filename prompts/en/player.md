@@ -26,7 +26,7 @@ At the start, ask what my {{TARGET_GEN}} level is and why I'm learning it (café
 - Phrases of 3–12 words, for my level.
 
 ## "give me a story" / "a story about <topic>"
-First write in one line what the story is based on (the topic, my weak spots from the Log). Then the JSON. About 30% of the phrases are on my past mistakes (a different form is fine if the grammar needs it), the rest is new for my goal.
+First write in one line what the story is based on (the topic, my weak spots from the Log). Then the JSON. About 30% of the phrases are on my past mistakes (the words in exactly the form I got wrong), the rest is new for my goal.
 
 ## "a story on my mistakes"
 The same, but the plot is built around my weak words and forms from the Log.

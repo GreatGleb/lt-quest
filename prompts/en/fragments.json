@@ -11,7 +11,7 @@
   "cont_intro": "This is a CONTINUATION of the chapter «{{TITLE}}»: the same characters and place, the plot goes on from where the chapter ended. \"title\" — «{{TITLE}}».",
   "cont_last": "The last phrases of the chapter:",
   "topic": "About: {{TOPIC}}.",
-  "words": "Naturally weave my weak words into the plot (a different form is fine if the grammar needs it): {{WORDS}}.",
+  "words": "Naturally weave my weak words into the plot — in EXACTLY the form they are written in (do not change the case, number, person or tense; build the phrase around that form): {{WORDS}}.",
   "pins_all": "Be sure to weave ALL of these words of mine ({{N}}) into the plot, about 1–2 per phrase — in EXACTLY the form they are written in (do not change the case, number, person or tense; build the phrase around that form): {{WORDS}}.",
   "pins_some": "Here are {{TOTAL}} words of mine. Pick at least {{N}} of them — the ones that fit one coherent plot best, otherwise those nearer the start of the list — and weave them in, about 1–2 per phrase — in EXACTLY the form they are written in (do not change the case, number, person or tense; build the phrase around that form). Leave the others out, they are for the next story: {{WORDS}}.",
   "pins_long": "Make it closer to 40 phrases, so that the words fit naturally.",
