@@ -16,7 +16,7 @@ obchod obchodný obchodník obchodníčka obchodovať obchodík veľkoobchod obc
 východ východný juhovýchod severovýchod východniar
 mesto mestský mestečko veľkomesto predmestie mešťan námestie
 miesto miestny miestnosť umiestniť umiestnenie námestník miestenka premiestniť miestečko
-kúpiť kupovať nákup nakupovať nakúpiť kúpa kupec kupujúci výkup vykúpiť nákupný odkúpiť skúpiť
+kúpiť kupovať nákup nakupovať nakúpiť kúpa kupec kupujúci výkup vykúpiť nákupný odkúpiť skúpiť kníhkupec kníhkupectvo
 dať dávať predať predávať predaj predavač predavačka predajňa výdaj vydať vydávať vydanie vydavateľ vydavateľstvo podať podávať pridať pridávať dodať dodávať dodávka oddať zadať zadanie odovzdať odovzdávať podanie dávka dodávateľ predajca vydaj výdavok pridaný dodatok dodatočný prídavok rozdať rozdávať vypredať vypredaj vypredaný vydatá poddať
 jesť zjesť jedlo jedáleň jedálny jedák najesť jedlý nejedlý jedenie dojesť jedávať predjedlo
 piť vypiť nápoj pitie pitný napiť pijak dopiť popíjať opiť opitý napájať pijan
@@ -30,10 +30,10 @@ deň denný denne dnes dnešný denník celodenný týždeň poludnie dopoludnie
 poludnie poludňajší dopoludnie popoludnie dopoludnia popoludní popoludňajší
 týždeň týždenný týždenník týždenne
 noc nočný polnoc prenocovať nocľah nocovať nocľaháreň polnočný
-čítať prečítať čitateľ čítanie čitáreň čítanka čitateľný čitateľka dočítať prečítaný nečitateľný začítať
+čítať prečítať čitateľ čítanie čitáreň čítanka čitateľný čitateľka dočítať prečítaný nečitateľný začítať počítať
 kniha knižka knižnica knižný knihovník knihovníčka kníhkupectvo kníhkupec knihovňa
-písať napísať zapísať opísať podpísať prepísať vypísať písmo písmeno písanie písomný písomne spisovateľ spisovateľka zápis zápisník podpis opis nápis predpis dopis odpis rukopis popis popísať dopísať predpísať spis spisovný pravopis podpisovať zapisovať opisovať písomka prípis časopis pisár vypisovať životopis
-čas časový včas časopis súčasný súčasnosť súčasne počas občas dočasný časom predčasný súčasník predčasne dočasne načas občasný
+písať napísať zapísať opísať podpísať prepísať vypísať písmo písmeno písanie písomný písomne spisovateľ spisovateľka zápis zápisník podpis opis nápis predpis dopis odpis rukopis popis popísať dopísať predpísať spis spisovný pravopis podpisovať zapisovať opisovať písomka prípis časopis pisár vypisovať životopis zemepis cestopis
+čas časový včas časopis súčasný súčasnosť súčasne počas občas dočasný časom predčasný súčasník predčasne dočasne načas občasný polčas
 časť čiastka účasť účastník čiastočný čiastočne zúčastniť súčasť čiastočka účastníčka súčiastka
 hrať zahrať hra hráč hračka hrací hráčka herec herečka herný vyhrať výhra prehrať prehra hrávať ihrisko vyhrávať prehrávač hravý hranie hračkárstvo herňa hrajúci prehrávať výherca
 dom domček domov doma domáci domácnosť domový domovník domovina panelák domácky domorodec bezdomovec
@@ -42,7 +42,7 @@ mať majetok majiteľ majiteľka majetný imanie
 robiť urobiť robota robotník robotníčka výroba výrobok vyrobiť vyrábať výrobca zarobiť zarábať zárobok robot výrobný spracovať odrobiť prerobiť porobiť narobiť
 práca pracovať pracovník pracovníčka pracovisko pracovný spolupráca spolupracovať spolupracovník pracovňa spracovať spracovanie pracovitý vypracovať odpracovať prepracovaný prácička
 prať práčka pranie vyprať práčovňa prací oprať
-otvoriť otvárať otvorený otvor otváranie otvorenie otvárač otvorene otvárací
+otvoriť otvárať otvorený otvor otváranie otvorenie otvárač otvorene otvárací zatvoriť
 zatvoriť zatvárať zatvorený uzavrieť zavrieť zatváranie
 priateľ priateľka priateľstvo priateľský spriateliť nepriateľ nepriateľský priateliť priateľsky nepriateľstvo
 kamarát kamarátka kamarátstvo kamarátsky skamarátiť kamarátiť
@@ -53,12 +53,12 @@ učiť naučiť učiteľ učiteľka učenie učebnica učebňa učivo učeň nau
 škola školský školák školáčka školiť školenie školiteľ školník škôlka školstvo vyškoliť predškolský spolužiak
 žiak žiačka spolužiak spolužiačka žiacky
 študent študentka študovať štúdium študentský štúdia vyštudovať naštudovať študovňa preštudovať študovaný
-veda vedec vedkyňa vedecký vedieť vedomosť vedomie vedomý svedomie povedomie dozvedieť vedúci svedomitý nevedomý uvedomiť nevedieť vedome bezvedomie povedať odpovedať odpoveď svedok výpoveď
+veda vedec vedkyňa vedecký vedieť vedomosť vedomie vedomý svedomie povedomie dozvedieť vedúci svedomitý nevedomý uvedomiť nevedieť vedome bezvedomie povedať odpovedať odpoveď svedok výpoveď jazykoveda prírodoveda jazykovedec
 povedať odpoveď odpovedať zodpovedný zodpovednosť výpoveď vypovedať poviedka predpoveď predpovedať prepovedať zodpovedne spoveď zodpovedať spovedať nezodpovedný
 poznať spoznať poznávať známy známa známosť neznámy rozoznať poznanie uznať uznanie priznať priznanie poznámka oznámiť oznámenie znalosť znalec oznam zoznámiť zoznámenie zoznam spoznávať uznávať priznávať vyznať poznatok zaznamenať záznam vyznanie známka znak značka znamenie znamenať označiť význam významný poznačiť značný oznamovať vyznamenanie
 znak značka označiť označenie značiť vyznačiť značkový znamenie znamenať význam príznak značenie
 vidieť uvidieť videnie viditeľný neviditeľný vidina vidno závidieť závisť závistlivý viditeľne dovidenia nevidiaci nevidieť viditeľnosť
-hľadať vyhľadať hľadanie vyhľadávať vyhľadávač hľadač hľadisko hľadieť pohľad pohľadnica prehľad prehliadka prehliadnuť vzhľad ohľad náhľad pohliadnuť ohľaduplný dohľad prehľadný výhľad hľadaný prehliadať prehliadač nadhľad zahľadieť vzhľadom
+hľadať vyhľadať hľadanie vyhľadávať vyhľadávač hľadač hľadisko hľadieť pohľad pohľadnica prehľad prehliadka prehliadnuť vzhľad ohľad náhľad pohliadnuť ohľaduplný dohľad prehľadný výhľad hľadaný prehliadať prehliadač nadhľad zahľadieť vzhľadom ďalekohľad
 pozerať pozrieť pozor pozornosť pozorný pozorovať pozorovateľ pozorne prezerať prezrieť dozor nazerať pozorovanie názor upozorniť upozornenie obzor nepozorný obzerať dozorca zrak
 počuť vypočuť počúvať počúvanie počutie nepočujúci započúvať počuteľný nepočuť vypočúvať
 slúchať poslucháč slúchadlo sluch poslúchať poslušný slúchadlá neposlušný neposlúchať poslucháčka poslucháreň
@@ -98,7 +98,7 @@ srdce srdečný srdiečko srdcový srdečne srdečnosť milosrdný bezsrdcový d
 zdravý zdravie zdraviť pozdrav pozdraviť zdravotný nezdravý zdravotník uzdraviť vyzdravieť pozdravovať zdravotníctvo ozdraviť zdravo uzdravenie zdravotnícky zdravotníčka pozdravenie
 chorý choroba chorobný ochorieť ochorenie choroboplodný chorľavý chorobopis choro
 nemoc nemocnica nemocný onemocnieť nemocničný
-liek liečiť lekár lekárka lekársky lekáreň lekárnik liečba vyliečiť liečebný liečivý lekárstvo liečiteľ lekárnička liečenie lekárnický liečivo liečebňa
+liek liečiť lekár lekárka lekársky lekáreň lekárnik liečba vyliečiť liečebný liečivý lekárstvo liečiteľ lekárnička liečenie lekárnický liečivo liečebňa zverolekár
 bolieť bolesť bolestivý bolestný rozbolieť zabolieť bôľ bezbolestný boľavý
 dieťa deti detský detstvo dieťatko detinský bezdetný detičky detskosť
 chlap chlapec chlapček chlapčenský chlapský chlapík
@@ -113,9 +113,9 @@ syn synček synovec synovský
 dcéra dcérka dcérenka
 rodina rodinný rodič rodičia rodiť narodiť narodenie narodeniny rodisko rodný rodák národ príroda prírodný úroda úrodný zrodiť pôrod pôrodnica rodičovský rodokmeň rod rodička novorodenec prírodoveda prirodzený prirodzene urodzený neprirodzený porodiť zrod
 národ národný národnosť medzinárodný znárodniť národnostný vnútroštátny
-starý starec staroba starnúť zostarnúť starenka starší starobylý starodávny starožitnosť starožitný staroveký starobinec starucha prastarý
+starý starec staroba starnúť zostarnúť starenka starší starobylý starodávny starožitnosť starožitný staroveký starobinec starucha prastarý starovek
 starosť starostlivý starostlivosť starostlivo starať postarať bezstarostný ustarostený starosta nestarať starostka
-nový novinka noviny novinár novinárka obnoviť novota novoročný novomanžel novodobý znova obnova novinový novinársky obnovenie novorodenec novostavba novosť novučičký novotvar
+nový novinka noviny novinár novinárka obnoviť novota novoročný novomanžel novodobý znova obnova novinový novinársky obnovenie novorodenec novostavba novosť novučičký novotvar novovek
 mladý mladosť mládež mladík mládenec omladnúť mladší mládenecký omladiť mláďa mladistvý
 veľký veľkosť veľmi veľa zväčšiť väčší väčšina najväčší veľkolepý zveličovať zväčša veličina veličenstvo veľkomesto väčšinou zväčšenie veľkoryso veľkorysý
 malý málo zmenšiť menší menšina najmenší maličký maličkosť malinký najmenej menej maloobchod nemalý zmenšenie
@@ -191,7 +191,7 @@ kraj krajina krajný okraj krajan krajčír pokraj krajský krajinný vnútrozem
 zem zemský územie pozemok podzemie prízemie zemepis uzemniť vnútrozemie zemina zemiak podzemný pozemný zemetrasenie zemeguľa uzemnenie prízemný pozemský územný zemepisný tuzemský vnútrozemský
 zemiak zemiakový zemiačik
 cudzí cudzinec cudzina cudzinka cudzojazyčný cudzinecký scudziť odcudziť
-slovensko slovák slovenka slovenský slovensky slovenčina poslovenčiť slovakista slovenskosť
+slovensko slovák slovenka slovenský slovensky slovenčina poslovenčiť slovakista slovenskosť československo
 česko čech češka český česky čeština československo československý čechy
 nemecko nemec nemka nemecký nemecky nemčina
 rusko rus ruska ruský rusky ruština
@@ -225,7 +225,7 @@ prekvapiť prekvapenie prekvapený prekvapujúci prekvapivý prekvapene prekvapi
 čudovať čudný čudák začudovaný čudo čudne začudovať čudáctvo
 div divný diviť divoký podivný divák divadlo divadelný obdivovať obdiv podiv divoch divočina údiv zdivočený udivený divne divadielko obdivovateľ obdivuhodný údivný diváčka divizňa
 pomoc pomôcť pomáhať pomocník pomôcka pomocný svojpomoc bezmocný dopomôcť pomocníčka nápomocný vypomôcť napomáhať bezmocnosť
-môcť moc mocný možný možno možnosť nemožný zmocniť premôcť umožniť mocnosť splnomocniť nemožnosť všemocný veľmoc možne splnomocnenie premáhať umožňovať
+môcť moc mocný možný možno možnosť nemožný zmocniť premôcť umožniť mocnosť splnomocniť nemožnosť všemocný veľmoc možne splnomocnenie premáhať umožňovať pomoc pomôcť bezmocný nemoc
 chyba chybiť chybný pochybiť pochybnosť pochybovať chýbať chybne nepochybne pochybný bezchybný chybička pochybenie nepochybný
 správny správne správa správca nesprávny spravovať správnosť nesprávne upraviť úprava príprava pripraviť opraviť oprava pripravený pripravovať opravovať opravár naprávať napraviť náprava opravný oprávniť oprávnenie spraviť úpravca opravovňa neoprávnený pripravenosť oprávnený
 pravý právo pravda pravdivý právnik pravidlo pravidelný pravdepodobný právny spravodlivý spravodlivosť pravopis pravdepodobne pravidelne práve právnička doprava vpravo napravo pravica nepravda nepravidelný nespravodlivý opravdivý spravodlivo ospravedlniť ospravedlnenie pravouhlý pravítko nepravdepodobný nespravodlivosť pravdovravný bezprávie pravdepodobnosť
@@ -267,11 +267,11 @@ auto autíčko automobil autobus autoškola autobusový automobilový autoservis
 lietať letieť let lietadlo letisko letec letecký letenka letuška odlet prílet odletieť priletieť vyletieť výlet výletník preletieť prelet lietadielko letáčik leták vzlietnuť výletný odlietať prilietať letiskový letectvo zalietať letný
 bežať behať beh bežec behanie pribehnúť vybehnúť bežný bežne dobehnúť ubehnúť zabehnúť bežky bežkár prebehnúť priebeh obeh bežkyňa odbehnúť príbeh priebežný priebežne rozbehnúť obežný
 plávať plavec plaváreň plavky plávanie plavba preplávať plavčík plavkyňa zaplávať plaviť plavidlo doplávať odplávať vyplávať splaviť
-loď lodný loďka lodenica lodivod loďstvo
+loď lodný loďka lodenica lodivod loďstvo vzducholoď
 stratiť strata stratený strácať
 hodina hodinky hodiny hodinár hodinový polhodina štvrťhodina hodinka hodinárstvo polhodinový
 minúta minútka minútový
-rok ročný ročník výročie ročne novoročný polrok výročný storočie desaťročie každoročný celoročný tisícročie priestupný celoročne dvojročný polročný jednoročný minuloročný každoročne tohtoročný
+rok ročný ročník výročie ročne novoročný polrok výročný storočie desaťročie každoročný celoročný tisícročie priestupný celoročne dvojročný polročný jednoročný minuloročný každoročne tohtoročný dlhoročný
 mesiac mesačný mesiačik mesačne polmesiac mesačník
 peniaz peniaze peňaženka peňažný peniažky peňažník
 cena cenný ceniť oceniť cenník cenovka ocenenie bezcenný ocenený cenina
@@ -313,7 +313,7 @@ zmeniť zmena meniť premena výmena vymeniť menlivý premeniť zmenáreň meni
 zamestnať zamestnanie zamestnanec zamestnankyňa zamestnaný zamestnávateľ nezamestnaný nezamestnanosť zamestnanosť
 rozhodnúť rozhodnutie rozhodne rozhodovať rozhodca rozhodný rozhodujúci rozhodovanie nerozhodný nerozhodne nerozhodnosť
 hodiť hádzať prehodiť odhodiť zahodiť vyhodiť náhoda náhodný vhodný výhoda výhodný vyhadzovať vhod nevhodný nevýhoda náhodou pohodlie pohodlný dohoda dohodnúť nehoda pohoda hádzaná nevýhodný pohodlne nepohodlný zahadzovať vhodne dohodnutý vyhadzovač náhodne pohodový nehodový rozhodiť
-hodný hodnota hodnotiť hodnotenie hodnotný hodnosť ohodnotiť bezhodnotný zhodnotiť hodnotiaci vyhodnotiť dôveryhodný obdivuhodný dôstojný vyhodnotenie znehodnotiť plnohodnotný
+hodný hodnota hodnotiť hodnotenie hodnotný hodnosť ohodnotiť bezhodnotný zhodnotiť hodnotiaci vyhodnotiť dôveryhodný obdivuhodný vyhodnotenie znehodnotiť plnohodnotný
 veriť viera uveriť veriaci dôvera dôverovať verný vernosť dôverný overiť neverný nevera neveriaci dôveryhodný overovať nedôvera overenie nedôverčivý neveriť neuveriteľný neuveriteľne zveriť dôverčivý povera poverčivý poveriť nedôverovať overený vierovyznanie dôverne
 istý iste istota zaistiť uistiť poistenie poistiť poistka zistiť zisťovať neistý neistota poisťovňa isto uisťovať poistný zaistenie zistenie zaistený poistenec uistenie poistený
 vážny vážne vážiť váha váhať odvaha odvážny rovnováha úvaha uvažovať závažný závažie zvážiť vážený prevažne neváhať uváženie rozvaha rozvážny odvážiť vážnosť odvážne nadváha uvážiť prevaha rovnovážny závažnosť vážka váhavý
@@ -476,7 +476,7 @@ nahý nahota obnažiť
 pohotovosť pohotový pohotovo pohotovostný
 hotový hotovosť dohotoviť zhotoviť hotovo zhotoviteľ hotovostný zhotovenie nedohotovený
 ozajstný naozaj naozajstný ozaj
-kamenný kameň kamienok kamenistý kameňolom skamenieť kameninový kamenár kamenárstvo skamenelina
+kamenný kameň kamienok kamenistý kameňolom skamenieť kameninový kamenár kamenárstvo skamenelina drahokam
 strmý strmina strmo
 železo železný železnica železničný železničiar železiarstvo
 zlato zlatý zlatník zlatníctvo pozlatiť zlatko pozlátený zlatokop zlatistý pozlátka

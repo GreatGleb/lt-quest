@@ -17,33 +17,33 @@ arbata arbatinukas arbatinė arbatėlė arbatpinigiai
 vanduo vandenynas vandeninis vandentiekis povandeninis vandenlentė
 žmogus žmonės žmogiškas žmonija žmogelis žmoniškas žmona
 eiti ateiti išeiti įeiti nueiti pareiti praeiti užeiti pereiti prieiti apeiti sueiti eitis eisena eismas eiga ateitis ateivis praeitis praeitas išeitis įėjimas išėjimas perėja praeivis priėjimas įeiga
-miestas miestelis miestietis senamiestis priemiestis užmiestis miesčionis naujamiestis
+miestas miestelis miestietis senamiestis priemiestis užmiestis miesčionis naujamiestis uostamiestis
 pirkti nupirkti nusipirkti pirkinys pirkėjas pirkimas apsipirkti apsipirkimas išpirkti pirklys prekė prekyba prekyvietė prekystalis prekiauti prekybininkas
-duoti atiduoti parduoti perduoti išduoti užduoti įduoti priduoti atsiduoti pasiduoti duotis duomenys užduotis išdavikas išdavystė davėjas padavėjas padavėja pardavėjas pardavėja pardavimas parduotuvė parduotuvėlė išpardavimas perdavimas davinys
+duoti atiduoti parduoti perduoti išduoti užduoti įduoti priduoti atsiduoti pasiduoti duotis duomenys užduotis išdavikas išdavystė davėjas padavėjas padavėja pardavėjas pardavėja pardavimas parduotuvė parduotuvėlė išpardavimas perdavimas davinys darbdavys
 dovana dovanoti padovanoti dovanėlė dovanojimas dovanotis
 valgyti pavalgyti suvalgyti valgis valgykla valgiaraštis valgomasis privalgyti prisivalgyti nevalgyti užvalgyti
 gerti išgerti atsigerti atsigėrimas gėrimas gėrimėlis pagerti girtas prigerti girtuoklis
 geras gerai geriau geriausias geriausiai gerumas gėris gerėti pagerėti gerinti pagerinti pagerinimas geroji gerovė gėrybė negeras negerai gerutis
 blogas blogai blogis blogiau blogėti pablogėti blogybė bloginti
-rytas rytoj rytinis rytai rytojus rytietis rytietiškas rytdiena
+rytas rytoj rytinis rytai rytojus rytietis rytietiškas rytdiena pusryčiai
 vakaras vakar vakarienė vakarieniauti pavakarieniauti vakarinis vakarai vakarietis vakarietiškas vakarėlis vakarykštis
-diena dieną šiandien kasdien kasdienis kasdienybė dieninis dienoraštis dienotvarkė vidurdienis gimtadienis pirmadienis antradienis trečiadienis ketvirtadienis penktadienis šeštadienis sekmadienis savaitadienis darbadienis šiandieninis rytdiena
+diena dieną šiandien kasdien kasdienis kasdienybė dieninis dienoraštis dienotvarkė vidurdienis gimtadienis pirmadienis antradienis trečiadienis ketvirtadienis penktadienis šeštadienis sekmadienis savaitadienis darbadienis šiandieninis rytdiena vardadienis
 naktis naktinis vidurnaktis nakvoti pernakvoti nakvynė naktinėti šiąnakt
 skaityti perskaityti paskaityti skaitytojas skaitymas skaitykla skaitinys paskaita skaitytoja skaitalas
 skaičius skaičiuoti sąskaita suskaičiuoti skaičiavimas skaičiuotuvas skaitmuo skaitmeninis apskaičiuoti
 knyga knygynas knygelė knyginis knygnešys knygininkas
-rašyti parašyti užrašyti užsirašyti įrašyti surašyti aprašyti nurašyti pasirašyti perrašyti prirašyti susirašinėti rašytojas rašytoja rašymas rašinys raštas raštinė raštingas užrašas įrašas aprašymas sąrašas parašas raštelis tvarkaraštis laikraštis valgiaraštis dienoraštis rankraštis rašiklis rašalas rašyba antraštė
+rašyti parašyti užrašyti užsirašyti įrašyti surašyti aprašyti nurašyti pasirašyti perrašyti prirašyti susirašinėti rašytojas rašytoja rašymas rašinys raštas raštinė raštingas užrašas įrašas aprašymas sąrašas parašas raštelis tvarkaraštis laikraštis valgiaraštis dienoraštis rankraštis rašiklis rašalas rašyba antraštė eilėraštis
 žaisti pažaisti žaidimas žaislas žaidėjas žaislinis žaidynės sužaisti žaismas žaismingas žaidimėlis žaidėja
-namas namai namelis naminis namo namiškis namie namukas
+namas namai namelis naminis namo namiškis namie namukas vasarnamis
 turėti neturėti turinys turtas turtingas turtuolis turtinti praturtėti išturėti turėtojas
 būti nebūti pabūti pabuvoti būtis būtybė būtas buvimas būsimas būsena
 būtinas būtinai būtinybė
-butas butukas
-dirbti padirbti uždirbti apdirbti išdirbti pasidirbti darbas darbuotojas darbuotoja darbininkas darbininkė darbinis darbštus darbštumas darbingas bendradarbis bendradarbė bendradarbiauti bendradarbiavimas dirbtinis uždarbis darbdavys dirbtuvė dirbtuvės darbadienis darbelis nedarbas bedarbis
-daryti padaryti darytis pasidaryti darinys nedaryti darymas daryba
+butas butukas viešbutis bendrabutis
+dirbti padirbti uždirbti apdirbti išdirbti pasidirbti darbas darbuotojas darbuotoja darbininkas darbininkė darbinis darbštus darbštumas darbingas bendradarbis bendradarbė bendradarbiauti bendradarbiavimas dirbtinis uždarbis darbdavys dirbtuvė dirbtuvės darbadienis darbelis nedarbas bedarbis darbovietė žemdirbys
+daryti padaryti darytis pasidaryti darinys nedaryti darymas daryba atidaryti uždaryti vyndarys aludaris
 atidaryti atsidaryti uždaryti užsidaryti atidarymas uždarymas uždaras atidarytuvas pridaryti
 draugas draugė draugauti draugystė draugiškas draugiškai draugija draugijėlė susidraugauti draugužis draugovė drauge draugiškumas
-kalba kalbėti kalbėtis pakalbėti pasikalbėti pakalbinti kalbinti pokalbis kalbėtojas kalbininkas kalbinis kalbus prakalbti sukalbėti susikalbėti prakalba apkalbos bendrakalbis kalbėjimas dvikalbis atkalbėti įkalbėti
+kalba kalbėti kalbėtis pakalbėti pasikalbėti pakalbinti kalbinti pokalbis kalbėtojas kalbininkas kalbinis kalbus prakalbti sukalbėti susikalbėti prakalba apkalbos bendrakalbis kalbėjimas dvikalbis atkalbėti įkalbėti greitakalbė garsiakalbis
 mokyti mokytis išmokyti išmokti pamokyti pasimokyti pramokti mokykla mokyklinis mokytojas mokytoja mokinys mokinė mokslas mokslininkas mokslininkė mokslinis moksleivis moksleivė pamoka mokymas mokymasis mokomasis pamokymas mokslingas bendramokslis pamokslas
 mokėti sumokėti apmokėti užmokėti atsimokėti išmokėti primokėti permokėti mokestis mokesčiai apmokėjimas mokėjimas įmoka užmokestis nemokamas nemokamai mokamas mokėtojas priemoka
 mokėti mokėjimas mokėtojas
@@ -64,18 +64,18 @@ galvoti pagalvoti sugalvoti apgalvoti galva galvosūkis galvojimas pergalvoti ga
 manyti nuomonė manymas pramanyti pramanas sumanyti sumanus sumanymas išmanus išmanyti numanyti
 išmintis išmintingas mintis minėti paminėti priminti prisiminti atsiminti atminti atmintis atminimas prisiminimas priminimas užsiminti paminklas minimas įsiminti įsimintinas mintinai atmintinė minėtas paminėjimas minėjimas
 minti mindžioti išminti mindyti
-norėti panorėti noras norimas nenorėti nenoras norintis noriai nenoriai įsinorėti užsinorėti
+norėti panorėti noras norimas nenorėti nenoras norintis noriai nenoriai įsinorėti užsinorėti savanoris
 mėgti pamėgti mėgstamas mėgstamiausias mėgautis mėgėjas mėgėjiškas nemėgti mėgėja pasimėgauti mėgdžioti
-mylėti pamilti įsimylėti meilė meilus meilužis mylimas mylimasis mylimoji įsimylėjėlis mielas mielai meilužė meilikauti nemylėti mylimiausias mielasis įsimylėjęs
+mylėti pamilti įsimylėti meilė meilus meilužis mylimas mylimasis mylimoji įsimylėjėlis mielas mielai meilužė meilikauti nemylėti mylimiausias mielasis įsimylėjęs savimeilė
 gyventi pagyventi išgyventi gyvenimas gyventojas gyventoja gyvas gyvybė gyvūnas gyvulys gyvenvietė gyvenamas gyvybingas pragyventi gyvai apgyvendinti atgyti gyvenamasis gyvendinti pragyvenimas gyvulininkystė negyvas gyvūnėlis gyvenimiškas pergyventi pergyvenimas persigyventi
 važiuoti atvažiuoti nuvažiuoti išvažiuoti pervažiuoti pravažiuoti įvažiuoti parvažiuoti privažiuoti užvažiuoti važinėti važiavimas įvažiavimas išvažiavimas važinėtis pasivažinėti pavažiuoti pervaža
-vežti atvežti nuvežti išvežti parvežti pervežti vežimas vežimėlis vežėjas vežioti pervežimas pavežti pavėžėti įvežti privežti
+vežti atvežti nuvežti išvežti parvežti pervežti vežimas vežimėlis vežėjas vežioti pervežimas pavežti pavėžėti įvežti privežti sunkvežimis
 vesti atvesti nuvesti išvesti įvesti parvesti vadovas vadovė vadovauti vadovybė vadovavimas vadovėlis vedėjas vedėja vestuvės vestuvinis vedęs vedybos pravesti pavesti vadas pervesti pervedimas vadyba vadybininkas įvadas išvada vedinys
-nešti atnešti nunešti išnešti parnešti įnešti pranešti pranešimas nešulys nešioti nešiojamas nešiotis atsinešti nusinešti išsinešti nešikas pernešti prinešti pranešėjas pranešėja panešti įnašas nešėjas
+nešti atnešti nunešti išnešti parnešti įnešti pranešti pranešimas nešulys nešioti nešiojamas nešiotis atsinešti nusinešti išsinešti nešikas pernešti prinešti pranešėjas pranešėja panešti įnašas nešėjas knygnešys laiškanešys
 imti paimti atimti priimti išimti nuimti pasiimti suimti užimti įsiimti perimti imtis priėmimas užimtas užimtumas užsiėmimas priimtinas nepriimtinas atsiimti apimti apimtis užsiimti perėmimas pasiėmimas imtynės imtynininkas
 rinkti rinktis pasirinkti išrinkti surinkti pasirinkimas rinkimai rinkinys susirinkti susirinkimas rinka rinkėjas rinktinis rinktinė rinkodara parinkti nurinkti atrinkti atranka rinkliava rankioti rinkimas
 ranka rankinis rankinė rankena rankšluostis rankovė rankdarbis rankraštis apyrankė parankus rankytė plikarankis rankogalis
-koja kojinė kojinės kojytė kojūgaliai pakoja keturkojis
+koja kojinė kojinės kojytė kojūgaliai pakoja keturkojis aštuonkojis
 akis akiniai akutė akimirka akivaizdus akivaizdžiai akytė akiplėša paakiai akivaizda akylas
 ausis ausinės ausytė auskaras
 dantis dantistas dantukas dantytas
@@ -165,7 +165,7 @@ laidoti palaidoti laidotuvės laidojimas
 lėkti atlėkti nulėkti išlėkti lėktuvas lakūnas lakstyti palėkti lakus pralėkti lėkimas lakūnė
 skristi atskristi nuskristi išskristi skrydis skraidyti skraidinti perskristi parskristi skridimas praskristi skraidymas paskraidyti
 bėgti nubėgti atbėgti išbėgti pabėgti bėgimas bėgikas bėgioti pabėgėlis bėglys prabėgti įbėgti perbėgti bėgis pabėgimas bėgikė parbėgti pribėgti pabėgioti bėgiojimas subėgti
-lipti užlipti įlipti išlipti nulipti laiptai laiptas laiptinė laipioti laiptelis lipimas laipiojimas palypėti laipsnis laipsniškas perlipti išlaipinti laipsniškai
+lipti užlipti įlipti išlipti nulipti laiptai laiptas laiptinė laipioti laiptelis lipimas laipiojimas palypėti laipsnis laipsniškas perlipti išlaipinti laipsniškai lipnus prilipti
 kopti įkopti kopėčios pakopa kopa kopimas nukopti
 lipnus lipdyti lipdukas prilipti lipdinys nulipdyti lipdymas užlipdyti limpamas prilipdyti
 stoti sustoti atsistoti pastoti įstoti išstoti stotis stotelė stovėti stovykla stovyklauti stovis pastovus nustoti stovėjimas sustojimas stojamasis pastovėti stovyklautojas stovyklavietė stoviniuoti atstovas atstovauti atstovybė nepastovus stojimas pristoti stovas
@@ -179,10 +179,10 @@ miegoti pamiegoti miegas miegamasis užmigti miegalius mieguistas išsimiegoti m
 migla miglotas
 keltis kelti pakelti atsikelti prikelti sukelti išsikelti persikelti keltas keliamas pakilti kilti užkelti iškelti nukelti kėlimas pasikelti perkelti įkelti užkilti kilnoti kilnus pakilimas įsikelti įkilti iškilti iškilmė iškilmės iškilus persikėlimas pakylėti keltuvas kilmė kilnumas kilmingas sukilti sukilimas sukilėlis
 kelias keliauti kelionė keliautojas keliautoja greitkelis pakeliui kryžkelė pakelė keliukas geležinkelis keliauninkas kelelis nukeliauti apkeliauti atkeliauti iškeliauti kelioninis keleivis keleivinis keleivė vieškelis kelininkas pakeleivis bendrakeleivis keliavimas
-kalnas kalnelis kalnuotas kalnynas kalniukas kalnakasys nuokalnė įkalnė kalva kalnietis kalvotas pakalnė pakalnutė piliakalnis kalnagūbris
+kalnas kalnelis kalnuotas kalnynas kalniukas kalnakasys nuokalnė įkalnė kalva kalnietis kalvotas pakalnė pakalnutė piliakalnis kalnagūbris ugnikalnis ledkalnis
 ieškoti paieškoti paieška ieškotojas ieškojimas ieškinys apieškoti ieškovas išieškoti pasiieškoti
 rasti atrasti surasti išrasti radinys atradimas išradimas išradėjas išradingas radimas atradėjas atsirasti atsiradimas nerasti susirasti
-rodyti parodyti rodytis pasirodyti atrodyti įrodyti įrodymas nurodyti paroda pasirodymas rodiklis rodyklė nurodymas parodomasis rodymas parodymas
+rodyti parodyti rodytis pasirodyti atrodyti įrodyti įrodymas nurodyti paroda pasirodymas rodiklis rodyklė nurodymas parodomasis rodymas parodymas laikrodis veidrodis vėjarodis
 vaizdas vaizduoti pavaizduoti vaizdinis vaizdinys vaizduotė vaizdingas vaizdelis įvaizdis vaizdžiai vaizdus įsivaizduoti vaizdajuostė atvaizdas atvaizduoti vaizdavimas
 padėti pagalba pagalbinis pagalbininkas pagalbininkė gelbėti išgelbėti gelbėtojas gelbėjimas pagelbėti išsigelbėjimas gelbėtis išgelbėjimas
 dėti įdėti uždėti sudėti išdėti padėtis padėjėjas padėjėja padėti pridėti priedas dėklas dėmuo atidėti atidėlioti sudėtis sudėtingas dėlioti dėlionė įdėklas dėstyti išdėstyti dėtis dėstytojas dėstytoja nudėti nusidėti pasidėti sudėtinis įsidėti dėjimas dėstymas užsidėti sudėtingumas
@@ -192,7 +192,7 @@ galėti galimybė galimas galima galia įgalinti galingas negalėti negalimas ne
 galas galinis pagaliau begalinis galutinis galiausiai savaitgalis galop begalybė galūnė begalė galutinai galiukas
 galva galvelė galvosūkis galvytė galvotas galvijas pagalvė pagalvėlė begalvis galvosena galvoti
 jėga jėgainė bejėgis pajėgus pajėgti pajėgos nepajėgti nepajėgus bejėgiškas pajėgumas
-gauti negauti atgauti gavėjas gavimas gautas išgauti atsigauti apgauti apgavikas apgaulė apgaulingas apgavystė apsigauti atsigavimas įgauti
+gauti negauti atgauti gavėjas gavimas gautas išgauti atsigauti apgauti apgavikas apgaulė apgaulingas apgavystė apsigauti atsigavimas įgauti pagauti sugauti gaudyti
 pagauti sugauti gaudyti gaudynės gaudymas pagaudyti
 siųsti atsiųsti išsiųsti nusiųsti persiųsti siuntinys siunta siuntėjas siuntimas pasiuntinys pasiuntinybė atsisiųsti siuntinėti parsisiųsti pasiųsti
 mesti išmesti numesti pamesti įmesti užmesti atmesti metimas mėtyti mėtytis atmetimas pasimesti apmesti sumesti mestis permesti primesti išmėtyti primėtyti metikas
@@ -262,7 +262,7 @@ rūpėti rūpintis pasirūpinti rūpestis susirūpinti rūpestingas rūpestingai
 kviesti pakviesti kvietimas kviestinis pakvietimas iškviesti iškvietimas pasikviesti užkviesti sukviesti kviestis kvieslys
 svečias svečiuotis svetainė svetimas svetingas svetimšalis svetys svetingumas pasisvečiuoti svetur svetimauti svetingai
 viešas viešai viešbutis viešnagė viešėti viešnia viešinti paviešinti viešuma paviešėti viešumas vieškelis viešinimas viešbutukas
-sutikti susitikti pasitikti susitikimas sutikimas pasitikimas aptikti nesutikti nesutikimas sutiktuvės susitikinėti
+sutikti susitikti pasitikti susitikimas sutikimas pasitikimas aptikti nesutikti nesutikimas sutiktuvės susitikinėti patikti
 tikėti patikėti tikėtis pasitikėti pasitikėjimas tikėjimas tikintis nepasitikėti netikėtas netikėtai nepatikimas patikimas tikyba tikimybė tikintysis įtikinti įtikinamas įtikėti netikėtumas nepasitikėjimas įsitikinti įsitikinimas tikėtinas
 tikras tikrai tikrinti patikrinti pasitikrinti tikrovė patikra tikrinimas patikrinimas tikriausiai netikras tikrintis tikroviškas užtikrinti tikrumas tikrintojas užtikrintai tikrinis netikrumas
 patikti nepatikti
@@ -292,10 +292,10 @@ dažyti nudažyti dažai dažymas dažytojas dažiklis perdažyti dažytas pasid
 fotografuoti nufotografuoti fotografas fotografija fotografė fotografavimas fotoaparatas fotografuotis fotografinis
 traukti ištraukti patraukti nuotrauka traukinys įtraukti užtraukti trauka patrauklus sutraukti pertrauka traukimas pertraukti ištrauka nutraukti pritraukti pasitraukti traukinukas nepatrauklus pertraukėlė atsitraukti nutraukimas ištraukimas išsitraukti atitraukti
 trūkti nutrūkti trūkumas pritrūkti netrūkti trūkis pratrūkti įtrūkti trūktelėti įtrūkimas trūkčioti
-trukti užtrukti trukmė netrukus trumpatrukmis ilgatrukmis
+trukti užtrukti trukmė netrukus trumpatrukmis ilgatrukmis trukdyti
 trukdyti sutrukdyti trukdis trukdymas netrukdyti
 žodis žodynas žodelis žodinis žodžiu veiksmažodis žodynėlis slaptažodis bežodis priežodis naujažodis
-vardas pavardė vardadienis vardinis būdvardis daiktavardis įvardis vardinti pravardė vardan vardininkas įvardyti pravardžiuoti bevardis skaitvardis išvardyti vardyti
+vardas pavardė vardadienis vardinis būdvardis daiktavardis įvardis vardinti pravardė vardan vardininkas įvardyti pravardžiuoti bevardis skaitvardis išvardyti vardyti vietovardis slapyvardis
 vadinti pavadinti vadintis pavadinimas pasivadinti vadinimas vadinamasis vadinasi išvadinti
 šaukti sušukti šaukimas pašaukti šūksnis šūkis pašaukimas iššaukti šūkauti apšaukti iššūkis šūktelėti atsišaukti atsišaukimas šūkavimas susišaukti prisišaukti
 šaukštas šaukštelis šaukštukas
@@ -334,7 +334,7 @@ batas batai batelis bateliai batukas batsiuvys batraištis
 siūti pasiūti siuvėjas siuvėja siūlas susiūti siuvinys siuvinėti siuvimas įsiūti siūlė prisiūti siuvykla išsiuvinėti batsiuvys persiūti siuvinėjimas siuvamas
 siūlyti pasiūlyti pasiūlymas pasiūla siūlymas siūlytis pasisiūlyti įsiūlyti siūlomas
 megzti numegzti mezgimas megztinis mazgas mezginys mezgėja užmegzti megztukas mazgelis užmazgyti
-rišti surišti pririšti atrišti užrišti raištis ryšys ryšulys batraištis raištelis perrišti susirišti ryšininkas ryšuliukas išrišti aprišti rišamas parišti prisirišti prisirišimas
+rišti surišti pririšti atrišti užrišti raištis ryšys ryšulys batraištis raištelis perrišti susirišti ryšininkas ryšuliukas išrišti aprišti rišamas parišti prisirišti prisirišimas kaklaraištis
 ryškus ryškiai ryškumas paryškinti išryškinti ryškėti išryškėti raiška raiškus išraiška raiškiai išraiškingas
 reikšti išreikšti reikšmė reikšmingas išraiška raiška raiškus išraiškingas pareikšti pareiškimas pareiškėjas reiškinys reikštis pasireikšti nereikšmingas vienareikšmis mažareikšmis reiškimas daugiareikšmis reikšmingai pasireiškimas
 reikėti reikia reikalas reikalauti reikalingas reikalavimas prireikti nereikia nereikalingas poreikis reikalingumas reikmenys pareikalauti pareikalavimas reiklus reikmė reikalaujamas nereikėti
@@ -376,7 +376,7 @@ krantas pakrantė krantinė
 durys durininkas durelės tarpduris
 langas langelis palangė langinė langinės belangis
 stogas pastogė stogelis stoginė
-siena sienelė pasienis sieninis sienojas pasienietis
+siena sienelė pasienis sieninis sienojas pasienietis užsienis užsienietis
 kambarys kambarėlis kambariokas kambariokė kambarinis kambariukas
 stalas staliukas stalius staltiesė užstalė stalelis stalčius stalčiukas stalinis stalviršis pastalė prekystalis
 kėdė kėdutė kėdelė
@@ -427,7 +427,7 @@ apačia apatinis apačioje apatiniai
 vidus vidinis viduje vidurys vidutinis vidurnaktis vidurdienis vidurkis vidurinis viduriuoti viduramžiai viduriai vidutiniškai vidutiniokas
 išorė išorinis išoriškai
 priekis priekinis priekyje
-kabėti pakabinti kabinti kabykla pakaba priekaba kablys kabutės kabintis prikabinti užkabinti kablelis nukabinti priekabus kabinimas kabyklė kabantis kabliukas užsikabinti pakabukas priekabiauti prisikabinti priekabiavimas
+kabėti pakabinti kabinti kabykla pakaba priekaba kablys kabutės kabintis prikabinti užkabinti kablelis nukabinti priekabus kabinimas kabyklė kabantis kabliukas užsikabinti pakabukas priekabiauti prisikabinti priekabiavimas apkabinti
 priešas priešingas priešingai priešiškas prieštarauti pasipriešinti priešininkas priešintis prieš priešpiečiai prieškaris prieštaravimas priešininkė priešingybė pasipriešinimas prieštaringas priešiškumas priešvėjis
 pietūs pietauti papietauti pietinis popietė priešpiečiai pietietis popietinis pietryčiai pietvakariai pietavimas pietietiškas
 šiaurė šiaurinis šiaurietis šiaurietiškas šiaurys
