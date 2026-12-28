@@ -8,7 +8,7 @@
 // (GitHub Pages lets browsers keep index.html for 10 min) → the reload gets the fresh index.html → fresh files.
 // location.reload() keeps the address and the ‹ › history (js/nav.js).
 // Never a loop: one attempt per version per tab (sessionStorage). Offline / no version.json / odd answer → nothing.
-const APP_VERSION = "202612272341";
+const APP_VERSION = "202612281132";
 const PAGE_VERSION = (document.querySelector('meta[name="ltq-version"]') || {}).content || APP_VERSION;
 
 const Ver = (() => {

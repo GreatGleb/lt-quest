@@ -835,6 +835,15 @@ body[data-screen=play] .toast.out{transform:translateY(-10px) scale(.98)}
 .dl-more.open{opacity:.8}
 .dl-rest{padding-left:10px;box-shadow:inset 2px 0 0 var(--surface-3);margin-top:2px}
 .dw-all{margin-top:10px}
+/* «Формы» / «Однокоренные» of a word (js/family.js) */
+.fam{margin-top:14px}
+.fam-h{font-size:13px;font-weight:700;color:var(--muted);margin-bottom:6px}
+.fam-l{display:flex;flex-wrap:wrap;gap:8px}
+.fam-w,.fam-more{min-height:38px;max-width:100%;padding:6px 12px;border:0;border-radius:var(--r-sm);background:var(--surface-3);color:var(--text);font:inherit;font-size:14px;line-height:1.35;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.fam-w span,.fam-more{color:var(--muted)}
+.fam-w:hover,.fam-more:hover{filter:brightness(1.06)}
+.fam-w.hidden{display:none}
+.dv-head~.fam{margin:0 0 12px}
 .dv-head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .dv-head .dw-lt{max-width:none;font-size:20px}
 .dv-n{font-size:13px;flex:1 1 100%}

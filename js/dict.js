@@ -32,6 +32,7 @@
 // - Under each phrase: the lesson it was last met in («Глава · Урок k/n» for a chapter) with ▶ (start / resume it,
 //   🔒 when the chapter lesson is locked) and «в списке» (the lessons tab: chapter open, the row lit, «← В словарь»);
 //   «+ ещё в N уроках» opens the other lessons of the phrase with the same buttons. A lesson that is gone: grey, no buttons.
+// - «Формы» / «Однокоренные»: the met forms and relatives of the word (js/family.js), a tap = the word view of that word.
 // - Leaving the tab (another tab, a lesson, a review…) keeps the place: stage, search, sort, open word, word view and
 //   the top visible word (anchor — new words after a lesson don't shift it). Page memory only.
 // - The list is drawn 100 rows at a time; more come when its end scrolls into view (or «Показать ещё»).
@@ -151,7 +152,7 @@ function dictBuild(){
   // lesson sentences already in the browser: their word glosses and phrase translations
   const pools = [...lessons, ...Object.values(lessonCache), ...Object.values(AT.packs),
                  ...(typeof reviewLessons === "object" ? Object.values(reviewLessons) : []), ...BUILTIN];
-  const sentOf = new Map(), anyGloss = new Map();
+  const sentOf = new Map(), anyGloss = new Map(), allGloss = new Map();   // allGloss: key → every gloss of the form (js/family.js)
   const named = new Map();                                       // key → capital form of a word glossed «(имя)» / «(название)»
   pools.forEach(P => (P && P.sentences || []).forEach(s => {
     if (!s || !s.tg) return;
@@ -159,6 +160,8 @@ function dictBuild(){
     Object.entries(s.words || {}).forEach(([w, tr]) => {
       const k = norm(w); if (!k || !tr) return;
       if (!anyGloss.has(k)) anyGloss.set(k, String(tr));
+      if (!allGloss.has(k)) allGloss.set(k, new Set());
+      allGloss.get(k).add(String(tr));
       if (named.has(k) || !DICT_NAME_MARK.test(String(tr))) return;
       const raw = String(w).trim().replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, ""), inText = /^\p{Lu}/u.test(raw) ? "" : tokens(s.tg).find(t => norm(t) === k && /^\p{Lu}/u.test(t));
       named.set(k, /^\p{Lu}/u.test(raw) ? raw : inText || k.charAt(0).toUpperCase() + k.slice(1));
@@ -223,6 +226,7 @@ function dictBuild(){
     e.plain = plain(e.k); e.ntLow = e.nt.toLowerCase();
     const sh = shows.get(e.k); e.disp = named.get(e.k) || (sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
   });
+  dict.fam = famIndex(out, allGloss);
   return out;
 }
 const dictAbc = (a, b) => a.k.localeCompare(b.k, LANG.sortLocale);
@@ -311,6 +315,7 @@ function dictView(k, shown){
   if (dict.obs) dict.obs.disconnect();
   const n = e.phrases.length;
   $("#dictList").innerHTML = t("words.dict.slovaryu", {disp: esc(e.disp || k), k: esc(k), v: dictBadgeTitle(e.stage), v2: DICT_BADGE[e.stage], count: tn("words.dict.fraz", n, {n: fmtNum(n)}), nt: esc(e.nt || "")});
+  $("#dvList").insertAdjacentHTML("beforebegin", famHTML(e));   // the phrases may be many: above them
   $("#dvBack").onclick = dictViewClose;
   dictViewMore(e, 0);
   if (!shown){ const t = $("#tab-dict").getBoundingClientRect().top; if (t < 0) window.scrollBy(0, t - 8); }   // its top in sight
@@ -446,12 +451,15 @@ function dictToggle(row){
   w.insertAdjacentHTML("beforeend", t("words.dict.vstretilos", {dictInPhrases: dictInPhrases(e.n), dictTrainable: (dictTrainable(e)
       ? t("words.dict.trenirovatSlovo", {k: esc(k)}) : "") + dictPinBtn(k), seen: t("words.dict.seen", {count: tn("words.dict.raz", e.seen, {n: fmtNum(e.seen)})}), dictNote: dictNote(e), join: ph.map(p => dictPhrase(p, k)).join(""), more: more > 0
     ? t("words.dict.vseFrazy", {k: esc(k), length: fmtNum(e.phrases.length)}) : ""}));
+  w.querySelector(".dw-ctx").insertAdjacentHTML("beforeend", famHTML(e));
   w.classList.add("open"); dict.open = k;
 }
 $("#dictList").onclick = e => {
   const s = e.target.closest("[data-say]");
   if (s){ e.stopPropagation(); say(s.dataset.say); return; }
   const v = e.target.closest("[data-view]"); if (v) return dictView(v.dataset.view);
+  const fw = e.target.closest("[data-fam]"); if (fw) return dictView(fw.dataset.fam);
+  const fm = e.target.closest("[data-fam-more]"); if (fm){ fm.parentNode.querySelectorAll(".hidden").forEach(x => x.classList.remove("hidden")); return fm.remove(); }
   const t = e.target.closest("[data-train]"); if (t) return dictTrain([t.dataset.train]);
   const pn = e.target.closest("[data-pin]"); if (pn){ pinSet([pn.dataset.pin], !isPinned(pn.dataset.pin)); return dictPinned(); }
   const m = e.target.closest("[data-lsmore]");

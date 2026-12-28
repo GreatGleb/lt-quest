@@ -34,6 +34,7 @@ window.LANGS = window.LANGS || {};
 //   teaser        — Я9: optional, the phrase of the start screen card {pre, word, post, gloss.<ui>, tr.<ui>} (js/teaser.js);
 //                   none = the one of index.html («Bet lagamine ne jos daiktai!», lt)
 //   wordForms     — Я9: two forms of one word for the text about counting exact forms ({tgForm1} / {tgForm2}, «kavą и kavos»)
+//   families / lemmas — optional, in js/roots/<code>.js: word families for «Формы» / «Однокоренные» of the dictionary (js/family.js)
 window.LANGS.lt = {
   available: true,     // Я6: the course can be chosen (a language with a config but without `available` is a draft)
   content: ["ru", "en"],     // Я6: translation languages with built-in lessons: content/lt/<ntLang>/builtin.js
