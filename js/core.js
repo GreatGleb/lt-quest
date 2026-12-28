@@ -209,20 +209,22 @@ let CALLS = 0;   // requests on their way (js/version.js waits for them before a
 const COURSE_PATHS = new Set(["progress", "session", "srs", "state", "lessons", "lesson", "glosses", "add-lesson", "append-lessons", "lessons-status", "lessons-usage", "lessons-access", "admin-import"]);
 const staleQuiet = e => !!(e && e.stale);
 async function call(path, body, timeout = REQ_TIMEOUT){
-  const course = CURRENT_COURSE;
+  const course = CURRENT_COURSE, token = AUTH && AUTH.token;
   const ctl = new AbortController(), timer = setTimeout(()=>ctl.abort(), timeout);
   let r, j;
   CALLS++;
   try {
     try {
       r = await fetch(CLOUD_URL, {method:"POST", headers:{"Content-Type":"text/plain;charset=utf-8"}, signal: ctl.signal,
-        body: JSON.stringify({path, token: AUTH && AUTH.token, body: {course, ntLang: uiNtLang(), ...(WIRE_NEW ? (body || {}) : oldMsg(body || {})), fmt: 2}})});
+        body: JSON.stringify({path, token, body: {course, ntLang: uiNtLang(), ...(WIRE_NEW ? (body || {}) : oldMsg(body || {})), fmt: 2}})});
     } catch(e){ throw netError(e.name === "AbortError" ? t("core.core.serverOtvetil15Sekund") : t("core.core.netSvyaziServeromProver")); }
     try { j = await r.json(); }
     catch(e){ throw netError(e.name === "AbortError" ? t("core.core.serverOtvetil15Sekund") : t("core.core.serverOtvetilNeponyatno")); }
   } finally { clearTimeout(timer); CALLS--; }
   if (j && j.fmt === 2 && !WIRE_NEW){ WIRE_NEW = true; try { sessionStorage.setItem("ltq_wire", "2"); } catch(e){} }
   if (course !== CURRENT_COURSE && COURSE_PATHS.has(path)) throw Object.assign(new Error("the course changed while the request was on its way"), {stale: true});
+  // a late answer to the player who was here before says nothing about the one who is signed in now
+  if (j.error === "auth" && AUTH && AUTH.token !== token) throw Object.assign(new Error("the player changed while the request was on its way"), {stale: true});
   if (j.error === "auth"){ AUTH = null; CLOUD = false; store.set("ltq_auth", null); throw new Error(t("core.core.nuzhnoVoytiZanovo")); }
   if (j.error) throw Object.assign(new Error(serverMsg(j)), j.code ? {code: j.code, vars: j.vars} : {});   // Я4: an answer with a `code` is shown in the interface language (js/i18n.js)
   return normMsg(j, {course});   // Я2: an answer in the old format (an older server) is turned into tg/nt; `fmt: 2` asks for the new one

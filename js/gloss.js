@@ -25,7 +25,7 @@ function glossMaps(){
 function glossOfPhrase(tg, k){
   const M = glossMaps(); if (!M.size) return "";
   const ids = [(SRS.deck[tg] || {}).lesson_id, ...(progress.sessions || []).filter(x => x && (x.results || []).some(r => r && r.tg === tg)).map(x => x.lessonId)];
-  for (const id of ids){ const g = M.has(id) && M.get(id).get(k); if (g) return g.length === 1 ? g[0] : ""; }   // both meanings in one lesson → the translation of the phrase decides
+  for (const id of ids){ const g = M.has(id) && M.get(id).get(k); if (g && g.every(x => senseBy(k, x) === senseBy(k, g[0]))) return g[0]; }   // one meaning worded differently is one; both meanings in one lesson → the translation of the phrase decides
   return "";
 }
 // the lessons met here whose words we don't have
@@ -35,13 +35,17 @@ function glossMissing(){
   Object.values(SRS.deck).forEach(c => c.lesson_id && ids.add(c.lesson_id));
   return [...ids].filter(id => /^L[0-9a-z]{4,30}$/.test(id) && !Object.prototype.hasOwnProperty.call(M.l, id) && !(M.asked && M.asked.has(id)));
 }
-let glossRun = null;
+// nothing more to come from the server (js/vocab.js: only then a guess about a look-alike word may be written down)
+const glossSettled = () => !glossKey() || !!(glossData().asked && !glossMissing().length);
+let glossRun = null;                                          // {M: whose, p: Promise}
 // once per page load, then only when a lesson without words has come; → true when something new came. A failure is silent: «—» stays, asked again next time.
 function glossSync(){
   const M = glossData();
   if (!M.key || (M.asked && !glossMissing().length)) return Promise.resolve(false);
-  if (glossRun) return glossRun;
-  return glossRun = (async () => {
+  if (glossRun && glossRun.M === M) return glossRun.p;       // a request of another player / course is not ours
+  const run = {M};
+  glossRun = run;
+  return run.p = (async () => {
     let fresh = false;
     try {
       for (let i = 0; i < 10; i++){
@@ -53,7 +57,7 @@ function glossSync(){
       }
     } catch(e){}
     return fresh;
-  })().finally(() => { glossRun = null; });
+  })().finally(() => { if (glossRun === run) glossRun = null; });
 }
 // the dictionary is open → draw it again at the same place when the translations have come
 function glossDict(){

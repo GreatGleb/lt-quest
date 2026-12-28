@@ -17,8 +17,10 @@ const homoOf = k => (LANG.homo && Object.prototype.hasOwnProperty.call(LANG.homo
 const senseBy = (k, text) => { const H = homoOf(k); return H && H[0].test(String(text || "")) ? k + "|" + H[1] : k; };
 const senseWord = id => String(id).split("|")[0];
 const senseMemo = {lang: null, m: new Map()};             // phrase + word → gloss (once found, it doesn't change)
-function senseOf(tg, k){
-  if (!homoOf(k)) return k;
+const senseOf = (tg, k) => { if (!homoOf(k)) return k; const x = senseFind(tg, k); return senseBy(k, x.g || x.nt); };
+// known = by the translation of the word itself, not guessed by the translation of the phrase
+const senseKnown = (tg, k) => !homoOf(k) || !!senseFind(tg, k).g;
+function senseFind(tg, k){
   if (senseMemo.lang !== LANG){ senseMemo.lang = LANG; senseMemo.m.clear(); }
   const key = k + " " + tg; let g = senseMemo.m.get(key), nt = "";
   if (!g){
@@ -26,13 +28,13 @@ function senseOf(tg, k){
     for (const P of pools) for (const s of (P && P.sentences) || []){
       if (!s || s.tg !== tg) continue;
       nt = nt || s.nt; g = glossFor(s, tokens(tg).find(w => norm(w) === k) || k);
-      if (g){ senseMemo.m.set(key, g); return senseBy(k, g); }
+      if (g){ senseMemo.m.set(key, g); return {g}; }
     }
     const kept = typeof glossOfPhrase === "function" && glossOfPhrase(tg, k);     // the lesson is not loaded: its words kept by the server
-    if (kept){ senseMemo.m.set(key, kept); return senseBy(k, kept); }
+    if (kept){ senseMemo.m.set(key, kept); return {g: kept}; }
     nt = nt || (SRS.deck[tg] || {}).nt || ((progress.sentences || {})[tg] || {}).nt;
   }
-  return senseBy(k, g || nt);
+  return {g, nt};
 }
 const wordIds = tg => wordKeys(tg).map(k => senseOf(tg, k));
 
@@ -46,10 +48,10 @@ function wordsBackfill(){
 const wordsState = () => progress.words || (progress.words = wordsBackfill());
 // lts: one phrase or a list of phrases that were just read / answered. Each word form also gets +1 meeting (wstat).
 function wordsRead(lts){
-  const keys = [].concat(lts).flatMap(wordIds);
+  const keys = [].concat(lts).flatMap(tg => wordKeys(tg).map(k => [tg, k]));
   if (!keys.length) return;
   wordsState().read += keys.length;
-  keys.forEach(k => { const a = wsGet(k); a[0]++; wsSet(k, a); });
+  keys.forEach(([tg, k]) => wsWhenKnown(tg, k, () => { const id = senseOf(tg, k), a = wsGet(id); a[0]++; wsSet(id, a); }));
   goalStore(); wsMirror();
 }
 // play.js next(): first view of a reading screen of this attempt
@@ -88,14 +90,16 @@ function wstat(){
 }
 // The two look-alike words count apart, under "kelias|" and "kelias|keli". What was counted before by letters ("kelias") is left as it
 // is (the server and other devices keep the bigger number, it can't be made smaller) and shared out once: the meetings by how often
-// the phrases of each were met, the mistakes — to both when both were met (which of them it was, nobody knows).
+// the phrases of each were met, the mistakes — to both when both were met (which of them it was, nobody knows). Not before the meaning of
+// every phrase is known or the server has nothing more to say (glossSettled): until then both cards use the common counter.
 function wsKey(id){
   const k = senseWord(id), H = homoOf(k); if (!H) return id;
   const m = wstat(), A = k + "|", B = k + "|" + H[1];
   if (m[k] != null && m[A] == null && m[B] == null){
     let a = 0, b = 0;
-    new Set([...Object.keys(SRS.deck), ...Object.keys(progress.sentences || {})]).forEach(tg => {
-      if (!wordKeys(tg).includes(k)) return;
+    const met = [...new Set([...Object.keys(SRS.deck), ...Object.keys(progress.sentences || {})])].filter(tg => wordKeys(tg).includes(k));
+    if (typeof glossSettled === "function" && !glossSettled() && !met.every(tg => senseKnown(tg, k))) return k;
+    met.forEach(tg => {
       const r = (progress.sentences || {})[tg] || {}, n = 1 + (r.ok || 0) + (r.bad || 0) + (r.seen || 0) + ((SRS.deck[tg] || {}).review_count || 0);
       if (senseOf(tg, k) === B) b += n; else a += n;
     });
@@ -105,6 +109,14 @@ function wsKey(id){
     } else if (id === k) return k;                         // its phrases are not known (yet)
   }
   return id === k ? A : B;
+}
+// a meeting / an answer of a look-alike word whose meaning is not known yet waits for the translations (js/gloss.js): counters only grow,
+// a wrong guess would stay for good. No connection → counted by the guess, as nothing better will come.
+let wsHeld = [];
+function wsWhenKnown(tg, k, count){
+  if (!tg || !homoOf(k) || typeof glossSettled !== "function" || glossSettled() || senseKnown(tg, k)) return count();
+  const key = glossKey(); wsHeld.push({key, count});
+  if (wsHeld.length === 1) glossSync().then(() => { const l = wsHeld; wsHeld = []; const mine = l.filter(x => x.key === glossKey()); mine.forEach(x => x.count()); if (mine.length) wsMirror(); });
 }
 const wsGet = id => { const v = wstat()[wsKey(id)]; return v == null ? [0, 0, 0] : typeof v === "number" ? [v, 0, 0] : [...v]; };
 const wsSet = (id, a) => { wstat()[wsKey(id)] = a[1] || a[2] ? a : a[0]; };
@@ -118,12 +130,13 @@ const wsProblem = k => { const a = wsGet(k); return a[1] > 0 && a[2] === 1; };
 // tg = the phrase of the exercise: which of two look-alike words was asked
 function wordsAnswered(res, retry, tg){
   Object.entries(res || {}).forEach(([w, r]) => {
-    const k = tg ? senseOf(tg, w) : w;
     if (r === "meh") return;
-    const a = wsGet(k);
-    if (r === "bad"){ a[1]++; a[2] = 1; a[3] = 0; }
-    else { a[2] = 0; if (a[1] && !retry) a[3] = wsStreak(a) + 1; }
-    wsSet(k, a);
+    wsWhenKnown(tg, w, () => {
+      const k = tg ? senseOf(tg, w) : w, a = wsGet(k);
+      if (r === "bad"){ a[1]++; a[2] = 1; a[3] = 0; }
+      else { a[2] = 0; if (a[1] && !retry) a[3] = wsStreak(a) + 1; }
+      wsSet(k, a);
+    });
   });
 }
 const WS_RANK = {ok: 0, meh: 1, bad: 2};

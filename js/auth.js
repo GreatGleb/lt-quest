@@ -28,7 +28,7 @@ async function init(){
       SRS.load(s.srs || []); srsServer = Array.isArray(s.srs); srsLoadedAt = Date.now(); srsDay = SRS.dayKey();
     } catch(e){
       if (!AUTH) return init();
-      toast(t("core.auth.udalosZagruzit", {message: esc(e.message)}));
+      if (!staleQuiet(e)) toast(t("core.auth.udalosZagruzit", {message: esc(e.message)}));
     }
   } else {
     // i18n-ignore: author:"я" is the stored author of a guest lesson (data: js/lessons.js compares it), not a text
