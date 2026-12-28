@@ -35,7 +35,8 @@
 // - Under each phrase: the lesson it was last met in («Глава · Урок k/n» for a chapter) with ▶ (start / resume it,
 //   🔒 when the chapter lesson is locked) and «в списке» (the lessons tab: chapter open, the row lit, «← В словарь»);
 //   «+ ещё в N уроках» opens the other lessons of the phrase with the same buttons. A lesson that is gone: grey, no buttons.
-// - «Формы» / «Однокоренные»: the met forms and relatives of the word (js/family.js), a tap = the word view of that word.
+// - «Формы» / «Однокоренные»: the met forms and relatives of the word (js/family.js), a tap = that word in the list, opened and scrolled to
+//   (dictGo): a search is cleared, a chip gives way to «Все» only when the word is not under it.
 // - Leaving the tab (another tab, a lesson, a review…) keeps the place: stage, search, sort, open word, word view and
 //   the top visible word (anchor — new words after a lesson don't shift it). Page memory only.
 // - The list is drawn 100 rows at a time; more come when its end scrolls into view (or «Показать ещё»).
@@ -373,6 +374,27 @@ function dictViewClose(){
   dictDrawList(sv);
 }
 
+// a form / relative was tapped: its row in the list, opened, right under the sticky header, lit for a moment
+function dictGo(id){
+  const e = dict.words.find(x => x.id === id); if (!e) return;
+  const find = () => document.querySelector(`#dictList .dw[data-k="${CSS.escape(id)}"]`);
+  const stage = dictIn(e, dict.stage) ? dict.stage : "all";
+  if (dict.view || dict.q || stage !== dict.stage || !find()){
+    dict.q = ""; $("#dictSearch").value = ""; dict.stage = stage; dict.view = ""; dict.listSaved = null;
+    dict.list = dict.words.filter(x => dictIn(x, stage));
+    dict.shown = Math.max(DICT_PAGE, dict.list.indexOf(e) + 30); dict.open = "";      // some rows below it, so that it can come to the top
+    dictDrawList();
+  }
+  const w = find(), row = w.querySelector(".dw-row");
+  if (!w.classList.contains("open")) dictToggle(row);
+  for (let n = 0; n < 2; n++){                                                          // twice: the header sticks only after the first scroll
+    const under = ["header", "#tabs"].map(s => $(s)).filter(x => x && getComputedStyle(x).position === "sticky").map(x => x.getBoundingClientRect()).filter(r => r.top < innerHeight / 3).map(r => r.bottom);
+    window.scrollBy({top: w.getBoundingClientRect().top - Math.max(0, ...under) - 12, behavior: "instant"});
+  }
+  row.focus({preventScroll: true});
+  w.classList.add("dw-hl"); setTimeout(() => w.classList.remove("dw-hl"), 2000);
+}
+
 // ---------- to a lesson ----------
 function dictPlay(l, btn){ dictLeave(); playLesson(l, false, null, btn); }
 // the lessons tab with this lesson in sight: default filters, its chapter / fold open, the row lit; «← В словарь» on top
@@ -490,7 +512,7 @@ $("#dictList").onclick = e => {
   const s = e.target.closest("[data-say]");
   if (s){ e.stopPropagation(); say(s.dataset.say); return; }
   const v = e.target.closest("[data-view]"); if (v) return dictView(v.dataset.view);
-  const fw = e.target.closest("[data-fam]"); if (fw) return dictView(fw.dataset.fam);
+  const fw = e.target.closest("[data-fam]"); if (fw) return dictGo(fw.dataset.fam);
   const fm = e.target.closest("[data-fam-more]"); if (fm){ fm.parentNode.querySelectorAll(".hidden").forEach(x => x.classList.remove("hidden")); return fm.remove(); }
   const t = e.target.closest("[data-train]"); if (t) return dictTrain([t.dataset.train]);
   const pn = e.target.closest("[data-pin]"); if (pn){ pinSet([pn.dataset.pin], !isPinned(pn.dataset.pin)); return dictPinned(); }

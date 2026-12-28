@@ -648,6 +648,7 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
 .pk.locked .pk-k{background:transparent;box-shadow:inset 0 0 0 2px var(--surface-3)}
 .pk.locked b,.pk.locked .muted{color:var(--faint)}
 .pk.arch{opacity:.75}
+.dw.dw-hl{box-shadow:0 0 0 3px var(--accent)}
 .pk.pk-hl{box-shadow:0 0 0 3px var(--accent);border-radius:var(--r-md)}
 .packlist .pk .ldbox,.sheet-card .ldbox{flex:1 1 100%;margin-top:4px}
 /* chapters: a card with its lessons; folds «✅ Пройдено ранее» / «⬆ Продвинутые уровни» */
