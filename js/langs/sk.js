@@ -11,6 +11,40 @@ window.LANGS.sk = {
   tts: "sk",
   translateCode: "sk",
   sortLocale: "sk",
+  // vidí → ["3s"], vidia → ["3p"], bol → ["pm"] (the past tells the gender; the person is in som / si / sme / ste). Not sure → [].
+  verbInf: "ť",
+  verbWho(form, inf, gloss){
+    const g = String(gloss || "").toLowerCase(), flat = s => s.normalize("NFD").replace(/\p{M}/gu, "");
+    // i18n-ignore: glosses of the lesson content (data)
+    if (form === inf || /падеж|[а-яё]\. ?п\.|причаст|частиц|существ|participle|particle|noun/.test(g) || /^(пожалуйста|спасибо|добро пожаловать)/.test(g)) return [];
+    if (/(osť|olesť|ovesť|[čm]asť|vlasť|chuť|česť|isť|hrsť)$|^(ne)?(sieť|pamäť|smrť|niť|púť|labuť|rukoväť|päť|šesť|deväť|desať)$/.test(inf)) return [];   // nouns and numbers in -ť
+    if (/^(pršať|snežiť|mrznúť|svitať)$/.test(inf)) return [];                                                 // prší: nobody does it
+    let f = form;
+    if (/^ne./.test(f) && !inf.startsWith("ne")) f = f.slice(2);
+    if (f === inf) return [];
+    const base = inf.slice(0, -1), B = flat(base), F = flat(f), same = F === B;
+    if (/(úc|iac)(i|a|e|u|eho|emu|om|ou|ej|ich|im|imi)$/.test(f) || /[aeiu]nie$|[nu]utie$/.test(f)) return []; // ležiaca; čítanie: a noun
+    if (/[^aá]l$|[aá]l$|l[aoi]$/.test(f) && !same){                                                           // the past tense
+      const s = F.replace(/l[aoi]?$/, ""), hard = /(sť|zť|cť|núť)$/.test(inf) || (inf === "byť" && s === "bo");
+      if (hard || s === B || s === B.replace(/i(.)$/, "$1")) return [/l$/.test(f) ? "pm" : /la$/.test(f) ? "pf" : /lo$/.test(f) ? "pn" : "pp"];
+      if (/l(o)?$/.test(f)) return [];
+    }
+    if (/me$/.test(f)) return ["1p"];
+    if (/te$/.test(f) && !same) return ["2p"];
+    if (/m$/.test(f)) return ["1s"];
+    if (/[íieáa]š$/.test(f) && !(/šať$|sať$/.test(inf) && /íš$/.test(f))) return ["2s"];                         // píš (písať) is «write!»: below
+    if (/[uú]$/.test(f)) return /[aei]nú$/.test(f) && !/(núť|nať|stať|stáť)$/.test(inf) ? [] : ["3p"];        // otvorenú: a participle
+    if (/[ij]a$/.test(f)) return /(iť|eť|stáť|báť|jesť|povedať)$|(krič|mlč|bež|lež|drž|sp|trč|vrč|syč|buč|kľač)ať$/.test(inf) ? ["3p"] : ["3s"];   // vidia: they; vracia: he
+    if (/[aá]$/.test(f)) return same || !/[nt][aá]$/.test(f) ? ["3s"] : [];                                   // pozná: he; otvorená: a participle
+    if (/í$/.test(f)) return same || !/[ea]ní$/.test(f) ? ["3s"] : [];
+    if (/e$/.test(f)) return ["3s"];
+    if (/i$/.test(f)) return f === base ? ["3s"] : ["2s"];                                                    // trápi: he; pozri: you
+    // zobuď, čakaj: a command — only when the gloss is one too (hovor is also «разговор»)
+    return /[^aeiouyáéíóúýäôc]$/.test(f) && /^[а-яё]+([йиь]|[йиь]ся|ись)(?![а-яё])/.test(g) ? ["2s"] : [];        // i18n-ignore: glosses (data)
+  },
+  // «3 л. ед. ч., соверш. вид» → «соверш. вид»: the person stands there in words. i18n-ignore: glosses of the lesson content (data)
+  whoNotes: s => s.replace(/\d(-е)? ?л(\.|ицо)( ?(ед|мн)\. ?ч\.)?( будущего времени)?|(ед|мн)\. ?ч\.|(м|ж|ср)\. ?р\./g, (m, a, b, c, d, fut) => fut ? "буд. вр." : "")
+    .split(",").map(x => x.trim()).filter(x => x && !/^(я|ты|он|она|оно|мы|вы|они)$/.test(x)).join(", "),
   roots: true,   // js/roots/sk.js: word families for the dictionary (js/family.js)
   homo: {si: [/вспомогат|auxiliary|you are/i, "byť"]},   // look-alike forms, see js/langs/lt.js
   letters: "áäčďéíĺľňóôŕšťúýž",

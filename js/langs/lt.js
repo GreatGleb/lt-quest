@@ -38,6 +38,9 @@ window.LANGS = window.LANGS || {};
 //                   loaded when the dictionary is opened, it adds families / lemmas / famRules to this object
 //   verbWho       — optional: (form, infinitive, gloss) → the persons of a verb form, ["1s" | "2s" | "3" | "1p" | "2p"], [] = not a personal
 //                   form / not sure; the dictionary writes them after the translation («пришёл — он, она, они», js/family.js dictNt)
+//                   every code is a text words.dict.who<code>; sk has its own: "3s" | "3p", the past tense "pm" | "pf" | "pn" | "pp"
+//   verbInf       — optional, with verbWho: the end of an infinitive (a piece of a RegExp), none = Lithuanian «tis?»
+//   whoNotes      — optional, with verbWho: (the grammar note of a gloss, «3 л. ед. ч., сов. вид») → what is left of it beside the person
 window.LANGS.lt = {
   available: true,     // Я6: the course can be chosen (a language with a config but without `available` is a draft)
   content: ["ru", "en"],     // Я6: translation languages with built-in lessons: content/lt/<ntLang>/builtin.js

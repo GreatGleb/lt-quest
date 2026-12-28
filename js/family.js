@@ -95,7 +95,7 @@ function famWho(e){
   if (!LANG.verbWho) return [];
   const gl = [...new Set([e.nt1, ...(e.nts || []), ...(e.gl || [])].filter(Boolean))];
   if (gl.some(g => FAM_NAME.test(g))) return [];
-  let inf = gl.map(g => (g.toLowerCase().match(new RegExp("(?:^|[^a-z" + LANG.letters + "])([a-z" + LANG.letters + "]+tis?)(?![a-z" + LANG.letters + "])")) || [])[1]).filter(Boolean);
+  let inf = gl.map(g => (g.toLowerCase().match(new RegExp("(?:^|[^a-z" + LANG.letters + "])([a-z" + LANG.letters + "]+" + (LANG.verbInf || "tis?") + ")(?![a-z" + LANG.letters + "])")) || [])[1]).filter(Boolean);
   if (!inf.length) inf = (dict.fam && dict.fam.lem.get(famId(e))) || [];
   const r = [...new Set(inf.map(l => LANG.verbWho(e.k, l, gl.join(" / ")).join()))];
   return r.length === 1 && r[0] ? r[0].split(",") : [];
@@ -105,7 +105,11 @@ function famAddWho(e, text){
   const who = text ? famWho(e) : [];
   if (!who.length || /^(я|ты|мы|вы|он|она|они|i|you|we|he|she|they)\s/i.test(text)) return text;   // i18n-ignore: glosses of the lesson content (data)
   const w = " — " + who.map(p => t("words.dict.who" + p)).join(" / "), i = text.search(/\s*\([^)]*[a-z][^)]*\)/i);
-  return i > 0 ? text.slice(0, i) + w + text.slice(i) : text + w;
+  if (!i) return text;                                                                          // only a note in brackets, no translation
+  const head = i > 0 ? text.slice(0, i) : text, tail = i > 0 ? text.slice(i) : "", d = LANG.whoNotes ? head.search(/\s[—–]\s/) : -1;
+  if (d < 0) return head + w + tail;
+  const rest = LANG.whoNotes(head.slice(d + 3));      // «съест — 3 л. ед. ч., соверш. вид» → «съест — он, она, оно; соверш. вид»
+  return head.slice(0, d) + w + (rest ? "; " + rest : "") + tail;
 }
 const dictNt = e => famAddWho(e, e.nt || "");
 function famHTML(e){
