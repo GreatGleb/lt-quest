@@ -48,7 +48,8 @@ function persistAttempts(aid){   // aid: the attempt being saved — its row on 
   Object.keys(AT.packs).forEach(k=>{ if (!used.has(k)) delete AT.packs[k]; });
   const data = AT.attempts.length ? AT : null;
   // the retry button re-sends the current state (AT), so it never brings back stale data
-  if (CLOUD) saveChain = saveChain.then(()=>withLoader(saveBox(aid), t("play.attempts.sohranyayu"),
+  const who = playerNow();       // waited in the queue until another player came → not his (his own attempts may not even be loaded yet)
+  if (CLOUD) saveChain = saveChain.then(()=>who !== playerNow() ? null : withLoader(saveBox(aid), t("play.attempts.sohranyayu"),
       () => call("session", {session: AT.attempts.length ? AT : null, xp}), {fail:t("play.attempts.shagSohranilsyaPoprobuyEsche"), wait:false, course: CURRENT_COURSE}))
     .catch(e=>{ if (!e.net && !staleQuiet(e)) toast(t("play.attempts.shagSohranilsya", {message: esc(e.message)})); });
   else store.set(ckey("ltq_session"), data);

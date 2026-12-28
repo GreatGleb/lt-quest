@@ -112,11 +112,20 @@ function wsKey(id){
 }
 // a meeting / an answer of a look-alike word whose meaning is not known yet waits for the translations (js/gloss.js): counters only grow,
 // a wrong guess would stay for good. No connection → counted by the guess, as nothing better will come.
-let wsHeld = [];
-function wsWhenKnown(tg, k, count){
-  if (!tg || !homoOf(k) || typeof glossSettled !== "function" || glossSettled() || senseKnown(tg, k)) return count();
-  const key = glossKey(); wsHeld.push({key, count});
-  if (wsHeld.length === 1) glossSync().then(() => { const l = wsHeld; wsHeld = []; const mine = l.filter(x => x.key === glossKey()); mine.forEach(x => x.count()); if (mine.length) wsMirror(); });
+// While the old common counter is not shared out yet (wsKey), even a known meaning waits: a mistake put into it would be copied to both words.
+// No connection then → a meeting goes into the common counter (it is shared out by numbers), an answer keeps waiting for the next try.
+let wsHeld = [], wsAsked = "";                            // wsAsked: whose translations are being waited for
+const wsCommon = (tg, k) => wsKey(senseOf(tg, k)) === k;
+function wsWhenKnown(tg, k, count, answer){
+  if (!tg || !homoOf(k) || typeof glossSettled !== "function" || glossSettled() || (senseKnown(tg, k) && !wsCommon(tg, k))) return count();
+  const key = glossKey(); wsHeld.push({key, tg, k, count, answer});
+  if (wsAsked !== key){ wsAsked = key; glossSync().then(() => { if (wsAsked === key) wsAsked = ""; wsFlush(key); }); }
+}
+function wsFlush(key){
+  const l = wsHeld.filter(x => x.key === key); wsHeld = wsHeld.filter(x => x.key !== key);
+  if (!l.length || key !== glossKey()) return;            // the player / the course changed: not for these counters
+  l.forEach(x => { if (x.answer && !glossSettled() && wsCommon(x.tg, x.k)) wsHeld.push(x); else x.count(); });
+  wsMirror();
 }
 const wsGet = id => { const v = wstat()[wsKey(id)]; return v == null ? [0, 0, 0] : typeof v === "number" ? [v, 0, 0] : [...v]; };
 const wsSet = (id, a) => { wstat()[wsKey(id)] = a[1] || a[2] ? a : a[0]; };
@@ -136,7 +145,7 @@ function wordsAnswered(res, retry, tg){
       if (r === "bad"){ a[1]++; a[2] = 1; a[3] = 0; }
       else { a[2] = 0; if (a[1] && !retry) a[3] = wsStreak(a) + 1; }
       wsSet(k, a);
-    });
+    }, true);
   });
 }
 const WS_RANK = {ok: 0, meh: 1, bad: 2};

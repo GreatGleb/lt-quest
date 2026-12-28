@@ -208,6 +208,8 @@ let CALLS = 0;   // requests on their way (js/version.js waits for them before a
 // the old course's progress into the new one): such an answer is dropped with a `stale` error (no message shown, see staleQuiet).
 const COURSE_PATHS = new Set(["progress", "session", "srs", "state", "lessons", "lesson", "glosses", "add-lesson", "append-lessons", "lessons-status", "lessons-usage", "lessons-access", "admin-import"]);
 const staleQuiet = e => !!(e && e.stale);
+const playerStale = () => Object.assign(new Error("the player changed while the request was on its way"), {stale: true, player: true});
+const playerNow = () => (AUTH && AUTH.nick) || "";
 async function call(path, body, timeout = REQ_TIMEOUT){
   const course = CURRENT_COURSE, token = AUTH && AUTH.token;
   const ctl = new AbortController(), timer = setTimeout(()=>ctl.abort(), timeout);
@@ -223,8 +225,9 @@ async function call(path, body, timeout = REQ_TIMEOUT){
   } finally { clearTimeout(timer); CALLS--; }
   if (j && j.fmt === 2 && !WIRE_NEW){ WIRE_NEW = true; try { sessionStorage.setItem("ltq_wire", "2"); } catch(e){} }
   if (course !== CURRENT_COURSE && COURSE_PATHS.has(path)) throw Object.assign(new Error("the course changed while the request was on its way"), {stale: true});
-  // a late answer to the player who was here before says nothing about the one who is signed in now
-  if (j.error === "auth" && AUTH && AUTH.token !== token) throw Object.assign(new Error("the player changed while the request was on its way"), {stale: true});
+  // a late answer to the player who was here before is not for the one who is here now: neither his data nor his refusal is taken in.
+  // (A refusal when nobody is signed in goes on below: «sign in again». Reminders belong to the device, not to the player.)
+  if (token && (AUTH && AUTH.token) !== token && !/^push-/.test(path) && (AUTH || j.error !== "auth")) throw playerStale();
   if (j.error === "auth"){ AUTH = null; CLOUD = false; store.set("ltq_auth", null); throw new Error(t("core.core.nuzhnoVoytiZanovo")); }
   if (j.error) throw Object.assign(new Error(serverMsg(j)), j.code ? {code: j.code, vars: j.vars} : {});   // Я4: an answer with a `code` is shown in the interface language (js/i18n.js)
   return normMsg(j, {course});   // Я2: an answer in the old format (an older server) is turned into tg/nt; `fmt: 2` asks for the new one
@@ -240,10 +243,16 @@ async function call(path, body, timeout = REQ_TIMEOUT){
 const UNSAVED = new Set();
 // course: the save belongs to this course (Я8). If another course is current when it runs: the first try is dropped (the data of the old
 // course must not go out under the new one), a retry stays pending (it stays in UNSAVED until the player is back in that course).
+// A save (wait=false) also belongs to its player: retried when another one is signed in → dropped, nothing goes out under his name.
 function withLoader(box, text, fn, {fail = t("core.core.udalosZagruzitPoprobuyEsche"), wait = true, okText = "", quiet = false, onTry, onFail, course} = {}){
   return new Promise((resolve, reject) => {
-    let settled = false, tried = false;
+    let settled = false, tried = false; const who = playerNow();
     const run = () => {
+      if (!wait && who !== playerNow()){
+        UNSAVED.delete(run); if (box) box.innerHTML = "";
+        if (!settled){ settled = true; reject(playerStale()); }
+        return Promise.resolve();
+      }
       if (course && course !== CURRENT_COURSE){
         if (!tried){ UNSAVED.delete(run); settled = true; resolve(); return Promise.resolve(); }
         if (box) box.innerHTML = `<span class="ld err">⚠️ ${esc(fail)}</span> <button class="btn ghost small ld-retry">${I18N.t("core.core.retry")}</button>`;
@@ -263,6 +272,7 @@ function withLoader(box, text, fn, {fail = t("core.core.udalosZagruzitPoprobuyEs
         if (!settled){ settled = true; resolve(v); }
       }, e=>{
         clearTimeout(t);
+        if (e.stale) UNSAVED.delete(run);
         if (!e.net){ box.innerHTML = ""; if (!settled){ settled = true; reject(e); } return; }
         box.innerHTML = small ? `<button class="ld-retry ld-err-chip" title="${esc(fail)}">⚠️ ${esc(mini ? I18N.t("core.core.sohranilos") : fail)} ↻</button>`
                               : `<span class="ld err">⚠️ ${esc(fail)}</span> <button class="btn ghost small ld-retry">${I18N.t("core.core.retry")}</button>`;
@@ -296,8 +306,7 @@ const pushProgress = async (replace) => {
   const srs = typeof SRS !== "undefined" ? SRS.pending() : [];
   const body = srs.length ? {progress, srs} : {progress};
   if (replace === true) body.replace = true;
-  let r;
-  try { r = await call("progress", body); } catch(e){ if (staleQuiet(e)) return null; throw e; }   // the course changed meanwhile: nothing of it is taken in
+  const r = await call("progress", body);   // the course / the player changed meanwhile → a `stale` error: nothing is taken in, the caller stops quietly
   if (srs.length && r && r.srs > 0) SRS.savedCards(srs);   // srs: 0 for a sent deck = an older server took nothing: keep them pending
   if (r && r.progress && typeof r.progress === "object") progressTakeIn(r.progress);
   return r;

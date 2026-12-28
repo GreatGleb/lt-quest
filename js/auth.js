@@ -27,6 +27,7 @@ async function init(){
       if (s.progress) progress = {...progress, ...s.progress};
       SRS.load(s.srs || []); srsServer = Array.isArray(s.srs); srsLoadedAt = Date.now(); srsDay = SRS.dayKey();
     } catch(e){
+      if (e.player) return;                  // another player signed in (or this one left) meanwhile: that init() goes on
       if (!AUTH) return init();
       if (!staleQuiet(e)) toast(t("core.auth.udalosZagruzit", {message: esc(e.message)}));
     }
@@ -36,7 +37,9 @@ async function init(){
     // 🌐 published lessons of the shared base (no account needed); offline → only the own ones, no error
     if (CLOUD_URL){
       show("home"); $("#packList").innerHTML = `<span class="ld"><i class="spin"></i>${t("core.auth.zagruzhayuObschieUroki")}</span>`;
-      try { lessons.push(...((await call("lessons", {}, 8000)).lessons || []).map(l => ({...l, remote: true}))); } catch(e){}
+      let pub = []; try { pub = (await call("lessons", {}, 8000)).lessons || []; } catch(e){}
+      if (CLOUD) return;                     // signed in meanwhile: the guest's progress must not land in the account
+      lessons.push(...pub.map(l => ({...l, remote: true})));
     }
     progress = {...progress, ...normProgress(store.get(ckey("ltq_progress"), {}))};
     SRS.load(store.get(ckey("ltq_srs"), {})); srsServer = true;

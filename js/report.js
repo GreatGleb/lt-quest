@@ -437,7 +437,7 @@ function finish(){
     withLoader($("#doneSave"), t("extras.report.sohranyayuRezultat"), async () => {
       if (!sent.progress){ await pushProgress(); sent.progress = true; if (typeof glossSync === "function") glossSync(); }
       if (!sent.report){ await call("report", reportBody); sent.report = true; }
-    }, {fail:t("extras.report.udalosSohranitRezultatPoprobuy"), okText:t("extras.report.rezultatSohranen"), wait:false})
+    }, {fail:t("extras.report.udalosSohranitRezultatPoprobuy"), okText:t("extras.report.rezultatSohranen"), wait:false, course: CURRENT_COURSE})
       .catch(e=>{ if (!e.net && !staleQuiet(e)) toast(t("extras.report.rezultatSohranilsya", {message: esc(e.message)})); });
   } else saveProgress();
   pushDayReport(day);

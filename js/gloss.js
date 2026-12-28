@@ -57,7 +57,7 @@ function glossSync(){
       }
     } catch(e){}
     return fresh;
-  })().finally(() => { if (glossRun === run) glossRun = null; });
+  })().finally(() => { if (glossRun === run) glossRun = null; if (glossData() === M && glossSettled()) wsFlush(M.key); });   // answers that waited (js/vocab.js)
 }
 // the dictionary is open → draw it again at the same place when the translations have come
 function glossDict(){
