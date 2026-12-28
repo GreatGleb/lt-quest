@@ -54,7 +54,7 @@ async function init(){
   renderHome();
   // SRS: cards for the phrases of past lessons that have none (only when the server keeps the «SRS» sheet);
   // cards without a translation copy it from progress.sentences (read only) — for phrases whose lesson is gone
-  const seeded = srsServer && SRS.seed(progress);
+  const seeded = srsServer && SRS.seed(progress, lostPhrases());
   const filled = srsServer && SRS.fillNt(tg => ((progress.sentences || {})[tg] || {}).nt);
   if (seeded) renderDue();
   goalHold = false; renderGoal();

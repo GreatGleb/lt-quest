@@ -159,15 +159,18 @@ const SRS = (() => {
   const SEED_PER_DAY = 15;
   // the phrase as the server stores it in a card (str() of server/util.js, 200): a long phrase comes back cut → it HAS a card
   const storedKey = tg => String(tg).replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 200);
-  function seed(progress, today = dayKey()){
+  // extra: [{tg, nt, lesson}] — phrases that were only read but have a word met nowhere else (play.js lostPhrases); they go last
+  function seed(progress, extra = [], today = dayKey()){
     const sents = (progress && progress.sentences) || {};
     const lessonOf = {};
     (progress.sessions || []).forEach(s => (s.results || []).forEach(r => { if (s.lessonId) lessonOf[r.tg] = s.lessonId; }));
     const todo = Object.keys(sents)
       .filter(tg => sents[tg] && storedKey(tg) && !deck[tg] && !deck[storedKey(tg)])
       .sort((a, b) => (sents[b].bad || 0) - (sents[a].bad || 0) || (sents[a].last || "").localeCompare(sents[b].last || ""));
+    const more = new Map(extra.filter(x => x && storedKey(x.tg) && !sents[x.tg] && !deck[x.tg] && !deck[storedKey(x.tg)]).map(x => [x.tg, x]));
+    todo.push(...more.keys());
     todo.forEach((tg, i) => {
-      const c = add(deck, {tg, nt: sents[tg].nt || ""}, lessonOf[tg] || "", today);
+      const x = more.get(tg), c = add(deck, {tg, nt: (x || sents[tg]).nt || ""}, x ? x.lesson || "" : lessonOf[tg] || "", today);
       c.next_review = addDays(today, Math.floor(i / SEED_PER_DAY));
       changed(tg);
     });

@@ -409,7 +409,8 @@ function finish(){
   // Goes to the sheet «SRS» with the pushProgress() below (guest: localStorage).
   // Warm-up steps are not lesson results (they were already answered to SRS) → left out (null keeps the indexes).
   try { SRS.recordLesson(G.queue.map(q=>q.warm ? null : q), G.answers, G.pack.id || "");
-    skipped.forEach(x => SRS.addCard(x.s, G.pack.id || "")); } catch(e){ console.error("SRS", e); }   // skipped phrase: a card too, first review tomorrow
+    skipped.forEach(x => SRS.addCard(x.s, G.pack.id || ""));
+    if (!G.onlyMistakes) lostPhrases(G.pack).forEach(x => SRS.addCard(x, x.lesson || "")); } catch(e){ console.error("SRS", e); }   // skipped phrase: a card too, first review tomorrow
   // rid = id of this result: a retried save carries the same rid, so the server writes it only once
   const reportBody = {rid: G.aid + "-" + now.getTime().toString(36), lessonId:G.pack.id||"", pack:G.pack.pack, level:G.pack.level||"", text:report,
     game:{pct, correct:G.correct, answered:G.answered, mins, weak:weak.map(x=>x.s.tg)}};

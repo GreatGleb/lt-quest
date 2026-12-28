@@ -9,7 +9,9 @@
 //   - every meaningful word of it (plain length ≥ 3, not a function word dueStop()) is, in the same form (norm), in
 //     OTHER mastered cards, or
 //   - ≤ 2 words, all function / short words, and the phrase was already met (SRS deck or progress.sentences), or
-//   - the author marked it s.practice === false / s.drill === false (guest only until 4.3: the server drops it).
+//   - the author marked it s.practice === false / s.drill === false — unless it has a meaningful word the player meets in no
+//     drilled phrase (this lesson, SRS deck, progress.sentences): else that word is in no review and not in the dictionary
+//     (parašyta, 2026-12-28). Lessons passed before that: lostPhrases() below → SRS.seed gives those phrases a card.
 // No filter for a 🎯 mistakes run. Safety: < PLAN_MIN_STEPS exercises → the longest read-only phrases come back,
 // one active step each (🧩 build / ⌨️ type), until there are enough.
 // Difficulty grows to the end of a chapter («· Урок k/n», chapterOf): stage by k/n —
@@ -28,8 +30,31 @@ function planStage(pack){
 }
 const meaningfulForms = tg => tokens(tg).filter(w => { const p = plain(w); return p.length >= 3 && !dueStop().has(p); }).map(norm);
 /** Why a phrase is only read ("" = it is drilled). deck: SRS deck; seen: lt → true for phrases met before. */
-function readOnlyWhy(s, deck, masteredForms, seen){
-  if (s.practice === false || s.drill === false) return "author";
+const authorRead = s => s.practice === false || s.drill === false;
+// the author's read-only phrases that are drilled all the same. forms: words of the drilled phrases (grows: the first phrase with a new word is enough);
+// has: a phrase drilled before stays drilled on a replay (its words are in forms because of itself)
+function newWordPhrases(sents, forms, has){
+  return sents.filter(authorRead).filter(s => {
+    const m = meaningfulForms(s.tg);
+    if (!has(s.tg) && m.every(f => forms.has(f))) return false;
+    m.forEach(f => forms.add(f)); return true;
+  });
+}
+// words of every phrase the player has a card or a result for
+const drilledForms = (deck, seen) => new Set([...new Set([...Object.keys(deck), ...Object.keys(seen)])].flatMap(meaningfulForms));
+/** Phrases of finished lessons that were only read though they have a word met nowhere else → [{tg, nt, lesson}] (for SRS.seed).
+ *  Only lessons whose phrases are in the browser: the site's own, a guest's, the loaded ones.
+ *  pack: only this lesson, just finished (report.js) — its queue may be older than the rule (an attempt resumed after an update). */
+function lostPhrases(pack){
+  const seen = progress.sentences || {}, deck = SRS.deck, done = new Set((progress.sessions || []).filter(x => x && !x.mistakesOnly).map(x => x.lessonId).filter(Boolean));
+  const packs = pack ? [pack] : [...new Map([...BUILTIN, ...lessons, ...Object.values(lessonCache)].filter(P => P && P.sentences && done.has(P.id) && P.sentences.some(authorRead)).map(P => [P.id, P])).values()];
+  if (!packs.length) return [];
+  const forms = drilledForms(deck, seen), has = tg => !!(deck[tg] || seen[tg]);
+  packs.forEach(P => P.sentences.forEach(s => { if (!authorRead(s)) meaningfulForms(s.tg).forEach(f => forms.add(f)); }));
+  return packs.flatMap(P => newWordPhrases(P.sentences, forms, has).filter(s => !has(s.tg)).map(s => ({tg: s.tg, nt: s.nt || "", lesson: P.id})));
+}
+function readOnlyWhy(s, deck, masteredForms, seen, wanted){
+  if (authorRead(s) && !wanted.has(s.i)) return "author";
   const card = deck[s.tg];
   if (card && SRS.isMastered(card)) return "mastered";
   const m = meaningfulForms(s.tg);
@@ -50,7 +75,13 @@ function lessonPlan(pack, opts = {}){
   const masteredForms = new Map();
   if (!only) Object.values(deck).forEach(c => { if (c && c.tg && SRS.isMastered(c))
     meaningfulForms(c.tg).forEach(f => { const l = masteredForms.get(f) || []; l.push(c.tg); masteredForms.set(f, l); }); });
-  const drill = new Set(sents.filter(s => only || !readOnlyWhy(s, deck, masteredForms, seen)).map(s => s.i));
+  const wanted = new Set();
+  if (!only && sents.some(authorRead)){
+    const forms = drilledForms(deck, seen);
+    sents.forEach(s => { if (!authorRead(s)) meaningfulForms(s.tg).forEach(f => forms.add(f)); });
+    newWordPhrases(sents, forms, tg => !!(deck[tg] || seen[tg])).forEach(s => wanted.add(s.i));
+  }
+  const drill = new Set(sents.filter(s => only || !readOnlyWhy(s, deck, masteredForms, seen, wanted)).map(s => s.i));
   // 🎧 replaces ⌨️ for every second sentence of 2+ words (sound on, listening not paused)
   let multi = 0;
   const listenNext = s => tokens(s.tg).length > 1 && multi++ % 2 === 1 && listenOn();
