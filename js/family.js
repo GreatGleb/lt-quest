@@ -39,12 +39,12 @@ function famIds(lemma){
   return has(base) || (cut && (has(cut) || (R.reflexive && has(cut + "s")))) || [];
 }
 // words = the dictionary entries, glosses = key → Set of all glosses of the form in the lessons known to the browser
-const famId = e => e.id || e.k;                       // two look-alike words = two cards with one e.k (js/dict.js dictSense)
+const famId = e => e.id || e.k;                       // two look-alike words = two cards with one e.k (js/vocab.js senseOf)
 function famIndex(words, glosses){
   const T = famTable(), R = LANG && LANG.famRules || {}; if (!T) return null;
   const lem = new Map(), byLemma = new Map(), byFam = new Map();
   words.forEach(e => {
-    const gl = [...(e.gl || glosses.get(e.k) || (e.nt ? [e.nt] : []))];   // e.gl: only the glosses of this card (dictSense)
+    const gl = [...(e.gl || glosses.get(e.k) || (e.nt ? [e.nt] : []))];   // e.gl: only the glosses of this card (js/dict.js)
     if (gl.some(g => FAM_NAME.test(g)) || (R.skip && R.skip.test(e.k))) return;                       // Rūta, Tomas: a name has no relatives
     const H = LANG.homo && LANG.homo[e.k], own = g => H && H[0].test(g) ? [H[1]] : famGlossLemmas(e.k, g);       // kelias «несколько» is keli, not kelias «дорога»
     let l = [...new Set(gl.flatMap(own))];

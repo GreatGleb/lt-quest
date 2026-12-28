@@ -27,19 +27,19 @@ function dueWords(){
   const today = SRS.dayKey(), due = new Map(), fresh = new Map(), secure = new Set();
   Object.values(SRS.deck).forEach(c => {
     const isDue = c.next_review <= today;
-    if (!isDue && c.interval >= FOCUS_SECURE_DAYS) tokens(c.tg).forEach(w => secure.add(norm(w)));
+    if (!isDue && c.interval >= FOCUS_SECURE_DAYS) tokens(c.tg).forEach(w => secure.add(senseOf(c.tg, norm(w))));
     if (!isDue && !(c.last_review === today && c.review_count > 0)) return;   // a card new from a lesson is not "refreshed"
     const m = isDue ? due : fresh;
-    tokens(c.tg).forEach(w => { const k = dueKey(w); if (k && !m.has(k)) m.set(k, c.tg); });
+    tokens(c.tg).forEach(w => { const d = dueKey(w), k = d && senseOf(c.tg, d); if (k && !m.has(k)) m.set(k, c.tg); });
   });
   secure.forEach(k => due.delete(k));
   return {due, fresh, secure};
 }
-/** {cls, lt, err} for a form key (norm), without the per-sentence limit; null = no mark. */
+/** {cls, lt, err} for a word id (js/vocab.js senseOf), without the per-sentence limit; null = no mark. */
 function wordFocus(k, dw){
   if (!k || !dw || !/\p{L}/u.test(k)) return null;
   if (wsProblem(k)) return {cls: "prob", err: wsGet(k)[1]};
-  if (!dueKey(k)) return null;
+  if (!dueKey(senseWord(k))) return null;
   if (dw.due.has(k)) return {cls: "due", tg: dw.due.get(k)};
   if (dw.fresh.has(k)) return {cls: "fresh", tg: dw.fresh.get(k)};
   return null;
@@ -48,7 +48,7 @@ function wordFocus(k, dw){
 function focusMarks(tg, dw){
   const out = new Map();
   if (!dw) return out;
-  const all = [...new Set(tokens(String(tg || "")).map(norm))].map(k => ({k, m: wordFocus(k, dw)})).filter(x => x.m);
+  const all = [...new Set(tokens(String(tg || "")).map(norm))].map(k => ({k, m: wordFocus(senseOf(tg, k), dw)})).filter(x => x.m);
   const rank = x => x.m.cls === "prob" ? 1000 + x.m.err : x.k.length;
   let pick = all.filter(x => x.m.cls !== "fresh");
   if (!pick.length) pick = all;

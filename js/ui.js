@@ -86,14 +86,15 @@ function markWordIn(tg, k){
     return w && norm(w) === k ? esc(part).replace(esc(w), `<mark>${esc(w)}</mark>`) : esc(part);
   }).join("");
 }
-function wordTags(el, k){
+function wordTags(el, k, tg){                            // tg = the phrase: which of two look-alike words it is (js/vocab.js senseOf)
+  const id = tg && typeof senseOf === "function" ? senseOf(tg, k) : k;
   const tags = [];
   if (el.classList.contains("prob")) tags.push(["prob", +el.dataset.err > 1 ? tn("core.ui.oshibkaRaz", +el.dataset.err, {err: el.dataset.err}) : t("core.ui.oshibka")]);
   if (el.classList.contains("due")) tags.push(["due", t("core.ui.poraPovtorit")]);
   if (el.classList.contains("fresh")) tags.push(["fresh", t("core.ui.osvezhenoSegodnya")]);
   let learned = false;
-  try { learned = Object.values(SRS.deck || {}).some(c => SRS.isMastered(c) && tokens(c.tg).some(x => norm(x) === k)); } catch(e){}
-  const seen = typeof wsGet === "function" ? +(wsGet(k) || [0])[0] || 0 : 0;
+  try { learned = Object.values(SRS.deck || {}).some(c => SRS.isMastered(c) && tokens(c.tg).some(x => norm(x) === k && (id === k && !homoOf(k) || senseOf(c.tg, k) === id))); } catch(e){}
+  const seen = typeof wsGet === "function" ? +(wsGet(id) || [0])[0] || 0 : 0;
   tags.push(learned ? ["learned", t("core.ui.vyucheno")] : seen ? ["", tn("core.ui.vstrecheno", seen)] : ["", t("core.ui.novoeSlovo")]);
   return tags;
 }
@@ -131,7 +132,7 @@ function wordPopFill(gloss, s, el, o = {}){
   pop.setAttribute("aria-label", t("core.ui.slovo"));                    // (the card lives on: the language may have changed since it was made)
   const x = pop.querySelector(".wp-x"); x.setAttribute("aria-label", t("core.ui.close")); x.title = t("core.ui.closeEsc");
   pop.querySelector(".wp-more").innerHTML =
-    `<div class="wp-tags">${wordTags(el, k).map(([c, txt]) => `<span class="wp-tag ${c}">${txt}</span>`).join("")}</div>
+    `<div class="wp-tags">${wordTags(el, k, s && s.tg).map(([c, txt]) => `<span class="wp-tag ${c}">${txt}</span>`).join("")}</div>
      ${o.noPhrase ? "" : `<div class="wp-ex"><div>${markWordIn(s.tg, k)}</div><div class="muted">${esc(s.nt || "")}</div></div>`}
      <div class="wp-act"><button class="btn ghost small sndbtn" data-wp="say">${t("core.ui.wpSay")}</button><button class="btn ghost small sndbtn" data-wp="slow">${t("core.ui.wpSlow")}</button>
        ${o.noSay ? "" : `<button class="btn ghost small sndbtn" data-wp="phrase">${t("core.ui.wpPhrase")}</button>`}${typeof isPinned === "function" ? `<button type="button" class="btn ghost small pin-btn${isPinned(k) ? " on" : ""}" data-wp-pin aria-pressed="${isPinned(k)}">${isPinned(k) ? t("words.pins.marked1") : t("words.pins.mark1")}</button>` : ""}</div>`;

@@ -10,6 +10,30 @@
 
 const wordKeys = tg => tokens(String(tg || "")).map(norm).filter(k => /\p{L}/u.test(k));
 
+// ---------- two words written the same (LANG.homo: kelias «дорога» / «несколько») ----------
+// Everything about a word is kept by its id: the letters, for the second look-alike word "letters|its dictionary form" (kelias|keli).
+// Which of the two a phrase has: the gloss of the word in its lesson; the lesson is not in the browser → the translation of the phrase.
+const homoOf = k => (LANG.homo && Object.prototype.hasOwnProperty.call(LANG.homo, k) && LANG.homo[k]) || null;
+const senseBy = (k, text) => { const H = homoOf(k); return H && H[0].test(String(text || "")) ? k + "|" + H[1] : k; };
+const senseWord = id => String(id).split("|")[0];
+const senseMemo = {lang: null, m: new Map()};             // phrase + word → gloss (once found, it doesn't change)
+function senseOf(tg, k){
+  if (!homoOf(k)) return k;
+  if (senseMemo.lang !== LANG){ senseMemo.lang = LANG; senseMemo.m.clear(); }
+  const key = k + " " + tg; let g = senseMemo.m.get(key), nt = "";
+  if (!g){
+    const pools = [G && G.pack, ...lessons, ...Object.values(lessonCache), ...Object.values(AT.packs), ...Object.values(reviewLessons), ...BUILTIN];
+    for (const P of pools) for (const s of (P && P.sentences) || []){
+      if (!s || s.tg !== tg) continue;
+      nt = nt || s.nt; g = glossFor(s, tokens(tg).find(w => norm(w) === k) || k);
+      if (g){ senseMemo.m.set(key, g); return senseBy(k, g); }
+    }
+    nt = nt || (SRS.deck[tg] || {}).nt || ((progress.sentences || {})[tg] || {}).nt;
+  }
+  return senseBy(k, g || nt);
+}
+const wordIds = tg => wordKeys(tg).map(k => senseOf(tg, k));
+
 // ---------- Прочитано ----------
 function wordsBackfill(){
   let n = 0;
@@ -20,7 +44,7 @@ function wordsBackfill(){
 const wordsState = () => progress.words || (progress.words = wordsBackfill());
 // lts: one phrase or a list of phrases that were just read / answered. Each word form also gets +1 meeting (wstat).
 function wordsRead(lts){
-  const keys = [].concat(lts).flatMap(wordKeys);
+  const keys = [].concat(lts).flatMap(wordIds);
   if (!keys.length) return;
   wordsState().read += keys.length;
   keys.forEach(k => { const a = wsGet(k); a[0]++; wsSet(k, a); });
@@ -60,8 +84,28 @@ function wstat(){
   }
   return progress.wstat;
 }
-const wsGet = k => { const v = wstat()[k]; return v == null ? [0, 0, 0] : typeof v === "number" ? [v, 0, 0] : [...v]; };
-const wsSet = (k, a) => { wstat()[k] = a[1] || a[2] ? a : a[0]; };
+// The two look-alike words count apart, under "kelias|" and "kelias|keli". What was counted before by letters ("kelias") is left as it
+// is (the server and other devices keep the bigger number, it can't be made smaller) and shared out once: the meetings by how often
+// the phrases of each were met, the mistakes — to both when both were met (which of them it was, nobody knows).
+function wsKey(id){
+  const k = senseWord(id), H = homoOf(k); if (!H) return id;
+  const m = wstat(), A = k + "|", B = k + "|" + H[1];
+  if (m[k] != null && m[A] == null && m[B] == null){
+    let a = 0, b = 0;
+    new Set([...Object.keys(SRS.deck), ...Object.keys(progress.sentences || {})]).forEach(tg => {
+      if (!wordKeys(tg).includes(k)) return;
+      const r = (progress.sentences || {})[tg] || {}, n = 1 + (r.ok || 0) + (r.bad || 0) + (r.seen || 0) + ((SRS.deck[tg] || {}).review_count || 0);
+      if (senseOf(tg, k) === B) b += n; else a += n;
+    });
+    if (a + b){
+      const v = typeof m[k] === "number" ? [m[k], 0, 0] : m[k], nb = Math.round(v[0] * b / (a + b)), put = (n, on) => on && (v[1] || v[2]) ? [n, ...v.slice(1)] : n;
+      m[A] = put(v[0] - nb, a); m[B] = put(nb, b);
+    } else if (id === k) return k;                         // its phrases are not known (yet)
+  }
+  return id === k ? A : B;
+}
+const wsGet = id => { const v = wstat()[wsKey(id)]; return v == null ? [0, 0, 0] : typeof v === "number" ? [v, 0, 0] : [...v]; };
+const wsSet = (id, a) => { wstat()[wsKey(id)] = a[1] || a[2] ? a : a[0]; };
 const wsMirror = () => { if (CLOUD && AUTH) store.set(ckey("ltq_wstat_" + AUTH.nick), wstat()); };
 const wsOld = a => a.length < 4;                          // no r: its mistakes may belong to other words of the phrase
 const wsStreak = a => wsOld(a) ? (a[1] && !a[2] ? 1 : 0) : a[3] || 0;   // old and not ⚠️ = answered right at least once since
@@ -69,8 +113,10 @@ const wsUnproven = a => !wsOld(a) && a[1] > 0 && !a[3];   // a mistake with no r
 const wsProblem = k => { const a = wsGet(k); return a[1] > 0 && a[2] === 1; };
 // grade() (play.js), first answer of a step: res = {word: "ok" | "meh" | "bad"}
 // retry = the repeat of a step answered wrong in this round: it clears ⚠️ as before, but isn't a proof the word is known
-function wordsAnswered(res, retry){
-  Object.entries(res || {}).forEach(([k, r]) => {
+// tg = the phrase of the exercise: which of two look-alike words was asked
+function wordsAnswered(res, retry, tg){
+  Object.entries(res || {}).forEach(([w, r]) => {
+    const k = tg ? senseOf(tg, w) : w;
     if (r === "meh") return;
     const a = wsGet(k);
     if (r === "bad"){ a[1]++; a[2] = 1; a[3] = 0; }
@@ -88,7 +134,7 @@ function wordStats(){
   const m = new Map();
   Object.values(SRS.deck).forEach(c => {
     const good = c.last_result === "ok" && c.active_ok > 0, mastered = SRS.isMastered(c);
-    new Set(wordKeys(c.tg)).forEach(k => {
+    new Set(wordIds(c.tg)).forEach(k => {
       let x = m.get(k); if (!x) m.set(k, x = {ph: 0, done: 0, ok: 0, days: new Set(), learned: false, last: "", fresh: ""});
       x.ph++; if (c.last_result) x.done++;
       if (good){ x.ok++; [c.added, c.last_review].forEach(d => { if (d) x.days.add(String(d)); }); }
@@ -106,7 +152,7 @@ function phraseWordRes(tg, res, got){
   if (res === "ok") wordKeys(tg).forEach(k => out[k] = "ok");
   else if (res === "bad"){
     const r = typedWordRes(got, tg), none = Object.values(r).every(x => x === "bad"), st = none ? wordStats() : null;
-    tokens(tg).forEach(w => { const k = dueKey(w); if (k && r[k] === "bad" && !(none && (st.get(k) || {}).known)) out[k] = "bad"; });
+    tokens(tg).forEach(w => { const k = dueKey(w); if (k && r[k] === "bad" && !(none && (st.get(senseOf(tg, k)) || {}).known)) out[k] = "bad"; });
   }
   return out;
 }
@@ -126,7 +172,7 @@ function typedWordRes(typed, tg){
 // ---------- Уникальных / Выучено ----------
 function vocabCounts(){
   const uniq = new Set(), learned = new Set();
-  const add = (set, tg) => wordKeys(tg).forEach(k => set.add(k));
+  const add = (set, tg) => wordIds(tg).forEach(k => set.add(k));
   Object.values(SRS.deck).forEach(c => { add(uniq, c.tg); if (SRS.isMastered(c)) add(learned, c.tg); });
   Object.keys(progress.sentences || {}).forEach(tg => add(uniq, tg));
   return {uniq: uniq.size, learned: learned.size, read: wordsState().read};

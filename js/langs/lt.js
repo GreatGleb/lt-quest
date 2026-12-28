@@ -48,7 +48,7 @@ window.LANGS.lt = {
   sortLocale: "lt",
   roots: true,   // js/roots/lt.js: word families for the dictionary (js/family.js)
   // homo: look-alike forms, two different words written the same: form → [gloss of the SECOND word, its dictionary form].
-  // The dictionary makes two cards of them (js/dict.js dictSense), «Однокоренные» takes the right family (js/family.js).
+  // The dictionary makes two cards of them (js/vocab.js senseOf), «Однокоренные» takes the right family (js/family.js).
   // Only different words get here, not two wordings of one meaning («снова» / «снова, опять»): those are joined in one card.
   homo: {
     ...Object.fromEntries("kelias kelis kelių kelios keliems kelioms keliais keliose".split(" ").map(w => [w, [/нескольк|several|a few/i, "keli"]])),

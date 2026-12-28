@@ -21,8 +21,8 @@
 //   ⚠️ and 🔁 are tags on top of 🎓 / 🌱; the row badge: ⚠️ > 🔁 > 🎓 > 🌱.
 // - Word translation: s.words of lessons already in the browser (no extra requests); none → «—».
 // - Two different words written the same (LANG.homo: kelias «дорога» / «несколько») = two cards: e.k — the letters (the same), e.id — the
-//   card; each has its own phrases, translation, 🎓 and relatives. What is counted by letters (👁, ⚠️, 🔁, 📌, 🎯) is common to both. The chips
-//   count cards, the home card counts letters.
+//   card (js/vocab.js senseOf); each has its own phrases, translation, relatives, 👁, ⚠️, 🔁, 🎓 and 🎯 training. Only 📌 is common to both:
+//   the mark asks for a new story with this form.
 // - One word translated differently in different phrases (už «за» / «для») = one card with all its translations (dictMeanings).
 // - 📖 «Встретилось в N фразах»: how many distinct phrases contain this exact form (one per phrase, repeats not counted).
 // - Order: «Новые» (default — by the date the word came into the dictionary: the first finished lesson with it, ISO
@@ -70,10 +70,6 @@ function dictLessonOf(ref){
 }
 
 // ---------- index ----------
-// the card of the form k in a phrase with this gloss: "k" or "k|dictionary form" (the second look-alike word); "" = no gloss, unknown
-const dictHomo = k => (LANG.homo && Object.prototype.hasOwnProperty.call(LANG.homo, k) && LANG.homo[k]) || null;
-const dictSense = (k, gloss) => { const H = dictHomo(k); return !H ? k : !gloss ? "" : H[0].test(gloss) ? k + "|" + H[1] : k; };
-const dictKey = id => String(id).split("|")[0];
 // the other meanings of a word among the glosses it was met with, without the ones that only word the first gloss differently
 // (идёт / идут, «снова» / «снова, опять», grammar notes, a dictionary form): [«за — предлог», «для, ради»] → [«для», «ради»]
 // i18n-ignore: matches the Russian glosses of the lesson content (data)
@@ -231,9 +227,9 @@ function dictBuild(){
       if (!initial && /^\p{Lu}/u.test(raw) && !sh.cap) sh.cap = raw;
     });
     wordKeys(p.tg).forEach((k, i) => {
-      const g = s ? glossFor(s, tokens(p.tg).find(w => norm(w) === k) || k) : "", id = dictSense(k, g) || k + "|?";
+      const g = s ? glossFor(s, tokens(p.tg).find(w => norm(w) === k) || k) : "", id = senseOf(p.tg, k);
       let e = words.get(id);
-      if (!e) words.set(id, e = {k, id, phrases: [], learned: false, due: dw.due.has(k), card: false, nt: "", nts: [], added: ""});
+      if (!e) words.set(id, e = {k, id, phrases: [], learned: false, due: dw.due.has(id), card: false, nt: "", nts: [], added: ""});
       const ak = !p.added ? "" : first.has(p.tg) ? p.added + "#" + p4(i) : p.added;   // in a lesson: the word's own place breaks the tie
       if (ak && (!e.added || ak < e.added)) e.added = ak;
       if (!e.phrases.includes(p)) e.phrases.push(p);
@@ -241,22 +237,13 @@ function dictBuild(){
       if (g){ if (!e.nt) e.nt = String(g); if (!e.nts.includes(String(g))) e.nts.push(String(g)); }
     });
   });
-  // a look-alike form in a phrase whose lesson is not in the browser: which of the two words it is, is unknown → the card that is there
-  words.forEach((e, id) => {
-    if (!id.endsWith("|?")) return;
-    words.delete(id);
-    const to = words.get(e.k) || words.get(e.k + "|" + dictHomo(e.k)[1]);
-    if (!to){ e.id = e.k; words.set(e.k, e); return; }
-    e.phrases.forEach(p => { if (!to.phrases.includes(p)) to.phrases.push(p); });
-    to.learned = to.learned || e.learned; to.card = to.card || e.card; if (e.added && (!to.added || e.added < to.added)) to.added = e.added;
-  });
   const out = [...words.values()];
   out.forEach(e => {
-    if (e.nt && dictHomo(e.k)) e.gl = new Set([...(allGloss.get(e.k) || []), ...e.nts].filter(g => dictSense(e.k, g) === e.id));
-    if (!e.nt) e.nt = anyGloss.get(e.k) || "";
+    if (homoOf(e.k)) e.gl = new Set([...(allGloss.get(e.k) || []), ...e.nts].filter(g => senseBy(e.k, g) === e.id));
+    if (!e.nt) e.nt = (e.gl ? [...e.gl][0] : anyGloss.get(e.k)) || "";
     e.nt1 = e.nt; e.nt = [e.nt, ...dictMeanings(e.nt, e.nts)].join("; ");
     e.phrases.sort((a, b) => String(b.when).localeCompare(String(a.when)));
-    e.when = e.phrases[0].when; e.n = e.phrases.length; e.problem = wsProblem(e.k); e.pinned = isPinned(e.k); e.seen = wsGet(e.k)[0];
+    e.when = e.phrases[0].when; e.n = e.phrases.length; e.problem = wsProblem(e.id); e.pinned = isPinned(e.k); e.seen = wsGet(e.id)[0];
     e.stage = e.problem ? "problem" : e.due ? "due" : e.learned ? "learned" : "learning";
     e.plain = plain(e.k); e.ntLow = e.nt.toLowerCase();
     const sh = shows.get(e.k); e.disp = named.get(e.k) || (sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
@@ -343,7 +330,7 @@ function dictLeave(){ if (!$("#home").classList.contains("hidden") && !$("#tab-d
 
 // ---------- the word view: all phrases of a word ----------
 function dictView(id, shown){
-  const e = dict.words.find(x => x.id === id), k = dictKey(id); if (!e) return;
+  const e = dict.words.find(x => x.id === id), k = senseWord(id); if (!e) return;
   if (!dict.view) dict.listSaved = dictPlace();
   dict.view = id; dict.vShown = shown || DICT_VIEW_PAGE;
   $("#tab-dict").classList.add("dv-on");
@@ -409,7 +396,7 @@ function dictMore(from){
   const box = $("#dictList");
   const old = $("#dictMoreBtn"); if (old) old.remove();
   box.insertAdjacentHTML("beforeend", dict.list.slice(from, dict.shown).map(dictRow).join(""));
-  box.querySelectorAll(".dw").forEach(w => w.classList.toggle("pinned", isPinned(dictKey(w.dataset.k))));
+  box.querySelectorAll(".dw").forEach(w => w.classList.toggle("pinned", isPinned(senseWord(w.dataset.k))));
   if (dict.obs) dict.obs.disconnect();
   if (dict.shown < dict.list.length){
     box.insertAdjacentHTML("beforeend", t("words.dict.pokazatEsche2", {length: fmtNum(dict.list.length - dict.shown)}));
@@ -426,8 +413,8 @@ function dictMore(from){
 const dictTrainable = e => e.card;
 function dictTrainUI(){
   const box = $("#dictTrain");
-  const all = new Set(dict.words.filter(dictTrainable).map(e => e.k)).size;
-  const keys = dict.stage !== "all" || dict.q.trim() ? [...new Set(dict.list.filter(dictTrainable).map(e => e.k))] : [];
+  const all = dict.words.filter(dictTrainable).length;
+  const keys = dict.stage !== "all" || dict.q.trim() ? dict.list.filter(dictTrainable).map(e => e.id) : [];
   // 📌 mark the whole list / «✨ Сделать историю» of the marked words (js/pins.js)
   const some = dict.stage !== "all" || dict.q.trim(), free = some && dict.stage !== "pinned" ? [...new Set(dict.list.filter(e => !e.pinned).map(e => e.k))] : [];
   const pin = dict.stage === "pinned" ? t("words.pins.makeStory") : free.length > 1 ? t("words.pins.markThese", {n: fmtNum(free.length)}) : "";
@@ -445,7 +432,7 @@ function dictTrainUI(){
 function dictPinned(){
   dict.words.forEach(e => { e.pinned = isPinned(e.k); });
   dictChipsDraw(); dictTrainUI();
-  document.querySelectorAll("#dictList .dw").forEach(w => { const k = dictKey(w.dataset.k), on = isPinned(k); w.classList.toggle("pinned", on);
+  document.querySelectorAll("#dictList .dw").forEach(w => { const k = senseWord(w.dataset.k), on = isPinned(k); w.classList.toggle("pinned", on);
     const b = w.querySelector("[data-pin]"); if (b) b.outerHTML = dictPinBtn(k); });
 }
 const dictPinBtn = k => ` <button type="button" class="btn ghost small dict-train-btn pin-btn${isPinned(k) ? " on" : ""}" data-pin="${esc(k)}" aria-pressed="${isPinned(k)}">${isPinned(k) ? t("words.pins.marked1") : t("words.pins.mark1")}</button>`;
@@ -476,7 +463,7 @@ function dictLessonLine(ref){
 }
 const dictFind = b => { const I = dict.idx, x = (b.dataset.play || b.dataset.show) && I.idx.get(b.dataset.play || b.dataset.show) || I.byPack.get(b.dataset.pack); return x ? x.l : null; };
 function dictToggle(row){
-  const w = row.closest(".dw"), id = w.dataset.k, k = dictKey(id), was = w.classList.contains("open");
+  const w = row.closest(".dw"), id = w.dataset.k, k = senseWord(id), was = w.classList.contains("open");
   const prev = $("#dictList .dw.open");
   if (prev){ prev.classList.remove("open"); const c = prev.querySelector(".dw-ctx"); if (c) c.remove(); }
   dict.open = "";
@@ -484,7 +471,7 @@ function dictToggle(row){
   const e = dict.list.find(x => x.id === id); if (!e) return;
   const ph = e.phrases.slice(0, 3), more = e.phrases.length - ph.length;
   w.insertAdjacentHTML("beforeend", t("words.dict.vstretilos", {dictInPhrases: dictInPhrases(e.n), dictTrainable: (dictTrainable(e)
-      ? t("words.dict.trenirovatSlovo", {k: esc(k)}) : "") + dictPinBtn(k), seen: t("words.dict.seen", {count: tn("words.dict.raz", e.seen, {n: fmtNum(e.seen)})}), dictNote: dictNote(e), join: ph.map(p => dictPhrase(p, k)).join(""), more: more > 0
+      ? t("words.dict.trenirovatSlovo", {k: esc(id)}) : "") + dictPinBtn(k), seen: t("words.dict.seen", {count: tn("words.dict.raz", e.seen, {n: fmtNum(e.seen)})}), dictNote: dictNote(e), join: ph.map(p => dictPhrase(p, k)).join(""), more: more > 0
     ? t("words.dict.vseFrazy", {k: esc(id), length: fmtNum(e.phrases.length)}) : ""}));
   w.querySelector(".dw-ctx").insertAdjacentHTML("beforeend", famHTML(e));
   w.classList.add("open"); dict.open = id;
