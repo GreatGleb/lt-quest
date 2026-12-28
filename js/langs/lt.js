@@ -47,6 +47,24 @@ window.LANGS.lt = {
   translateCode: "lt",
   sortLocale: "lt",
   roots: true,   // js/roots/lt.js: word families for the dictionary (js/family.js)
+  // homo: look-alike forms, two different words written the same: form → [gloss of the SECOND word, its dictionary form].
+  // The dictionary makes two cards of them (js/dict.js dictSense), «Однокоренные» takes the right family (js/family.js).
+  // Only different words get here, not two wordings of one meaning («снова» / «снова, опять»): those are joined in one card.
+  homo: {
+    ...Object.fromEntries("kelias kelis kelių kelios keliems kelioms keliais keliose".split(" ").map(w => [w, [/нескольк|several|a few/i, "keli"]])),
+    ...Object.fromEntries("padėti padeda padedu padedi padedame padedate padėjo padėjau padėk padėkite padės padėsiu".split(" ").map(w => [w, [/клад|клас|полож|став|puts?( |$|,)|lay|place/i, "padėti"]])),
+    kartus: [/(^|[^а-яё])раз(а|ы)?([^а-яё]|$)|times/i, "kartas"],
+    jo: [/(^|[^а-яё])(ага|да)([^а-яё]|$)|yeah|yes/i, "jo"],
+    kasa: [/копа|роет|digs/i, "kasti"],
+    palaukė: [/жда|wait/i, "palaukti"],
+    siūlė: [/предл|offer/i, "siūlyti"],
+    vertė: [/перев|translat/i, "versti"],
+    keisti: [/странн|strange|odd|weird/i, "keistas"],
+    kalti: [/винов|guilty/i, "kaltas"],
+    verti: [/стоящ|сто[ия]т|достойн|worth/i, "vertas"],
+    prasti: [/плохи|bad|poor/i, "prastas"],
+    lenkė: [/гну|bent|bow/i, "lenkti"],
+  },
   letters: "ąčęėįšųūž",
   fold: s => s.normalize("NFD").replace(/[̀-ͯ]/g, ""),
   vocabLevels: [["A1", 500], ["A2", 1000], ["B1", 2000], ["B2", 4000], ["C1", 8000], ["C2", 15000]],

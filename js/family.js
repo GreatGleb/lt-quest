@@ -39,17 +39,18 @@ function famIds(lemma){
   return has(base) || (cut && (has(cut) || (R.reflexive && has(cut + "s")))) || [];
 }
 // words = the dictionary entries, glosses = key → Set of all glosses of the form in the lessons known to the browser
+const famId = e => e.id || e.k;                       // two look-alike words = two cards with one e.k (js/dict.js dictSense)
 function famIndex(words, glosses){
   const T = famTable(), R = LANG && LANG.famRules || {}; if (!T) return null;
   const lem = new Map(), byLemma = new Map(), byFam = new Map();
   words.forEach(e => {
-    const gl = [...(glosses.get(e.k) || (e.nt ? [e.nt] : []))];
+    const gl = [...(e.gl || glosses.get(e.k) || (e.nt ? [e.nt] : []))];   // e.gl: only the glosses of this card (dictSense)
     if (gl.some(g => FAM_NAME.test(g)) || (R.skip && R.skip.test(e.k))) return;                       // Rūta, Tomas: a name has no relatives
-    const H = R.homo && R.homo[e.k], own = g => H && H[0].test(g) ? [H[1]] : famGlossLemmas(e.k, g);       // kelias «несколько» is keli, not kelias «дорога»
+    const H = LANG.homo && LANG.homo[e.k], own = g => H && H[0].test(g) ? [H[1]] : famGlossLemmas(e.k, g);       // kelias «несколько» is keli, not kelias «дорога»
     let l = [...new Set(gl.flatMap(own))];
     if (H && l.includes(H[1]) && !gl.every(g => own(g).length)) l.push(e.k);                          // met in both meanings
     if (!l.length) l = T.forms.get(e.k) || [e.k];
-    lem.set(e.k, l);
+    lem.set(famId(e), l);
     l.forEach(x => {
       if (!byLemma.has(x)){ byLemma.set(x, []); famIds(x).forEach(i => { if (!byFam.has(i)) byFam.set(i, []); byFam.get(i).push(x); }); }
       byLemma.get(x).push(e);
@@ -67,28 +68,28 @@ function famSync(words, glosses){
     famRun = null;
     if (L !== LANG || !L.families || dict.fam) return;
     dict.fam = famIndex(...dict.famSrc);
-    const k = dict.view || dict.open, e = k && dict.words.find(x => x.k === k); if (!e) return;
+    const k = dict.view || dict.open, e = k && dict.words.find(x => x.id === k); if (!e) return;
     if (dict.view){ const l = $("#dvList"); if (l) l.insertAdjacentHTML("beforebegin", famHTML(e)); }
     else { const c = $("#dictList .dw.open .dw-ctx"); if (c) c.insertAdjacentHTML("beforeend", famHTML(e)); }
   });
 }
 // → {forms: [entry…], roots: [entry…]}
 function famOf(e){
-  const F = dict.fam, own = F && F.lem.get(e.k); if (!own) return {forms: [], roots: []};
+  const F = dict.fam, own = F && F.lem.get(famId(e)); if (!own) return {forms: [], roots: []};
   const T = famTable(), best = l => (a, b) => (b.k === l) - (a.k === l) || b.seen - a.seen || dictAbc(a, b);
-  const forms = [...new Set(own.flatMap(l => F.byLemma.get(l).slice().sort(best(l))))].filter(x => x !== e);
+  const forms = [...new Set(own.flatMap(l => F.byLemma.get(l).slice().sort(best(l))))].filter(x => x.k !== e.k);
   const near = [...new Set(own.flatMap(famIds).flatMap(i => F.byFam.get(i) || []))].filter(l => !own.includes(l));
   const at = l => T.order.has(l) ? T.order.get(l) : 999;
-  const roots = [...new Set(near.sort((a, b) => at(a) - at(b)).map(l => F.byLemma.get(l).slice().sort(best(l))[0]))].filter(x => x !== e && !forms.includes(x));
+  const roots = [...new Set(near.sort((a, b) => at(a) - at(b)).map(l => F.byLemma.get(l).slice().sort(best(l))[0]))].filter(x => x.k !== e.k && !forms.includes(x));
   return {forms, roots};
 }
 function famHTML(e){
-  const {forms, roots} = famOf(e), own = (dict.fam && dict.fam.lem.get(e.k)) || [];
+  const {forms, roots} = famOf(e), own = (dict.fam && dict.fam.lem.get(famId(e))) || [];
   // a form keeps its grammar («вин. п.») without the dictionary form in brackets; a relative — only its main translation
   const cut = (LANG.famRules || {}).strip || (s => s);
-  const formNt = x => x.nt.replace(/\s*\(([^)]*)\)/g, (m, c) => own.includes(cut(c.trim().toLowerCase())) ? "" : m).trim();
+  const formNt = x => (x.nt1 || x.nt).replace(/\s*\(([^)]*)\)/g, (m, c) => own.includes(cut(c.trim().toLowerCase())) ? "" : m).trim();
   const rootNt = x => x.nt.split(/\s+[—–]\s+|;|\s\(/)[0].trim();
-  const chip = nt => (x, i) => `<button type="button" class="fam-w${i >= FAM_SHOW ? " hidden" : ""}" data-fam="${esc(x.k)}"><b>${esc(x.disp || x.k)}</b>${nt(x) ? ` <span>${esc(nt(x))}</span>` : ""}</button>`;
+  const chip = nt => (x, i) => `<button type="button" class="fam-w${i >= FAM_SHOW ? " hidden" : ""}" data-fam="${esc(famId(x))}"><b>${esc(x.disp || x.k)}</b>${nt(x) ? ` <span>${esc(nt(x))}</span>` : ""}</button>`;
   const block = (label, list, nt) => !list.length ? "" : `<div class="fam"><div class="fam-h">${label}</div><div class="fam-l">${list.map(chip(nt)).join("")}${list.length > FAM_SHOW
     ? `<button type="button" class="fam-more" data-fam-more>${t("words.dict.famMore", {n: fmtNum(list.length - FAM_SHOW)})}</button>` : ""}</div></div>`;
   return block(t("words.dict.famForms"), forms, formNt) + block(t("words.dict.famRoots"), roots, rootNt);

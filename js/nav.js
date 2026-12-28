@@ -124,7 +124,7 @@ const NAV = (() => {
           if (!$v("home")) renderHome();
           if (activeTab !== p.tab) setTab(p.tab);
           if (p.tab === "dict"){
-            if (p.dv && dict.view !== p.dv){ if (dict.words.some(e => e.k === p.dv)) dictView(p.dv); }
+            if (p.dv && dict.view !== p.dv){ if (dict.words.some(e => e.id === p.dv)) dictView(p.dv); }
             else if (!p.dv && dict.view) dictViewClose();
           }
           if (p.sheet && !$v(p.sheet)) ok = false;

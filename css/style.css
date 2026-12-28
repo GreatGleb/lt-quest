@@ -806,6 +806,7 @@ body[data-screen=play] .toast.out{transform:translateY(-10px) scale(.98)}
 .dw-n{flex:none;font-size:12px;font-weight:700;color:var(--muted);white-space:nowrap}
 .dw.open{background:var(--surface-2)}
 .dw.open .dw-row{background:transparent}
+.dw.open .dw-ru{white-space:normal;overflow-wrap:anywhere} /* an opened word shows all its translations */
 .dw-ctx{padding:4px 10px 12px 12px;margin:0}
 .dw-ph+.dw-ph{margin-top:10px}
 .dw-ph-lt{font-size:15px;font-weight:700;overflow-wrap:anywhere}
