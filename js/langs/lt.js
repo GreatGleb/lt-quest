@@ -34,7 +34,8 @@ window.LANGS = window.LANGS || {};
 //   teaser        — Я9: optional, the phrase of the start screen card {pre, word, post, gloss.<ui>, tr.<ui>} (js/teaser.js);
 //                   none = the one of index.html («Bet lagamine ne jos daiktai!», lt)
 //   wordForms     — Я9: two forms of one word for the text about counting exact forms ({tgForm1} / {tgForm2}, «kavą и kavos»)
-//   families / lemmas — optional, in js/roots/<code>.js: word families for «Формы» / «Однокоренные» of the dictionary (js/family.js)
+//   roots         — true = there is js/roots/<code>.js (word families for «Формы» / «Однокоренные» of the dictionary, js/family.js);
+//                   loaded when the dictionary is opened, it adds families / lemmas / famRules to this object
 window.LANGS.lt = {
   available: true,     // Я6: the course can be chosen (a language with a config but without `available` is a draft)
   content: ["ru", "en"],     // Я6: translation languages with built-in lessons: content/lt/<ntLang>/builtin.js
@@ -45,6 +46,7 @@ window.LANGS.lt = {
   ttsOwn: "",   // 2026-12-25: back to the Google voice. Our Ingutė (2× slower, tts/engine.py VOICES) again = ttsOwn: "ingute-x2.r2"
   translateCode: "lt",
   sortLocale: "lt",
+  roots: true,   // js/roots/lt.js: word families for the dictionary (js/family.js)
   letters: "ąčęėįšųūž",
   fold: s => s.normalize("NFD").replace(/[̀-ͯ]/g, ""),
   vocabLevels: [["A1", 500], ["A2", 1000], ["B1", 2000], ["B2", 4000], ["C1", 8000], ["C2", 15000]],

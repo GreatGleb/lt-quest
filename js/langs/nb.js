@@ -12,6 +12,7 @@ window.LANGS.nb = {
   tts: "no",
   translateCode: "no",
   sortLocale: "nb",
+  roots: true,   // js/roots/nb.js: word families for the dictionary (js/family.js)
   letters: "æøå",
   // æ ø å are letters of their own (sorted after z), but a missing one is only «почти»: ø → o, å → a, æ → ae
   // (the usual stand-ins on a keyboard without them), é → e (kafé, idé)

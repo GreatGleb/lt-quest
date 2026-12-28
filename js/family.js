@@ -4,9 +4,8 @@
 // - Формы = met words with the same lemma. Однокоренные = met words whose lemma is in the same family of LANG.families,
 //   one per lemma. The table is made by hand: letters alone lie (arba / arbata). A verb that is not in the table is looked up
 //   without its prefix / reflexive ending (nusižiūrėti → žiūrėti).
-// - A course without LANG.families has neither block.
+// - The table is loaded when the dictionary is opened (LANG.roots, famSync), not at the start; until then / without it — no blocks.
 const FAM_SHOW = 8;                                   // more → «ещё N»
-const FAM_PREFIX = /^(nebe|ne|be|pa|par|per|pra|pri|nu|su|iš|at|ati|ap|api|į|už)(si)?(?=.{5})/;   // Lithuanian, as the only table so far
 const FAM_NAME = /\((имя|name)[\s,;:)]/i;             // i18n-ignore: matches the glosses of the lesson content (data)
 let famTab = null;                                    // {lang, fams: word → [family numbers], order: word → place, forms: form → [lemmas]}
 function famTable(){
@@ -20,31 +19,32 @@ function famTable(){
 }
 // the lemma(s) a gloss names for the word k; [] = it names none
 function famGlossLemmas(k, gloss){
-  const T = famTable(), g = String(gloss || "").toLowerCase(), cyr = /[а-яё]/.test(g), out = [];
+  const T = famTable(), g = String(gloss || "").toLowerCase(), cyr = /[а-яё]/.test(g), out = [], cut = (LANG.famRules || {}).strip || (s => s);
   const W = new RegExp("^[a-z" + LANG.letters + "]{2,}$"), near = c => plain(c).slice(0, 3) === plain(k).slice(0, 3);
   const add = c => { if (c !== k && !out.includes(c)) out.push(c); };
   for (const [, inner] of g.matchAll(/\(([^)]*)\)/g)){
-    const c = inner.split(/\s*[,;:—–]\s*/)[0].trim();
-    if (W.test(c) && (cyr || T.fams.has(c) || near(c))) add(c);      // an English gloss has plain words in brackets too: «(name)»
+    // the first part with Latin letters: «(kava)», «(kava, …)», «(название; Bratislava)»; not a word → nothing: «(kjempe- = очень, god)»
+    const parts = inner.split(/\s*[,;:—–]\s*/).map(x => cut(x.trim())), i = parts.findIndex(x => /[a-z]/.test(x)), c = parts[i];
+    if (c && W.test(c) && (near(c) || (!i && (cyr || T.fams.has(c))))) add(c);   // an English gloss has plain words in brackets too: «(name)»
   }
-  if (!out.length && cyr) (g.match(new RegExp("[a-z" + LANG.letters + "]{3,}", "g")) || []).forEach(c => { if (near(c)) add(c); });
+  if (!out.length && cyr) (g.replace(/\([^)]*\)/g, " ").match(new RegExp("[a-z" + LANG.letters + "]{3,}", "g")) || []).forEach(c => { if (near(c)) add(c); });
   return T.fams.has(k) ? out.filter(c => T.fams.has(c)) : out;       // «skaityti (skaitau)»: the word itself is the dictionary form
 }
 function famIds(lemma){
-  const T = famTable(), has = w => T.fams.get(w);
+  const T = famTable(), has = w => T.fams.get(w), R = LANG.famRules || {};
   if (has(lemma)) return has(lemma);
-  if (/^ne.{3}/.test(lemma) && has(lemma.slice(2))) return has(lemma.slice(2));
-  if (!/tis?$/.test(lemma)) return [];
-  const base = lemma.replace(/tis$/, "ti"), m = base.match(FAM_PREFIX), cut = m && base.slice(m[0].length);
-  return has(base) || (cut && (has(cut) || has(cut + "s"))) || [];
+  if (R.neg && lemma.startsWith(R.neg) && lemma.length > R.neg.length + 2 && has(lemma.slice(R.neg.length))) return has(lemma.slice(R.neg.length));
+  if (!R.verb || !R.verb.test(lemma)) return [];
+  const base = R.reflexive ? lemma.replace(...R.reflexive) : lemma, m = base.match(R.prefix), cut = m && base.slice(m[0].length);
+  return has(base) || (cut && (has(cut) || (R.reflexive && has(cut + "s")))) || [];
 }
 // words = the dictionary entries, glosses = key → Set of all glosses of the form in the lessons known to the browser
 function famIndex(words, glosses){
-  const T = famTable(); if (!T) return null;
+  const T = famTable(), R = LANG && LANG.famRules || {}; if (!T) return null;
   const lem = new Map(), byLemma = new Map(), byFam = new Map();
   words.forEach(e => {
     const gl = [...(glosses.get(e.k) || (e.nt ? [e.nt] : []))];
-    if (gl.some(g => FAM_NAME.test(g))) return;                       // Rūta, Tomas: a name has no relatives
+    if (gl.some(g => FAM_NAME.test(g)) || (R.skip && R.skip.test(e.k))) return;                       // Rūta, Tomas: a name has no relatives
     let l = [...new Set(gl.flatMap(g => famGlossLemmas(e.k, g)))];
     if (!l.length) l = T.forms.get(e.k) || [e.k];
     lem.set(e.k, l);
@@ -54,6 +54,21 @@ function famIndex(words, glosses){
     });
   });
   return {lem, byLemma, byFam};
+}
+// after dictBuild: the index now, or when the table has come (an opened word gets its blocks then). A failed load is tried again next time.
+let famRun = null;
+function famSync(words, glosses){
+  const L = LANG; dict.famSrc = [words, glosses]; dict.fam = famIndex(words, glosses);
+  if (dict.fam || !L.roots || famRun === L) return;
+  famRun = L;
+  contentScript(`js/roots/${L.code}.js`).then(() => {
+    famRun = null;
+    if (L !== LANG || !L.families || dict.fam) return;
+    dict.fam = famIndex(...dict.famSrc);
+    const k = dict.view || dict.open, e = k && dict.words.find(x => x.k === k); if (!e) return;
+    if (dict.view){ const l = $("#dvList"); if (l) l.insertAdjacentHTML("beforebegin", famHTML(e)); }
+    else { const c = $("#dictList .dw.open .dw-ctx"); if (c) c.insertAdjacentHTML("beforeend", famHTML(e)); }
+  });
 }
 // → {forms: [entry…], roots: [entry…]}
 function famOf(e){
@@ -68,7 +83,8 @@ function famOf(e){
 function famHTML(e){
   const {forms, roots} = famOf(e), own = (dict.fam && dict.fam.lem.get(e.k)) || [];
   // a form keeps its grammar («вин. п.») without the dictionary form in brackets; a relative — only its main translation
-  const formNt = x => x.nt.replace(/\s*\(([^)]*)\)/g, (m, c) => own.includes(c.trim().toLowerCase()) ? "" : m).trim();
+  const cut = (LANG.famRules || {}).strip || (s => s);
+  const formNt = x => x.nt.replace(/\s*\(([^)]*)\)/g, (m, c) => own.includes(cut(c.trim().toLowerCase())) ? "" : m).trim();
   const rootNt = x => x.nt.split(/\s+[—–]\s+|;|\s\(/)[0].trim();
   const chip = nt => (x, i) => `<button type="button" class="fam-w${i >= FAM_SHOW ? " hidden" : ""}" data-fam="${esc(x.k)}"><b>${esc(x.disp || x.k)}</b>${nt(x) ? ` <span>${esc(nt(x))}</span>` : ""}</button>`;
   const block = (label, list, nt) => !list.length ? "" : `<div class="fam"><div class="fam-h">${label}</div><div class="fam-l">${list.map(chip(nt)).join("")}${list.length > FAM_SHOW

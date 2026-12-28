@@ -11,6 +11,7 @@ window.LANGS.sk = {
   tts: "sk",
   translateCode: "sk",
   sortLocale: "sk",
+  roots: true,   // js/roots/sk.js: word families for the dictionary (js/family.js)
   letters: "áäčďéíĺľňóôŕšťúýž",
   // ä → a, ô → o, ľ / ĺ → l, ŕ → r, ď → d, ť → t, ň → n (NFD: the letter + a combining mark)
   fold: s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""),

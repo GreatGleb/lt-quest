@@ -1,12 +1,12 @@
-// Which words of the lessons have no family in js/roots/lt.js yet («пополни корни»).
-// usage, from game/: node tools/roots-missing.js [lessons backup .json …]   — always reads content/lt/ru/builtin.js too
+// Which words of the lessons have no family in js/roots/<code>.js yet («пополни корни»).
+// usage, from game/: node tools/roots-missing.js [lt|sk|nb] [lessons backup .json …]   — always reads content/<code>/ru/builtin.js too; SHOW=1 = the groups too
 // Prints: dictionary forms without a family, then forms whose gloss names no dictionary form. Many have no relatives at all: that is fine.
 const fs = require("fs"), vm = require("vm");
-const letters = "ąčęėįšųūž", BUILTIN = [], ctx = vm.createContext({window: {LANGS: {}}, BUILTIN, console});
+const args = process.argv.slice(2), C = /^[a-z]{2}$/.test(args[0]) ? args.shift() : "lt", BUILTIN = [], ctx = vm.createContext({window: {LANGS: {}}, BUILTIN, console});
 const run = f => vm.runInContext(fs.readFileSync(f, "utf8"), ctx);
-run("js/langs/lt.js"); run("js/roots/lt.js");
-vm.runInContext("var LANG = window.LANGS.lt, plain = s => LANG.fold(s.toLowerCase());", ctx); run("js/family.js"); run("content/lt/ru/builtin.js");
-const packs = [...BUILTIN, ...process.argv.slice(2).flatMap(f => Object.values(JSON.parse(fs.readFileSync(f, "utf8"))))];
+run(`js/langs/${C}.js`); run(`js/roots/${C}.js`);
+vm.runInContext(`var LANG = window.LANGS.${C}, plain = s => LANG.fold(s.toLowerCase());`, ctx); run("js/family.js"); run("content/" + C + "/ru/builtin.js");
+const packs = [...BUILTIN, ...args.flatMap(f => Object.values(JSON.parse(fs.readFileSync(f, "utf8"))))];
 const G = new Map();
 packs.forEach(p => (p.sentences || p.story || []).forEach(s => Object.entries(s.words || {}).forEach(([w, tr]) => {
   const k = w.toLowerCase().replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, ""); if (!/\p{L}/u.test(k)) return;

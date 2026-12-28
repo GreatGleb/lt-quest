@@ -226,7 +226,7 @@ function dictBuild(){
     e.plain = plain(e.k); e.ntLow = e.nt.toLowerCase();
     const sh = shows.get(e.k); e.disp = named.get(e.k) || (sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
   });
-  dict.fam = famIndex(out, allGloss);
+  famSync(out, allGloss);
   return out;
 }
 const dictAbc = (a, b) => a.k.localeCompare(b.k, LANG.sortLocale);
