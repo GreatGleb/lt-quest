@@ -346,7 +346,7 @@ function dictView(id, shown){
   $("#tab-dict").classList.add("dv-on");
   if (dict.obs) dict.obs.disconnect();
   const n = e.phrases.length;
-  $("#dictList").innerHTML = t("words.dict.slovaryu", {disp: esc(e.disp || k), k: esc(k), v: dictBadgeTitle(e.stage), v2: DICT_BADGE[e.stage], count: tn("words.dict.fraz", n, {n: fmtNum(n)}), nt: esc(e.nt || "")});
+  $("#dictList").innerHTML = t("words.dict.slovaryu", {disp: esc(e.disp || k), k: esc(k), v: dictBadgeTitle(e.stage), v2: DICT_BADGE[e.stage], count: tn("words.dict.fraz", n, {n: fmtNum(n)}), nt: esc(dictNt(e))});
   $("#dvList").insertAdjacentHTML("beforebegin", famHTML(e));   // the phrases may be many: above them
   $("#dvBack").onclick = dictViewClose;
   dictViewMore(e, 0);
@@ -398,7 +398,7 @@ $("#dictSort").querySelectorAll("button").forEach(b => b.onclick = () => {
   dictSort(dict.words); dictSortUI(); dictFilter();
 });
 const dictInPhrases = n => `${tn("words.dict.frazah", n, {n: fmtNum(n)})}`;
-const dictRow = e => t("words.dict.text", {id: esc(e.id), k: esc(e.k), disp: esc(e.disp || e.k), nt: e.nt ? "" : " none", nt2: esc(e.nt || "—"), ...(dict.sort === "rare"   // «Редкие»: the number the order goes by, instead of «N фраз»
+const dictRow = e => t("words.dict.text", {id: esc(e.id), k: esc(e.k), disp: esc(e.disp || e.k), nt: e.nt ? "" : " none", nt2: esc(dictNt(e) || "—"), ...(dict.sort === "rare"   // «Редкие»: the number the order goes by, instead of «N фраз»
   ? {nTitle: t("words.dict.seenTitle"), phrases: "👁 " + fmtNum(e.seen)}
   : {nTitle: t("words.dict.inPhrases", {dictInPhrases: dictInPhrases(e.n)}), phrases: tn("words.dict.fraz", e.n, {n: fmtNum(e.n)})}), stage: e.stage, v: dictBadgeTitle(e.stage), v2: DICT_BADGE[e.stage]});
 // draws the rows from `from` to dict.shown, then the «Показать ещё» sentinel if there is more

@@ -5,6 +5,8 @@
 //   one per lemma. The table is made by hand: letters alone lie (arba / arbata). A verb that is not in the table is looked up
 //   without its prefix / reflexive ending (nusižiūrėti → žiūrėti).
 // - The table is loaded when the dictionary is opened (LANG.roots, famSync), not at the start; until then / without it — no blocks.
+// - The person of a verb form (LANG.verbWho) stands after its translation, as the case of a noun does: «пришёл — он, она, они (ateiti)».
+//   The infinitive comes from the gloss or the table; worked out for the drawing only, e.nt / the search / the lessons stay as they are.
 const FAM_SHOW = 8;                                   // more → «ещё N»
 const FAM_NAME = /\((имя|name)[\s,;:)]/i;             // i18n-ignore: matches the glosses of the lesson content (data)
 let famTab = null;                                    // {lang, fams: word → [family numbers], order: word → place, forms: form → [lemmas]}
@@ -68,6 +70,11 @@ function famSync(words, glosses){
     famRun = null;
     if (L !== LANG || !L.families || dict.fam) return;
     dict.fam = famIndex(...dict.famSrc);
+    if (L.verbWho && dict.words){                                    // words whose infinitive only the table knows
+      const by = new Map(dict.words.map(x => [x.id, x])), put = (el, x) => { if (el && x && x.nt) el.textContent = dictNt(x); };
+      document.querySelectorAll("#dictList .dw").forEach(w => put(w.querySelector(".dw-ru"), by.get(w.dataset.k)));
+      if (dict.view) put($("#dictList .dv-ru"), by.get(dict.view));
+    }
     const k = dict.view || dict.open, e = k && dict.words.find(x => x.id === k); if (!e) return;
     if (dict.view){ const l = $("#dvList"); if (l) l.insertAdjacentHTML("beforebegin", famHTML(e)); }
     else { const c = $("#dictList .dw.open .dw-ctx"); if (c) c.insertAdjacentHTML("beforeend", famHTML(e)); }
@@ -83,14 +90,33 @@ function famOf(e){
   const roots = [...new Set(near.sort((a, b) => at(a) - at(b)).map(l => F.byLemma.get(l).slice().sort(best(l))[0]))].filter(x => x.k !== e.k && !forms.includes(x));
   return {forms, roots};
 }
+// the persons of the word: [] = not a verb form, not sure, or its infinitives disagree
+function famWho(e){
+  if (!LANG.verbWho) return [];
+  const gl = [...new Set([e.nt1, ...(e.nts || []), ...(e.gl || [])].filter(Boolean))];
+  if (gl.some(g => FAM_NAME.test(g))) return [];
+  let inf = gl.map(g => (g.toLowerCase().match(new RegExp("(?:^|[^a-z" + LANG.letters + "])([a-z" + LANG.letters + "]+tis?)(?![a-z" + LANG.letters + "])")) || [])[1]).filter(Boolean);
+  if (!inf.length) inf = (dict.fam && dict.fam.lem.get(famId(e))) || [];
+  const r = [...new Set(inf.map(l => LANG.verbWho(e.k, l, gl.join(" / ")).join()))];
+  return r.length === 1 && r[0] ? r[0].split(",") : [];
+}
+// text = the translation → with the persons before the dictionary form in brackets; a translation that begins with the pronoun keeps it alone
+function famAddWho(e, text){
+  const who = text ? famWho(e) : [];
+  if (!who.length || /^(я|ты|мы|вы|он|она|они|i|you|we|he|she|they)\s/i.test(text)) return text;   // i18n-ignore: glosses of the lesson content (data)
+  const w = " — " + who.map(p => t("words.dict.who" + p)).join(" / "), i = text.search(/\s*\([^)]*[a-z][^)]*\)/i);
+  return i > 0 ? text.slice(0, i) + w + text.slice(i) : text + w;
+}
+const dictNt = e => famAddWho(e, e.nt || "");
 function famHTML(e){
   const {forms, roots} = famOf(e), own = (dict.fam && dict.fam.lem.get(famId(e))) || [];
   // a form keeps its grammar («вин. п.») without the dictionary form in brackets; a relative — only its main translation
   const cut = (LANG.famRules || {}).strip || (s => s);
   const formNt = x => (x.nt1 || x.nt).replace(/\s*\(([^)]*)\)/g, (m, c) => own.includes(cut(c.trim().toLowerCase())) ? "" : m).trim();
+  const formWho = x => famAddWho(x, formNt(x));
   const rootNt = x => x.nt.split(/\s+[—–]\s+|;|\s\(/)[0].trim();
   const chip = nt => (x, i) => `<button type="button" class="fam-w${i >= FAM_SHOW ? " hidden" : ""}" data-fam="${esc(famId(x))}"><b>${esc(x.disp || x.k)}</b>${nt(x) ? ` <span>${esc(nt(x))}</span>` : ""}</button>`;
   const block = (label, list, nt) => !list.length ? "" : `<div class="fam"><div class="fam-h">${label}</div><div class="fam-l">${list.map(chip(nt)).join("")}${list.length > FAM_SHOW
     ? `<button type="button" class="fam-more" data-fam-more>${t("words.dict.famMore", {n: fmtNum(list.length - FAM_SHOW)})}</button>` : ""}</div></div>`;
-  return block(t("words.dict.famForms"), forms, formNt) + block(t("words.dict.famRoots"), roots, rootNt);
+  return block(t("words.dict.famForms"), forms, formWho) + block(t("words.dict.famRoots"), roots, rootNt);
 }

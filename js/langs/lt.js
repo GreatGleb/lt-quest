@@ -36,6 +36,8 @@ window.LANGS = window.LANGS || {};
 //   wordForms     — Я9: two forms of one word for the text about counting exact forms ({tgForm1} / {tgForm2}, «kavą и kavos»)
 //   roots         — true = there is js/roots/<code>.js (word families for «Формы» / «Однокоренные» of the dictionary, js/family.js);
 //                   loaded when the dictionary is opened, it adds families / lemmas / famRules to this object
+//   verbWho       — optional: (form, infinitive, gloss) → the persons of a verb form, ["1s" | "2s" | "3" | "1p" | "2p"], [] = not a personal
+//                   form / not sure; the dictionary writes them after the translation («пришёл — он, она, они», js/family.js dictNt)
 window.LANGS.lt = {
   available: true,     // Я6: the course can be chosen (a language with a config but without `available` is a draft)
   content: ["ru", "en"],     // Я6: translation languages with built-in lessons: content/lt/<ntLang>/builtin.js
@@ -64,6 +66,42 @@ window.LANGS.lt = {
     verti: [/стоящ|сто[ия]т|достойн|worth/i, "vertas"],
     prasti: [/плохи|bad|poor/i, "prastas"],
     lenkė: [/гну|bent|bow/i, "lenkti"],
+  },
+  // atėjo → ["3"], atėjai → ["2s"]: by the ending, the infinitive tells the stem and the reflexive verbs. Not sure → [] (nothing is shown).
+  verbWho(form, inf, gloss){
+    const refl = /tis$/.test(inf), base = inf.replace(/tis?$/, ""), g = String(gloss || "").toLowerCase();
+    if (!/ti(s)?$/.test(inf) || form === inf || form + "i" === inf || form + "is" === inf) return [];         // the infinitive, also «sustot»
+    if (/падеж|[а-яё]\. ?п\.|причаст|participle|существ|noun/.test(g)) return [];   // i18n-ignore: glosses of the lesson content (data)
+    if (/(^|be|pra|su)(ly|snig|tem|auš|reikė|skaudė)$/.test(base)) return [];                                 // lyja, reikia, skauda: nobody does it
+    let f = form;
+    if (refl){                                                                                               // the ending without -si / -s
+      const m = f.match(/^(.*(?:uo|ie|a|o|i|ė|au|ai|ei|tų))si$/) || f.match(/^(.*[mt]ė)s$/) || f.match(/^(.*[^aeiouyąęėįųū])is$/) || f.match(/^(.*k)is$/);
+      if (!m) return [];
+      f = m[1].replace(/uo$/, "u").replace(/([mt])ė$/, "$1e");
+      if (/ie$/.test(f)) return ["2s"];
+      if (/i$/.test(f) && !/[ae]i$/.test(f)) return ["3"];                                                    // ilsisi: he; you = ilsiesi
+    }
+    const fut = base.replace(/[sšzž]$/, "") + (/[šž]$/.test(base) ? "š" : "s"), short = fut.replace(/y(.)$/, "i$1").replace(/ū(.)$/, "u$1");
+    if (f === fut || f === short) return ["3"];                                                               // ateis, bus, atveš
+    if (f === fut + "i") return ["2s"];
+    const imp = base.replace(/[kg]$/, "") + "k";
+    if (f === imp || f === imp + "i") return ["2s"];                                                          // ateik
+    if (f === base + "tų") return ["3"];
+    if (f === base + "tum" || f === base + "tumei") return ["2s"];
+    if (f.startsWith(base + "t") && /^t(a|as|ai|o|os|oms|am|ą|i|is|iems|us|uose|ų|oje|ame)$/.test(f.slice(base.length))
+      && !/(grįž|klys|lūž|dūž|vys|trokš|slys|blykš|tykš|drįs|girs)$/.test(base)) return [];                                // parašyta, laukta: a participle; grįžta: he
+    if (/([ao]nt|[iu]nt|dam)(i|is|ys|as|a|os)$/.test(f) || (/[aoi]m(a|i|as|os)$/.test(f) && !/im$/.test(base))) return [];   // einanti, eidamas, mylima
+    if (/usi$/.test(f) && f !== base + "i") return [];                                                        // atsibudusi
+    if (/(ome|ame|ime|ume|ėme|om|am|ėm|im)$/.test(f)) return ["1p"];
+    if (/(ote|ate|ite|ėte|ute|ot|at|it|ėt)$/.test(f)) return ["2p"];
+    if (/u$/.test(f)) return ["1s"];
+    if (/[ae]i$/.test(f)) return ["2s"];
+    if (/[aoė]$/.test(f)) return ["3"];
+    if (/i$/.test(f)){
+      if (/(nor|gal|myl|tur|žiūr|sėd|gird|tik|gul|stov|tyl|min|dėv|av|žyd|bud|lyd|reg|spind|pavyd|rūp|smird|čiulb|per)ė$/.test(base)) return ["2s", "3"];   // nori: you and he
+      return !/шь(ся)?([^а-яё]|$)/.test(g) && /[а-яё]т(ся)?([^а-яё]|$)/.test(g.replace(/\([^)]*\)/g, "")) ? [] : ["2s"];                         // the gloss says «он …т» of a verb we don't know → silent
+    }
+    return [];
   },
   letters: "ąčęėįšųūž",
   fold: s => s.normalize("NFD").replace(/[̀-ͯ]/g, ""),
