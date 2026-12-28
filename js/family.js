@@ -45,7 +45,9 @@ function famIndex(words, glosses){
   words.forEach(e => {
     const gl = [...(glosses.get(e.k) || (e.nt ? [e.nt] : []))];
     if (gl.some(g => FAM_NAME.test(g)) || (R.skip && R.skip.test(e.k))) return;                       // Rūta, Tomas: a name has no relatives
-    let l = [...new Set(gl.flatMap(g => famGlossLemmas(e.k, g)))];
+    const H = R.homo && R.homo[e.k], own = g => H && H[0].test(g) ? [H[1]] : famGlossLemmas(e.k, g);       // kelias «несколько» is keli, not kelias «дорога»
+    let l = [...new Set(gl.flatMap(own))];
+    if (H && l.includes(H[1]) && !gl.every(g => own(g).length)) l.push(e.k);                          // met in both meanings
     if (!l.length) l = T.forms.get(e.k) || [e.k];
     lem.set(e.k, l);
     l.forEach(x => {

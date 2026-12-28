@@ -5,11 +5,19 @@
 // - Words of new lessons get here by hand («пополни корни»): node tools/roots-missing.js lists the words that are not here yet.
 // LANGS.lt.lemmas: form → dictionary form for the forms whose lesson gloss doesn't name it («vaikus» = «дети»).
 // LANGS.<code>.famRules — how to look a dictionary form up (js/family.js): strip = cuts what a gloss adds to it; neg = the prefix «not»;
-// skip = words that get no blocks (look-alikes, particles); verb = the ending of an infinitive, prefix = the verb prefixes that may be cut off, reflexive = [ending, → plain ending].
+// homo = look-alike forms told apart by their gloss; skip = words that get no blocks (look-alikes, particles); verb = the ending of an infinitive, prefix = the verb prefixes that may be cut off, reflexive = [ending, → plain ending].
 window.LANGS.lt.famRules = {
   neg: "ne",
   verb: /tis?$/, reflexive: [/tis$/, "ti"],
   prefix: /^(nebe|ne|be|pa|par|per|pra|pri|nu|su|iš|at|ati|ap|api|į|už)(si)?(?=.{5})/,
+  homo: {                                           // a form that looks like a word of another family: its gloss → the real dictionary form
+    ...Object.fromEntries("kelias kelis kelių kelios keliems kelioms keliais keliose".split(" ").map(w => [w, [/нескольк|several|a few/i, "keli"]])),
+    kartus: [/(^|[^а-яё])раз(а|ы)?([^а-яё]|$)|times/i, "kartas"],
+    kasa: [/копа|роет|digs/i, "kasti"],
+    palaukė: [/жда|wait/i, "palaukti"],
+    siūlė: [/предл|offer/i, "siūlyti"],
+    vertė: [/перев|translat/i, "versti"],
+  },
 };
 window.LANGS.lt.families = `
 kava kavinė kavinukas kavutė
