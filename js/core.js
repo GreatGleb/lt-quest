@@ -206,7 +206,7 @@ let WIRE_NEW = (() => { try { return sessionStorage.getItem("ltq_wire") === "2";
 let CALLS = 0;   // requests on their way (js/version.js waits for them before a reload)
 // Я8 (B1): the answer to a request of a course that is no longer the current one is never used for the new course (it would merge
 // the old course's progress into the new one): such an answer is dropped with a `stale` error (no message shown, see staleQuiet).
-const COURSE_PATHS = new Set(["progress", "session", "srs", "state", "lessons", "lesson", "add-lesson", "append-lessons", "lessons-status", "lessons-usage", "lessons-access", "admin-import"]);
+const COURSE_PATHS = new Set(["progress", "session", "srs", "state", "lessons", "lesson", "glosses", "add-lesson", "append-lessons", "lessons-status", "lessons-usage", "lessons-access", "admin-import"]);
 const staleQuiet = e => !!(e && e.stale);
 async function call(path, body, timeout = REQ_TIMEOUT){
   const course = CURRENT_COURSE;

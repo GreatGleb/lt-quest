@@ -28,6 +28,8 @@ function senseOf(tg, k){
       nt = nt || s.nt; g = glossFor(s, tokens(tg).find(w => norm(w) === k) || k);
       if (g){ senseMemo.m.set(key, g); return senseBy(k, g); }
     }
+    const kept = typeof glossOfPhrase === "function" && glossOfPhrase(tg, k);     // the lesson is not loaded: its words kept by the server
+    if (kept){ senseMemo.m.set(key, kept); return senseBy(k, kept); }
     nt = nt || (SRS.deck[tg] || {}).nt || ((progress.sentences || {})[tg] || {}).nt;
   }
   return senseBy(k, g || nt);

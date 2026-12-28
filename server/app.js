@@ -4,7 +4,7 @@
 // stores and works in the new names; the answer goes back in the format the client asks: `fmt: 2` in the body = new, no `fmt`
 // (a cached old client) = `lt`/`ru` as before Я2 (N.oldMsg).
 const A = require('./routes/auth'), L = require('./routes/lessons'), P = require('./routes/players'), G = require('./routes/progress'),
-  R = require('./routes/reports'), U = require('./routes/push'), K = require('./routes/asks'), S = require('./routes/srs'), Y = require('./routes/yt');
+  R = require('./routes/reports'), U = require('./routes/push'), K = require('./routes/asks'), S = require('./routes/srs'), Y = require('./routes/yt'), W = require('./routes/gloss');
 const { courseOf, ntLangOf, scope } = require('./course');
 const N = require('./norm');
 const MAX_REQUEST = 400000;
@@ -48,7 +48,7 @@ function makeApp(store, opts) {
     const me = await A.auth(s, token);
     const authed = {
       'logout': () => s.tx(t => A.logout(t, token)),
-      'state': () => G.state(s, me), 'srs': async () => ({ srs: await S.loadSrs(s, me) }), 'add-lesson': () => s.tx(t => L.addLesson(t, me, b.pack)),
+      'state': () => G.state(s, me), 'srs': async () => ({ srs: await S.loadSrs(s, me) }), 'glosses': () => W.glosses(s, me, b.have), 'add-lesson': () => s.tx(t => L.addLesson(t, me, b.pack)),
       'append-lessons': () => s.tx(t => L.appendLessons(t, me, b.ids, b.packs)),
       'delete-lesson': () => s.tx(t => L.deleteLesson(t, me, b.id)),
       'lessons-access': () => s.tx(t => L.lessonsAccess(t, me, b.ids, b.action)),

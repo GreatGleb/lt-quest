@@ -435,7 +435,7 @@ function finish(){
   if (CLOUD){
     const sent = {progress:false, report:false};
     withLoader($("#doneSave"), t("extras.report.sohranyayuRezultat"), async () => {
-      if (!sent.progress){ await pushProgress(); sent.progress = true; }
+      if (!sent.progress){ await pushProgress(); sent.progress = true; if (typeof glossSync === "function") glossSync(); }
       if (!sent.report){ await call("report", reportBody); sent.report = true; }
     }, {fail:t("extras.report.udalosSohranitRezultatPoprobuy"), okText:t("extras.report.rezultatSohranen"), wait:false})
       .catch(e=>{ if (!e.net) toast(t("extras.report.rezultatSohranilsya", {message: esc(e.message)})); });

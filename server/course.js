@@ -8,7 +8,7 @@
 // their course's names; route code stays as it was and reads `s.course` / `s.ntLang` where it needs them.
 const { fail } = require('./util');
 const COURSE_RE = /^[a-z]{2,3}$/, DEFAULT_COURSE = 'lt', DEFAULT_NT = 'ru';
-const SCOPED = new Set(['progress', 'play', 'srs', 'phrases', 'use', 'dayreports', 'lessonIdx', 'deleted', 'games', 'reports']);
+const SCOPED = new Set(['progress', 'play', 'srs', 'phrases', 'use', 'dayreports', 'lessonIdx', 'deleted', 'games', 'reports', 'gloss']);
 const empty = v => v == null || v === '';
 function courseOf(b) {
   const c = empty(b.course) ? DEFAULT_COURSE : b.course;

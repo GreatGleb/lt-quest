@@ -106,6 +106,7 @@ note?, practice?: false, drill?: false, yt?: [id видео YouTube, с, по] (
 |---|---|---|---|
 | `state` 🔑 | — | `{me: {nick, admin}, progress, session, lastInput, srs: [карточки], lessons: [индекс], archived}` | progress: блоб; если xp в «Игроки» больше — подставить; нет блоба, но xp > 0 → `{xp}`; иначе null. archived — по id из progress+session |
 | `srs` 🔑 | — | `{srs: [карточки]}` | |
+| `glosses` 🔑 | `{have?}` | `{rev, glosses: {id урока: {слово: перевод / [переводы]}}}` или `{rev, same: true}`, + `more: true` | переводы слов уроков игрока для словаря; собирает сервер (`gloss/<id>`, отдельно от прогресса), ≤60 уроков за вызов, `more` → спросить ещё |
 | `progress` 🔑 | `{progress, replace?, srs?}` | `{ok}` или `{ok, progress}`, + `srs: n` если прислали srs | нет объекта → «нет прогресса». Без replace: **слияние** `mergeProgress(хранимый, пришедший)` (js/merge.js — тот же файл); если в итоге есть то, чего не было в пришедшем → вернуть `progress`. Обновляет игрока: xp, игр = sessions.length, точность = среднее pct/100, освоено = фраз с lastResult «ок», последняя игра |
 | `session` 🔑 | `{session, xp?}` | `{ok: true}` | хранит как есть (null — стереть); xp ≥ 0 → xp игрока = floor(xp) |
 | `last-input` 🔑 | `{text}` | `{ok: true}` | ≤ 50 000 символов |

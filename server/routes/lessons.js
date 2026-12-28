@@ -193,6 +193,12 @@ async function lesson(s, id, me) {
   if (!d || !canSee(d, me) || (d.course || 'lt') !== (s.course || 'lt')) fail('урок не найден', 'lesson_not_found');   // a lesson of another course = not found
   return parseLesson(d);
 }
+// for routes/gloss.js: the lesson | 0 = there is no such lesson in this course | null = it is there, but not for this player
+async function lessonOrGone(s, id, me) {
+  const d = await s.get('lessons', id);
+  if (!d || (d.course || 'lt') !== (s.course || 'lt')) return 0;
+  return canSee(d, me) ? parseLesson(d) : null;
+}
 async function usesOf(s, pid) {
   const u = await s.get('use', pid);
   return { attempts: u && Array.isArray(u.attempts) ? u.attempts : [], done: u && Array.isArray(u.done) ? u.done : [] };
@@ -377,5 +383,5 @@ async function addPlay(t, id) {
   const idx = await loadIdx(t), e = byId(idx, str(id, 40));
   if (e) { e.plays = (Number(e.plays) || 0) + 1; idx.touch(e); await saveIdx(t, idx); }
 }
-module.exports = { lessons, lesson, archivedOf, addLesson, appendLessons, lessonsAccess, deleteLesson, adminImport, lessonsUsage,
+module.exports = { lessons, lesson, lessonOrGone, archivedOf, addLesson, appendLessons, lessonsAccess, deleteLesson, adminImport, lessonsUsage,
   useIds, setUse, addPlay, loadIdx, toIndex, canSee, cleanPack, lessonHash, assessLevel, LESSON_ID_RE };

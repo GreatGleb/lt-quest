@@ -19,7 +19,7 @@
 // - The phrases show the ⚠️ / 🔁 words of the text too (≤ 3 per phrase, js/duewords.js focusMarks), the word itself — <mark>.
 //     📌 pinned   — marked by the player for new stories (js/pins.js); its chip is there only when something is marked.
 //   ⚠️ and 🔁 are tags on top of 🎓 / 🌱; the row badge: ⚠️ > 🔁 > 🎓 > 🌱.
-// - Word translation: s.words of lessons already in the browser (no extra requests); none → «—».
+// - Word translation: s.words of lessons already in the browser (no extra requests); else the words the server collected (js/gloss.js); none → «—».
 // - Two different words written the same (LANG.homo: kelias «дорога» / «несколько») = two cards: e.k — the letters (the same), e.id — the
 //   card (js/vocab.js senseOf); each has its own phrases, translation, relatives, 👁, ⚠️, 🔁, 🎓, 📌 and 🎯 training.
 // - One word translated differently in different phrases (už «за» / «для») = one card with all its translations (dictMeanings).
@@ -185,6 +185,14 @@ function dictBuild(){
       named.set(k, /^\p{Lu}/u.test(raw) ? raw : inText || k.charAt(0).toUpperCase() + k.slice(1));
     });
   }));
+  // lessons not loaded here: their words as the server keeps them; what is loaded wins
+  const stored = typeof glossMaps === "function" ? glossMaps() : new Map();
+  stored.forEach(m => m.forEach((gs, k) => gs.forEach(g => {
+    if (!anyGloss.has(k)) anyGloss.set(k, g);
+    if (!allGloss.has(k)) allGloss.set(k, new Set());
+    allGloss.get(k).add(g);
+    if (!named.has(k) && DICT_NAME_MARK.test(g)) named.set(k, k.charAt(0).toUpperCase() + k.slice(1));
+  })));
   const dw = dict.dw = dueWords();
   // lt → {lesson key → {id, pack, when}}: from the finished lesson sessions, then the lesson of the SRS card
   const met = new Map(), meet = (tg, id, pack, when) => {
@@ -234,7 +242,8 @@ function dictBuild(){
       if (ak && (!e.added || ak < e.added)) e.added = ak;
       if (!e.phrases.includes(p)) e.phrases.push(p);
       e.learned = e.learned || mastered; e.card = e.card || !!c;
-      if (g){ if (!e.nt) e.nt = String(g); if (!e.nts.includes(String(g))) e.nts.push(String(g)); }
+      const gs = g ? [String(g)] : p.refs.map(r => (stored.get(r.id) || new Map()).get(k)).find(Boolean) || [];
+      gs.forEach(x => { if (!g && homoOf(k) && senseBy(k, x) !== id) return; if (!e.nt) e.nt = x; if (!e.nts.includes(x)) e.nts.push(x); });
     });
   });
   const out = [...words.values()];
@@ -280,6 +289,7 @@ function renderDict(){
   $("#dictSearch").value = dict.q;
   dictSort(dict.words);
   dictSortUI();
+  if (typeof glossDict === "function") glossDict();
   const sv = dict.saved; dict.saved = null;
   if (!sv) return dictFilter();
   // back to the place the player left
