@@ -21,8 +21,7 @@
 //   ⚠️ and 🔁 are tags on top of 🎓 / 🌱; the row badge: ⚠️ > 🔁 > 🎓 > 🌱.
 // - Word translation: s.words of lessons already in the browser (no extra requests); none → «—».
 // - Two different words written the same (LANG.homo: kelias «дорога» / «несколько») = two cards: e.k — the letters (the same), e.id — the
-//   card (js/vocab.js senseOf); each has its own phrases, translation, relatives, 👁, ⚠️, 🔁, 🎓 and 🎯 training. Only 📌 is common to both:
-//   the mark asks for a new story with this form.
+//   card (js/vocab.js senseOf); each has its own phrases, translation, relatives, 👁, ⚠️, 🔁, 🎓, 📌 and 🎯 training.
 // - One word translated differently in different phrases (už «за» / «для») = one card with all its translations (dictMeanings).
 // - 📖 «Встретилось в N фразах»: how many distinct phrases contain this exact form (one per phrase, repeats not counted).
 // - Order: «Новые» (default — by the date the word came into the dictionary: the first finished lesson with it, ISO
@@ -212,6 +211,7 @@ function dictBuild(){
     if (w && archivedWhy(id)) w.textContent = archText(id) + " ›";
     if (a && a.title && b.dataset.goneTitle === t("words.dict.urok")){ b.dataset.goneTitle = a.title; const nm = b.querySelector(".dl-name"); if (nm) nm.textContent = "📚 " + a.title; }
   }); });
+  pinMoveOld();
   const words = new Map();
   const shows = new Map();                                      // key → first capitalized form in a non-initial place (proper noun)
   phrases.forEach(p => {
@@ -243,7 +243,7 @@ function dictBuild(){
     if (!e.nt) e.nt = (e.gl ? [...e.gl][0] : anyGloss.get(e.k)) || "";
     e.nt1 = e.nt; e.nt = [e.nt, ...dictMeanings(e.nt, e.nts)].join("; ");
     e.phrases.sort((a, b) => String(b.when).localeCompare(String(a.when)));
-    e.when = e.phrases[0].when; e.n = e.phrases.length; e.problem = wsProblem(e.id); e.pinned = isPinned(e.k); e.seen = wsGet(e.id)[0];
+    e.when = e.phrases[0].when; e.n = e.phrases.length; e.problem = wsProblem(e.id); e.pinned = isPinned(e.id); e.seen = wsGet(e.id)[0];
     e.stage = e.problem ? "problem" : e.due ? "due" : e.learned ? "learned" : "learning";
     e.plain = plain(e.k); e.ntLow = e.nt.toLowerCase();
     const sh = shows.get(e.k); e.disp = named.get(e.k) || (sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
@@ -396,7 +396,7 @@ function dictMore(from){
   const box = $("#dictList");
   const old = $("#dictMoreBtn"); if (old) old.remove();
   box.insertAdjacentHTML("beforeend", dict.list.slice(from, dict.shown).map(dictRow).join(""));
-  box.querySelectorAll(".dw").forEach(w => w.classList.toggle("pinned", isPinned(senseWord(w.dataset.k))));
+  box.querySelectorAll(".dw").forEach(w => w.classList.toggle("pinned", isPinned(w.dataset.k)));
   if (dict.obs) dict.obs.disconnect();
   if (dict.shown < dict.list.length){
     box.insertAdjacentHTML("beforeend", t("words.dict.pokazatEsche2", {length: fmtNum(dict.list.length - dict.shown)}));
@@ -416,7 +416,7 @@ function dictTrainUI(){
   const all = dict.words.filter(dictTrainable).length;
   const keys = dict.stage !== "all" || dict.q.trim() ? dict.list.filter(dictTrainable).map(e => e.id) : [];
   // 📌 mark the whole list / «✨ Сделать историю» of the marked words (js/pins.js)
-  const some = dict.stage !== "all" || dict.q.trim(), free = some && dict.stage !== "pinned" ? [...new Set(dict.list.filter(e => !e.pinned).map(e => e.k))] : [];
+  const some = dict.stage !== "all" || dict.q.trim(), free = some && dict.stage !== "pinned" ? dict.list.filter(e => !e.pinned).map(e => e.id) : [];
   const pin = dict.stage === "pinned" ? t("words.pins.makeStory") : free.length > 1 ? t("words.pins.markThese", {n: fmtNum(free.length)}) : "";
   box.classList.toggle("hidden", !all && !pin);
   box.innerHTML = all ? t("words.dict.trenirovatVseSlovaSnachala", {all: fmtNum(all), length: keys.length
@@ -430,9 +430,9 @@ function dictTrainUI(){
 }
 // marks changed: the counts, the buttons and the 📌 of the rows, the list itself stays where it is
 function dictPinned(){
-  dict.words.forEach(e => { e.pinned = isPinned(e.k); });
+  dict.words.forEach(e => { e.pinned = isPinned(e.id); });
   dictChipsDraw(); dictTrainUI();
-  document.querySelectorAll("#dictList .dw").forEach(w => { const k = senseWord(w.dataset.k), on = isPinned(k); w.classList.toggle("pinned", on);
+  document.querySelectorAll("#dictList .dw").forEach(w => { const k = w.dataset.k, on = isPinned(k); w.classList.toggle("pinned", on);
     const b = w.querySelector("[data-pin]"); if (b) b.outerHTML = dictPinBtn(k); });
 }
 const dictPinBtn = k => ` <button type="button" class="btn ghost small dict-train-btn pin-btn${isPinned(k) ? " on" : ""}" data-pin="${esc(k)}" aria-pressed="${isPinned(k)}">${isPinned(k) ? t("words.pins.marked1") : t("words.pins.mark1")}</button>`;
@@ -471,7 +471,7 @@ function dictToggle(row){
   const e = dict.list.find(x => x.id === id); if (!e) return;
   const ph = e.phrases.slice(0, 3), more = e.phrases.length - ph.length;
   w.insertAdjacentHTML("beforeend", t("words.dict.vstretilos", {dictInPhrases: dictInPhrases(e.n), dictTrainable: (dictTrainable(e)
-      ? t("words.dict.trenirovatSlovo", {k: esc(id)}) : "") + dictPinBtn(k), seen: t("words.dict.seen", {count: tn("words.dict.raz", e.seen, {n: fmtNum(e.seen)})}), dictNote: dictNote(e), join: ph.map(p => dictPhrase(p, k)).join(""), more: more > 0
+      ? t("words.dict.trenirovatSlovo", {k: esc(id)}) : "") + dictPinBtn(id), seen: t("words.dict.seen", {count: tn("words.dict.raz", e.seen, {n: fmtNum(e.seen)})}), dictNote: dictNote(e), join: ph.map(p => dictPhrase(p, k)).join(""), more: more > 0
     ? t("words.dict.vseFrazy", {k: esc(id), length: fmtNum(e.phrases.length)}) : ""}));
   w.querySelector(".dw-ctx").insertAdjacentHTML("beforeend", famHTML(e));
   w.classList.add("open"); dict.open = id;

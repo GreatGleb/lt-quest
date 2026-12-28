@@ -69,7 +69,7 @@ function promptWords(max = PROMPT_WORDS_MAX){
 const promptPinAsk = o => typeof pinAsk === "function" && o.pins ? pinAsk(o.size) : null;
 function promptWeaveWords(o){
   const ask = promptPinAsk(o); if (!ask || !ask.words.length) return promptWords();
-  const has = new Set(ask.words), room = Math.min(PROMPT_WORDS_MAX, (PIN_AIM[o.size] || PIN_AIM.lesson) - ask.need);
+  const has = new Set(ask.words.map(senseWord)), room = Math.min(PROMPT_WORDS_MAX, (PIN_AIM[o.size] || PIN_AIM.lesson) - ask.need);
   return room > 0 ? promptWords(PROMPT_WORDS_MAX * 2).filter(w => !has.has(norm(w))).slice(0, room) : [];
 }
 
