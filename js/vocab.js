@@ -138,43 +138,71 @@ const wsProblem = k => { const a = wsGet(k); return a[1] > 0 && a[2] === 1; };
 // A word is learned when the player WROTE it from the translation RECALL_N times: ⌨️ «впиши слово» on this word or ✍️ translate,
 // in a review / warm-up (in a lesson the phrase was on the screen a minute ago), clean — no hint, diacritics right. 🧩 / 🔗 show the
 // word and 🎧 says it: they don't count. Each time on another day, the pauses grow (RECALL_GAP days since the time before);
-// an earlier right answer changes nothing. A mistake in the same exercises takes the last time away, and that day counts no more.
-// progress.recall = {word id: [ms of the last counted answer or mistake, day, day, day]} (day = number of the local day).
-const RECALL_N = 3, RECALL_GAP = [0, 2, 7];
+// an earlier right answer changes nothing. After 🎓 the same check goes on: 21, 60, then every 180 days.
+// Only a real mistake in ⌨️ takes something away: a word on its way loses its last time, a learned one goes back to 2 of 3 (once a day).
+// Nothing is taken, but nothing counts that day either (the answer was shown): a hint, diacritics, a slip of the finger or a synonym
+// (recallSlip), a wrong ✍️ — another wording can't be told from a forgotten word, so ⌨️ asks the word later.
+// progress.recall = {word id: [ms of the last answer that changed it, day, day, …]} (day = number of the local day; ≤ 6 of them).
+const RECALL_N = 3, RECALL_GAP = [0, 2, 7, 21, 60, 180];
 const recallDay = ms => { const d = new Date(ms); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
 const recallGet = id => { const v = (progress.recall || {})[id]; return Array.isArray(v) ? v : [0]; };
-const recallCount = id => Math.min(RECALL_N, recallGet(id).length - 1);
+const recallCount = id => recallGet(id).length - 1;
 const recallLearned = id => recallCount(id) >= RECALL_N;
 /** the first day (number) when a right answer counts; 0 = any day */
 function recallFrom(id){
-  const v = recallGet(id), n = recallCount(id);
-  return Math.max(v[0] ? recallDay(v[0]) + 1 : 0, n && n < RECALL_N ? v[n] + RECALL_GAP[n] : 0);
+  const v = recallGet(id), n = v.length - 1;
+  return Math.max(v[0] ? recallDay(v[0]) + 1 : 0, n ? v[n] + RECALL_GAP[Math.min(n, RECALL_GAP.length - 1)] : 0);
 }
-const recallReady = id => !recallLearned(id) && recallFrom(id) <= recallDay(Date.now());
-function recallAnswer(id, right, now = Date.now()){
-  const v = recallGet(id), day = recallDay(now);
-  if (right && (recallLearned(id) || recallFrom(id) > day)) return;
-  (progress.recall = progress.recall || {})[id] = right ? [now, ...v.slice(1), day] : [now, ...v.slice(1, -1)];
+const recallReady = id => recallFrom(id) <= recallDay(Date.now());   // a learned word: its check is due
+/** r: 1 = written right, -1 = a real mistake, 0 = neither */
+function recallAnswer(id, r, now = Date.now()){
+  const v = recallGet(id), day = recallDay(now), days = v.slice(1), n = days.length;
+  if (r > 0){
+    if (recallFrom(id) > day) return;
+    days.push(day); if (days.length > RECALL_GAP.length) days.splice(-2, 1);
+  } else if (r < 0 && !(v[0] && recallDay(v[0]) === day && days[n - 1] !== day)) days.length = n >= RECALL_N ? RECALL_N - 1 : Math.max(0, n - 1);
+  (progress.recall = progress.recall || {})[id] = [now, ...days];
 }
-/** the word of the phrase to be written now ("" = none): the closest to learned first, then the longest */
-function recallGap(tg){
-  const ids = [...new Set(wordIds(tg))].filter(k => dueKey(senseWord(k)) && recallReady(k));
+/** a wrong word in the gap that doesn't show the word is forgotten: one slip of the finger in a word of 5+ letters (not in its ending —
+ *  that is the grammar — and not another word the player has met), or another word with the same translation */
+function recallSlip(got, want){
+  const a = plain(got), b = plain(want), k = norm(got);
+  if (!a || !b) return false;
+  const main = g => String(g).split(/[(;,\/—]/)[0].trim().toLowerCase(), of = w => {
+    const out = new Set(), add = g => { const x = main(g); if (x) out.add(x); };
+    [...lessons, ...Object.values(lessonCache), ...Object.values(AT.packs), ...Object.values(reviewLessons), ...BUILTIN].forEach(P => (P && P.sentences || []).forEach(s =>
+      Object.entries(s && s.words || {}).forEach(([x, g]) => { if (g && norm(x) === w) add(g); })));
+    if (typeof glossMaps === "function") glossMaps().forEach(m => (m.get(w) || []).forEach(add));
+    return out; };
+  const met = [...new Set([...Object.keys(SRS.deck), ...Object.keys(progress.sentences || {})])].some(tg => wordKeys(tg).includes(k));
+  const mine = of(k);
+  if (mine.size && [...of(norm(want))].some(x => mine.has(x))) return true;
+  if (met || mine.size || b.length < 5) return false;
+  let i = 0; while (i < a.length && i < b.length && a[i] === b[i]) i++;
+  const x = a.slice(i), y = b.slice(i);
+  if (x.length === y.length && x[0] === y[1] && x[1] === y[0] && x.slice(2) === y.slice(2)) return true;   // two letters swapped
+  return a.slice(-2) === b.slice(-2) && (x.slice(1) === y.slice(1) || x.slice(1) === y || x === y.slice(1));
+}
+/** the word of the phrase to be written now ("" = none): a due check of a learned one and the closest to learned first,
+ *  then the longest; taken = words this round asks already */
+function recallGap(tg, taken = new Set()){
+  const ids = [...new Set(wordIds(tg))].filter(k => dueKey(senseWord(k)) && !taken.has(senseWord(k)) && !taken.has("~" + senseWord(k)) && recallReady(k));
   return senseWord(ids.sort((a, b) => recallCount(b) - recallCount(a) || senseWord(b).length - senseWord(a).length)[0] || "");
 }
 // grade() (play.js), first answer of a step: res = {word: "ok" | "meh" | "bad"}
 // retry = the repeat of a step answered wrong in this round: it clears ⚠️ as before, but isn't a proof the word is known
 // tg = the phrase of the exercise: which of two look-alike words was asked
-// written = the answer was written from memory, without a hint → recallAnswer
+// written = ⌨️ / ✍️ in a review: {loss: a mistake here is a real one, hint} → recallAnswer
 function wordsAnswered(res, retry, tg, written){
   const now = Date.now();
   Object.entries(res || {}).forEach(([w, r]) => {
-    if (r === "meh") return;
+    if (r === "meh" && !written) return;
     wsWhenKnown(tg, w, () => {
       const k = tg ? senseOf(tg, w) : w, a = wsGet(k);
       if (r === "bad"){ a[1]++; a[2] = 1; a[3] = 0; }
-      else { a[2] = 0; if (a[1] && !retry) a[3] = wsStreak(a) + 1; }
-      wsSet(k, a);
-      if (written && !retry) recallAnswer(k, r === "ok", now);
+      else if (r === "ok"){ a[2] = 0; if (a[1] && !retry) a[3] = wsStreak(a) + 1; }
+      if (r !== "meh") wsSet(k, a);
+      if (written && !retry) recallAnswer(k, r === "ok" && !written.hint ? 1 : r === "bad" && written.loss ? -1 : 0, now);
     }, true);
   });
 }

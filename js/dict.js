@@ -115,9 +115,9 @@ function dictWordShows(tg){
 const dictDay = d => d === SRS.dayKey() ? t("words.dict.segodnya") : d === SRS.addDays(SRS.dayKey(), 1) ? t("words.dict.zavtra") : dayLabel(d);
 // Plain words, no icon codes / «→ ≥ ·» (Глеб)
 function dictNote(e){
-  if (e.learned) return t("words.dict.slovoUzheVyucheno", {n: RECALL_N});
   const today = SRS.dayKey(), day = d => dictDay(d).replace(/ /g, "\u00a0");   // a date never breaks inside
   const wait = recallFrom(e.id) - recallDay(Date.now()), n = recallCount(e.id);
+  if (e.learned) return t("words.dict.slovoUzheVyucheno", {n}) + " " + t("words.dict.recallCheck", {day: day(SRS.addDays(today, Math.max(0, wait)))});
   const next = e.phrases.map(x => x.card && x.card.next_review).filter(Boolean).sort()[0];
   return t("words.dict.recall", {n, all: RECALL_N}) + " " + (wait > 0 ? t("words.dict.recallFrom", {day: day(SRS.addDays(today, wait))}) : t("words.dict.recallHow")) + " "
     + (next ? t("words.dict.recallNext", {day: day(next < today ? today : next)}) : t(e.card ? "words.dict.povtorEscheNaznachen" : "words.dict.povtorEscheNaznachenOn"));
