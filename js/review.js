@@ -58,6 +58,7 @@ const REVIEW_MODES = {
 //   6. familiar words (wordStats known: right in many phrases — «mama») even when a phrase of theirs is due, and names
 //      («Lina»): the gap on them teaches little. A real mistake in such a word puts it into 1, but an old one (wsOld —
 //      it could belong to another word of the phrase) doesn't;
+//      A word of a phrase remembered for long, but not yet written from memory 3 times, is here too (see wordsRound);
 //   7. 🎓 learned — ONLY when the scope has no unlearned word at all; the freshest first.
 // Inside a tier: not answered today first, then more mistakes per phrase, then fewer MEETINGS (progress.wstat, as «Редкие» in the
 // dictionary; 2026-12-27: was fewer phrases — a word drilled 40 times in one phrase came before one seen 3 times), then the longest unseen.
@@ -94,11 +95,12 @@ function wordOrder(scope){
       : due.has(k) && !name && (rare || !easy) ? 3
       : x.learned ? (due.has(k) ? WORDS_FAMILIAR : WORDS_LEARNED)
       : easy ? WORDS_FAMILIAR : 5;
-    out.push({k, tier, now, seen: a[0], last: x.last, fresh: x.fresh, learned: x.learned, err: tier <= 2 ? Math.min(5, a[1]) / x.ph : 0});
+    out.push({k, tier, now, seen: a[0], last: x.last, fresh: x.fresh, learned: x.learned, wait: !recallReady(k),
+      write: !x.learned && !name && tier >= 5 && !!dueKey(senseWord(k)) && recallReady(k) && (x.mastered || recallCount(k) > 0), err: tier <= 2 ? Math.min(5, a[1]) / x.ph : 0});
   });
   const left = out.some(o => !o.learned) ? out.filter(o => o.tier < WORDS_LEARNED) : out;
   return left.sort((a, b) => a.tier - b.tier || (a.tier === WORDS_LEARNED ? b.fresh.localeCompare(a.fresh)
-    : a.now - b.now || b.err - a.err || a.seen - b.seen || a.last.localeCompare(b.last)));
+    : a.now - b.now || a.wait - b.wait || b.err - a.err || a.seen - b.seen || a.last.localeCompare(b.last)));
 }
 /** phrases for the words, in their order: cards + focus. skip — phrases not to take; max — phrases per word. */
 function wordCards(order, skip, max = WORDS_PER){
@@ -119,8 +121,22 @@ function wordCards(order, skip, max = WORDS_PER){
   return out;
 }
 // the phrases of the next 🎯 round; every word trained in this run → a new circle (endless training)
+// All words (no scope): every WORDS_WRITE-th phrase is for a word to be WRITTEN now (o.write: its phrase is known for long, or it was
+// already written once or twice and the pause is over) — else such words would wait behind all the others. One phrase per word.
+const WORDS_WRITE = 4;
 function wordsRound(){
   const all = wordOrder(wordsScope), max = all.length === 1 ? WORDS_PER_ONE : WORDS_PER;
+  if (!wordsScope){
+    const left = all.filter(o => !wordsDone.has(o.k)), w = left.filter(o => o.write)
+      .sort((a, b) => recallCount(b.k) - recallCount(a.k) || a.last.localeCompare(b.last)).slice(0, Math.ceil(REVIEW_MAX / WORDS_WRITE));
+    const wc = wordCards(w, null, 1).map(c => ({...c, write: true})), ks = new Set(w.map(o => o.k));
+    const rest = wordCards(left.filter(o => !ks.has(o.k)), new Set(wc.map(c => c.tg)), max);
+    if (wc.length && rest.length){
+      const out = [];
+      while (rest.length || wc.length){ out.push(...rest.splice(0, WORDS_WRITE - 1)); if (wc.length) out.push(wc.shift()); }
+      return out;
+    }
+  }
   const next = wordCards(all.filter(o => !wordsDone.has(o.k)), null, max);
   return next.length ? next : wordCards(all, null, max);
 }
@@ -174,11 +190,14 @@ function reviewSentence(card){
 // exercise for a phrase in review / problems / warm-up. A YOUNG card (interval < 7 days — a passive answer can't take it
 // further anyway) picks at random among: 🔗 match (≥ 3 translated words and a decoy), 🎧 listen (sound on, not paused)
 // and the active one (build, or type for one word). An older card gets the active one, or ✍️ translate for 1–4 words.
+// A longer mature phrase: 50/50 🧩 or ⌨️ with the gap on a word not yet written from memory enough times (recallGap).
 // The match decoys are chosen now and kept in the sentence (s.matchDecoys), so a resumed warm-up shows the same ones.
-// 🎯 a phrase picked for a word (s.focus): ⌨️ type with the gap on that word, or (4+ words, sound on) 🎧 with the blank on it.
+// 🎯 a phrase picked for a word (s.focus): ⌨️ type with the gap on that word, or (4+ words, sound on) 🎧 with the blank on it;
+// a word on its way to 🎓 (s.write, or written once or twice and the pause is over) — always ⌨️.
 const MATCH_YOUNG = 7;
 function reviewExercise(s, src, card, others){
-  if (s.focus) return tokens(s.tg).length >= 4 && listenOn() && Math.random() < 1/3 ? "listen" : "type";
+  const fid = s.focusId || s.focus;
+  if (s.focus) return !s.write && !(recallCount(fid) && recallReady(fid)) && tokens(s.tg).length >= 4 && listenOn() && Math.random() < 1/3 ? "listen" : "type";
   const base = tokens(s.tg).length < 2 ? "type" : "build", opts = [];
   if (card && card.interval < MATCH_YOUNG){
     const pairs = base === "build" ? matchWords(s) : [], d = pairs.length >= 3 ? matchDecoys(s, [...(src || []), ...others], pairs) : [];
@@ -192,6 +211,10 @@ function reviewExercise(s, src, card, others){
   // ✍️ a MATURE card of 1–4 words (needs a Russian translation): 50/50 the active one or the translation into Lithuanian.
   // The active one stays first, so a low Math.random() keeps build / type.
   if (card && s.nt && tokens(s.tg).length <= TRANSLATE_MAX) return Math.random() < 0.5 ? base : "translate";
+  if (card && s.nt && base === "build"){
+    const g = s.gap || recallGap(s.tg);
+    if (g && Math.random() >= 0.5){ s.gap = g; return "type"; }
+  }
   return base;
 }
 // a 🎧 step that can't be played (🔇 pressed, sound off, paused) becomes build / type for the same phrase, keeping its place;
@@ -215,7 +238,7 @@ async function pickReview(mode = "review"){
     // into reviewSkip — it only misses this round (the lesson isn't cached, so the next round asks for it again).
     const chunk = due.slice(k, k + Math.min(target - items.length, REVIEW_MAX)); k += chunk.length;
     await Promise.all([...new Set(chunk.map(c => c.lesson_id).filter(Boolean))].map(id => reviewLesson(id).catch(e => { if (e && e.net) netFailed.add(id); return null; })));
-    chunk.forEach(c => { const r = reviewSentence(c); if (r){ if (c.focus){ r.s.focus = c.focus; r.s.focusId = c.focusId; } items.push(r); }
+    chunk.forEach(c => { const r = reviewSentence(c); if (r){ if (c.focus){ r.s.focus = c.focus; r.s.focusId = c.focusId; if (c.write) r.s.write = true; } items.push(r); }
                          else if (netFailed.has(c.lesson_id)) netMissed++; else reviewSkip.add(c.tg); });
   }
   if (mode === "review" && items.length < target){             // free places → ⚠️ words of far phrases

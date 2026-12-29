@@ -134,10 +134,39 @@ const wsOld = a => a.length < 4;                          // no r: its mistakes 
 const wsStreak = a => wsOld(a) ? (a[1] && !a[2] ? 1 : 0) : a[3] || 0;   // old and not ⚠️ = answered right at least once since
 const wsUnproven = a => !wsOld(a) && a[1] > 0 && !a[3];   // a mistake with no right answer since but the retry of the same round
 const wsProblem = k => { const a = wsGet(k); return a[1] > 0 && a[2] === 1; };
+// ---------- ✍️ written from memory = 🎓 learned (2026-12-30, Глеб) ----------
+// A word is learned when the player WROTE it from the translation RECALL_N times: ⌨️ «впиши слово» on this word or ✍️ translate,
+// in a review / warm-up (in a lesson the phrase was on the screen a minute ago), clean — no hint, diacritics right. 🧩 / 🔗 show the
+// word and 🎧 says it: they don't count. Each time on another day, the pauses grow (RECALL_GAP days since the time before);
+// an earlier right answer changes nothing. A mistake in the same exercises takes the last time away, and that day counts no more.
+// progress.recall = {word id: [ms of the last counted answer or mistake, day, day, day]} (day = number of the local day).
+const RECALL_N = 3, RECALL_GAP = [0, 2, 7];
+const recallDay = ms => { const d = new Date(ms); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const recallGet = id => { const v = (progress.recall || {})[id]; return Array.isArray(v) ? v : [0]; };
+const recallCount = id => Math.min(RECALL_N, recallGet(id).length - 1);
+const recallLearned = id => recallCount(id) >= RECALL_N;
+/** the first day (number) when a right answer counts; 0 = any day */
+function recallFrom(id){
+  const v = recallGet(id), n = recallCount(id);
+  return Math.max(v[0] ? recallDay(v[0]) + 1 : 0, n && n < RECALL_N ? v[n] + RECALL_GAP[n] : 0);
+}
+const recallReady = id => !recallLearned(id) && recallFrom(id) <= recallDay(Date.now());
+function recallAnswer(id, right, now = Date.now()){
+  const v = recallGet(id), day = recallDay(now);
+  if (right && (recallLearned(id) || recallFrom(id) > day)) return;
+  (progress.recall = progress.recall || {})[id] = right ? [now, ...v.slice(1), day] : [now, ...v.slice(1, -1)];
+}
+/** the word of the phrase to be written now ("" = none): the closest to learned first, then the longest */
+function recallGap(tg){
+  const ids = [...new Set(wordIds(tg))].filter(k => dueKey(senseWord(k)) && recallReady(k));
+  return senseWord(ids.sort((a, b) => recallCount(b) - recallCount(a) || senseWord(b).length - senseWord(a).length)[0] || "");
+}
 // grade() (play.js), first answer of a step: res = {word: "ok" | "meh" | "bad"}
 // retry = the repeat of a step answered wrong in this round: it clears ⚠️ as before, but isn't a proof the word is known
 // tg = the phrase of the exercise: which of two look-alike words was asked
-function wordsAnswered(res, retry, tg){
+// written = the answer was written from memory, without a hint → recallAnswer
+function wordsAnswered(res, retry, tg, written){
+  const now = Date.now();
   Object.entries(res || {}).forEach(([w, r]) => {
     if (r === "meh") return;
     wsWhenKnown(tg, w, () => {
@@ -145,13 +174,15 @@ function wordsAnswered(res, retry, tg){
       if (r === "bad"){ a[1]++; a[2] = 1; a[3] = 0; }
       else { a[2] = 0; if (a[1] && !retry) a[3] = wsStreak(a) + 1; }
       wsSet(k, a);
+      if (written && !retry) recallAnswer(k, r === "ok", now);
     }, true);
   });
 }
 const WS_RANK = {ok: 0, meh: 1, bad: 2};
 const wsWorst = (a, b) => !a ? b : WS_RANK[b] > WS_RANK[a] ? b : a;   // a word twice in a phrase: the worse answer
-// What the SRS cards say about each word form: ph — phrases with it, learned (some phrase isMastered), last — its latest
-// answer day, known — «familiar»: learned, or answered right (clean, active) in ≥ KNOWN_PHRASES different phrases, at
+// What the SRS cards say about each word form: ph — phrases with it, learned (written from memory, recallLearned),
+// mastered (some phrase isMastered), last — its latest
+// answer day, known — «familiar»: learned, mastered, or answered right (clean, active) in ≥ KNOWN_PHRASES different phrases, at
 // least KNOWN_SHARE of the answered ones, on ≥ 2 different days (so one new lesson can't make its words familiar).
 const KNOWN_PHRASES = 3, KNOWN_SHARE = 0.75;
 function wordStats(){
@@ -159,15 +190,15 @@ function wordStats(){
   Object.values(SRS.deck).forEach(c => {
     const good = c.last_result === "ok" && c.active_ok > 0, mastered = SRS.isMastered(c);
     new Set(wordIds(c.tg)).forEach(k => {
-      let x = m.get(k); if (!x) m.set(k, x = {ph: 0, done: 0, ok: 0, days: new Set(), learned: false, last: "", fresh: ""});
+      let x = m.get(k); if (!x) m.set(k, x = {ph: 0, done: 0, ok: 0, days: new Set(), learned: recallLearned(k), mastered: false, last: "", fresh: ""});
       x.ph++; if (c.last_result) x.done++;
       if (good){ x.ok++; [c.added, c.last_review].forEach(d => { if (d) x.days.add(String(d)); }); }
-      if (mastered) x.learned = true;
+      if (mastered) x.mastered = true;
       if (String(c.last_review || "") > x.last) x.last = String(c.last_review);
       [c.last_review, c.added].forEach(d => { if (d && String(d) > x.fresh) x.fresh = String(d); });
     });
   });
-  m.forEach(x => { x.known = x.learned || (x.ok >= KNOWN_PHRASES && x.ok >= KNOWN_SHARE * x.done && x.days.size > 1); });
+  m.forEach(x => { x.known = x.learned || x.mastered || (x.ok >= KNOWN_PHRASES && x.ok >= KNOWN_SHARE * x.done && x.days.size > 1); });
   return m;
 }
 // 🧩 build / ✍️ translate: the whole phrase is the answer (got = what was built / typed)
@@ -194,12 +225,14 @@ function typedWordRes(typed, tg){
 }
 
 // ---------- Уникальных / Выучено ----------
+// learned — written from memory (above); mastered — words of the phrases remembered for long (SRS.isMastered; «Выучено» before 2026-12-30)
 function vocabCounts(){
-  const uniq = new Set(), learned = new Set();
+  const uniq = new Set(), mastered = new Set();
   const add = (set, tg) => wordIds(tg).forEach(k => set.add(k));
-  Object.values(SRS.deck).forEach(c => { add(uniq, c.tg); if (SRS.isMastered(c)) add(learned, c.tg); });
+  Object.values(SRS.deck).forEach(c => { add(uniq, c.tg); if (SRS.isMastered(c)) add(mastered, c.tg); });
   Object.keys(progress.sentences || {}).forEach(tg => add(uniq, tg));
-  return {uniq: uniq.size, learned: learned.size, read: wordsState().read};
+  const learned = [...uniq].filter(recallLearned).length;
+  return {uniq: uniq.size, learned, mastered: mastered.size, soon: [...mastered].filter(k => !recallLearned(k)).length, read: wordsState().read};
 }
 // the level being aimed at: the first threshold not reached yet; null = C2 reached
 const vocabGoal = learned => LANG.vocabLevels.find(([, t]) => learned < t) || null;
@@ -228,6 +261,7 @@ function openVocab(){
   const left = g ? g[1] - v.learned : 0;
   $("#vocabLeft").textContent = g ? t("words.vocab.ostalosVyucheno", {v: g[0], count: tn("words.vocab.slov2", left, {n: fmtNum(left)}), learned: fmtNum(v.learned)})
                                   : t("words.vocab.urovenC2SlovaryuDostignut", {learned: fmtNum(v.learned)});
+  if (v.soon) $("#vocabLeft").insertAdjacentHTML("beforeend", t("words.vocab.soon", {count: tn("words.vocab.slov2", v.soon, {n: fmtNum(v.soon)})}));
   $("#vocabSheet").classList.remove("hidden");
 }
 // 📖 «Прочитано всего» sheet: the number, ≈ book pages (a page ≈ 250 words), what counts, why it matters

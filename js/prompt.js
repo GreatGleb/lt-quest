@@ -42,7 +42,7 @@ const promptOpts = () => ({style: "daily", level: "auto", size: "lesson", weave:
 
 // ---------- «Авто» level ----------
 function autoLevel(){
-  const g = vocabGoal(vocabCounts().learned);
+  const v = vocabCounts(), g = vocabGoal(Math.max(v.learned, v.mastered));   // words understood count too: 🎓 alone starts from 0
   let lv = g ? g[0] : "C2";
   const s = [...(progress.sessions || [])].reverse().find(x => (x.pct || 0) >= 80 && CEFR.includes(String(x.level || "").toUpperCase()));
   if (s && levelRank(String(s.level).toUpperCase()) > levelRank(lv)) lv = String(s.level).toUpperCase();

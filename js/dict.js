@@ -3,7 +3,7 @@
 // time the tab is opened (cloud player and guest alike).
 // - A word = wordKeys() of a phrase (js/vocab.js): exact form, diacritics kept (kavą ≠ kavos) — so «Все» = «Слов из пройденных уроков» on the home card.
 // - Stage of a word, over all phrases that contain it:
-//     🎓 learned  — some phrase SRS.isMastered (same rule as «Выучено» on the home card);
+//     🎓 learned  — written from memory 3 times (js/vocab.js recallLearned, same rule as «Выучено» on the home card);
 //     🌱 learning — all the others (Все − Выучены);
 //     ⚠️ problem  — this WORD was answered wrong and not right since (progress.wstat, js/vocab.js wsProblem: only the
 //                   word an exercise really asked — not every word of a phrase with a mistake);
@@ -110,55 +110,17 @@ function dictWordShows(tg){
   }
   return out;
 }
-// B5: the honest forecast for a card — the BEST case over every path of clean answers given on the review day (date =
-// next_review, or today when overdue) by the real rules (SRS.answer / SRS.isMastered), with the exercise the review
-// really picks: a young card (interval < MATCH_YOUNG, js/review.js reviewExercise) gets 🔗 match (3+ words) / 🎧 listen
-// (sound on) / the active one at random — a passive answer grows the interval less; an older card gets an active one.
-// Returns {lo, loDate, next}: at least lo more reviews, learned not before loDate (both are true lower bounds: no path
-// does better), the card's next review day; null = no date. The worst case is not shown: it depends on luck and sound.
-// The search is memoized by (interval, ease, active answer yet, day, exercises) — the rest of the card doesn't matter
-// on the review day (elapsed ≥ interval, never the same day as the last answer).
-const dictMemo = {key: "", m: new Map()};
-function dictPlan(c){
-  if (!c || !c.next_review || SRS.isMastered(c)) return null;
-  const today = SRS.dayKey(), n = tokens(c.tg).length, base = n < 2 ? "type" : "build";
-  const young = [...(n >= 3 ? ["match"] : []), ...(typeof listenOn === "function" && listenOn() ? ["listen"] : []), base];
-  if (dictMemo.key !== today){ dictMemo.key = today; dictMemo.m.clear(); }
-  const best = (card, depth) => {                         // → {lo, loDate} from this card, or null (no path within reach)
-    if (SRS.isMastered(card)) return {lo: 0, loDate: card.last_review};
-    if (depth >= 40) return null;
-    let day = card.next_review < today ? today : card.next_review;
-    if (day === card.last_review) day = SRS.addDays(day, 1);            // already answered that day → only the next one moves it
-    const opts = card.interval < MATCH_YOUNG ? young : [base];
-    const key = [card.interval, card.ease, card.active_ok > 0 ? 1 : 0, day, opts.join()].join("|");
-    if (dictMemo.m.has(key)) return dictMemo.m.get(key);
-    let r = null;
-    for (const ex of opts){
-      const sim = {x: {...card}}, x = best(SRS.answer(sim, "x", true, ex, day), depth + 1);
-      if (!x) continue;
-      if (!r) r = {lo: x.lo + 1, loDate: x.loDate};
-      else { r.lo = Math.min(r.lo, x.lo + 1); if (x.loDate < r.loDate) r.loDate = x.loDate; }
-    }
-    dictMemo.m.set(key, r);
-    return r;
-  };
-  const r = best({...c, tg: "x"}, 0);
-  return r && {...r, next: c.next_review < today ? today : c.next_review};
-}
-// B5 note of a word (HTML). The word is learned with its FIRST learned phrase: «не раньше» = the earliest loDate over
-// its phrases, the reps are those of that phrase; the next review = the soonest of its phrases.
+// B5 note of a word (HTML): how many times it was written from memory, what counts, when the next time counts (js/vocab.js
+// recallAnswer), the next review = the soonest of its phrases. (Before 2026-12-30: a forecast by the phrase's intervals.)
 const dictDay = d => d === SRS.dayKey() ? t("words.dict.segodnya") : d === SRS.addDays(SRS.dayKey(), 1) ? t("words.dict.zavtra") : dayLabel(d);
-// Plain words, no icon codes / «→ ≥ ·» (Глеб); what counts (a clean answer on a review day) is said in the same sentence;
-// when «не раньше» is the next review day itself, the date is said once.
+// Plain words, no icon codes / «→ ≥ ·» (Глеб)
 function dictNote(e){
-  if (e.learned) return t("words.dict.slovoUzheVyucheno");
-  const ps = e.phrases.map(x => x.card && dictPlan(x.card)).filter(Boolean);
-  if (!ps.length) return e.card ? t("words.dict.povtorEscheNaznachen")
-    : t("words.dict.povtorEscheNaznachenOn");
-  const p = ps.slice().sort((a, b) => a.loDate.localeCompare(b.loDate) || a.lo - b.lo)[0];
-  const next = ps.map(x => x.next).sort()[0], day = d => dictDay(d).replace(/ /g, "\u00a0");   // a date never breaks inside
-  return t("words.dict.vyuchennogoEscheMinimumBez", {count: tn("words.dict.vernyhOtvetov", p.lo), lo: p.lo === 1
-    ? t("words.dict.denPovtora") : t("words.dict.dniPovtorov"), loDate: p.loDate === next ? "" : t("words.dict.ranshe", {day: day(p.loDate)}), day: day(next)});
+  if (e.learned) return t("words.dict.slovoUzheVyucheno", {n: RECALL_N});
+  const today = SRS.dayKey(), day = d => dictDay(d).replace(/ /g, "\u00a0");   // a date never breaks inside
+  const wait = recallFrom(e.id) - recallDay(Date.now()), n = recallCount(e.id);
+  const next = e.phrases.map(x => x.card && x.card.next_review).filter(Boolean).sort()[0];
+  return t("words.dict.recall", {n, all: RECALL_N}) + " " + (wait > 0 ? t("words.dict.recallFrom", {day: day(SRS.addDays(today, wait))}) : t("words.dict.recallHow")) + " "
+    + (next ? t("words.dict.recallNext", {day: day(next < today ? today : next)}) : t(e.card ? "words.dict.povtorEscheNaznachen" : "words.dict.povtorEscheNaznachenOn"));
 }
 function dictBuild(){
   const phrases = new Map();                                     // lt → {lt, ru, card}
@@ -229,7 +191,6 @@ function dictBuild(){
     p.refs = [...(met.get(p.tg) || new Map()).values()].sort((a, b) => String(b.when).localeCompare(String(a.when)));
     p.added = first.get(p.tg) || (c && c.added ? String(c.added) : "");   // no lesson session → the SRS card day
     p.when = [c && c.last_review, c && c.added, r && r.last, p.refs[0] && p.refs[0].when].filter(Boolean).map(String).sort().pop() || "";
-    const mastered = !!c && SRS.isMastered(c);
     dictWordShows(p.tg).forEach(({raw, initial}) => {
       const k = norm(raw); if (!/\p{L}/u.test(k)) return;
       let sh = shows.get(k); if (!sh) shows.set(k, sh = {cap: ""});
@@ -238,11 +199,11 @@ function dictBuild(){
     wordKeys(p.tg).forEach((k, i) => {
       const g = s ? glossFor(s, tokens(p.tg).find(w => norm(w) === k) || k) : "", id = senseOf(p.tg, k);
       let e = words.get(id);
-      if (!e) words.set(id, e = {k, id, phrases: [], learned: false, due: dw.due.has(id), card: false, nt: "", nts: [], added: ""});
+      if (!e) words.set(id, e = {k, id, phrases: [], learned: recallLearned(id), due: dw.due.has(id), card: false, nt: "", nts: [], added: ""});
       const ak = !p.added ? "" : first.has(p.tg) ? p.added + "#" + p4(i) : p.added;   // in a lesson: the word's own place breaks the tie
       if (ak && (!e.added || ak < e.added)) e.added = ak;
       if (!e.phrases.includes(p)) e.phrases.push(p);
-      e.learned = e.learned || mastered; e.card = e.card || !!c;
+      e.card = e.card || !!c;
       const gs = g ? [String(g)] : p.refs.map(r => (stored.get(r.id) || new Map()).get(k)).find(Boolean) || [];
       gs.forEach(x => { if (!g && homoOf(k) && senseBy(k, x) !== id) return; if (!e.nt) e.nt = x; if (!e.nts.includes(x)) e.nts.push(x); });
     });

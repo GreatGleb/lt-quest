@@ -92,8 +92,7 @@ function wordTags(el, k, tg){                            // tg = the phrase: whi
   if (el.classList.contains("prob")) tags.push(["prob", +el.dataset.err > 1 ? tn("core.ui.oshibkaRaz", +el.dataset.err, {err: el.dataset.err}) : t("core.ui.oshibka")]);
   if (el.classList.contains("due")) tags.push(["due", t("core.ui.poraPovtorit")]);
   if (el.classList.contains("fresh")) tags.push(["fresh", t("core.ui.osvezhenoSegodnya")]);
-  let learned = false;
-  try { learned = Object.values(SRS.deck || {}).some(c => SRS.isMastered(c) && tokens(c.tg).some(x => norm(x) === k && (id === k && !homoOf(k) || senseOf(c.tg, k) === id))); } catch(e){}
+  const learned = typeof recallLearned === "function" && recallLearned(id);
   const seen = typeof wsGet === "function" ? +(wsGet(id) || [0])[0] || 0 : 0;
   tags.push(learned ? ["learned", t("core.ui.vyucheno")] : seen ? ["", tn("core.ui.vstrecheno", seen)] : ["", t("core.ui.novoeSlovo")]);
   return tags;
