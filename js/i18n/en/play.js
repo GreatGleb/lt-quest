@@ -149,4 +149,10 @@ I18N.add("en", {
   "play.exercises.perevodKod": "EN",
   "play.exercises.perevod": "Translation",
   "play.exercises.snachalaUprazhnenie": "🔒 Finish the exercise first — then you can see the translation",
+  "play.meme.page": "\n    <div class=\"task\">😂 Meme {k} of {n} · tap the words and 🔊</div>\n    <div class=\"due-legend hidden\" id=\"dueLegend\"></div>\n    {storyHTML}\n    <div class=\"row\" style=\"margin-top:12px\">\n      <button class=\"btn sndbtn small\" id=\"playAllBtn\" data-story-play>▶ Listen</button>\n      <button class=\"btn ghost small\" id=\"allRuBtn\" data-story-ru>Show the whole translation</button>\n      <button class=\"btn ghost small rs-btn\" data-readset aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-label=\"Reading settings\" title=\"Text size and spacing\">Aa</button>\n    </div>\n    <div class=\"gloss sticky\" id=\"gloss\" aria-live=\"polite\">Tap a word to see its translation</div>\n    <div class=\"row\" style=\"margin-top:12px\"><button class=\"btn\" id=\"nextBtn\">{next}</button></div>",
+  "play.meme.next": "Next meme →",
+  "play.meme.last": "To the exercises →",
+  "play.meme.step": "Meme {k}",
+  "play.meme.open": "Open the picture",
+  "play.meme.close": "Close the picture",
 });

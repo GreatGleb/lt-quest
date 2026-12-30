@@ -298,4 +298,5 @@ I18N.add("en", {
   "core.langpick.kakoyYazykUchish": "Which language are you learning",
   "core.langpick.dannyeKursaSvoi": "Each course has its own progress, lessons and dictionary",
   "core.langpick.kakoyYazykUchish2": "Which language are you learning?",
+  "core.home.memes": " <span class=\"lv lv-story\">😂 memes</span>",
 });

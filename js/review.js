@@ -355,6 +355,7 @@ function reviewSave(){
 
 // ---------- end ----------
 function finishReview(){
+  memeLeave();                                                                  // 😂 (js/meme.js)
   if (typeof vidLeave === "function") vidLeave();                                // 🎬 no player over the results (js/video.js)
   stopStory(); closeSteps();
   G.pos = G.queue.length; renderPlaybar();
@@ -398,7 +399,7 @@ const WARM_SHARE = 0.2, WARM_MIN = 2, WARM_MAX = 5;   // 20% of the lesson's ste
 const WARM_DONE_XP = 5;                               // every warm-up phrase answered
 const WARM_LOAD_MS = 4000;                            // lessons of the phrases not loaded by then → translation from the card
 
-const lessonStepCount = p => (p.story ? 1 : 0) + (p.sentences || []).reduce((n, s) =>
+const lessonStepCount = p => (p.story ? (memePages(p.sentences || []) || [1]).length : 0) + (p.sentences || []).reduce((n, s) =>
   n + (p.story ? 0 : 1) + 1 + (matchable(s, p.sentences) ? 1 : 0) + (tokens(s.tg).length > 1 ? 1 : 0), 0);
 const warmupBlocked = () => reviewedToday() > 0 || progress.warmDay === todayKey();
 // startGame: a warm-up is shown → no other one today (saved with the progress on exit / at the end of the lesson)

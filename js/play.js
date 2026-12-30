@@ -157,7 +157,8 @@ function lessonPlan(pack, opts = {}){
   const exOfChunk = (chunk, badPrev) => interleave(chunk.flatMap(s => exFor[s.i] || []), badPrev);
   if (pack.story && !only){
     // story: read the whole thing first, then practise the drilled sentences
-    steps.push({type:"read"});
+    const pages = memePages(all);            // 😂 memes: a page per picture (js/meme.js)
+    if (pages) pages.forEach((_, page) => steps.push({type:"read", page})); else steps.push({type:"read"});
     steps.push(...exOfChunk(sents));
   } else
   // learn cards in chunks of 4 (every phrase), each chunk followed by the exercises of its drilled phrases;
@@ -247,6 +248,7 @@ function next(){
   window.scrollTo(0,0); $(".stage-card").scrollTop = 0;   // the card itself scrolls on the reading step with a video
   if (step.type === "listen" && !listenOn() && !G.answers[G.pos]) listenFallback(step);   // 🔇 / paused → build / type
   vidStep(step);                             // 🎬 the video of this step (js/video.js)
+  memeStep(step);                            // 😂 the picture of this step (js/meme.js)
   fitStage();
   const view = stepDone();
   if (view) drawAnswered(step, G.pos); else drawStep(step, G.pos);
@@ -330,7 +332,7 @@ const stepFitId = (st, i) => [st.type, st.s && st.s.tg, st.easy ? "e" : "", st.w
 const fitLongMsg = () => t("play.play.pochtiProverBukvyHvostikami");
 function fitStage(){
   const card = $(".stage-card"), w = card.clientWidth;
-  const key = [w, G.queue.map(q => q.type).join(), !!listenOffHTML(), warmCount(), noXP(), document.body.classList.contains("vid-on")].join("|");
+  const key = [w, G.queue.map(q => q.type).join(), !!listenOffHTML(), warmCount(), noXP(), document.body.classList.contains("vid-on"), document.body.classList.contains("meme-on")].join("|");
   if (!w || G.fitKey === key) return applyStageHeight();
   // the real stage leaves the page while the copy is drawn: the renderers look their elements up by id
   const real = $("#stage"), mark = document.createComment("stage"), box = card.cloneNode(false);
@@ -398,6 +400,7 @@ function stageRoom(){                          // px for the card between its to
 }
 function applyStageHeight(){
   const card = $(".stage-card");
+  memeFit();                                  // 😂 the picture takes the room the card leaves (js/meme.js)
   if (!G.fitH) return card.style.minHeight = "";
   card.style.minHeight = Math.min(G.fitH, Math.max(stageRoom(), 0)) + "px";
 }
@@ -467,7 +470,7 @@ function openSteps(){
     const st = stepStatus(i);
     const mark = {ok:"✅", meh:"🟡", bad:"❌", seen:"👁"}[st] || "";
     // exercises show the Russian side only — the Lithuanian text would give the answer away
-    const label = s.type==="read" ? STEP_NAME.read : s.type==="learn" ? `${STEP_NAME.learn}: ${s.s.tg}` : `${STEP_NAME[s.type]}: ${s.s.nt}`;
+    const label = s.type==="read" ? (s.page != null ? t("play.meme.step", {k: s.page + 1}) : STEP_NAME.read) : s.type==="learn" ? `${STEP_NAME.learn}: ${s.s.tg}` : `${STEP_NAME[s.type]}: ${s.s.nt}`;
     return `<button class="step-item${i===G.pos?" cur":""}" data-i="${i}"><span class="si-n">${i+1}</span><span>${STEP_ICON[s.type]}</span><span class="si-t">${s.warm?"🔁 ":""}${esc(label)}${s.retry?" 🔁":""}</span><span>${mark}</span></button>`;
   }).join("");
   $("#stepsList").querySelectorAll("[data-i]").forEach(b=>b.onclick=()=>goTo(+b.dataset.i));
@@ -622,6 +625,7 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
 // the result under an exercise (a = its answer): right after the check and when the player comes back to it
 function showFeedback(s, a, msg){
   const {res, marks, bad} = a;
+  memeShow(s);                                // 😂 the text of the meme is no secret now (js/meme.js)
   $("#fb").innerHTML = t("play.play.escheRazMedlennoDalshe2", {res, msg, markedTg: markedTg(s.tg, marks, bad), nt: esc(s.nt), note: s.note&&res!=="ok"?`<div class="sol">💡 ${esc(s.note)}</div>`:""});
   // sound buttons appear only after the answer — before it, hearing the phrase would give the answer away
   $("#sayBtn").onclick = () => saySent(s);

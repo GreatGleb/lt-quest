@@ -57,7 +57,7 @@ function wordsRead(lts){
 // play.js next(): first view of a reading screen of this attempt
 function wordsSeen(step){
   if (step.type === "learn") wordsRead(step.s.tg);
-  else if (step.type === "read") wordsRead(G.pack.sentences.map(s => s.tg));
+  else if (step.type === "read") wordsRead(readSents(step, G.pack).map(s => s.tg));
 }
 
 // ---------- per word: meetings and mistakes (step 4.5.1, «📖 Словарь») ----------

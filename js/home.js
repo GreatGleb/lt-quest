@@ -5,7 +5,7 @@ let filt = {level:"all", q:"", sort:"new"}, activeTab = "lessons";
 function show(id){ actScreen(id);   // ⏱ active time (js/activetime.js)
   if (id !== "home" && activeTab === "dict") dictLeave(); if (typeof closeMore === "function") closeMore();
   if (typeof statPop === "function") statPop(false);   // 🔥 / 🎯 pop-over (js/streak.js)   // 📖 the place in the dictionary is kept (js/dict.js)
-  ["auth","home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); document.body.dataset.screen = id; if (id !== "play" && typeof vidLeave === "function") vidLeave(); window.scrollTo(0,0);
+  ["auth","home","play","done"].forEach(s=>$("#"+s).classList.toggle("hidden",s!==id)); document.body.dataset.screen = id; if (id !== "play" && typeof vidLeave === "function") vidLeave(); if (id !== "play" && typeof memeLeave === "function") memeLeave(); window.scrollTo(0,0);
   if (id === "home" && typeof fitTabs === "function") fitTabs(); }   // js/langpick.js: a long language shrinks the tab labels
 function setTab(t){
   if (activeTab === "dict" && t !== "dict") dictLeave();   // 📖 keep the place in the dictionary (js/dict.js)
@@ -121,7 +121,7 @@ function renderLessons(){
     const mine = st ? t("core.home.nbspTvoyLuchshiy", {best: st.best}) : "";
     const contBy = inCh && isContinuation(l) ? t("core.home.nbspProdolzhenie", {authorChip: authorChip(l), accBadge: accBadge([l])}) : "";
     const info = inCh ? t("core.home.predl", {lessonCount: lessonCount(l), contBy, mine, locked: locked ? t("core.home.nbspSnachalaProydi", {bookPrev: g.bookPrev && !g.bookPrev.finished ? t("core.home.glavu", {bookNo: g.bookNo-1}) : t("core.home.urok", {_k: l._k-1})}) : ""})
-      : t("core.home.predl2", {levelBadge: levelBadge(l.level), story: hasVideo(l) ? ytBadge() : l.story?t("core.home.istoriya"):"", accBadge: accBadge([l]), authorChip: authorChip(l), lessonCount: lessonCount(l), plays: l.plays?t("core.home.nbspSygrano", {plays: l.plays}):"", mine, locked: locked ? t("core.home.nbspSnachalaProydiGlavu", {bookNo: g.bookNo-1}) : ""});
+      : t("core.home.predl2", {levelBadge: levelBadge(l.level), story: hasVideo(l) ? ytBadge() : hasMeme(l) ? t("core.home.memes") : l.story?t("core.home.istoriya"):"", accBadge: accBadge([l]), authorChip: authorChip(l), lessonCount: lessonCount(l), plays: l.plays?t("core.home.nbspSygrano", {plays: l.plays}):"", mine, locked: locked ? t("core.home.nbspSnachalaProydiGlavu", {bookNo: g.bookNo-1}) : ""});
     const head = inCh ? `<span class="pk-k">${st ? "✓" : locked ? "🔒" : l._k}</span>` : `<span style="font-size:26px">${esc(lessonEmoji(l))}</span>`;
     const btns = locked ? ""                       // 🔒 is on the left, the reason in the grey line
       : att.length ? t("core.home.text7", {i, pos: att[0].pos+1, length: att[0].queue.length, length2: att.length>1?` <span style="opacity:.7">+${att.length-1}</span>`:""})

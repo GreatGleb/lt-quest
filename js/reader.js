@@ -27,6 +27,9 @@ async function openChapterReader(g, box, again){
       }
       at += p.length;
     });
+    sents.forEach((s, k) => {                                     // 😂 a chapter of memes: each picture over its phrases (js/meme.js)
+      if (memeSrc(s) && (!k || sents[k - 1].meme !== s.meme)) body.querySelector(`.sent[data-k="${k}"]`).insertAdjacentHTML("beforebegin", `<img class="rd-meme" src="${memeSrc(s)}" alt="">`);
+    });
     $("#readerSheet").classList.remove("hidden");
     if (typeof vidReader === "function") vidReader(sents);        // 🎬 a chapter with a video (js/video.js)
     wireStory(body, sents);

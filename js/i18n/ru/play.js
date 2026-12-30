@@ -150,4 +150,10 @@ I18N.add("ru", {
   "play.exercises.perevodKod": "RU",
   "play.exercises.perevod": "Перевод",
   "play.exercises.snachalaUprazhnenie": "🔒 Сначала пройди упражнение — потом покажу перевод",
+  "play.meme.page": "\n    <div class=\"task\">😂 Мем {k} из {n} · нажимай на слова и 🔊</div>\n    <div class=\"due-legend hidden\" id=\"dueLegend\"></div>\n    {storyHTML}\n    <div class=\"row\" style=\"margin-top:12px\">\n      <button class=\"btn sndbtn small\" id=\"playAllBtn\" data-story-play>▶ Слушать</button>\n      <button class=\"btn ghost small\" id=\"allRuBtn\" data-story-ru>Показать весь перевод</button>\n      <button class=\"btn ghost small rs-btn\" data-readset aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-label=\"Настройки чтения\" title=\"Размер текста и интервал\">Aa</button>\n    </div>\n    <div class=\"gloss sticky\" id=\"gloss\" aria-live=\"polite\">Нажми на слово — увидишь перевод</div>\n    <div class=\"row\" style=\"margin-top:12px\"><button class=\"btn\" id=\"nextBtn\">{next}</button></div>",
+  "play.meme.next": "Следующий мем →",
+  "play.meme.last": "К упражнениям →",
+  "play.meme.step": "Мем {k}",
+  "play.meme.open": "Открыть картинку",
+  "play.meme.close": "Закрыть картинку",
 });

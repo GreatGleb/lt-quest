@@ -295,6 +295,8 @@
     </div>
     <!-- 🎬 the video of a lesson (js/video.js); the frame must never move in the page -->
     <div class="vid hidden" id="vidBox"><div class="vid-frame" id="vidFrame"></div><div class="vid-msg hidden" id="vidMsg" role="status"></div></div>
+    <!-- 😂 the picture of a meme (js/meme.js) -->
+    <button data-i18n-attr="aria-label:play.meme.open;title:play.meme.open" class="vid meme hidden" id="memeBox" aria-label="Открыть картинку" title="Открыть картинку"><img id="memeImg" alt=""></button>
     <div class="card stage-card"><div class="ld-mini" id="playSave"></div><div id="stage"></div></div>
     <div class="navbar">
       <button data-i18n-attr="title:core.index.predyduschiyShag;aria-label:core.index.nazad" class="nav-arrow" id="prevStepBtn" title="Предыдущий шаг (←)" aria-label="Назад">‹</button>
@@ -305,6 +307,9 @@
       <button data-i18n-attr="title:core.index.sleduyuschiyShag;aria-label:core.index.vpered" class="nav-arrow" id="nextStepBtn" title="Следующий шаг (→)" aria-label="Вперёд">›</button>
     </div>
   </section>
+
+  <!-- 😂 a meme on the whole screen (js/meme.js) -->
+  <div data-i18n-attr="aria-label:play.meme.close" class="sheet meme-sheet hidden" id="memeSheet" role="button" tabindex="0" aria-label="Закрыть картинку"><img id="memeBig" alt=""></div>
 
   <!-- ATTEMPTS SHEET -->
   <div class="sheet hidden" id="attemptsSheet">
@@ -556,6 +561,7 @@
 <script src="js/play.js?v=202612281201"></script>
 <script src="js/exercises.js?v=202612281201"></script>
 <script src="js/video.js?v=202612281201"></script>
+<script src="js/meme.js?v=202612281201"></script>
 <script src="js/report.js?v=202612281201"></script>
 <script src="js/review.js?v=202612281201"></script>
 <script src="js/streak.js?v=202612281201"></script>

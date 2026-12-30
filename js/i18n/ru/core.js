@@ -293,4 +293,5 @@ I18N.add("ru", {
   "core.langpick.kakoyYazykUchish": "Какой язык учишь",
   "core.langpick.dannyeKursaSvoi": "У каждого курса свой прогресс, уроки и словарь",
   "core.langpick.kakoyYazykUchish2": "Какой язык учишь?",
+  "core.home.memes": " <span class=\"lv lv-story\">😂 мемы</span>",
 });

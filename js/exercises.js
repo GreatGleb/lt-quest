@@ -169,8 +169,9 @@ function wireStory(root, sents){
   btn.onclick = () => { if (btn.textContent.startsWith("⏹")) { stopStory(); stopSound(); } else playStory(storyCtx.at || 0); };
 }
 function renderRead(){
-  const sents = G.pack.sentences;
-  $("#stage").innerHTML = t("play.exercises.istoriyaChitayNazhimaySlova", {pack: titleHTML(G.pack.pack), storyHTML: storyHTML(sents, dueWords()), source: G.pack.source==="text"?t("play.exercises.perevodMashinnyyGoogle"):""});
+  const step = G.queue[G.pos], sents = readSents(step, G.pack), pages = step.page != null && memePages(G.pack.sentences);
+  $("#stage").innerHTML = pages ? t("play.meme.page", {k: step.page + 1, n: pages.length, storyHTML: storyHTML(sents.map(s => ({...s, emoji: []})), dueWords()),
+    next: step.page + 1 < pages.length ? t("play.meme.next") : t("play.meme.last")}) : t("play.exercises.istoriyaChitayNazhimaySlova", {pack: titleHTML(G.pack.pack), storyHTML: storyHTML(sents, dueWords()), source: G.pack.source==="text"?t("play.exercises.perevodMashinnyyGoogle"):""});
   wireStory($("#stage"), sents);
   $("#nextBtn").onclick = advance;
   applySoundUI();
