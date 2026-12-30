@@ -323,6 +323,6 @@ setInterval(() => {
   if (rd ? !storyCtx : !G || !G.queue[G.pos] || G.queue[G.pos].type !== "read") return;
   if (vidFree === -2) vidFreeBtn(true);
   const L = (rd ? storyCtx.sents : G.pack.sentences).map(vidSpan).map(v => v && v.id === VID.id ? v : null), k = vidAt(L, vidTime()), z = L[L.length - 1];
-  if (storyCtx && z && vidTime() >= z.b) storyCtx.at = null;      // ran past the lesson's last phrase: heard to the end
+  if (storyCtx && z && vidTime() >= z.b){ storyHeard(); storyCtx.at = null; }      // ran past the lesson's last phrase: heard to the end
   if (k >= 0 && k !== vidFree) showPhrase(vidFree = k);
 }, 250);

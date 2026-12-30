@@ -139,6 +139,8 @@ I18N.add("ru", {
   "words.reader.urokov": {"one":"{n} урок","few":"{n} урока","many":"{n} уроков","other":"{n} уроков"},
   "words.reader.perevodMashinnyyGoogle": "<div class=\"note\">🤖 Перевод машинный (Google Translate) — может быть неточным.</div>",
   "words.reader.tolkoChtenieBezZadaniy": "\n      <div class=\"muted rd-sub\">{count} · {count2} · только чтение — без заданий и XP</div>\n      <div class=\"row\" style=\"margin:8px 0 12px\">\n        <button class=\"btn sndbtn\" data-story-play>▶ Слушать всю главу</button>\n        <button class=\"btn ghost small\" data-story-ru>Показать весь перевод</button>\n        <button class=\"btn ghost small rs-btn\" data-readset aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-label=\"Настройки чтения\" title=\"Размер текста и интервал\">Aa</button>\n      </div>\n      {storyHTML}\n      {some}\n      <div class=\"gloss sticky\" aria-live=\"polite\">Нажми на слово — увидишь перевод</div>",
+  "words.reader.got": "✓ Понял главу",
+  "words.reader.counted": "Засчитано как прочитанное, слов: {n}",
   "words.reader.urok": "<div class=\"rd-part\">Урок {k}</div>",
   "words.gone.urok": "урок",
   "words.gone.otkrytNelzyaUrokNedostupen": "Открыть нельзя: урок недоступен — игра не знает, что с ним случилось.",

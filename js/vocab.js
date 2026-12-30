@@ -3,8 +3,8 @@
 // (function words too, like LingQ); a token without letters is skipped.
 // - Прочитано: progress.words = {read} — the only stored number. + words of the phrase on the FIRST answer of an exercise
 //   step (play.js grade, same place as goalTick; retry steps count, a re-answer not) and on the FIRST view of a
-//   learn card (its phrase). A story (all its sentences) — not when opened, only once the player goes on («Понял историю» / ›)
-//   or does an exercise after it: opened and left = not read. Guarded by G.seen, kept in the attempt ("look" = opened only).
+//   learn card (its phrase). A story (all its sentences) — not when opened, only once the player presses «Понял историю»
+//   or does an exercise after it: opened and left, or passed with the arrow › = not read. Guarded by G.seen, kept in the attempt ("look" = opened only).
 //   Cloud: also mirrored in ltq_goal_<nick> (streak.js goalStore / goalMergeLocal, merge = max).
 //   Missing (old player) → once estimated from progress.sentences (ok + bad + seen) and SRS review_count.
 // - Слов из пройденных уроков (= «Уникальных» of the plan) / Выучено: NOT stored, worked out from SRS.deck ∪ progress.sentences every time the card is drawn.
@@ -55,7 +55,7 @@ function wordsRead(lts){
   keys.forEach(([tg, k]) => wsWhenKnown(tg, k, () => { const id = senseOf(tg, k), a = wsGet(id); a[0]++; wsSet(id, a); }));
   goalStore(); wsMirror();
 }
-// a story opened in this attempt (G.seen "look") is now read: counted once (play.js goTo / grade)
+// a story opened in this attempt (G.seen "look") is now read: counted once (exercises.js renderRead / play.js grade)
 function storyRead(i){
   if (!G.seen || G.seen[i] !== "look") return;
   G.seen[i] = true; wordsSeen(G.queue[i]);

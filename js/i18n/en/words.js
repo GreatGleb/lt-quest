@@ -138,6 +138,8 @@ I18N.add("en", {
   "words.reader.urokov": {"one":"{n} lesson","other":"{n} lessons"},
   "words.reader.perevodMashinnyyGoogle": "<div class=\"note\">🤖 Machine translation (Google Translate) — may be inaccurate.</div>",
   "words.reader.tolkoChtenieBezZadaniy": "\n      <div class=\"muted rd-sub\">{count} · {count2} · read only — no exercises or XP</div>\n      <div class=\"row\" style=\"margin:8px 0 12px\">\n        <button class=\"btn sndbtn\" data-story-play>▶ Listen to the whole chapter</button>\n        <button class=\"btn ghost small\" data-story-ru>Show full translation</button>\n        <button class=\"btn ghost small rs-btn\" data-readset aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-label=\"Reading settings\" title=\"Text size and spacing\">Aa</button>\n      </div>\n      {storyHTML}\n      {some}\n      <div class=\"gloss sticky\" aria-live=\"polite\">Tap a word to see its translation</div>",
+  "words.reader.got": "✓ Got the chapter",
+  "words.reader.counted": "Counted as read, words: {n}",
   "words.reader.urok": "<div class=\"rd-part\">Lesson {k}</div>",
   "words.gone.urok": "lesson",
   "words.gone.otkrytNelzyaUrokNedostupen": "Can't open: the lesson is unavailable — the game doesn't know what happened to it.",

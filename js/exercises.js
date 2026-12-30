@@ -97,11 +97,21 @@ let storyRun = 0, storyCtx = null;
 function sayAsync(s){               // a phrase (or a bare text): resolves when it has finished (all its pieces) or was interrupted
   return Promise.resolve(typeof s === "string" ? say(s) : saySent(s));
 }
-function markPlaying(k){ if (storyCtx) storyCtx.root.querySelectorAll(".sent").forEach(el=>el.classList.toggle("playing", +el.dataset.k === k)); }
+// storyCtx.heard = the phrases of «▶ Слушать всю…» / of the running video heard to their end; all of them → storyCtx.onHeard()
+// (js/reader.js). A phrase that took less than HEARD_MS per word was not really said (no sound, no network).
+const HEARD_MS = 120;
+function storyHeard(){             // the phrase being said (storyCtx.now) is over
+  const c = storyCtx, p = c && c.now; if (!p) return;
+  c.now = null;
+  if (soundMode === "off" || Date.now() - p.t < HEARD_MS * tokens(c.sents[p.k].tg).length) return;
+  c.heard.add(p.k);
+  if (c.heard.size === c.sents.length && c.onHeard) c.onHeard();
+}
+function markPlaying(k){ if (storyCtx && k < 0) storyCtx.now = null; if (storyCtx) storyCtx.root.querySelectorAll(".sent").forEach(el=>el.classList.toggle("playing", +el.dataset.k === k)); }
 function storyMoveTo(k){ if (storyCtx && storyCtx.at != null && k >= 0) storyCtx.at = k; }     // a single phrase was voiced
 function showPhrase(k){             // the phrase of the story being said: marked, scrolled into sight, remembered
-  markPlaying(k);
-  if (storyCtx) storyCtx.at = k;
+  storyHeard(); markPlaying(k);
+  if (storyCtx){ storyCtx.at = k; storyCtx.now = {k, t: Date.now()}; }
   const el = storyCtx && storyCtx.root.querySelector(`.sent[data-k="${k}"]`);
   // a low screen (a phone on its side): the page scrolls with the video in it → a playing video must stay in sight
   if (el && !(typeof vidPageScrolls === "function" && vidPageScrolls())) el.scrollIntoView({block:"nearest", behavior:"smooth"});
@@ -123,13 +133,14 @@ async function playStory(from){
       const r = await film;
       if (run !== storyRun) return;
       if (r === "blocked"){ vidMsg(t("play.video.tapOnce")); voice = true; }
-      if (r === "ok") ctx.at = null;
+      if (r === "ok"){ storyHeard(); ctx.at = null; }
       if (!["fail", "blocked", "late"].includes(r)) return stopStory();
       k = ctx.at;
     }
     showPhrase(k);
     await (voice ? say(sents[k].tg) : sayAsync(sents[k]));
     if (run !== storyRun) return;
+    storyHeard();
     ctx.at = k + 1 < sents.length ? k + 1 : null;          // said to its end: a stop in the pause goes on from the next one
     await new Promise(r=>setTimeout(r, 400));
   }
@@ -144,7 +155,8 @@ function wireStory(root, sents){
   storyRun++;
   // drawn again (back from an exercise, another interface language) — the same text of the same lesson keeps its place
   const key = sents.map(x => x.tg).join("\n"), old = storyCtx;
-  storyCtx = {root, sents, btn, label: btn.textContent, key, game: G, at: old && old.root === root && old.key === key && old.game === G ? old.at : null};
+  const same = old && old.root === root && old.key === key && old.game === G;
+  storyCtx = {root, sents, btn, label: btn.textContent, key, game: G, at: same ? old.at : null, heard: same ? old.heard : new Set()};
   root.querySelectorAll(".sent").forEach(el=>{
     const s = sents[+el.dataset.k];
     el.querySelectorAll(".w").forEach(w=>{ w.setAttribute("aria-haspopup", "dialog"); w.setAttribute("aria-expanded", "false"); });
@@ -173,7 +185,7 @@ function renderRead(){
   $("#stage").innerHTML = pages ? t("play.meme.page", {k: step.page + 1, n: pages.length, storyHTML: storyHTML(sents.map(s => ({...s, emoji: []})), dueWords()),
     next: step.page + 1 < pages.length ? t("play.meme.next") : t("play.meme.last")}) : t("play.exercises.istoriyaChitayNazhimaySlova", {pack: titleHTML(G.pack.pack), storyHTML: storyHTML(sents, dueWords()), source: G.pack.source==="text"?t("play.exercises.perevodMashinnyyGoogle"):""});
   wireStory($("#stage"), sents);
-  $("#nextBtn").onclick = advance;
+  $("#nextBtn").onclick = () => { storyRead(G.pos); advance(); };   // «Понял историю» = read (📖 «Прочитано», js/vocab.js); the arrow › is not
   applySoundUI();
   fillDueLegend();
 }

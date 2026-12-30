@@ -434,7 +434,6 @@ function goTo(i){
   // (say() stops the previous audio itself). A story read-through stops after the current phrase.
   stopStory(); closeSteps();
   G.pendingAdvance = false; G.redo = null;
-  if (i === G.pos + 1) storyRead(G.pos);     // «Понял историю» / › : the story is read (a jump over the steps says nothing)
   G.pos = Math.max(0, Math.min(i, G.queue.length));
   next();
 }
