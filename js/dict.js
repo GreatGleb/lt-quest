@@ -97,12 +97,12 @@ function dictMeanings(first, all){
 // «labas» a name; a quoted name («kavinėje „Saulė“») keeps its capital only through the «(название)» mark.
 const DICT_SENT_END = /[:.!?…]$/, DICT_END_QUOTES = /[“”"»]+$/;
 // i18n-ignore: matches the Russian glosses of the lesson content (data)
-const DICT_OPEN = /^[„"«]/, DICT_NAME_MARK = /\((имя|название|name|title)[\s,;:)]/i;   // the mark = the first word in brackets: «(имя, муж.)», «(название; …)»; English glosses: «(name)», «(title; …)»
+const DICT_OPEN = /^[„"«“]/, DICT_NAME_MARK = /\((имя|название|name|title)[\s,;:)]/i;   // the mark = the first word in brackets: «(имя, муж.)», «(название; …)»; English glosses: «(name)», «(title; …)»
 function dictWordShows(tg){
   const out = [];
   let start = true;
   for (const w of String(tg || "").split(/\s+/)){
-    const raw = w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, "");   // same stripping as tokens() (js/core.js)
+    const raw = w.replace(/^[„"«“(]+|[.,!?;:…"»“”)]+$/g, "");   // same stripping as tokens() (js/core.js)
     if (!raw) continue;
     out.push({raw, initial: DICT_OPEN.test(w) || start});
     // a dash introduces direct speech — the next word starts a sentence; it must not clear the flag
@@ -144,7 +144,7 @@ function dictBuild(){
       if (!allGloss.has(k)) allGloss.set(k, new Set());
       allGloss.get(k).add(String(tr));
       if (named.has(k) || !DICT_NAME_MARK.test(String(tr))) return;
-      const raw = String(w).trim().replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, ""), inText = /^\p{Lu}/u.test(raw) ? "" : tokens(s.tg).find(t => norm(t) === k && /^\p{Lu}/u.test(t));
+      const raw = String(w).trim().replace(/^[„"«“(]+|[.,!?;:…"»“”)]+$/g, ""), inText = /^\p{Lu}/u.test(raw) ? "" : tokens(s.tg).find(t => norm(t) === k && /^\p{Lu}/u.test(t));
       named.set(k, /^\p{Lu}/u.test(raw) ? raw : inText || k.charAt(0).toUpperCase() + k.slice(1));
     });
   }));
@@ -437,7 +437,7 @@ function dictPhrase(p, k){
     if (!/\S/.test(w)) return esc(w);
     const key = norm(w), m = marks.get(key);
     if (key !== k && (!m || m.cls === "fresh")) return esc(w);
-    const [, a, mid, z] = w.match(/^([„"«(]*)(.*?)([.,!?;:…"»“)]*)$/);   // punctuation stays outside the mark
+    const [, a, mid, z] = w.match(/^([„"«“(]*)(.*?)([.,!?;:…"»“”)]*)$/);   // punctuation stays outside the mark
     if (key === k) return `${esc(a)}<mark>${esc(mid)}</mark>${esc(z)}`;
     return `${esc(a)}<span class="w ${m.cls}" title="${m.cls === "prob" ? t("words.dict.oshibkaEtomSlove") : t("words.dict.poraPovtorit")}">${esc(mid)}</span>${esc(z)}`;
   }).join("");

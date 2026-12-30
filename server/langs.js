@@ -18,6 +18,11 @@ const LANGS = {
     flag: '🇳🇴',
     names: { ru: { lang: 'норвежский', langIns: 'норвежским' }, en: { lang: 'Norwegian', langIns: 'Norwegian' } },
   },
+  pl: {
+    subWords: 'że który która które którzy którego której któremu którą którym których gdy kiedy jeśli jeżeli gdyby żeby aby bo ponieważ dlatego chociaż choć zanim dopóki czy'.split(' '),
+    flag: '🇵🇱',
+    names: { ru: { lang: 'польский', langIns: 'польским' }, en: { lang: 'Polish', langIns: 'Polish' } },
+  },
 };
 const langOf = course => LANGS[course] || LANGS.lt;
 // the vars of a push text about the course's language: {flag, lang, langIns} in the interface language ui (none → ru)

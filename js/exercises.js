@@ -16,7 +16,7 @@ function tgWords(s, dw){
   return s.tg.split(/(\s+)/).map(part=>{
     if (/^\s+$/.test(part)) return part;
     if (!isWordPart(part)) return esc(part);       // a dialogue dash: plain text, not a word to tap
-    const w = part.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"");
+    const w = part.replace(/^[„"«“(]+|[.,!?;:…"»“”)]+$/g,"");
     const m = wordMark(s, w, marks);
     const data = !m ? "" : m.cls === "prob" ? ` data-err="${m.err}"` : ` data-due="${esc(m.tg)}"`;
     const tab = first ? 0 : -1; first = false;
@@ -41,7 +41,7 @@ function wireWords(s){
 //   all — no example phrase in the card (it would show the gaps). After the check the card is the full one.
 /** one part of the phrase (split by spaces) as HTML: the punctuation stays outside the word. first: the phrase's Tab stop. */
 function twWord(part, first, cls, why){
-  const m = /^([„"«(]*)(.*?)([.,!?;:…"»“)]*)$/.exec(part);
+  const m = /^([„"«“(]*)(.*?)([.,!?;:…"»“”)]*)$/.exec(part);
   return `${esc(m[1])}<span class="w${cls ? " " + cls : ""}" data-tw data-w="${esc(m[2])}"${why ? ` data-why="${esc(why)}"` : ""} role="button" tabindex="${first ? 0 : -1}">${esc(m[2])}</span>${esc(m[3])}`;
 }
 /** the phrase with every word tappable; own(k, part) → HTML for the word number k (as in tokens()) or null = the usual word */
@@ -417,7 +417,7 @@ function renderType(s){
   const target = (want && cands.find(c => norm(c.w) === want)) || cands[0];
   const shown = twPhrase(s.tg, (k, part) => {
     if (k !== target.i) return null;
-    const punct = (part.match(/[.,!?;:…"»“)]+$/)||[""])[0];
+    const punct = (part.match(/[.,!?;:…"»“”)]+$/)||[""])[0];
     return `<span id="blank" style="color:var(--accent);letter-spacing:.08em">${"_".repeat(target.w.length)}</span>${esc(punct)}`;
   });
   const hint = blankHint(glossFor(s, target.w), target.w);
@@ -474,7 +474,7 @@ function translateSkeleton(tg, full){   // full: how many first words are shown 
     if (/^\s+$/.test(part) || !isWordPart(part)) return part;
     k++;
     if (k < full) return part;
-    return part.replace(/[^\s.,!?;:…"»“„«()\-]/g, (c, i) => i === part.search(/[^.,!?;:…"»“„«()\-]/) ? c : "_");
+    return part.replace(/[^\s.,!?;:…"»“”„«()\-]/g, (c, i) => i === part.search(/[^.,!?;:…"»“”„«()\-]/) ? c : "_");
   }).join("");
 }
 const sameWords = (a, b, f) => { const x = f(a).split(" ").sort().join(" "), y = f(b).split(" ").sort().join(" "); return !!x && x === y; };
@@ -545,7 +545,7 @@ function renderListen(s){
   const blanks = listenBlanks(s), words = tokens(s.tg);
   const line = blanks ? twPhrase(s.tg, (k, part) => {
     if (!blanks.includes(k)) return null;
-    const punct = (part.match(/[.,!?;:…"»“)]+$/) || [""])[0];
+    const punct = (part.match(/[.,!?;:…"»“”)]+$/) || [""])[0];
     return `<input type="text" class="lgap" data-k="${k}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${Math.max(5, words[k].length + 3)}ch">${esc(punct)}`;
   }) : "";
   $("#stage").innerHTML = t("play.exercises.napishiChtoUslyshalMedlenno", {sceneHTML: sceneHTML(s), blanks: blanks ? exLine(`<div class="tg listen-lt">${line}</div>`)

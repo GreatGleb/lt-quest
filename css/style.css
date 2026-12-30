@@ -1660,6 +1660,37 @@ body[data-screen="play"] .wrap{overflow-x:clip}
 :root[data-course=nb][data-theme=light] .tz-card{box-shadow:inset 0 1px 0 #fff,0 30px 60px -32px rgba(0,25,60,.35),0 24px 48px -30px color-mix(in srgb,var(--accent) 55%,transparent)}
 :root[data-course=nb] .sc.fire b{text-shadow:0 1px 2px rgba(80,0,10,.5)}
 
+/* pl = the Polish flag, white and red — but a red button would look like a wrong answer (--bad), so the accent is raspberry (malinowy);
+   the flag crimson #DC143C is only the 🔥 streak and the illustration. Contrast: white on the light-theme raspberry #a3154f 7.7:1,
+   on the dark-theme #c22a68 5.5:1; the text #ff9dc0 on the dark surface ≈ 8.9:1. */
+:root[data-course=pl]{
+  --bg:#140d12; --surface:#1f151b; --surface-2:#291c24; --surface-3:#372531; --line:#442f3d; --edge:#0c070a;
+  --text:#faf3f6; --muted:#c0a9b4; --faint:#a18b96;
+  --accent:#c22a68; --accent-hi:#d03a77; --accent-ink:#ffffff; --accent-edge:#74133b; --accent-text:#ff9dc0; --accent-soft:rgba(214,60,120,.18);
+  --streak:#ff4258; --streak-hi:#ff7382;
+  --bar-amber-1:#f584ad; --bar-amber-2:#b8215f;
+  --bar-num-halo:0 0 2px #140d12, 0 0 5px rgba(20,13,18,.9), 0 1px 1px #140d12, 0 0 1px #140d12;
+  --scrim:rgba(10,3,7,.62);
+  --scene-default:linear-gradient(#3a2431,#251820);
+}
+:root[data-course=pl][data-theme=light]{
+  --bg:#faf5f7; --surface:#ffffff; --surface-2:#f8f1f4; --surface-3:#f0e3e9; --line:#ecdce3; --edge:#dfcad3;
+  --text:#24131b; --muted:#6e5561; --faint:#7d6470;
+  --accent:#a3154f; --accent-hi:#b3245f; --accent-ink:#ffffff; --accent-edge:#720b35; --accent-text:#a3154f; --accent-soft:#fae3ec;
+  --info:#0b7fa8; --info-soft:#e0f1f8;
+  --streak:#d4123a; --streak-hi:#ee4562;
+  --bar-amber-1:#df5f91; --bar-amber-2:#a3154f;
+  --bar-track:inset 0 2px 3px rgba(70,10,35,.16), inset 0 -1px 0 rgba(255,255,255,.8);
+  --bar-num-halo:0 0 2px #fff, 0 0 5px rgba(255,255,255,.95), 0 1px 1px #fff, 0 0 1px #fff;
+  --scrim:rgba(34,10,20,.42);
+  --shadow-pop:0 24px 60px -20px rgba(60,10,30,.4),0 6px 18px rgba(60,10,30,.12);
+  --scene-default:linear-gradient(#f7e6ed,#f0d7e1);
+}
+:root[data-course=pl] .teaser{--ill-line:#2b0d19;--ill-a:#dc143c;--ill-b:#a3154f;--ill-c:#ffffff}
+:root[data-course=pl] .tz-go{--ring:var(--accent-text)}
+:root[data-course=pl][data-theme=light] .tz-card{box-shadow:inset 0 1px 0 #fff,0 30px 60px -32px rgba(60,10,30,.35),0 24px 48px -30px color-mix(in srgb,var(--accent) 55%,transparent)}
+:root[data-course=pl] .sc.fire b{text-shadow:0 1px 2px rgba(90,0,15,.5)}
+
 /* Я9: the start-screen picture follows the course teaser — lt: the suitcase (Svetimas lagaminas), sk: the key (Nesprávny kľúč), nb: the moose */
 .tz-ill-key{display:none}
 :root[data-course=sk] .tz-ill-key{display:block}
@@ -1668,6 +1699,10 @@ body[data-screen="play"] .wrap{overflow-x:clip}
 .tz-ill-moose{display:none}
 :root[data-course=nb] .tz-ill-moose{display:block}
 :root[data-course=nb] .tz-ill-bag{display:none}
+/* pl — the dragon (Smok w łazience, «W łazience jest smok!») */
+.tz-ill-dragon{display:none}
+:root[data-course=pl] .tz-ill-dragon{display:block}
+:root[data-course=pl] .tz-ill-bag{display:none}
 
 /* Я9: the course chips of the start screen (js/langpick.js renderStartCourses) */
 .tz-courses{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
@@ -1688,6 +1723,12 @@ body[data-screen="play"] .wrap{overflow-x:clip}
 .tz-courses.many .tz-cn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-height:700px){ .tz-courses.many .tz-course{padding:4px 4px 5px;font-size:12.5px} .tz-courses.many .tz-cf{font-size:17px} }
 @media (max-width:359px){ .tz-courses.many .tz-course{font-size:11.5px;padding-left:2px;padding-right:2px} }   /* 320 px: «Норвежский» was cut */
+/* 5–6 courses: two rows of three, the flag beside the name (the card below must not move down on a short phone) */
+.tz-courses.many.rows{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(3,1fr)}
+.tz-courses.many.rows .tz-course{flex-direction:row;justify-content:center;gap:4px;padding:7px 3px;font-size:12.5px}
+.tz-courses.many.rows .tz-cf{font-size:15px}
+@media (max-width:400px){ .tz-courses.many.rows{gap:2px;padding:3px} .tz-courses.many.rows .tz-course{font-size:11.5px;gap:3px;padding:7px 0;letter-spacing:-.01em} .tz-courses.many.rows .tz-cf{font-size:13px} }
+@media (max-width:359px){ .tz-courses.many.rows .tz-course{font-size:10.5px;gap:2px;letter-spacing:-.02em} .tz-courses.many.rows .tz-cf{font-size:11px} }
 
 /* 🎬 the admin's queue of videos (js/ytq.js) */
 .ytq-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}

@@ -63,14 +63,15 @@ function focusBack(from){
 let shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]} return a };
 // a word = a part with a letter or a digit: a lone dash of a dialogue («– Labas! – sako jis.») is not a word
 const isWordPart = w => /[\p{L}\p{N}]/u.test(w);
-const tokens = s => s.split(/\s+/).map(w=>w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"")).filter(isWordPart);
-const norm = s => s.toLowerCase().replace(/[.,!?;:…„"«»“()\-–—]/g,"").replace(/\s+/g," ").trim();
+const tokens = s => s.split(/\s+/).map(w=>w.replace(/^[„"«“(]+|[.,!?;:…"»“”)]+$/g,"")).filter(isWordPart);
+// “…” and „…” go whole; a typographic apostrophe = the plain one (don’t = don't: a phone types ’ by itself)
+const norm = s => s.toLowerCase().replace(/[’‘ʼ`´]/g,"'").replace(/[.,!?;:…„"«»“”()\-–—]/g,"").replace(/\s+/g," ").trim();
 const plain = s => LANG.fold(norm(s));
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 function glossFor(s, w){
   const g = s.words||{};
   if (g[w]) return g[w];
-  const k = Object.keys(g).find(k=>k.toLowerCase()===w.toLowerCase());
+  const k = Object.keys(g).find(k=>k.toLowerCase()===w.toLowerCase()) || Object.keys(g).find(k=>norm(k)===norm(w));   // don't / don’t
   return k ? g[k] : null;
 }
 // Same estimate as assessLevel_ in gas/Code.gs (server is authoritative in cloud mode).

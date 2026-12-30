@@ -123,6 +123,7 @@ function renderStartCourses(){
   // Я10: three or more courses do not fit one row of chips on a phone (two rows pushed the card down): a segmented row of equal
   // parts, the flag above the name (css .tz-courses.many); two courses keep the plain chips
   box.classList.toggle("many", cs.length > 2);
+  box.classList.toggle("rows", cs.length > 4);   // 5–6 courses: two rows of three
   box.innerHTML = cs.map(c => `<button type="button" class="tz-course${c.code === CURRENT_COURSE ? " on" : ""}" data-course="${esc(c.code)}" aria-pressed="${c.code === CURRENT_COURSE}"><span class="tz-cf">${langFlag(c)}</span> <span class="tz-cn">${esc(courseUiName(c))}</span></button>`).join("");
   box.querySelectorAll("[data-course]").forEach(b => b.onclick = () => startCourse(b.dataset.course));
 }
