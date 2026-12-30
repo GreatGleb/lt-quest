@@ -142,9 +142,9 @@ const wsProblem = k => { const a = wsGet(k); return a[1] > 0 && a[2] === 1; };
 // Only a real mistake in ⌨️ takes something away: a word on its way loses its last time, a learned one goes back to 2 of 3 (once a day).
 // Nothing is taken, but nothing counts that day either (the answer was shown): a hint, diacritics, a slip of the finger or a synonym
 // (recallSlip), a wrong ✍️ — another wording can't be told from a forgotten word, so ⌨️ asks the word later.
-// progress.recall = {word id: [ms of the last answer that changed it, day, day, …]} (day = number of the local day; ≤ 6 of them).
+// progress.recall = {word id: [ms of the last answer that changed it, day, day, …]} (day = number of the day, dayOf; ≤ 6 of them).
 const RECALL_N = 3, RECALL_GAP = [0, 2, 7, 21, 60, 180];
-const recallDay = ms => { const d = new Date(ms); return Math.round(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 864e5); };
+const recallDay = ms => Math.round(Date.parse(dayOf(ms) + "T00:00:00Z") / 864e5);
 const recallGet = id => { const v = (progress.recall || {})[id]; return Array.isArray(v) ? v : [0]; };
 const recallCount = id => recallGet(id).length - 1;
 const recallLearned = id => recallCount(id) >= RECALL_N;

@@ -26,6 +26,7 @@ function actKind(){
 }
 function actPing(){
   const now = Date.now();
+  SRS.seen(now);          // on any screen: while the player goes on at night, the day of the game stays yesterday (js/srs.js)
   if (!actOn()){ actLast = 0; return; }
   if (actLast) actCredit(Math.min(Math.max(0, now - actLast), IDLE_MS), now);
   actLast = now;

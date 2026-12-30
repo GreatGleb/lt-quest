@@ -99,7 +99,7 @@ function resumeAttempt(aid){
   show("play"); next();
 }
 const attemptLine = a => t("play.attempts.verno", {min: Math.min(a.pos+1, a.queue.length), length: a.queue.length, correct: a.correct, answered: a.answered, onlyMistakes: a.onlyMistakes?t("play.attempts.oshibki"):""});
-const attemptDate = a => { if (!a.savedAt) return ""; const d = dayOf(a.savedAt); return (d===todayKey()?t("play.attempts.segodnya"):d===dayOf(Date.now()-86400000)?t("play.attempts.vchera"):fmtDate(new Date(a.savedAt),{day:"numeric",month:"short"})) + " " + fmtTime(new Date(a.savedAt),{hour:"2-digit",minute:"2-digit"}); };
+const attemptDate = a => { if (!a.savedAt) return ""; const d = SRS.calDay(a.savedAt); return (d===SRS.calDay()?t("play.attempts.segodnya"):d===SRS.addDays(SRS.calDay(), -1)?t("play.attempts.vchera"):fmtDate(new Date(a.savedAt),{day:"numeric",month:"short"})) + " " + fmtTime(new Date(a.savedAt),{hour:"2-digit",minute:"2-digit"}); };
 let attemptsOf = null;
 function openAttempts(l){
   attemptsOf = l;

@@ -6,12 +6,11 @@
 // B9: a day is also what the player did OUTSIDE finished lessons — the answers of 🔥 warm-up / 🔁 review /
 // ⚠️ problems / 🎯 words (progress.acts, written by logAct) and the started, not passed lessons (AT.attempts).
 // A day = dayGroup(day) {day, sess, acts, atts}; the report, History and «📮 не отправлено» are built from it.
-const pad2 = n => String(n).padStart(2,"0");
-const dayOf = d => { d = new Date(d); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())}`; };
+const dayOf = d => SRS.dayKey(d);              // the day of the game: begins at 3:00, not at midnight (js/srs.js)
 const todayKey = () => dayOf(Date.now());
 function dayLabel(day){
   if (day === todayKey()) return t("extras.report.segodnya");
-  if (day === dayOf(Date.now()-86400000)) return t("extras.report.vchera");
+  if (day === yesterdayKey()) return t("extras.report.vchera");
   return fmtDate(day+"T12:00", {weekday:"short", day:"numeric", month:"long"});
 }
 const lessonsWord = n => tn("extras.report.lessonWord", n);
@@ -284,7 +283,7 @@ function lessonWhen(s){
   const end = new Date(s.date);
   const start = s.started ? new Date(s.started) : s.secs != null ? new Date(end - s.secs*1000) : null;
   if (!start) return t("extras.report.zakonchen", {hhmm: hhmm(end)});
-  const startDay = dayOf(start) !== dayOf(end) ? fmtDate(start, {day:"numeric",month:"short"}) + " " : "";
+  const startDay = SRS.calDay(start) !== SRS.calDay(end) ? fmtDate(start, {day:"numeric",month:"short"}) + " " : "";
   return `🕐 ${startDay}${hhmm(start)} → ${hhmm(end)}`;
 }
 function renderHistory(){

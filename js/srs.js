@@ -44,10 +44,32 @@ const SRS = (() => {
   const ACTIVE = w => w >= 1;
   const weightOf = ex => typeof ex === "number" ? Math.max(0, Math.min(1, ex)) : (WEIGHTS[ex] ?? 0.5);
 
-  // ---- local days "YYYY-MM-DD" (same format as dayOf in report.js) ----
+  // ---- local days "YYYY-MM-DD" (dayOf in report.js = dayKey) ----
   const p2 = n => String(n).padStart(2, "0");
-  const dayKey = (d = new Date()) => { d = new Date(d); return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`; };
-  const addDays = (day, n) => { const [y, m, d] = day.split("-").map(Number); return dayKey(new Date(y, m - 1, d + n)); };
+  // calDay = the calendar day; dayKey = the day of the GAME (2026-12-30, Глеб): who plays around midnight is still in yesterday's
+  // session → no new reviews, warm-up, goal. The new day begins at NIGHT_END; for a player who sits on since the night
+  // (never NIGHT_GAP without a sign of life) — at NIGHT_MAX, or as soon as he makes such a break.
+  // localStorage ltq_nights = {calendar day: ms of the last sign of life of that night's session}, written by seen().
+  const NIGHT_END = 3, NIGHT_MAX = 7, NIGHT_GAP = 3600000;
+  const calDay = (d = new Date()) => { d = new Date(d); return `${d.getFullYear()}-${p2(d.getMonth()+1)}-${p2(d.getDate())}`; };
+  const addDays = (day, n) => { const [y, m, d] = day.split("-").map(Number); return calDay(new Date(y, m - 1, d + n)); };
+  const nights = () => { try { return JSON.parse(localStorage.getItem("ltq_nights")) || {}; } catch(e){ return {}; } };
+  const dayKey = (d = new Date()) => {
+    d = new Date(d);
+    const h = d.getHours(), day = calDay(d);
+    return h < NIGHT_END || (h < NIGHT_MAX && +d <= (nights()[day] || 0) + NIGHT_GAP) ? addDays(day, -1) : day;
+  };
+  /** a sign of life (any screen; js/activetime.js): the night's session goes on */
+  function seen(now = Date.now()){
+    const h = new Date(now).getHours();
+    if (h >= NIGHT_MAX) return;
+    const N = nights(), day = calDay(now), last = N[day] || 0;
+    if (h >= NIGHT_END && !(last && now <= last + NIGHT_GAP)) return;      // came after the night: the new day
+    if (now >= last && now - last < 20000) return;
+    N[day] = now;
+    Object.keys(N).sort().slice(0, -30).forEach(d => delete N[d]);
+    try { localStorage.setItem("ltq_nights", JSON.stringify(N)); } catch(e){}
+  }
   const daysBetween = (a, b) => {
     const t = s => { const [y, m, d] = s.split("-").map(Number); return Date.UTC(y, m - 1, d); };
     return Math.round((t(b) - t(a)) / 86400000);
@@ -265,6 +287,6 @@ const SRS = (() => {
   const pending = (max = 500) => [...dirty].filter(tg => deck[tg]).slice(0, max).map(tg => ({ ...deck[tg] }));
   function savedCards(sent){ sent.forEach(c => { if (deck[c.tg] && JSON.stringify(deck[c.tg]) === JSON.stringify(c)) dirty.delete(c.tg); }); }
 
-  return { P, WEIGHTS, weightOf, dayKey, addDays, add, answer, due, isMastered,
+  return { P, WEIGHTS, weightOf, dayKey, calDay, seen, addDays, add, answer, due, isMastered,
            load, refresh, take, seed, fillNt, addCard, answerCard, lessonResults, recordLesson, pending, savedCards, get deck(){ return deck; } };
 })();

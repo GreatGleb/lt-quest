@@ -77,8 +77,9 @@ async function pushToken(){
 }
 
 // ---------- the snapshot ----------
+// calendar days: the server counts them so (at 0:30 due[0] = what is due this morning)
 function pushSnap(){
-  const t = todayKey(), idx = {}, due = Array(30).fill(0);
+  const t = SRS.calDay(), idx = {}, due = Array(30).fill(0);
   for (let i = 0; i < 30; i++) idx[SRS.addDays(t, i)] = i;
   Object.values(SRS.deck).forEach(c => {
     const d = c.next_review; if (!d) return;
@@ -162,7 +163,7 @@ function pushResultText(r){
 // «завтра в 19:00» / «сегодня около 19:00» / «12 декабря в 9:00»
 function pushWhen(ms, word = I18N.t("extras.push.okolo")){
   if (!ms) return "";
-  const d = new Date(ms), t = todayKey(), day = dayOf(ms);
+  const d = new Date(ms), t = SRS.calDay(), day = SRS.calDay(ms);
   const hm = fmtTime(d, {hour: "numeric", minute: "2-digit"});
   const when = day === t ? I18N.t("extras.push.segodnya") : day === SRS.addDays(t, 1) ? I18N.t("extras.push.zavtra") : fmtDay(ms);
   return `${when} ${word} ${hm}`;

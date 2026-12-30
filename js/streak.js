@@ -1,6 +1,6 @@
 // LT Quest — home card «🔥 Серия + 🎯 Цель дня» (its bottom part — vocabulary — is js/vocab.js).
 // progress.dayGoal = {day, kind:"review"|"problems"|"lesson", target (≥ 12, all done → 15), done, items?, lesson?, round?} — set at the first home
-//   render of the day, then FIXED until midnight. Any first answer of an exercise step today (lesson, warm-up, review,
+//   render of the day, then FIXED until the next day (3:00, js/srs.js dayKey). Any first answer of an exercise step today (lesson, warm-up, review,
 //   problems; retry steps too, a re-answer of the same step not) → done+1 (play.js grade → goalTick).
 // progress.streak = {count, best, last:"YYYY-MM-DD"} — a day counts when done reaches target (no freeze).
 // Saved with progress (cloud _data / guest localStorage). Cloud: also mirrored in this browser (ltq_goal_<nick>),
@@ -11,6 +11,8 @@ let goalHold = false;                 // init(): until the SRS cards are loaded 
 // DEPRECATED (Я4): kept so the files of the other groups work until they switch to tn(); new code: tn("key", n)
 const plural = (n, one, few, many) => n%10===1&&n%100!==11 ? one : [2,3,4].includes(n%10)&&![12,13,14].includes(n%100) ? few : many;   // i18n-ignore: Russian forms given by the caller
 const yesterdayKey = () => SRS.addDays(todayKey(), -1);
+// «tomorrow» too: another device, not in the night's session, has already begun and counted the new day
+const countedToday = s => s.last === todayKey() || s.last === SRS.addDays(todayKey(), 1);
 
 // ---------- streak ----------
 // once: an old player without progress.streak gets it from the days of the finished lessons (progress.sessions)
@@ -24,12 +26,12 @@ function streakState(){ return progress.streak || (progress.streak = streakBackf
 // today is done: yesterday counted → +1, older / never → 1
 function streakCount(){
   const s = streakState(), t = todayKey();
-  if (s.last === t) return;
+  if (countedToday(s)) return;
   s.count = s.last === yesterdayKey() ? (s.count || 0) + 1 : 1;
   s.best = Math.max(s.best || 0, s.count); s.last = t;
 }
 // the number shown: a streak not continued yesterday or today is gone
-const streakShown = () => { const s = streakState(); return s.last === todayKey() || s.last === yesterdayKey() ? s.count : 0; };
+const streakShown = () => { const s = streakState(); return countedToday(s) || s.last === yesterdayKey() ? s.count : 0; };
 
 // ---------- day goal ----------
 // size of a review / problems goal: random 12…min(20, n); never below 12 — with fewer phrases the rest is made up
@@ -73,7 +75,7 @@ function goalTick(){
   if (goalHold) return;
   const g = dayGoal();
   g.done = (g.done || 0) + 1;
-  const hit = g.done >= g.target && streakState().last !== todayKey();
+  const hit = g.done >= g.target && !countedToday(streakState());
   if (hit) streakCount();
   goalStore();
   if (hit && CLOUD) saveChain = saveChain.then(() => saveProgress());   // the new day of the streak → server now
@@ -99,7 +101,7 @@ function renderGoal(){
   const el = $("#goalCard");
   if (goalHold){ el.classList.add("hidden"); $("#streakChip").classList.add("hidden"); $("#goalChip").classList.add("hidden"); return; }
   const s = streakState(), g = dayGoal(), n = streakShown(), t = todayKey();
-  const lit = s.last === t, full = g.done >= g.target;
+  const lit = countedToday(s), full = g.done >= g.target;
   const pct = Math.min(100, Math.round(100 * g.done / g.target));
   const k = Math.min(g.items || g.target, g.target), rest = g.target - k;
   const plus = rest ? I18N.t("play.streak.uroke", {count: tn("play.streak.zadaniy", rest)}) : "";
