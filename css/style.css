@@ -1723,8 +1723,9 @@ body[data-screen="play"] .wrap{overflow-x:clip}
 .tz-courses.many .tz-cn{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 @media (max-height:700px){ .tz-courses.many .tz-course{padding:4px 4px 5px;font-size:12.5px} .tz-courses.many .tz-cf{font-size:17px} }
 @media (max-width:359px){ .tz-courses.many .tz-course{font-size:11.5px;padding-left:2px;padding-right:2px} }   /* 320 px: «Норвежский» was cut */
-/* 5–6 courses: two rows of three, the flag beside the name (the card below must not move down on a short phone) */
+/* 5–6 courses: two rows of three (4: two of two), the flag beside the name (the card below must not move down on a short phone) */
 .tz-courses.many.rows{grid-auto-flow:row;grid-auto-columns:auto;grid-template-columns:repeat(3,1fr)}
+.tz-courses.many.rows.two{grid-template-columns:repeat(2,1fr)}
 .tz-courses.many.rows .tz-course{flex-direction:row;justify-content:center;gap:4px;padding:7px 3px;font-size:12.5px}
 .tz-courses.many.rows .tz-cf{font-size:15px}
 @media (max-width:400px){ .tz-courses.many.rows{gap:2px;padding:3px} .tz-courses.many.rows .tz-course{font-size:11.5px;gap:3px;padding:7px 0;letter-spacing:-.01em} .tz-courses.many.rows .tz-cf{font-size:13px} }
