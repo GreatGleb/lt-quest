@@ -1,11 +1,11 @@
-===== Книга «Emma in London» (американский английский, A1) — часть 1/3 =====
+===== Книга «Emma in London» (американский английский, A1) — часть 1/4 =====
 
 ## Глава 1. 💂 The Guard in the Kitchen
 
 ### Урок en-guard-1 — 💂 The Guard in the Kitchen · Урок 1/3
 1. EN: Emma is from Vilnius.
    RU: Эмма из Вильнюса.
-   слова: Emma = Эмма (имя); is = есть, является (be); from = из, от; Vilnius = Вильнюс (название)
+   слова: Emma = Эмма (имя); is = есть, является (be); from = из, от, с; Vilnius = Вильнюс (название)
    заметка: По-русски «Эмма из Вильнюса», а по-английски нужен глагол be: Emma is from… Без is предложения нет.
 2. EN: She has a new room in London.
    RU: У неё новая комната в Лондоне.
@@ -52,7 +52,7 @@
    заметка: Отдельного слова «свой» в английском нет: говорят my, your, his, her. По-американски neighbor, по-британски neighbour.
 2. EN: Zoe is from Chicago.
    RU: Зои из Чикаго.
-   слова: Zoe = Зои (имя); is = есть, является (be); from = из, от; Chicago = Чикаго (название)
+   слова: Zoe = Зои (имя); is = есть, является (be); from = из, от, с; Chicago = Чикаго (название)
 3. EN: “Zoe, help! There's a man in the kitchen!”
    RU: Зои, помоги! На кухне мужчина!
    слова: Zoe = Зои (имя); help = помогать; помоги(те)!; There's = есть, имеется (there is); a = (неопред. артикль); man = мужчина, человек; in = в; the = (опред. артикль); kitchen = кухня
@@ -92,9 +92,9 @@
    RU: Том, почему ты не разговариваешь? — спрашивает Зои.
    слова: Tom = Том (имя); why = почему; don't = не (do not); you = ты; вы; talk = разговаривать, говорить; asks = спрашивает (ask); Zoe = Зои (имя)
 2. EN: Tom drinks some water.
-   RU: Том пьёт воду.
+   RU: Том пьёт немного воды.
    слова: Tom = Том (имя); drinks = пьёт (drink); some = немного, некоторое количество; water = вода
-   заметка: Воду не считают, поэтому не a water, а some water. По-русски some часто не переводят.
+   заметка: Воду не считают, поэтому не a water, а some water — «немного воды».
 3. EN: “Sorry,” he says. “The toast is very hot.”
    RU: Извините, — говорит он. — Тост очень горячий.
    слова: Sorry = сожалеющий; извините; he = он; says = говорит (say); The = (опред. артикль); toast = тост, поджаренный хлеб; is = есть, является (be); very = очень; hot = горячий
@@ -105,7 +105,7 @@
 5. EN: “This is Biscuit. He lives in the flat, too.”
    RU: Это Бискит. Он тоже живёт в квартире.
    слова: This = этот, это; is = есть, является (be); Biscuit = Бискит (имя; кличка кота); He = он; lives = живёт (live); in = в; the = (опред. артикль); flat = квартира (брит.; амер. apartment); too = тоже
-   заметка: О домашнем питомце говорят he или she, а не it. too — «тоже», обычно стоит в конце.
+   заметка: О домашнем питомце обычно говорят he или she, а не it. too — «тоже», обычно стоит в конце.
 6. EN: “Flat is British. I say apartment,” says Zoe.
    RU: «Flat» — это по-британски. Я говорю «apartment», — говорит Зои.
    слова: Flat = квартира (брит.; амер. apartment); is = есть, является (be); British = британский; I = я; say = говорить; apartment = квартира (амер.; брит. flat); says = говорит (say); Zoe = Зои (имя)
@@ -239,7 +239,7 @@
    заметка: Biscuit без артикля — имя кота, the biscuit — печенье. На слух их легко спутать!
 6. EN: “The biscuit? It's in my stomach!” says Emma.
    RU: Печенье? Оно у меня в животе! — говорит Эмма.
-   слова: The = (опред. артикль); biscuit = печенье (брит.; амер. cookie); It's = он, она, оно (о вещи) + есть (it is); in = в; my = мой; stomach = живот, желудок; says = говорит (say); Emma = Эмма (имя)
+   слова: The = (опред. артикль); biscuit = печенье (брит.; амер. cookie); It's = он, она, оно (о вещи) + есть (it is); in = в; my = мой, свой (I); stomach = живот, желудок; says = говорит (say); Emma = Эмма (имя)
    заметка: in my stomach — «в моём животе»: с частями тела говорят my, his, her.
 7. EN: Grace's face is white.
    RU: Лицо Грейс белое.
@@ -258,10 +258,10 @@
    RU: У меня новый план, — говорит Эмма.
    слова: I = я; have = иметь (I have — у меня есть); a = (неопред. артикль); new = новый; plan = план; says = говорит (say); Emma = Эмма (имя)
 
-===== конец части 1/3 =====
+===== конец части 1/4 =====
 
 
-===== Книга «Emma in London» (американский английский, A1) — часть 2/3 =====
+===== Книга «Emma in London» (американский английский, A1) — часть 2/4 =====
 
 ## Глава 3. 🚌 The Red Bus
 
@@ -276,11 +276,11 @@
    заметка: like Tom's = like Tom's hat: слово hat не повторяют.
 3. EN: “Now I'm a guard, too! That's my plan!”
    RU: Теперь я тоже гвардеец! Это мой план!
-   слова: Now = теперь, сейчас; I'm = я есть (I am); a = (неопред. артикль); guard = гвардеец; too = тоже; That's = это есть (that is); my = мой; plan = план
+   слова: Now = теперь, сейчас; I'm = я есть (I am); a = (неопред. артикль); guard = гвардеец; too = тоже; That's = это есть (that is); my = мой, свой (I); plan = план
    заметка: Кто человек по профессии — с артиклем: I'm a guard, she's a doctor.
-4. EN: “Tom starts work at eleven o'clock,” says Grace.
-   RU: Том начинает работу в одиннадцать часов, — говорит Грейс.
-   слова: Tom = Том (имя); starts = начинает, начинается (start); work = работа; at = в (о времени); eleven = одиннадцать; o'clock = час (о времени); says = говорит (say); Grace = Грейс (имя)
+4. EN: “Tom starts work at eleven o'clock today,” says Grace.
+   RU: Сегодня Том начинает работу в одиннадцать часов, — говорит Грейс.
+   слова: Tom = Том (имя); starts = начинает, начинается (start); work = работа; at = в (о времени); eleven = одиннадцать; o'clock = час (о времени); today = сегодня; says = говорит (say); Grace = Грейс (имя)
    заметка: Во сколько? — at: at eleven o'clock.
 5. EN: Emma runs to the bus stop.
    RU: Эмма бежит к автобусной остановке.
@@ -368,8 +368,8 @@
    слова: Emma = Эмма (имя); all = все; весь; the = (опред. артикль); buses = автобусы — мн. ч. (bus); in = в; London = Лондон (название); are = есть, являются (be); red = красный
    заметка: После -s во мн. ч. пишут -es: bus → buses. Почти все городские автобусы Лондона и правда красные.
 5. EN: “Take the same bus back,” says Zoe.
-   RU: Сядь на тот же автобус обратно, — говорит Зои.
-   слова: Take = сесть на (автобус); the = (опред. артикль); same = тот же самый; bus = автобус; back = обратно; says = говорит (say); Zoe = Зои (имя)
+   RU: Поезжай на том же автобусе обратно, — говорит Зои.
+   слова: Take = поехать на (автобусе); the = (опред. артикль); same = тот же самый; bus = автобус; back = обратно; says = говорит (say); Zoe = Зои (имя)
    заметка: same обычно с the: the same bus — «тот же самый автобус».
 6. EN: At two o'clock, Emma is finally at the palace.
    RU: В два часа Эмма наконец у дворца.
@@ -381,9 +381,9 @@
    RU: Эмма надевает свою большую шапку.
    слова: Emma = Эмма (имя); puts = надевает (put on); on = (часть глагола put on — надевать); her = её, свой (she); big = большой; hat = шапка
    заметка: put on — «надевать», take off — «снимать», wear — «носить, быть в чём-то».
-9. EN: The hat is too big. It falls on her nose.
-   RU: Шапка слишком большая. Она падает ей на нос.
-   слова: The = (опред. артикль); hat = шапка; is = есть, является (be); too = слишком; big = большой; It = он, она, оно (о вещи); falls = падает (fall); on = на; her = её, свой (she); nose = нос
+9. EN: The hat is too big. It falls over her eyes.
+   RU: Шапка слишком большая. Она падает ей на глаза.
+   слова: The = (опред. артикль); hat = шапка; is = есть, является (be); too = слишком; big = большой; It = он, она, оно (о вещи); falls = падает (fall); over = на, поверх; her = её, свой (she); eyes = глаза — мн. ч. (eye)
    заметка: too перед прилагательным — «слишком», too в конце фразы — «тоже».
 10. EN: Tom doesn't laugh, but he closes one eye.
    RU: Том не смеётся, но закрывает один глаз.
@@ -393,10 +393,10 @@
    слова: One = один; eye = глаз; isn't = не есть (is not); a = (неопред. артикль); smile = улыбка; says = говорит (say); Zoe = Зои (имя); at = (at home — дома); home = (at home — дома)
    заметка: smile — и «улыбаться», и «улыбка». С артиклем a — это «улыбка».
 
-===== конец части 2/3 =====
+===== конец части 2/4 =====
 
 
-===== Книга «Emma in London» (американский английский, A1) — часть 3/3 =====
+===== Книга «Emma in London» (американский английский, A1) — часть 3/4 =====
 
 ## Глава 4. ☔ The Yellow Umbrella
 
@@ -409,9 +409,9 @@
    RU: Нам нужна картошка для Ночи костров, — говорит Грейс.
    слова: We = мы; need = нуждаться (we need — нам нужно); potatoes = картошка — мн. ч. (potato); for = для, на; Bonfire = костёр (название; Bonfire Night — Ночь костров); Night = ночь (название; Bonfire Night — Ночь костров); says = говорит (say); Grace = Грейс (имя)
    заметка: «Нам нужно» — we need, букв. «мы нуждаемся». a potato → potatoes: по-английски картошку считают.
-3. EN: “Take Tom's yellow umbrella, but don't lose it!”
-   RU: Возьми жёлтый зонт Тома, но не потеряй его!
-   слова: Take = брать, взять; Tom's = Тома — чья, чей? (имя; Tom); yellow = жёлтый; umbrella = зонт; but = но; don't = не (do not); lose = потерять; it = он, она, оно (о вещи)
+3. EN: “Please take Tom's yellow umbrella, but don't lose it!”
+   RU: Пожалуйста, возьми жёлтый зонт Тома, но не потеряй его!
+   слова: Please = пожалуйста; take = брать, взять; Tom's = Тома — чья, чей? (имя; Tom); yellow = жёлтый; umbrella = зонт; but = но; don't = не (do not); lose = потерять; it = он, она, оно (о вещи)
    заметка: «Не делай!» — don't + глагол. Не путай: lose — «терять», loose — «свободный».
 4. EN: There are a lot of people at the market.
    RU: На рынке много людей.
@@ -420,6 +420,7 @@
 5. EN: One man has hundreds of white buttons on his suit.
    RU: У одного мужчины сотни белых пуговиц на костюме.
    слова: One = один; man = мужчина, человек; has = имеет, у него / неё есть (have); hundreds = сотни — мн. ч. (hundred); of = (hundreds of — сотни чего-то); white = белый; buttons = пуговицы — мн. ч. (button); on = на; his = его, свой (he); suit = костюм
+   заметка: Об одежде по-английски говорят, чья она: on his suit. По-русски «его» здесь не нужно.
 6. EN: “Are you a guard, too?” asks Emma.
    RU: Вы тоже гвардеец? — спрашивает Эмма.
    слова: Are = есть, являются (be); you = ты; вы; a = (неопред. артикль); guard = гвардеец; too = тоже; asks = спрашивает (ask); Emma = Эмма (имя)
@@ -449,7 +450,7 @@
 2. EN: Tom's umbrella isn't there.
    RU: Зонта Тома там нет.
    слова: Tom's = Тома — чья, чей? (имя; Tom); umbrella = зонт; isn't = не есть (is not); there = там
-   заметка: «Чего-то нет» — просто isn't: букв. «зонт Тома не там».
+   заметка: Известной вещи нет на месте — isn't there: букв. «зонт Тома не там». Если чего-то нет вообще, говорят There isn't…
 3. EN: “Did you see a yellow umbrella?” Emma asks the waiter.
    RU: Вы видели жёлтый зонт? — спрашивает Эмма официанта.
    слова: Did = (вспом. глагол вопроса в прош. вр.; do); you = ты; вы; see = видеть; a = (неопред. артикль); yellow = жёлтый; umbrella = зонт; Emma = Эмма (имя); asks = спрашивает (ask); the = (опред. артикль); waiter = официант
@@ -470,33 +471,33 @@
    слова: A = (неопред. артикль); man = мужчина, человек; is = есть, является (be); selling = продаёт — форма -ing (sell); potatoes = картошка — мн. ч. (potato); under = под; a = (неопред. артикль); yellow = жёлтый; umbrella = зонт
 8. EN: “Excuse me, that's my umbrella!” says Emma.
    RU: Извините, это мой зонт! — говорит Эмма.
-   слова: Excuse = извинять (excuse me — извините); me = мне, меня (I); that's = это есть (that is); my = мой; umbrella = зонт; says = говорит (say); Emma = Эмма (имя)
+   слова: Excuse = извинять (excuse me — извините); me = мне, меня (I); that's = это есть (that is); my = мой, свой (I); umbrella = зонт; says = говорит (say); Emma = Эмма (имя)
    заметка: Excuse me — когда обращаемся к человеку. Sorry — когда просим прощения.
 9. EN: “No, it's my umbrella,” he answers.
    RU: Нет, это мой зонт, — отвечает он.
-   слова: No = нет; it's = это есть (it is); my = мой; umbrella = зонт; he = он; answers = отвечает (answer)
+   слова: No = нет; it's = это есть (it is); my = мой, свой (I); umbrella = зонт; he = он; answers = отвечает (answer)
 10. EN: “Really? Where's your duck?” asks Emma.
    RU: Правда? Где ваша утка? — спрашивает Эмма.
    слова: Really = правда, в самом деле; Where's = где есть (where is); your = твой; ваш; duck = утка; asks = спрашивает (ask); Emma = Эмма (имя)
 11. EN: The man looks up. His face is red.
-   RU: Мужчина смотрит вверх. Его лицо красное.
+   RU: Мужчина смотрит вверх. Лицо у него красное.
    слова: The = (опред. артикль); man = мужчина, человек; looks = смотрит (look); up = вверх; His = его, свой (he); face = лицо; is = есть, является (be); red = красный
 
 ### Урок en-umbrella-3 — ☔ The Yellow Umbrella · Урок 3/3
 1. EN: “I'm so sorry!” he says. “I'm Leo.”
-   RU: Мне так жаль! — говорит он. — Я Лео.
+   RU: Мне очень жаль! — говорит он. — Я Лео.
    слова: I'm = я есть (I am); so = так, очень; sorry = сожалеющий; извините; he = он; says = говорит (say); Leo = Лео (имя)
-   заметка: «Мне жаль», «извините» — I'm sorry. Глагол be обязателен: не I sorry.
+   заметка: «Мне очень жаль», «извините» — I'm so sorry. Глагол be обязателен: не I sorry.
 2. EN: “I took the wrong umbrella.”
    RU: Я взял не тот зонт.
    слова: I = я; took = взял — прош. вр. (take); the = (опред. артикль); wrong = неправильный, не тот; umbrella = зонт
    заметка: the wrong umbrella — «не тот зонт». Отдельного «не» здесь нет: «не» уже внутри слова wrong.
 3. EN: “My grandma gave me that umbrella.”
    RU: Моя бабушка подарила мне тот зонт.
-   слова: My = мой; grandma = бабушка; gave = подарил, дал — прош. вр. (give); me = мне, меня (I); that = тот, это; umbrella = зонт
+   слова: My = мой, свой (I); grandma = бабушка; gave = подарил, дал — прош. вр. (give); me = мне, меня (I); that = тот, это; umbrella = зонт
    заметка: Неправильный глагол: give → gave. gave me — «подарила мне», без to.
 4. EN: Leo gives Emma the right umbrella.
-   RU: Лео даёт Эмме правильный зонт.
+   RU: Лео даёт Эмме нужный зонт.
    слова: Leo = Лео (имя); gives = даёт (give); Emma = Эмма (имя); the = (опред. артикль); right = правильный, нужный; umbrella = зонт
    заметка: right — «правильный, тот самый», wrong — «неправильный, не тот».
 5. EN: “How much are the potatoes?” asks Emma.
@@ -512,8 +513,8 @@
    слова: Then = тогда; come = приходить; to = к, в (направление); our = наш; bonfire = костёр; on = в (о днях и датах); November = ноябрь; fifth = пятый; пятое число
    заметка: Даты — с on. В Америке говорят on November fifth, в Британии — on the fifth of November.
 8. EN: “Can I bring my duck?” asks Leo.
-   RU: Можно мне принести мою утку? — спрашивает Лео.
-   слова: Can = мочь; можно; I = я; bring = принести; my = мой; duck = утка; asks = спрашивает (ask); Leo = Лео (имя)
+   RU: Можно мне принести свою утку? — спрашивает Лео.
+   слова: Can = мочь; можно; I = я; bring = принести; my = мой, свой (I); duck = утка; asks = спрашивает (ask); Leo = Лео (имя)
    заметка: Can I…? — «Можно мне…?»
 9. EN: At home, Emma tells Tom about the duck.
    RU: Дома Эмма рассказывает Тому об утке.
@@ -527,6 +528,11 @@
    RU: У тебя два дня, — шепчет Зои.
    слова: You = ты; вы; have = иметь (you have — у тебя есть); two = два; days = дни — мн. ч. (day); whispers = шепчет (whisper); Zoe = Зои (имя)
 
+===== конец части 3/4 =====
+
+
+===== Книга «Emma in London» (американский английский, A1) — часть 4/4 =====
+
 ## Глава 5. 🎆 Bonfire Night
 
 ### Урок en-bonfire-1 — 🎆 Bonfire Night · Урок 1/3
@@ -536,7 +542,8 @@
    заметка: Это начало старого английского стишка, в Британии он известен всем. Букв. «пятое (число) ноября».
 2. EN: The neighbors make a big bonfire in the garden.
    RU: Соседи разводят большой костёр в саду.
-   слова: The = (опред. артикль); neighbors = соседи — мн. ч. (neighbor); make = разводить (костёр); a = (неопред. артикль); big = большой; bonfire = костёр; in = в; the = (опред. артикль); garden = сад
+   слова: The = (опред. артикль); neighbors = соседи — мн. ч. (neighbor); make = разводить (костёр); a = (неопред. артикль); big = большой; bonfire = костёр; in = в; the = (опред. артикль); garden = сад, двор у дома (брит.; амер. yard)
+   заметка: В Британии garden — участок у дома, даже если там одна трава. Американцы скажут yard.
 3. EN: “In America, we have fireworks in July,” says Zoe.
    RU: В Америке у нас салют в июле, — говорит Зои.
    слова: In = в; America = Америка (название); we = мы; have = иметь (we have — у нас есть); fireworks = салют, фейерверк — мн. ч. (firework); in = в; July = июль; says = говорит (say); Zoe = Зои (имя)
@@ -545,7 +552,7 @@
    RU: Но в ноябре очень холодно!
    слова: But = но; it's = (it is — о времени, о погоде); very = очень; cold = холодный; in = в; November = ноябрь
 5. EN: “That's why we have hot tea,” says Grace.
-   RU: Вот почему у нас есть горячий чай, — говорит Грейс.
+   RU: Вот почему у нас горячий чай, — говорит Грейс.
    слова: That's = это есть (that is); why = почему; we = мы; have = иметь (we have — у нас есть); hot = горячий; tea = чай; says = говорит (say); Grace = Грейс (имя)
    заметка: That's why… — «вот почему, поэтому».
 6. EN: Leo comes with potatoes and his duck.
@@ -558,6 +565,7 @@
 8. EN: “No, she only likes rain,” says Leo.
    RU: Нет, она любит только дождь, — говорит Лео.
    слова: No = нет; she = она; only = только; likes = любит, ему нравится (like); rain = дождь; says = говорит (say); Leo = Лео (имя)
+   заметка: Шутка: утка Лео нарисована на его зонте, поэтому она «любит» только дождь. only стоит перед глаголом: she only likes.
 9. EN: They put the potatoes in the fire and wait.
    RU: Они кладут картошку в огонь и ждут.
    слова: They = они; put = класть; the = (опред. артикль); potatoes = картошка — мн. ч. (potato); in = в; fire = огонь; and = и; wait = ждать
@@ -576,7 +584,7 @@
    слова: Biscuit = Бискит (имя; кличка кота); isn't = не есть (is not); in = в; the = (опред. артикль); kitchen = кухня
 2. EN: “He isn't in my room,” says Emma.
    RU: Его нет в моей комнате, — говорит Эмма.
-   слова: He = он; isn't = не есть (is not); in = в; my = мой; room = комната; says = говорит (say); Emma = Эмма (имя)
+   слова: He = он; isn't = не есть (is not); in = в; my = мой, свой (I); room = комната; says = говорит (say); Emma = Эмма (имя)
 3. EN: “Cats don't like fireworks,” says Grace.
    RU: Кошки не любят салют, — говорит Грейс.
    слова: Cats = кошки — мн. ч. (cat); don't = не (do not); like = любить, нравиться; fireworks = салют, фейерверк — мн. ч. (firework); says = говорит (say); Grace = Грейс (имя)
@@ -587,7 +595,7 @@
    заметка: we'll = we will — будущее время: we'll find — «мы найдём».
 5. EN: Leo looks behind the door. Zoe looks in the garden.
    RU: Лео смотрит за дверью. Зои смотрит в саду.
-   слова: Leo = Лео (имя); looks = смотрит (look); behind = за, позади; the = (опред. артикль); door = дверь; Zoe = Зои (имя); in = в; garden = сад
+   слова: Leo = Лео (имя); looks = смотрит (look); behind = за, позади; the = (опред. артикль); door = дверь; Zoe = Зои (имя); in = в; garden = сад, двор у дома (брит.; амер. yard)
 6. EN: “Biscuit! We have cookies!” says Zoe.
    RU: Бискит! У нас есть печенье! — говорит Зои.
    слова: Biscuit = Бискит (имя; кличка кота); We = мы; have = иметь (we have — у нас есть); cookies = печенье — мн. ч. (cookie); says = говорит (say); Zoe = Зои (имя)
@@ -595,17 +603,17 @@
 7. EN: It starts to rain. Emma opens the yellow umbrella.
    RU: Начинается дождь. Эмма открывает жёлтый зонт.
    слова: It = (it — о погоде); starts = начинает, начинается (start); to = (частица перед глаголом); rain = идти (о дожде); Emma = Эмма (имя); opens = открывает (open); the = (опред. артикль); yellow = жёлтый; umbrella = зонт
-8. EN: Then Tom comes home. He's still wearing his hat.
-   RU: Потом Том приходит домой. Он всё ещё в своей шапке.
-   слова: Then = потом, затем; Tom = Том (имя); comes = приходит (come); home = домой; He's = он есть (he is); still = всё ещё; wearing = одет в — форма -ing (wear); his = его, свой (he); hat = шапка
-   заметка: «Домой» — просто home, без to: come home, go home.
+8. EN: Then Tom comes back from work. He's still wearing his hat.
+   RU: Потом Том возвращается с работы. Он всё ещё в своей шапке.
+   слова: Then = потом, затем; Tom = Том (имя); comes = возвращается (come back); back = (часть глагола come back — возвращаться); from = из, от, с; work = работа; He's = он есть (he is); still = всё ещё; wearing = одет в — форма -ing (wear); his = его, свой (he); hat = шапка
+   заметка: come back — «возвращаться»: come back from work — «вернуться с работы», без артикля.
 9. EN: “My head hurts,” he says.
    RU: У меня болит голова, — говорит он.
-   слова: My = мой; head = голова; hurts = болит (hurt); he = он; says = говорит (say)
+   слова: My = мой, свой (I); head = голова; hurts = болит (hurt); he = он; says = говорит (say)
    заметка: «У меня болит голова» — My head hurts, букв. «моя голова болит».
 10. EN: “My hat is very heavy today.”
    RU: Моя шапка сегодня очень тяжёлая.
-   слова: My = мой; hat = шапка; is = есть, является (be); very = очень; heavy = тяжёлый; today = сегодня
+   слова: My = мой, свой (I); hat = шапка; is = есть, является (be); very = очень; heavy = тяжёлый; today = сегодня
    заметка: Такая шапка называется bearskin. Её высота — около 45 сантиметров.
 11. EN: Emma looks at the hat. The hat has a tail!
    RU: Эмма смотрит на шапку. У шапки есть хвост!
@@ -651,4 +659,4 @@
    RU: Доброе утро, Эмма! — говорит Том, и он улыбается.
    слова: Good = добрый; morning = утро; Emma = Эмма (имя); says = говорит (say); Tom = Том (имя); and = и; he = он; smiles = улыбается (smile)
 
-===== конец части 3/3 =====
+===== конец части 4/4 =====
