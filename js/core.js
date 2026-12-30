@@ -24,8 +24,10 @@ const ckey = name => CURRENT_COURSE === "lt" ? name : name + "~" + CURRENT_COURS
 const courseAvailable = c => !!(window.LANGS[c] && window.LANGS[c].available);
 const courseList = () => Object.values(window.LANGS).filter(c => c.available);
 if (!courseAvailable(CURRENT_COURSE)){
+  // a link «?de» while the course is off: not a choice — it must not open German one day. No config at all = its file did not load
+  // this time (the network): the saved choice stays
+  if (window.LANGS[CURRENT_COURSE]) try { localStorage.removeItem("ltq_course"); } catch(e){}
   CURRENT_COURSE = "lt";
-  try { localStorage.removeItem("ltq_course"); } catch(e){}   // a link «?de» while the course is off: not a choice — it must not open German one day
 }
 // Я9: the course the static Russian texts of index.html name («литовский»): another course rewrites them (js/langpick.js)
 const HTML_COURSE = "lt";
@@ -70,6 +72,8 @@ const tokens = s => s.split(/\s+/).map(w=>w.replace(/^[„"«»“‚‘'(]+|[.,
 // “…” and „…” go whole; a typographic apostrophe = the plain one (don’t = don't: a phone types ’ by itself)
 const norm = s => s.toLowerCase().replace(/[’‘ʼ`´]/g,"'").replace(/[.,!?;:…„"«»“”‚()\-–—]/g,"").replace(/(^|\s)'+|'+(?=\s|$)/g,"$1").replace(/\s+/g," ").trim();
 const plain = s => LANG.fold(norm(s));
+// «almost»: the same without the diacritics; de: also ue / oe / ae for ü / ö / ä (LANG.digraphs)
+const almost = (a, b) => plain(a) === plain(b) || !!LANG.digraphs && plain(LANG.digraphs(norm(a))) === plain(LANG.digraphs(norm(b)));
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 // a word that keeps its capital though it is not a name: a German noun («der Hund»), the English «I» (LANG.capital, js/langs/<code>.js)
 const capWord = (w, g) => !!LANG.capital && LANG.capital(norm(w), String(g || ""));

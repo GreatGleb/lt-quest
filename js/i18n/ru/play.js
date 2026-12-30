@@ -3,7 +3,7 @@
 I18N.add("ru", {
   "play.exercises.sprosiChatgpt": "спроси у ChatGPT 🙂",
   "play.exercises.stop": "⏹ Стоп",
-  "play.exercises.ru": "<div class=\"sent\" data-k=\"{k}\">\n        <button class=\"sbtn sndbtn\" data-say=\"{k}\" title=\"Озвучить фразу\">🔊</button>\n        <div class=\"sbody\"><div class=\"tg slt\">{length}{tgWords}</div>\n          <div class=\"sru hidden\">{nt}</div></div>\n        <button class=\"sbtn\" data-ru=\"{k}\" title=\"Перевод\">RU</button></div>",
+  "play.exercises.ru": "<div class=\"sent\" data-k=\"{k}\">\n        <button class=\"sbtn sndbtn\" data-say=\"{k}\" title=\"Озвучить фразу\">🔊</button>\n        <div class=\"sbody\"><div class=\"tg slt\">{length}{tgWords}</div>\n          <div class=\"sru hidden\">{nt}</div></div>\n        <button class=\"sbtn\" data-ru=\"{k}\" title=\"Перевод\">{ntCode}</button></div>",
   "play.exercises.skrytPerevod": "Скрыть перевод",
   "play.exercises.pokazatVesPerevod": "Показать весь перевод",
   "play.exercises.perevodMashinnyyGoogle": "<div class=\"note\">🤖 Перевод машинный (Google Translate) — может быть неточным.</div>",
@@ -46,6 +46,7 @@ I18N.add("ru", {
   "play.play.etoSlovoSprashivalos": "это слово спрашивалось",
   "play.play.estPodskazkoy": "Есть, с подсказкой 👍",
   "play.play.pochtiProverBukvyHvostikami": "Почти! Проверь буквы с хвостиками 😉",
+  "play.play.pochtiProverApostrof": "Почти! Проверь апостроф 😉",
   "play.play.escheRazMedlennoDalshe2": "<div class=\"feedback {res}\">{msg}<div class=\"sol\"><b>{markedTg}</b> — {nt}</div>{note}</div>\n    <div class=\"row\" style=\"margin-top:12px\">\n      <button class=\"btn ghost sndbtn\" id=\"sayBtn\">🔊 Ещё раз</button>\n      <button class=\"btn ghost sndbtn\" id=\"slowBtn\">🐢 Медленно</button>\n      <button class=\"btn\" id=\"contBtn\">Дальше →</button></div>",
   "play.play.kombo": "🔥 Комбо ×{n}",
   "play.review.netSvyaziServeromProver": "нет связи с сервером — проверь интернет",

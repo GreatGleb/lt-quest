@@ -33,6 +33,7 @@ window.LANGS.de = {
     weg: [/прочь|нет на месте|(^|[^а-яё])нет([^а-яё]|$)|пропал|исчез|уш[её]л|ушл|уехал|gone|away/i, "weg"],                    // der Weg / weg
   },   // look-alike forms, see js/langs/lt.js
   letters: "äöüß",
+  digraphs: s => s.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue"),   // Muetze ≈ Mütze («почти»), as in German without these keys
   fold: s => s.replace(/ß/g, "ss").replace(/ẞ/g, "SS").normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
   vocabLevels: [["A1", 500], ["A2", 1000], ["B1", 2000], ["B2", 4000], ["C1", 8000], ["C2", 15000]],
   subWords: "dass weil wenn als ob obwohl damit bevor nachdem während bis seit falls sodass deren dessen welcher welche welches".split(" "),

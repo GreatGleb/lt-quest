@@ -32,8 +32,11 @@ window.LANGS.en = {
     kind: [/добр/i, "kind"],
     watch: [/час(ы|ов)/i, "watch"],
     right: [/справа|направо|(^|[^а-яё])прав(ый|ая|ое|ые|ой|ого|ую|ом|ым|ых)([^а-яё]|$)/i, "right"],
+    // a name in the book / the same common word: Big Ben / big, the cat Biscuit / a biscuit, Bonfire Night / a bonfire
+    ...Object.fromEntries(["big", "biscuit", "bonfire", "night", "king"].map(w => [w, [/\((имя|название)/i, w[0].toUpperCase() + w.slice(1)]])),
   },   // look-alike forms, see js/langs/lt.js
   letters: "",
+  ruKeys: {"э": "'"},   // i18n-ignore: the key of the apostrophe in the Russian layout
   // dont ≈ don't («почти»), but its / it's, were / we're, well / we'll are different words
   fold: s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
     .replace(/[a-z]+(?:'[a-z]+)+/gi, w => /^(it's|we're|we'll|we'd|she'll|she'd|he'll|i'll|i'd)$/i.test(w) ? w : w.replace(/'/g, "")),

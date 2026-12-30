@@ -2,7 +2,7 @@
 I18N.add("en", {
   "play.exercises.sprosiChatgpt": "ask ChatGPT 🙂",
   "play.exercises.stop": "⏹ Stop",
-  "play.exercises.ru": "<div class=\"sent\" data-k=\"{k}\">\n        <button class=\"sbtn sndbtn\" data-say=\"{k}\" title=\"Play the phrase\">🔊</button>\n        <div class=\"sbody\"><div class=\"tg slt\">{length}{tgWords}</div>\n          <div class=\"sru hidden\">{nt}</div></div>\n        <button class=\"sbtn\" data-ru=\"{k}\" title=\"Translation\">EN</button></div>",
+  "play.exercises.ru": "<div class=\"sent\" data-k=\"{k}\">\n        <button class=\"sbtn sndbtn\" data-say=\"{k}\" title=\"Play the phrase\">🔊</button>\n        <div class=\"sbody\"><div class=\"tg slt\">{length}{tgWords}</div>\n          <div class=\"sru hidden\">{nt}</div></div>\n        <button class=\"sbtn\" data-ru=\"{k}\" title=\"Translation\">{ntCode}</button></div>",
   "play.exercises.skrytPerevod": "Hide translation",
   "play.exercises.pokazatVesPerevod": "Show full translation",
   "play.exercises.perevodMashinnyyGoogle": "<div class=\"note\">🤖 Machine translation (Google Translate) — may be inaccurate.</div>",
@@ -45,6 +45,7 @@ I18N.add("en", {
   "play.play.etoSlovoSprashivalos": "this word was asked",
   "play.play.estPodskazkoy": "Got it, with a hint 👍",
   "play.play.pochtiProverBukvyHvostikami": "Almost! Check the diacritics 😉",
+  "play.play.pochtiProverApostrof": "Almost! Check the apostrophe 😉",
   "play.play.escheRazMedlennoDalshe2": "<div class=\"feedback {res}\">{msg}<div class=\"sol\"><b>{markedTg}</b> — {nt}</div>{note}</div>\n    <div class=\"row\" style=\"margin-top:12px\">\n      <button class=\"btn ghost sndbtn\" id=\"sayBtn\">🔊 Again</button>\n      <button class=\"btn ghost sndbtn\" id=\"slowBtn\">🐢 Slowly</button>\n      <button class=\"btn\" id=\"contBtn\">Next →</button></div>",
   "play.play.kombo": "🔥 Combo ×{n}",
   "play.review.netSvyaziServeromProver": "no connection to the server — check your internet",

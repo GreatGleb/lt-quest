@@ -57,7 +57,9 @@ function twPhrase(tg, own){
   }).join("");
 }
 /** the phrase line of match / listen with the translation key at its side, as in the reading */
-const exLine = line => `<div class="ex-lt">${line}<button class="sbtn" type="button" id="exNt" title="${t("play.exercises.perevod")}">${t("play.exercises.perevodKod")}</button></div><div class="sru hidden" id="exNtText"></div>`;
+// the button shows the translation: named by its language (the lessons of a course may be Russian only in the English interface)
+const ntCode = nt => /[а-яё]/i.test(nt) ? "RU" : t("play.exercises.perevodKod");   // i18n-ignore
+const exLine = (line, nt) => `<div class="ex-lt">${line}<button class="sbtn" type="button" id="exNt" title="${t("play.exercises.perevod")}">${ntCode(nt)}</button></div><div class="sru hidden" id="exNtText"></div>`;
 const stepAnswered = () => !!document.querySelector("#fb .feedback");
 $("#stage").addEventListener("click", e => {
   const step = G && G.queue && G.queue[G.pos], s = step && step.s;
@@ -147,7 +149,7 @@ async function playStory(from){
   if (run === storyRun) stopStory();
 }
 function storyHTML(sents, dw){
-  return `<div class="story">${sents.map((s,k)=>t("play.exercises.ru", {k, length: (s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:"", tgWords: tgWords(s, dw), nt: esc(s.nt)})).join("")}</div>`;
+  return `<div class="story">${sents.map((s,k)=>t("play.exercises.ru", {k, length: (s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:"", tgWords: tgWords(s, dw), nt: esc(s.nt), ntCode: ntCode(s.nt)})).join("")}</div>`;
 }
 function wireStory(root, sents){
   ttsAhead(sents.filter(x => !vidUse(x)).map(x => x.tg), [...new Set(sents.flatMap(x => tokens(x.tg)))]);   // 🔮 the whole text ahead (js/sound.js)
@@ -259,7 +261,7 @@ function renderMatch(s){
   const pairs = matchWords(s);
   const decoys = s.matchDecoys || matchDecoys(s, G.pack.sentences, pairs);   // review / warm-up: chosen when the round was made
   const right = shuffle([...pairs.map((p, k) => ({tr: p.tr, k})), ...decoys.map(tr => ({tr, k: -1}))]);
-  $("#stage").innerHTML = t("play.exercises.soediniParyPovtoritMedlenno", {sceneHTML: sceneHTML(s), line: exLine(`<div class="match-lt tw">${(s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:""}${twPhrase(s.tg)}</div>`), join: pairs.map((p, k) => `<button class="mt lt-t" data-k="${k}">${esc(p.w)}</button>`).join(""), join2: right.map((r, j) => `<button class="mt" data-j="${j}">${esc(r.tr)}</button>`).join("")});
+  $("#stage").innerHTML = t("play.exercises.soediniParyPovtoritMedlenno", {sceneHTML: sceneHTML(s), line: exLine(`<div class="match-lt tw">${(s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:""}${twPhrase(s.tg)}</div>`, s.nt), join: pairs.map((p, k) => `<button class="mt lt-t" data-k="${k}">${esc(p.w)}</button>`).join(""), join2: right.map((r, j) => `<button class="mt" data-j="${j}">${esc(r.tr)}</button>`).join("")});
   wireScene();
   $("#mSay").onclick = () => saySent(s);
   $("#mSlow").onclick = () => saySent(s, true);
@@ -363,7 +365,7 @@ function wireRuLayout(inp){
     // i18n-ignore: keyboard layout / stored grade kind: data
     inp.value = inp.value.replace(/[а-яё]/gi, ch => {
       const i = RU.indexOf(ch.toLowerCase());
-      if (i < 0) return "";
+      if (i < 0) return (LANG.ruKeys || {})[ch.toLowerCase()] || "";
       return ch === ch.toLowerCase() ? EN[i] : EN[i].toUpperCase();
     });
     inp.setSelectionRange(p, p);
@@ -449,7 +451,7 @@ function renderType(s){
     const v = skip ? "" : inp.value.trim();
     let res = "bad";
     if (norm(v)===norm(target.w)) res = "ok";
-    else if (v && plain(v)===plain(target.w)) res = "meh";
+    else if (v && almost(v, target.w)) res = "meh";
     inp.disabled = true; ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#letters","#typeHint"].forEach(q=>{const e=$(q); if(e) e.remove()});
     saySent(s);
     // the answer line marks the word that was asked — not the whole phrase
@@ -498,7 +500,7 @@ function renderTranslate(s){
     const v = skip ? "" : inp.value.trim();
     let res = "bad";
     if (norm(v) === norm(s.tg)) res = "ok";
-    else if (v && plain(v) === plain(s.tg)) res = "meh";
+    else if (v && almost(v, s.tg)) res = "meh";
     const order = res === "bad" && !!v && sameWords(v, s.tg, plain);
     if (order) res = "meh";
     inp.disabled = true; inp.classList.add(res);
@@ -550,7 +552,7 @@ function renderListen(s){
     const punct = (part.match(/[.,!?;:…"»«“”‘’')]+$/) || [""])[0];
     return `<input type="text" class="lgap" data-k="${k}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${Math.max(5, words[k].length + 3)}ch">${esc(punct)}`;
   }) : "";
-  $("#stage").innerHTML = t("play.exercises.napishiChtoUslyshalMedlenno", {sceneHTML: sceneHTML(s), blanks: blanks ? exLine(`<div class="tg listen-lt">${line}</div>`)
+  $("#stage").innerHTML = t("play.exercises.napishiChtoUslyshalMedlenno", {sceneHTML: sceneHTML(s), blanks: blanks ? exLine(`<div class="tg listen-lt">${line}</div>`, s.nt)
              : t("play.exercises.text"), letterKeysHTML: letterKeysHTML(), typeNote: t(LANG.letters ? "play.exercises.typeLetters" : "play.exercises.typeLatin")});
   wireScene();
   $("#noListenBtn").onclick = pauseListening;
@@ -578,7 +580,7 @@ function renderListen(s){
   inputs[0].focus();
   const check = (skip) => {
     const vals = inputs.map(x => skip ? "" : x.value.trim());
-    const res1 = vals.map((v, i) => norm(v) === norm(targets[i]) ? "ok" : v && plain(v) === plain(targets[i]) ? "meh" : "bad");
+    const res1 = vals.map((v, i) => norm(v) === norm(targets[i]) ? "ok" : v && almost(v, targets[i]) ? "meh" : "bad");
     const res = res1.includes("bad") ? "bad" : res1.includes("meh") ? "meh" : "ok";
     inputs.forEach((x, i) => { x.disabled = true; x.classList.add(res1[i]); });
     ["#checkBtn","#skipBtn","#ltkeys","#noListenBtn","#typeHint"].forEach(q => { const e = $(q); if (e) e.remove(); });

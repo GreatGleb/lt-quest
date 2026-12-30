@@ -461,7 +461,7 @@ html:has(body[data-screen=play]){scroll-padding-bottom:calc(112px + env(safe-are
   box-shadow:var(--shadow-pop),0 0 0 1.5px var(--line);font-size:13px;line-height:1.4;color:var(--text);animation:tipIn .3s cubic-bezier(.2,.9,.3,1.15)}
 .sol-tip::before{content:"";position:absolute;top:-6px;left:var(--ax,30px);width:12px;height:12px;background:var(--surface);transform:rotate(45deg);border-radius:2px 0 0 0;
   box-shadow:-1.5px -1.5px 0 var(--line)}
-#blank{color:var(--accent-text)!important}
+#blank{color:var(--accent-text)!important;overflow-wrap:anywhere}
 /* after «Проверить»: «Дальше →» is wide and takes the verdict colour */
 #checkBtn{flex:1 1 100%}
 #contBtn{flex:1 1 auto}             /* grows, never forces a new line: fitStage measures the same row */
@@ -1693,6 +1693,7 @@ body[data-screen="play"] .wrap{overflow-x:clip}
 /* pl: a mistake is purple, «почти» stays amber: the main button is flag red */
 :root[data-course=pl]:not([data-theme=light]) #stage:has(.feedback.bad) #contBtn{color:var(--bad-ink)}
 :root[data-course=pl] .feedback.meh .sol-mark{color:var(--meh-text)}
+:root[data-course=pl] .feedback.ok .sol-mark{color:var(--ok-text)}
 :root[data-course=pl] .sc.fire b{text-shadow:0 1px 2px rgba(90,0,15,.5)}
 
 /* de = the German flag: gold is the accent on the dark theme (more yellow than the amber of lt, on neutral black), black on the light one with
@@ -1763,7 +1764,7 @@ body[data-screen="play"] .wrap{overflow-x:clip}
 @media (max-width:400px){ .tz-courses.many.rows{gap:2px;padding:3px} .tz-courses.many.rows .tz-course{font-size:11.5px;gap:3px;padding:7px 0;letter-spacing:-.01em} .tz-courses.many.rows .tz-cf{font-size:13px} }
 @media (max-width:359px){ .tz-courses.many.rows .tz-course{font-size:10.5px;gap:2px;letter-spacing:-.02em} .tz-courses.many.rows .tz-cf{font-size:11px} }
 .tz-courses.many.rows .tz-course{min-height:40px}   /* a finger must not hit the language next to it */
-@media (max-height:700px){ .tz-courses.rows:not(.hidden) ~ .tz-sub{display:none} .tz-courses.rows:not(.hidden) ~ .tz-offer{margin-bottom:10px} }   /* room for the rows */
+@media (max-height:760px){ .tz-courses.rows:not(.hidden) ~ .tz-sub{display:none} .tz-courses.rows:not(.hidden) ~ .tz-offer{margin-bottom:10px;font-size:clamp(24px,7.4vw,30px)} }   /* room for the rows */
 
 /* 🎬 the admin's queue of videos (js/ytq.js) */
 .ytq-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
