@@ -423,7 +423,7 @@ function renderType(s){
     return `<span id="blank" style="color:var(--accent);letter-spacing:.08em">${"_".repeat(target.w.length)}</span>${esc(punct)}`;
   });
   const hint = blankHint(glossFor(s, target.w), target.w);
-  $("#stage").innerHTML = t("play.exercises.vpishiPropuschennoeSlovo", {sceneHTML: sceneHTML(s), shown, nt: esc(s.nt), hint: hint?` <span style="color:var(--accent)">· (${esc(hint)})</span>`:"", letterKeysHTML: letterKeysHTML(), typeNote: t(LANG.letters ? "play.exercises.typeLetters" : "play.exercises.typeLatin")});
+  $("#stage").innerHTML = t("play.exercises.vpishiPropuschennoeSlovo", {sceneHTML: sceneHTML(s), shown, nt: esc(s.nt), hint: hint?` <span style="color:var(--accent-text)">· (${esc(hint)})</span>`:"", letterKeysHTML: letterKeysHTML(), typeNote: t(LANG.letters ? "play.exercises.typeLetters" : "play.exercises.typeLatin")});
   wireScene();
   const inp = $("#typeIn"); inp.focus();
   wireRuLayout(inp);

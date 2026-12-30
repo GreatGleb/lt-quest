@@ -1690,24 +1690,28 @@ body[data-screen="play"] .wrap{overflow-x:clip}
 :root[data-course=pl] .teaser{--ill-line:#2b0d13;--ill-a:#dc143c;--ill-b:#dc143c;--ill-c:#ffffff}
 :root[data-course=pl] .tz-go{--ring:var(--accent-text)}
 :root[data-course=pl][data-theme=light] .tz-card{box-shadow:inset 0 1px 0 #fff,0 30px 60px -32px rgba(60,10,20,.35),0 24px 48px -30px color-mix(in srgb,var(--accent) 55%,transparent)}
+/* pl: a mistake is purple, «почти» stays amber: the main button is flag red */
+:root[data-course=pl]:not([data-theme=light]) #stage:has(.feedback.bad) #contBtn{color:var(--bad-ink)}
+:root[data-course=pl] .feedback.meh .sol-mark{color:var(--meh-text)}
 :root[data-course=pl] .sc.fire b{text-shadow:0 1px 2px rgba(90,0,15,.5)}
 
 /* de = the German flag: gold is the accent on the dark theme (more yellow than the amber of lt, on neutral black), black on the light one with
    gold bars; red only the 🔥 streak and the illustration (a red button would look like a wrong answer) */
 :root[data-course=de]{ --bg:#101010; --surface:#1a1a1a; --surface-2:#242424; --surface-3:#323232; --line:#3d3d3d; --edge:#080808; --text:#f7f6f2; --muted:#b4b0a6; --faint:#969287; --accent:#ffd21a; --accent-hi:#ffdc4d; --accent-ink:#1a1500; --accent-edge:#a88400; --accent-text:#ffd84a; --accent-soft:rgba(255,210,26,.15); --streak:#ff4136; --streak-hi:#ff7168; --bar-amber-1:#ffe066; --bar-amber-2:#e6b400; --scene-default:linear-gradient(#333,#222);
   --bar-num-halo:0 0 2px #101010, 0 0 5px #101010, 0 1px 1px #101010, 0 0 1px #101010; --scrim:rgba(4,4,8,.62); }
-:root[data-course=de][data-theme=light]{ --bg:#f8f7f3; --surface:#ffffff; --surface-2:#f4f2ec; --surface-3:#e8e5dc; --line:#e2dfd5; --edge:#d0ccbf; --text:#1a1a1a; --muted:#5c5950; --faint:#6c695f; --accent:#2a2a2a; --accent-hi:#3a3a3a; --accent-ink:#ffffff; --accent-edge:#0d0d0d; --accent-text:#7a5c00; --accent-soft:#fff3c4; --streak:#d01c1c; --streak-hi:#ee3f3f; --bar-amber-1:#ffcf1f; --bar-amber-2:#d9a400; --scene-default:linear-gradient(#f3eedd,#e8e1ca);
+:root[data-course=de][data-theme=light]{ --bg:#f8f7f3; --surface:#ffffff; --surface-2:#f4f2ec; --surface-3:#e8e5dc; --line:#e2dfd5; --edge:#d0ccbf; --text:#1a1a1a; --muted:#5c5950; --faint:#6c695f; --accent:#2a2a2a; --accent-hi:#3a3a3a; --accent-ink:#ffffff; --accent-edge:#0d0d0d; --accent-text:#7a5c00; --accent-soft:#fff3c4; --streak:#d01c1c; --streak-hi:#ee3f3f; --bar-amber-1:#ffcf1f; --bar-amber-2:#a87900; --scene-default:linear-gradient(#f3eedd,#e8e1ca);
   --info:#0b7fa8; --info-soft:#e0f1f8; --bar-track:inset 0 2px 3px rgba(20,20,30,.16), inset 0 -1px 0 rgba(255,255,255,.8);
   --bar-num-halo:0 0 2px #fff, 0 0 5px rgba(255,255,255,.95), 0 1px 1px #fff, 0 0 1px #fff; --scrim:rgba(14,14,24,.42);
   --shadow-pop:0 24px 60px -20px rgba(40,34,10,.4),0 6px 18px rgba(40,34,10,.12); }
 :root[data-course=de] .teaser{--ill-line:#1c1408;--ill-a:#dd1f1f;--ill-b:#ffce00;--ill-c:#ffffff}
 :root[data-course=de] .tz-go{--ring:var(--accent-text)}
+:root[data-course=de][data-theme=light] .tz-card.shown .tz-w{background:#ffe680}
 :root[data-course=de][data-theme=light] .tz-card{box-shadow:inset 0 1px 0 #fff,0 30px 60px -32px rgba(40,34,10,.35),0 24px 48px -30px color-mix(in srgb,var(--accent) 55%,transparent)}
 
 /* en = the British flag: blue #012169 (lighter on the dark theme) is the accent, red #C8102E the 🔥 streak and the illustration */
-:root[data-course=en]{ --bg:#0b0d1c; --surface:#14172b; --surface-2:#1c2039; --surface-3:#282d4e; --line:#323859; --edge:#06070f; --text:#f3f4fb; --muted:#a9aec8; --faint:#8b91ae; --accent:#2f55bd; --accent-hi:#3d64cd; --accent-ink:#ffffff; --accent-edge:#142a6e; --accent-text:#a3bbff; --accent-soft:rgba(60,100,210,.2); --streak:#ff3d54; --streak-hi:#ff6d7f; --bar-amber-1:#ff6d7f; --bar-amber-2:#c8102e; --scene-default:linear-gradient(#242a4d,#171b34);
+:root[data-course=en]{ --bg:#0b0d1c; --surface:#14172b; --surface-2:#1c2039; --surface-3:#282d4e; --line:#323859; --edge:#06070f; --text:#f3f4fb; --muted:#a9aec8; --faint:#8b91ae; --accent:#2f55bd; --accent-hi:#3d64cd; --accent-ink:#ffffff; --accent-edge:#142a6e; --accent-text:#a3bbff; --accent-soft:rgba(60,100,210,.2); --streak:#ff3d54; --streak-hi:#ff6d7f; --bar-amber-1:#8fabff; --bar-amber-2:#2f55bd; --scene-default:linear-gradient(#242a4d,#171b34);
   --bar-num-halo:0 0 2px #0b0d1c, 0 0 5px #0b0d1c, 0 1px 1px #0b0d1c, 0 0 1px #0b0d1c; --scrim:rgba(4,4,8,.62); }
-:root[data-course=en][data-theme=light]{ --bg:#f4f4fa; --surface:#ffffff; --surface-2:#f2f2fa; --surface-3:#e4e5f3; --line:#dcdeee; --edge:#cccfe4; --text:#12142a; --muted:#555a78; --faint:#646985; --accent:#012169; --accent-hi:#12337f; --accent-ink:#ffffff; --accent-edge:#001444; --accent-text:#012169; --accent-soft:#e3e8f5; --streak:#c8102e; --streak-hi:#e6354f; --bar-amber-1:#e6354f; --bar-amber-2:#c8102e; --scene-default:linear-gradient(#e6e8f8,#d8dbf0);
+:root[data-course=en][data-theme=light]{ --bg:#f4f4fa; --surface:#ffffff; --surface-2:#f2f2fa; --surface-3:#e4e5f3; --line:#dcdeee; --edge:#cccfe4; --text:#12142a; --muted:#555a78; --faint:#646985; --accent:#012169; --accent-hi:#12337f; --accent-ink:#ffffff; --accent-edge:#001444; --accent-text:#012169; --accent-soft:#e3e8f5; --streak:#c8102e; --streak-hi:#e6354f; --bar-amber-1:#4a6fd0; --bar-amber-2:#012169; --scene-default:linear-gradient(#e6e8f8,#d8dbf0);
   --info:#0b7fa8; --info-soft:#e0f1f8; --bar-track:inset 0 2px 3px rgba(20,20,30,.16), inset 0 -1px 0 rgba(255,255,255,.8);
   --bar-num-halo:0 0 2px #fff, 0 0 5px rgba(255,255,255,.95), 0 1px 1px #fff, 0 0 1px #fff; --scrim:rgba(14,14,24,.42);
   --shadow-pop:0 24px 60px -20px rgba(20,24,70,.4),0 6px 18px rgba(20,24,70,.12); }
@@ -1758,6 +1762,8 @@ body[data-screen="play"] .wrap{overflow-x:clip}
 .tz-courses.many.rows .tz-cf{font-size:15px}
 @media (max-width:400px){ .tz-courses.many.rows{gap:2px;padding:3px} .tz-courses.many.rows .tz-course{font-size:11.5px;gap:3px;padding:7px 0;letter-spacing:-.01em} .tz-courses.many.rows .tz-cf{font-size:13px} }
 @media (max-width:359px){ .tz-courses.many.rows .tz-course{font-size:10.5px;gap:2px;letter-spacing:-.02em} .tz-courses.many.rows .tz-cf{font-size:11px} }
+.tz-courses.many.rows .tz-course{min-height:40px}   /* a finger must not hit the language next to it */
+@media (max-height:700px){ .tz-courses.rows:not(.hidden) ~ .tz-sub{display:none} .tz-courses.rows:not(.hidden) ~ .tz-offer{margin-bottom:10px} }   /* room for the rows */
 
 /* 🎬 the admin's queue of videos (js/ytq.js) */
 .ytq-btns{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}

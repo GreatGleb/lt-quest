@@ -153,7 +153,7 @@
 3. DE: In der Bäckerei ist es warm.
    RU: В пекарне тепло.
    слова: In = в (+ дат. п.: где?); der = (опред. артикль, ж. р., дат. п.); Bäckerei = пекарне — дат. п. (die Bäckerei); ist = есть, является (sein); es = это; (формальное подлежащее); warm = тепло
-   заметка: es ist warm — «тепло». По-русски подлежащего нет, а в немецком оно нужно всегда: es.
+   заметка: es ist warm — «тепло». По-русски подлежащего нет, а в немецком на его место ставят es.
 4. DE: „Guten Morgen! Was möchten Sie?“, fragt der Bäcker.
    RU: «Доброе утро! Что вы желаете?» — спрашивает пекарь.
    слова: Guten = доброе — вин. п. (gut); Morgen = утро — вин. п. (der Morgen); Was = что; möchten = хотели бы (mögen); Sie = Вы (вежливое); fragt = спрашивает (fragen); der = (опред. артикль, муж. р.); Bäcker = пекарь (der Bäcker)
@@ -432,7 +432,7 @@
    слова: Zehn = десять; Minuten = минут — мн. ч. (die Minute); später = позже (spät); hört = слышит (hören); er = он; Vierzig = сорок; Verspätung = опоздание (die Verspätung)
 7. DE: „Wartest du auch?“, fragt eine junge Frau.
    RU: «Ты тоже ждёшь?» — спрашивает молодая женщина.
-   слова: Wartest = ждёшь (warten); du = ты; auch = тоже, также; fragt = спрашивает (fragen); eine = (неопред. артикль, ж. р.); junge = молодая — ж. р. (jung); Frau = женщина (die Frau)
+   слова: Wartest = ждёшь (warten); du = ты; auch = тоже; fragt = спрашивает (fragen); eine = (неопред. артикль, ж. р.); junge = молодая — ж. р. (jung); Frau = женщина (die Frau)
    заметка: Молодые люди между собой обычно сразу на du, а с соседями постарше — на Sie.
 8. DE: „Ja, ich warte schon lange“, sagt Tim.
    RU: «Да, я жду уже давно», — говорит Тим.
@@ -560,7 +560,7 @@
    слова: Zwei = два, две; Bratwürste = жареные колбаски — мн. ч., вин. п. (die Bratwurst); bitte = пожалуйста; Haben = имеете (haben); Sie = Вы (вежливое); auch = тоже, и; Ketchup = кетчуп — вин. п. (der Ketchup); fragt = спрашивает (fragen); Tim = Тим (имя)
 7. DE: Alle sind still. Hier isst man Bratwurst mit Senf!
    RU: Все молчат. Здесь едят колбаску с горчицей!
-   слова: Alle = все; sind = есть, являются (sein); still = тихие, молчат (still); Hier = здесь; isst = едят, ест (essen); man = (неопределённое лицо: люди вообще); Bratwurst = жареную колбаску — вин. п. (die Bratwurst); mit = с (+ дат. п.); Senf = горчицей — дат. п. (der Senf)
+   слова: Alle = все; sind = есть, являются (sein); still = тихие, молчат; Hier = здесь; isst = едят, ест (essen); man = (неопределённое лицо: люди вообще); Bratwurst = жареную колбаску — вин. п. (die Bratwurst); mit = с (+ дат. п.); Senf = горчицей — дат. п. (der Senf)
    заметка: man — «люди вообще», глагол как с er: Man isst… — «едят…».
 8. DE: Bei den Glaskugeln aus Lauscha steht eine Frau.
    RU: Возле стеклянных шаров из Лауши стоит женщина.
@@ -624,14 +624,14 @@
    заметка: Такое пряничное сердце с надписью — das Lebkuchenherz — часто дарят на ярмарках.
 2. DE: Dort steht: „Für die beste Oma“.
    RU: Там написано: «Для лучшей бабушки».
-   слова: Dort = там; steht = написано; стоит (stehen); Für = для (+ вин. п.); die = (опред. артикль, ж. р., вин. п.); beste = лучшую — вин. п. (gut); Oma = бабушку — вин. п. (die Oma)
+   слова: Dort = там; steht = написано; стоит (stehen); Für = для, за (+ вин. п.); die = (опред. артикль, ж. р., вин. п.); beste = лучшую — вин. п. (gut); Oma = бабушку — вин. п. (die Oma)
 3. DE: „Und hier ist eine Fahrkarte ans Meer!“, sagt Mia.
    RU: «А вот билет к морю!» — говорит Миа.
    слова: Und = и, а; hier = вот, здесь; ist = есть, является (sein); eine = (неопред. артикль, ж. р.); Fahrkarte = проездной билет (die Fahrkarte); ans = к (an das); Meer = морю — вин. п. (das Meer); sagt = говорит (sagen); Mia = Миа (имя)
    заметка: ans Meer — «к морю, на море» (куда?), am Meer — «у моря» (где?).
 4. DE: „Und wer gießt meine Blumen?“, fragt Frau Krause.
    RU: «А кто будет поливать мои цветы?» — спрашивает фрау Краузе.
-   слова: Und = и, а; wer = кто; gießt = поливает (gießen); meine = мои — мн. ч., вин. п. (mein); Blumen = цветы — мн. ч., вин. п. (die Blume); fragt = спрашивает (fragen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия)
+   слова: Und = и, а; wer = кто; gießt = будет поливать, поливает (gießen); meine = мои — мн. ч., вин. п. (mein); Blumen = цветы — мн. ч., вин. п. (die Blume); fragt = спрашивает (fragen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия)
    заметка: gießen — «поливать» и «лить»: Es gießt! — «Льёт как из ведра!»
 5. DE: „Otto und ich, zusammen!“, sagt Tim.
    RU: «Отто и я, вместе!» — говорит Тим.
