@@ -241,8 +241,11 @@ function next(){
   if (G.pos >= G.queue.length) return tryFinish();
   G.answers = G.answers || {}; G.seen = G.seen || {};
   const step = G.queue[G.pos];
-  if (!G.seen[G.pos]) wordsSeen(step);       // 📖 «Прочитано»: first view of a learn card / story (js/vocab.js)
-  G.seen[G.pos] = true;
+  // 📖 «Прочитано» (js/vocab.js): a learn card counts at its first view; a story only opened is "look" — not read yet (storyRead)
+  if (!G.seen[G.pos]){
+    if (step.type === "read") G.seen[G.pos] = "look";
+    else { wordsSeen(step); G.seen[G.pos] = true; }
+  }
   saveSession();
   renderPlaybar();
   window.scrollTo(0,0); $(".stage-card").scrollTop = 0;   // the card itself scrolls on the reading step with a video
@@ -431,6 +434,7 @@ function goTo(i){
   // (say() stops the previous audio itself). A story read-through stops after the current phrase.
   stopStory(); closeSteps();
   G.pendingAdvance = false; G.redo = null;
+  if (i === G.pos + 1) storyRead(G.pos);     // «Понял историю» / › : the story is read (a jump over the steps says nothing)
   G.pos = Math.max(0, Math.min(i, G.queue.length));
   next();
 }
@@ -606,6 +610,7 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
     const qt = G.queue[G.pos].type, written = (G.review || W) && (qt === "type" || qt === "translate")
       && {hint: hints > 0, loss: qt === "type" && res === "bad" && !recallSlip(got, tokens(s.tg)[marks[0]])};
     wordsAnswered(ws, !!G.queue[G.pos].retry, s.tg, written);                  // 📖 Словарь: mistakes on the asked words only (js/vocab.js)
+    G.queue.forEach((q, i) => { if (i < G.pos) storyRead(i); });   // an exercise done after a story → it was read
     wordsRead(s.tg);                            // 📖 «Прочитано» + meetings: words of this phrase (js/vocab.js)
     if (res==="ok" && !hints && combo>=3) comboFlash(combo);
   }
