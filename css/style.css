@@ -203,7 +203,6 @@ body[data-screen=play] header{display:none}
 .meme-on #stage .match-lt .semo{display:inline!important}
 .sheet.meme-sheet:not(.hidden){align-items:center;padding:8px;background:rgba(0,0,0,.92);cursor:zoom-out}
 .meme-sheet img{max-width:100%;max-height:100%;width:100%;height:100%;object-fit:contain}
-.meme-on.vid-read #stage > .row:has([data-story-play]){position:static;margin:12px 0 0;padding:0}
 .rd-meme{display:block;max-width:100%;max-height:50vh;margin:18px auto 8px;border-radius:var(--r-md)}
 /* the reading step with a video: everything fits the screen — the bar, the video, the card, the arrows; only the text scrolls,
    inside its card, so the video never covers it. A low screen (a phone on its side): the page scrolls, the video with it */
