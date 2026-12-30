@@ -17,7 +17,7 @@
    заметка: Ложный друг: pokój — «комната» (а ещё «мир»). «У неё есть» — просто ma («имеет»).
 4. PL: Jest wiosna, piąta rano. Maja śpi.
    RU: Весна, пять утра. Майя спит.
-   слова: Jest = есть (być); wiosna = весна; piąta = пятый (час) — ж. р. (piąty); rano = утра, утром; Maja = Майя (имя); śpi = спит (spać)
+   слова: Jest = есть (być); wiosna = весна; piąta = пятый (час) — ж. р. (piąty); rano = утра; Maja = Майя (имя); śpi = спит (spać)
    заметка: Время — порядковым числом: piąta — «пятая», потому что godzina («час») женского рода.
 5. PL: – Kukuryku! Kukuryku!
    RU: Кукареку! Кукареку!
@@ -83,7 +83,7 @@
 10. PL: – Filip to mój budzik. Teraz to też twój budzik!
    RU: Филип — мой будильник. Теперь это и твой будильник!
    слова: Filip = Филип (имя; петух); to = это; mój = мой; budzik = будильник; Teraz = теперь, сейчас; też = тоже, и; twój = твой
-   заметка: Filip to mój budzik — «Филип — это мой будильник»: to соединяет два имени вместо jest.
+   заметка: Filip to mój budzik — «Филип — это мой будильник»: to соединяет два существительных вместо jest.
 11. PL: – Ale gdzie jest mój klucz?
    RU: Но где мой ключ?
    слова: Ale = но; gdzie = где; jest = есть (być); mój = мой; klucz = ключ
@@ -93,9 +93,9 @@
    RU: Майя и бабушка Зося ищут ключ на балконе.
    слова: Maja = Майя (имя); i = и; babcia = бабушка; Zosia = Зося (имя); szukają = ищут (szukać); klucza = ключ — род. п. (klucz); na = на (+ мест. п.); balkonie = балконе — мест. п. (balkon)
    заметка: szukać («искать») + родительный падеж: klucz → szukać klucza.
-2. PL: Filip stoi przy oknie.
-   RU: Филип стоит у окна.
-   слова: Filip = Филип (имя; петух); stoi = стоит (stać); przy = у, возле (+ мест. п.); oknie = окне — мест. п. (okno)
+2. PL: Filip stoi przy oknie. On ma klucz!
+   RU: Филип стоит у окна. У него ключ!
+   слова: Filip = Филип (имя; петух); stoi = стоит (stać); przy = у, возле (+ мест. п.); oknie = окне — мест. п. (okno); On = он; ma = имеет (mieć); klucz = ключ — вин. п. (klucz)
    заметка: przy + местный падеж — «у, возле»: okno → przy oknie.
 3. PL: Patrzy w okno i krzyczy: „Kukuryku!”
    RU: Он смотрит в окно и кричит: «Кукареку!»
@@ -142,8 +142,8 @@
    слова: Na = на (+ мест. п.); targu = рынке — мест. п. (targ); jest = есть (być); dużo = много (+ род. п.); ludzi = людей — род. п. мн. ч. (człowiek)
    заметка: dużo + родительный падеж, как «много» в русском: dużo ludzi.
 3. PL: – Potrzebujemy ziemniaków i białego sera – mówi babcia.
-   RU: Нам нужны картофель и белый сыр, — говорит бабушка.
-   слова: Potrzebujemy = нуждаемся, нам нужно (potrzebować); ziemniaków = картофеля — род. п. мн. ч. (ziemniak); i = и; białego = белого — род. п. (biały); sera = сыра — род. п. (ser); mówi = говорит (mówić); babcia = бабушка
+   RU: Нам нужны картошка и белый сыр, — говорит бабушка.
+   слова: Potrzebujemy = нуждаемся, нам нужно (potrzebować); ziemniaków = картошки — род. п. мн. ч. (ziemniak); i = и; białego = белого — род. п. (biały); sera = сыра — род. п. (ser); mówi = говорит (mówić); babcia = бабушка
    заметка: potrzebować + родительный падеж. biały ser («белый сыр») — это творог.
 4. PL: – Po co? – pyta Maja.
    RU: Зачем? — спрашивает Майя.
@@ -176,9 +176,9 @@
 
 ### Урок pl-pierogi-2 — 🥟 Pierogi babci Zosi · Урок 2/3
 1. PL: W kuchni babci Zosi jest ciepło.
-   RU: На кухне у бабушки Зоси тепло.
-   слова: W = в, на (+ мест. п.); kuchni = кухне — мест. п. (kuchnia); babci = бабушки — род. п. (babcia); Zosi = Зоси — род. п. (имя; Zosia); jest = есть (być); ciepło = тепло
-   заметка: По-польски «в кухне»: w kuchni. Чья кухня? — родительный без предлога: kuchnia babci Zosi.
+   RU: В кухне бабушки Зоси тепло.
+   слова: W = в (+ мест. п.); kuchni = кухне — мест. п. (kuchnia); babci = бабушки — род. п. (babcia); Zosi = Зоси — род. п. (имя; Zosia); jest = есть (być); ciepło = тепло
+   заметка: Чья кухня? — родительный без предлога: kuchnia babci Zosi.
 2. PL: Babcia robi ciasto, a Maja gotuje ziemniaki.
    RU: Бабушка делает тесто, а Майя варит картошку.
    слова: Babcia = бабушка; robi = делает (robić); ciasto = тесто — вин. п. (ciasto); a = а; Maja = Майя (имя); gotuje = варит, готовит (gotować); ziemniaki = картошку — вин. п. мн. ч. (ziemniak)
@@ -307,7 +307,7 @@
 1. PL: Maja bierze nożyczki i wycina bardzo wolno.
    RU: Майя берёт ножницы и вырезает очень медленно.
    слова: Maja = Майя (имя); bierze = берёт (brać); nożyczki = ножницы — вин. п. (только мн. ч.); i = и; wycina = вырезает (wycinać); bardzo = очень; wolno = медленно
-   заметка: Ложный друг: wolno — «медленно».
+   заметка: Ложный друг: wolno — «медленно» (а ещё «можно»), а не «вольно».
 2. PL: Najpierw wycina głowę, a potem nogi.
    RU: Сначала она вырезает голову, а потом ноги.
    слова: Najpierw = сначала; wycina = вырезает (wycinać); głowę = голову — вин. п. (głowa); a = а; potem = потом; nogi = ноги — вин. п. мн. ч. (noga)
@@ -360,7 +360,7 @@
 5. PL: – Mamo, ja też chcę kurę! – krzyczy chłopiec.
    RU: Мама, я тоже хочу курицу! — кричит мальчик.
    слова: Mamo = мама — зват. п. (mama); ja = я; też = тоже; chcę = хочу (chcieć); kurę = курицу — вин. п. (kura); krzyczy = кричит (krzyczeć); chłopiec = мальчик
-   заметка: Когда зовут, нужен звательный падеж: mama → Mamo!, babcia → Babciu!
+   заметка: Когда зовут, есть особый звательный падеж: mama → Mamo!, babcia → Babciu! Имена в разговоре часто оставляют как есть: Filip!
 6. PL: – Wszyscy mają koguty, a ty masz kurę! – mówi babcia.
    RU: У всех петухи, а у тебя курица! — говорит бабушка.
    слова: Wszyscy = все (о людях); mają = имеют (mieć); koguty = петухов — вин. п. мн. ч. (kogut); a = а; ty = ты; masz = имеешь, у тебя есть (mieć); kurę = курицу — вин. п. (kura); mówi = говорит (mówić); babcia = бабушка
@@ -389,11 +389,11 @@
 1. PL: Jest czerwiec. W Kazimierzu jest festiwal.
    RU: Июнь. В Казимеже фестиваль.
    слова: Jest = есть (być); czerwiec = июнь; W = в (+ мест. п.); Kazimierzu = Казимеже — мест. п. (название; Kazimierz); jest = есть (być); festiwal = фестиваль
-   заметка: В конце июня в Казимеже проходит фестиваль народных ансамблей и певцов — с 1966 года.
+   заметка: В конце июня в Казимеже проходит фестиваль народных ансамблей и певцов — с 1960-х годов.
 2. PL: Na rynku gra kapela.
    RU: На площади играет ансамбль.
    слова: Na = на (+ мест. п.); rynku = площади — мест. п. (rynek); gra = играет (grać); kapela = ансамбль народной музыки
-   заметка: Ложный друг: rynek — главная площадь города, а «рынок», где покупают овощи, — targ.
+   заметка: Ложный друг: rynek в городе — это главная площадь. Рынок, где покупают овощи, — targ.
 3. PL: Ludzie tańczą i śpiewają.
    RU: Люди танцуют и поют.
    слова: Ludzie = люди (człowiek); tańczą = танцуют (tańczyć); i = и; śpiewają = поют (śpiewać)
@@ -437,9 +437,9 @@
    RU: Под скамейкой тоже ничего нет.
    слова: Pod = под (+ твор. п.); ławką = скамейкой — твор. п. (ławka); też = тоже; nic = ничего; nie = не (nie ma — нет); ma = имеется (mieć; nie ma — нет)
    заметка: pod + творительный — «под» (где?): ławka → pod ławką.
-4. PL: – A gdzie jest Filip? – pyta Maja.
-   RU: А где Филип? — спрашивает Майя.
-   слова: A = а; gdzie = где; jest = есть (być); Filip = Филип (имя; петух); pyta = спрашивает (pytać); Maja = Майя (имя)
+4. PL: – Filip zawsze coś bierze! Gdzie on jest?
+   RU: Филип всегда что-то берёт! Где он?
+   слова: Filip = Филип (имя; петух); zawsze = всегда; coś = что-то; bierze = берёт (brać); Gdzie = где; on = он; jest = есть (być)
 5. PL: Maja biegnie do ogrodu.
    RU: Майя бежит в сад.
    слова: Maja = Майя (имя); biegnie = бежит (biec); do = в (+ род. п.); ogrodu = сад — род. п. (ogród)
@@ -475,7 +475,7 @@
    слова: Zosia = Зося (имя); pyta = спрашивает (pytać); skrzypek = скрипач; Staszek = Сташек (имя); babcia = бабушка
    заметка: Zosia — ласково от Zofia (София), Staszek — от Stanisław (Станислав), Basia — от Barbara (Варвара).
 3. PL: Kamizelka Staszka ma pięć złotych guzików.
-   RU: На жилетке Сташека пять золотых пуговиц.
+   RU: У жилетки Сташека пять золотых пуговиц.
    слова: Kamizelka = жилетка; Staszka = Сташека — род. п. (имя; Staszek); ma = имеет (mieć); pięć = пять; złotych = золотых — род. п. мн. ч. (złoty); guzików = пуговиц — род. п. мн. ч. (guzik)
    заметка: После пяти и больше — родительный множественного, как в русском: pięć guzików.
 4. PL: – A gdzie jest szósty guzik? – pyta Maja.
@@ -502,11 +502,11 @@
    слова: Kapela = ансамбль народной музыки; gra = играет (grać); i = и; śpiewa = поёт (śpiewać); a = а; Zosia = Зося (имя); Staszek = Сташек (имя); tańczą = танцуют (tańczyć)
 10. PL: – Jutro muszę jechać – mówi Staszek. – Ale wrócę!
    RU: Завтра я должен ехать, — говорит Сташек. — Но я вернусь!
-   слова: Jutro = завтра; muszę = должен (musieć); jechać = ехать, уезжать; mówi = говорит (mówić); Staszek = Сташек (имя); Ale = но; wrócę = вернусь (wrócić)
+   слова: Jutro = завтра; muszę = должен, мне надо (musieć); jechać = ехать, уезжать; mówi = говорит (mówić); Staszek = Сташек (имя); Ale = но; wrócę = вернусь (wrócić)
    заметка: muszę + инфинитив — «я должен, мне надо». wrócę — будущее от wrócić («вернуться»), без się.
-11. PL: – Kiedy? – pyta babcia. – Kiedy będzie śnieg.
-   RU: Когда? — спрашивает бабушка. — Когда будет снег.
-   слова: Kiedy = когда; pyta = спрашивает (pytać); babcia = бабушка; będzie = будет (być); śnieg = снег
+11. PL: – Kiedy? – pyta babcia. – Kiedy będzie śnieg – mówi Staszek.
+   RU: Когда? — спрашивает бабушка. — Когда будет снег, — говорит Сташек.
+   слова: Kiedy = когда; pyta = спрашивает (pytać); babcia = бабушка; będzie = будет (być); śnieg = снег; mówi = говорит (mówić); Staszek = Сташек (имя)
 
 ===== конец части 2/3 =====
 
@@ -519,7 +519,7 @@
 1. PL: Jest już grudzień, ale pada deszcz.
    RU: Уже декабрь, но идёт дождь.
    слова: Jest = есть (być); już = уже; grudzień = декабрь; ale = но; pada = падает, идёт — о дожде и снеге (padać); deszcz = дождь
-   заметка: Названия месяцев в польском славянские: czerwiec — июнь, grudzień — декабрь.
+   заметка: Почти все названия месяцев в польском славянские: czerwiec — июнь, grudzień — декабрь.
 2. PL: Babcia Zosia jest smutna. Patrzy w okno i czeka.
    RU: Бабушка Зося грустная. Она смотрит в окно и ждёт.
    слова: Babcia = бабушка; Zosia = Зося (имя); jest = есть (być); smutna = грустная (smutny); Patrzy = смотрит (patrzeć); w = в (+ вин. п.); okno = окно — вин. п. (okno); i = и; czeka = ждёт (czekać)
@@ -536,11 +536,11 @@
 6. PL: – Dwanaście! Barszcz, karp, pierogi z kapustą i grzybami…
    RU: Двенадцать! Борщ, карп, вареники с капустой и грибами…
    слова: Dwanaście = двенадцать; Barszcz = борщ; karp = карп; pierogi = вареники — мн. ч. (pieróg); z = с (+ твор. п.); kapustą = капустой — твор. п. (kapusta); i = и; grzybami = грибами — твор. п. мн. ч. (grzyb)
-   заметка: По традиции на столе двенадцать блюд, все без мяса. Barszcz здесь — прозрачный свекольный суп.
-7. PL: – Dwanaście? Ale my jesteśmy tylko dwie!
+   заметка: По традиции на столе двенадцать блюд, все без мяса, но рыба есть. Barszcz здесь — прозрачный свекольный суп.
+7. PL: – Dwanaście? Ale jesteśmy tylko we dwie!
    RU: Двенадцать? Но нас только двое!
-   слова: Dwanaście = двенадцать; Ale = но; my = мы; jesteśmy = есть, являемся (być); tylko = только; dwie = две — ж. р. (dwa)
-   заметка: «Нас двое» — jesteśmy dwie («мы есть две»), если говорят две женщины.
+   слова: Dwanaście = двенадцать; Ale = но; jesteśmy = есть, являемся (być); tylko = только; we = (we dwie — вдвоём); dwie = две — ж. р. (dwa)
+   заметка: «Нас двое» — jesteśmy we dwie, если говорят две женщины.
 8. PL: – Potrzebujemy też siana – mówi babcia.
    RU: Нам нужно ещё и сено, — говорит бабушка.
    слова: Potrzebujemy = нуждаемся, нам нужно (potrzebować); też = тоже, ещё и; siana = сено — род. п. (siano); mówi = говорит (mówić); babcia = бабушка
@@ -572,7 +572,7 @@
    слова: Na = на (+ мест. п.); stole = столе — мест. п. (stół); jest = есть (być); biały = белая (biały); obrus = скатерть; a = а; pod = под (+ твор. п.); obrusem = скатертью — твор. п. (obrus); siano = сено
    заметка: obrus («скатерть») — мужского рода: biały obrus.
 5. PL: – Dlaczego są trzy talerze? – pyta Maja.
-   RU: Почему тарелок три? — спрашивает Майя.
+   RU: Почему три тарелки? — спрашивает Майя.
    слова: Dlaczego = почему; są = есть — мн. ч. (być); trzy = три; talerze = тарелки — мн. ч. (talerz); pyta = спрашивает (pytać); Maja = Майя (имя)
 6. PL: – Jeden talerz jest dla gościa – mówi babcia.
    RU: Одна тарелка для гостя, — говорит бабушка.
@@ -619,8 +619,9 @@
    слова: Teraz = теперь, сейчас; masz = имеешь, у тебя есть (mieć); sześć = шесть; guzików = пуговиц — род. п. мн. ч. (guzik); mówi = говорит (mówić); babcia = бабушка; Zostaniesz = останешься (zostać)
    заметка: Ложный друг: zostać — «остаться» (и «стать»), а не «застать».
 8. PL: – Zostanę. Nie muszę jechać – uśmiecha się Staszek.
-   RU: Останусь. Я не должен ехать, — улыбается Сташек.
-   слова: Zostanę = останусь (zostać); Nie = не; muszę = должен (musieć); jechać = ехать, уезжать; uśmiecha = улыбается (uśmiechać się); się = -ся, частица (uśmiechać się); Staszek = Сташек (имя)
+   RU: Останусь. Мне не надо ехать, — улыбается Сташек.
+   слова: Zostanę = останусь (zostać); Nie = не; muszę = должен, мне надо (musieć); jechać = ехать, уезжать; uśmiecha = улыбается (uśmiechać się); się = -ся, частица (uśmiechać się); Staszek = Сташек (имя)
+   заметка: nie muszę — «мне не надо», а не «мне нельзя».
 9. PL: – Dzisiaj w nocy zwierzęta mówią! – mówi babcia.
    RU: Сегодня ночью животные говорят! — говорит бабушка.
    слова: Dzisiaj = сегодня; w = в (+ мест. п.); nocy = ночью — мест. п. (noc); zwierzęta = животные — мн. ч. (zwierzę); mówią = говорят (mówić); mówi = говорит (mówić); babcia = бабушка
