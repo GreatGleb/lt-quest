@@ -311,8 +311,10 @@ function renderBuild(s, step){
   if (easy){
     const isName = w => G.pack.sentences.some(x => DICT_NAME_MARK.test(String(glossFor(x, w) || "")));
     const shows = dictWordShows(s.tg);
-    words.forEach((w, i) => { if (!isName(w) && !(shows[i] && !shows[i].initial && /^\p{Lu}/u.test(w))) lc[w] = 1; });
-    extra.forEach(w => { if (!isName(w)) lc[w] = 1; });
+    // German nouns / the English «I» keep the capital; a German word without a gloss stays as it is written (it may be a noun)
+    const caps = w => { const x = G.pack.sentences.find(x => glossFor(x, w)); return x ? capWord(w, glossFor(x, w)) : !!LANG.nounCaps || capWord(w); };
+    words.forEach((w, i) => { if (!isName(w) && !caps(w) && !(shows[i] && !shows[i].initial && /^\p{Lu}/u.test(w))) lc[w] = 1; });
+    extra.forEach(w => { if (!isName(w) && !caps(w)) lc[w] = 1; });
   }
   const cls = w => lc[w] ? "tile lc" : "tile";
   let picked = [];
@@ -349,7 +351,7 @@ function tileNext(box, b, ...rest){
 }
 
 // ---------- typing helpers (shared by "type" and "listen") ----------
-const letterKeysHTML = () => `<div class="row" style="margin-top:8px" id="ltkeys">${LANG.letters.split("").map(c=>`<button class="btn ghost small" data-c="${c}">${c}</button>`).join("")}</div>`;
+const letterKeysHTML = () => !LANG.letters ? "" : `<div class="row" style="margin-top:8px" id="ltkeys">${LANG.letters.split("").map(c=>`<button class="btn ghost small" data-c="${c}">${c}</button>`).join("")}</div>`;
 // typed in Russian layout? convert by key position: тщкшг → noriu (and show the tip #layoutTip)
 function wireRuLayout(inp){
   // i18n-ignore: keyboard layout / stored grade kind: data
@@ -536,7 +538,7 @@ function listenBlanks(s){
   const known = knownForms();
   const meaningful = ({w}) => { const p = plain(w); return p.length >= 3 && !dueStop().has(p); };
   const all = words.map((w, i) => ({w, i}));
-  const hard = all.filter(x => meaningful(x) && !(x.i > 0 && /^[A-ZĄČĘĖĮŠŲŪŽ]/.test(x.w)) && !known.has(norm(x.w)));
+  const hard = all.filter(x => meaningful(x) && !(LANG.nounCaps ? DICT_NAME_MARK.test(String(glossFor(s, x.w) || "")) : x.i > 0 && /^\p{Lu}/u.test(x.w) && !capWord(x.w)) && !known.has(norm(x.w)));
   const pool = hard.length ? hard : (all.filter(meaningful).length ? all.filter(meaningful) : all);
   const n = hard.length && words.length >= 6 ? 2 : 1;
   return [...pool].sort((a, b) => b.w.length - a.w.length || a.i - b.i).slice(0, n).map(x => x.i).sort((a, b) => a - b);

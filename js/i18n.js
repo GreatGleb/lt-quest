@@ -138,7 +138,8 @@ function serverMsg(r){
   if (r && r.code && i18nGet("server." + r.code) !== undefined) return t("server." + r.code, r.vars);
   return r && r.error != null ? String(r.error) : "";
 }
-const uiPromptLang = () => (I18N.langs[UI_LANG] || {}).prompts ? UI_LANG : "ru";
+// a course is never explained in itself: English learned with the English interface = Russian translations and prompts
+const uiPromptLang = () => (I18N.langs[UI_LANG] || {}).prompts && !(typeof CURRENT_COURSE === "string" && CURRENT_COURSE === UI_LANG) ? UI_LANG : "ru";
 // Я6: the language the lessons' translations are in = the language ChatGPT writes them in = the one of prompts/<ui>/ (a language with a
 // dictionary but no prompts yet works on Russian lessons; a pseudo-locale too). The lessons list, the site's own lessons and a new lesson (ntLang) use it.
 const uiNtLang = uiPromptLang;

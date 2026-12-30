@@ -217,7 +217,7 @@ function dictBuild(){
     e.when = e.phrases[0].when; e.n = e.phrases.length; e.problem = wsProblem(e.id); e.pinned = isPinned(e.id); e.seen = wsGet(e.id)[0];
     e.stage = e.problem ? "problem" : e.due ? "due" : e.learned ? "learned" : "learning";
     e.plain = plain(e.k); e.ntLow = e.nt.toLowerCase();
-    const sh = shows.get(e.k); e.disp = named.get(e.k) || (sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
+    const sh = shows.get(e.k); e.disp = named.get(e.k) || (capWord(e.k, e.nts.join(" / ") || e.nt) ? e.k.charAt(0).toUpperCase() + e.k.slice(1) : !(LANG.capital && homoOf(e.k)) && sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
   });
   famSync(out, allGloss);
   return out;

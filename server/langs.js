@@ -23,6 +23,16 @@ const LANGS = {
     flag: '🇵🇱',
     names: { ru: { lang: 'польский', langIns: 'польским' }, en: { lang: 'Polish', langIns: 'Polish' } },
   },
+  de: {
+    subWords: 'dass weil wenn als ob obwohl damit bevor nachdem während bis seit falls sodass deren dessen welcher welche welches wo wie warum'.split(' '),
+    flag: '🇩🇪',
+    names: { ru: { lang: 'немецкий', langIns: 'немецким' }, en: { lang: 'German', langIns: 'German' } },
+  },
+  en: {
+    subWords: 'that which who whom whose when while if because although though unless until before after since whether where why how as so'.split(' '),
+    flag: '🇬🇧',
+    names: { ru: { lang: 'английский', langIns: 'английским' }, en: { lang: 'English', langIns: 'English' } },
+  },
 };
 const langOf = course => LANGS[course] || LANGS.lt;
 // the vars of a push text about the course's language: {flag, lang, langIns} in the interface language ui (none → ru)

@@ -68,6 +68,8 @@ const tokens = s => s.split(/\s+/).map(w=>w.replace(/^[„"«“(]+|[.,!?;:…"�
 const norm = s => s.toLowerCase().replace(/[’‘ʼ`´]/g,"'").replace(/[.,!?;:…„"«»“”()\-–—]/g,"").replace(/\s+/g," ").trim();
 const plain = s => LANG.fold(norm(s));
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// a word that keeps its capital though it is not a name: a German noun («der Hund»), the English «I» (LANG.capital, js/langs/<code>.js)
+const capWord = (w, g) => !!LANG.capital && LANG.capital(norm(w), String(g || ""));
 function glossFor(s, w){
   const g = s.words||{};
   if (g[w]) return g[w];

@@ -81,8 +81,8 @@ function nameForms(){
   [...lessons, ...Object.values(lessonCache), ...Object.values(AT.packs), ...Object.values(reviewLessons), ...BUILTIN].forEach(P =>
     (P && P.sentences || []).forEach(s => Object.entries(s && s.words || {}).forEach(([w, tr]) => { if (DICT_NAME_MARK.test(String(tr))) names.add(norm(w)); })));
   Object.keys(SRS.deck).forEach(tg => dictWordShows(tg).forEach(({raw, initial}) => {
-    if (!initial) (/^\p{Lu}/u.test(raw) ? up : low).add(norm(raw)); }));
-  up.forEach(k => { if (!low.has(k)) names.add(k); });
+    if (!initial && !capWord(raw)) (/^\p{Lu}/u.test(raw) ? up : low).add(norm(raw)); }));
+  if (!LANG.nounCaps) up.forEach(k => { if (!low.has(k)) names.add(k); });
   return names;
 }
 /** the words of the scope in the order of training: [{k, tier, …}] */
