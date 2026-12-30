@@ -25,7 +25,7 @@ window.LANGS.pl = {
       f = cond[1];
     }
     const base = inf.replace(/ć$/, ""), soft = [base, base.replace(/i?e$/, "i"), base.replace(/e$/, "y")].includes(f);   // robi; myśli (myśleć); leży (leżeć)
-    if (f === "jest") return ["3s"];
+    if (f === "jest" || (f === "ma" && inf === "mieć")) return ["3s"];
     if (/ł[ae]m$/.test(f)) return ["1s"];
     if (/(ł[ae]|jeste)ś$/.test(f)) return ["2s"];
     if (/(li|ły)śmy$|my$/.test(f)) return ["1p"];
@@ -50,12 +50,13 @@ window.LANGS.pl = {
   // «3 л. ед. ч., соверш. вид» → «соверш. вид»: the person stands there in words. i18n-ignore: glosses of the lesson content (data)
   whoNotes: s => s.replace(/\d(-е)? ?л(\.|ицо)( ?(ед|мн)\. ?ч\.)?( будущего времени)?|(ед|мн)\. ?ч\.|(м|ж|ср)\. ?р\./g, (m, a, b, c, d, fut) => fut ? "буд. вр." : "")
     .split(",").map(x => x.trim()).filter(x => x && !/^(я|ты|он|она|оно|мы|вы|они)$/.test(x)).join(", "),
-  homo: {mają: [/май|may/i, "maj"], piec: [/печь|печк|stove|oven/i, "piec"], mam: [/мам|mums?|moms?|mothers?/i, "mama"]},   // look-alike forms, see js/langs/lt.js
+  homo: {mają: [/май[яею]|maja/i, "Maja"], maja: [/(^|[^а-яё])мая([^а-яё]|$)|(^|[^a-z])may([^a-z]|$)/i, "maj"],   // Mają: with Maja (a name) / they have
+    piec: [/печк|stove|oven/i, "piec"], je: [/(^|[^а-яё])их([^а-яё]|$)|them/i, "one"], mam: [/мам|mums?|moms?|mothers?/i, "mama"]},   // look-alike forms, see js/langs/lt.js
   letters: "ąćęłńóśźż",
   // ł has no combining mark (NFD leaves it alone): ł → l by hand
   fold: s => s.replace(/ł/g, "l").replace(/Ł/g, "L").normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
   vocabLevels: [["A1", 500], ["A2", 1000], ["B1", 2000], ["B2", 4000], ["C1", 8000], ["C2", 15000]],
-  subWords: "że który która które którzy którego której któremu którą którym których gdy kiedy jeśli jeżeli gdyby żeby aby bo ponieważ dlatego chociaż choć zanim dopóki czy".split(" "),
+  subWords: "że który która które którzy którego której któremu którą którym których gdy kiedy jeśli jeżeli gdyby żeby aby bo ponieważ dlatego chociaż choć zanim dopóki".split(" "),
   uiNames: {
     ru: {nom: "польский", nomCap: "Польский", prep: "польском", adv: "по-польски", pl: "польские", genPl: "польских"},
     en: {nom: "Polish", nomCap: "Polish"},
@@ -83,12 +84,14 @@ window.LANGS.pl = {
       lettersParen: "Польские буквы (ą ć ę ł ń ó ś ź ż) — всегда правильно.",
       typos: "Опечатки и пропущенные польские буквы (a вместо ą, l вместо ł, z вместо ż…)",
       split: "по запятой (или перед «i», «ale»)",
+      words: "Польский, «words»: у возвратного глагола перевод — у глагола, а у «się» — «-ся (nazywać się)»; у существительного — падеж и начальная форма: «кофе — вин. п. (kawa)».",
     },
     en: {
       letters: "The Polish letters ą ć ę ł ń ó ś ź ż are always correct.",
       lettersParen: "The Polish letters (ą ć ę ł ń ó ś ź ż) are always correct.",
       typos: "Typos and missing Polish letters (a instead of ą, l instead of ł, z instead of ż…)",
       split: "at a comma (or before «i», «ale»)",
+      words: "Polish, «words»: the translation of a reflexive verb stands at the verb, «się» is «oneself (nazywać się)»; a noun gets its case and base form: «coffee — accusative (kawa)».",
     },
   },
   promptExamples: (() => {
@@ -99,14 +102,14 @@ window.LANGS.pl = {
       {pl: "Gdzie są moje klucze?", ru: "Где мои ключи?", scene: "home", emoji: ["🤔", "🔑"],
         words: {Gdzie: "где", "są": "есть, находятся (być)", moje: "мои", klucze: "ключи — мн. ч. (klucz)"}},
       {pl: "Sąsiadka patrzy przez okno.", ru: "Соседка смотрит в окно.", scene: "home", emoji: ["👵", "🪟"], practice: false,
-        words: {"Sąsiadka": "соседка", patrzy: "смотрит (patrzeć)", przez: "через (+ вин. п.)", okno: "окно"}}];
+        words: {"Sąsiadka": "соседка", patrzy: "смотрит (patrzeć)", przez: "через (+ вин. п.)", okno: "окно — вин. п. (okno)"}}];
     const en = [
       {pl: "Jan wraca do domu późno wieczorem.", en: "Jan comes back home late in the evening.", scene: "night", emoji: ["👨", "🌙", "🏠"],
         words: {Jan: "Jan (name)", wraca: "comes back (wracać)", do: "to (+ genitive)", domu: "home — genitive (dom)", "późno": "late", wieczorem: "in the evening (wieczór)"}, note: "do domu — home: do + the genitive case"},
       {pl: "Gdzie są moje klucze?", en: "Where are my keys?", scene: "home", emoji: ["🤔", "🔑"],
         words: {Gdzie: "where", "są": "are (być)", moje: "my", klucze: "keys — plural (klucz)"}},
-      {pl: "Sąsiadka patrzy przez okno.", en: "The neighbour is looking out of the window.", scene: "home", emoji: ["👵", "🪟"], practice: false,
-        words: {"Sąsiadka": "neighbour (a woman)", patrzy: "looks (patrzeć)", przez: "through (+ accusative)", okno: "window"}}];
+      {pl: "Sąsiadka patrzy przez okno.", en: "The neighbor is looking out of the window.", scene: "home", emoji: ["👵", "🪟"], practice: false,
+        words: {"Sąsiadka": "neighbor (a woman)", patrzy: "looks (patrzeć)", przez: "through (+ accusative)", okno: "window — accusative (okno)"}}];
     const title = "📖 Klucze pod wycieraczką", bridgeTitle = "📖 Jan i kot", own = "Dzień dobry, mam na imię Paweł.";
     const make = (story, why, ownStory, cafe, home) => ({
       story: {title, level: "A2", story},

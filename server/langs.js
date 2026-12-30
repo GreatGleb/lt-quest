@@ -19,17 +19,17 @@ const LANGS = {
     names: { ru: { lang: 'норвежский', langIns: 'норвежским' }, en: { lang: 'Norwegian', langIns: 'Norwegian' } },
   },
   pl: {
-    subWords: 'że który która które którzy którego której któremu którą którym których gdy kiedy jeśli jeżeli gdyby żeby aby bo ponieważ dlatego chociaż choć zanim dopóki czy'.split(' '),
+    subWords: 'że który która które którzy którego której któremu którą którym których gdy kiedy jeśli jeżeli gdyby żeby aby bo ponieważ dlatego chociaż choć zanim dopóki'.split(' '),
     flag: '🇵🇱',
     names: { ru: { lang: 'польский', langIns: 'польским' }, en: { lang: 'Polish', langIns: 'Polish' } },
   },
   de: {
-    subWords: 'dass weil wenn als ob obwohl damit bevor nachdem während bis seit falls sodass deren dessen welcher welche welches wo wie warum'.split(' '),
+    subWords: 'dass weil wenn als ob obwohl damit bevor nachdem während bis seit falls sodass deren dessen welcher welche welches'.split(' '),
     flag: '🇩🇪',
     names: { ru: { lang: 'немецкий', langIns: 'немецким' }, en: { lang: 'German', langIns: 'German' } },
   },
   en: {
-    subWords: 'that which who whom whose when while if because although though unless until before after since whether where why how as so'.split(' '),
+    subWords: 'that which whom whose when while if because although though unless until before after since whether'.split(' '),
     flag: '🇬🇧',
     names: { ru: { lang: 'английский', langIns: 'английским' }, en: { lang: 'English', langIns: 'English' } },
   },

@@ -23,6 +23,7 @@ TEXT>>>
 - "scene" — strictly one of: cafe, forest, home, city, lake, shop, street, school, night, beach, work.
 - "emoji" — 2–4 emoji that together draw a picture for the phrase.
 - "words" — EVERY word of the phrase exactly in the form it has in "{{TG}}" (with the same capital letter, without punctuation). For case forms — the case and the base form, for verbs — the infinitive. The explanations are in English.
+- {{RULE_WORDS}}
 - "note" — optional: one short rule if the phrase has important grammar.
 - "practice": false — for long background phrases above my level: I only read them, no exercises. No more than a third.
 - Valid JSON: double quotes, no comments. Answer with this block only.
