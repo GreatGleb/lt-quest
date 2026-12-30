@@ -7,7 +7,7 @@ NT = {'ru': 'Russian', 'en': 'English'}
 SCENES = ['cafe', 'forest', 'home', 'city', 'lake', 'shop', 'street', 'school', 'night', 'beach', 'work']
 MAXW, MAXC = 20, 190        # different words / letters in one phrase (the site keeps ≤ 25 and ≤ 200)
 # the same words as tokens() in js/core.js: «e-mail» is one word
-words = lambda s: [w for w in (re.sub(r'^[„"«(]+|[.,!?;:…"»“)]+$', '', x) for x in s.split()) if any(c.isalnum() for c in w)]
+words = lambda s: [w for w in (re.sub(r'''^[„"«»“‚‘'(]+|[.,!?;:…"»«“”‘’')]+$''', '', x) for x in s.split()) if any(c.isalnum() for c in w)]
 def uniq(s):                # «Labai … labai» = one entry
     seen = {}
     for w in words(s): seen.setdefault(w.lower(), w)

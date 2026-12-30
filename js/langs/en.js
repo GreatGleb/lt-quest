@@ -21,7 +21,7 @@ window.LANGS.en = {
   translateCode: "en",
   sortLocale: "en",
   // «I» and its short forms, the days, languages: a capital, but not a name
-  capital: (w, g) => /^(i|i'(m|ll|ve|d)|(mon|tues|wednes|thurs|fri|satur|sun)day|january|february|april|june|july|august|september|october|november|december|english|american|british|russian|lithuanian|christmas)$/.test(w)
+  capital: (w, g) => /^(i|i'(m|ll|ve|d)|(mon|tues|wednes|thurs|fri|satur|sun)day|january|february|april|june|july|august|september|october|november|december|english|american|british|russian|lithuanian|ukrainian|french|spanish|italian|chinese|japanese|norwegian|european|christmas)$/.test(w)
     || (w === "march" && /март/i.test(g)) || (w === "may" && /(^|[^а-яё])ма[йяею]([^а-яё]|$)/i.test(g)) || (/^(polish|german)$/.test(w) && /польск|поляк|немец/i.test(g)),
   // i18n-ignore: glosses of the lesson content (data)
   homo: {
@@ -34,7 +34,9 @@ window.LANGS.en = {
     right: [/справа|направо|(^|[^а-яё])прав(ый|ая|ое|ые|ой|ого|ую|ом|ым|ых)([^а-яё]|$)/i, "right"],
   },   // look-alike forms, see js/langs/lt.js
   letters: "",
-  fold: s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/'/g, ""),
+  // dont ≈ don't («почти»), but its / it's, were / we're, well / we'll are different words
+  fold: s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[a-z]+(?:'[a-z]+)+/gi, w => /^(it's|we're|we'll|we'd|she'll|she'd|he'll|i'll|i'd)$/i.test(w) ? w : w.replace(/'/g, "")),
   vocabLevels: [["A1", 500], ["A2", 1000], ["B1", 2000], ["B2", 4000], ["C1", 8000], ["C2", 15000]],
   subWords: "that which whom whose when while if because although though unless until before after since whether".split(" "),
   uiNames: {
@@ -42,7 +44,7 @@ window.LANGS.en = {
     en: {nom: "English", nomCap: "English"},
   },
   wordForms: ["go", "went"],
-  stopWords: "i you he she it we they me him her us them my your his its our their mine yours a an the and or but if that this these those not no yes who what where when why how here there is are am was were be been being do does did dont doesnt didnt have has had will would can could cant wont im youre hes shes its were theyre ive isnt arent wasnt werent thats whats theres lets youve weve theyve to of in on at for from with by about into over under up down out off as so too also just only very then now than some any all".split(" "),
+  stopWords: "i you he she it we they me him her us them my your his its our their mine yours a an the and or but if that this these those not no yes who what where when why how here there is are am was were be been being do does did dont doesnt didnt have has had will would can could cant wont im youre hes shes theyre isnt arent wasnt werent thats whats theres lets youve weve theyve to of in on at for from with by about into over under up down out off as so too also just only very then now than some any all ive it's we're we'll we'd she'll she'd he'll i'll i'd".split(" "),
   commonWords: "is am are I you he she we they not yes very where what when why here there now today tomorrow always often home well bad want have go see know live work eat drink coffee tea water bread milk house city street school friend mom dad child dog cat book night evening big small good nice new old with without in on and but".split(" "),
   favicon: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 30'><path d='M0 0h60v30H0z' fill='%23012169'/><path d='M0 0l60 30M60 0L0 30' stroke='%23fff' stroke-width='6'/><path d='M0 0l60 30M60 0L0 30' stroke='%23c8102e' stroke-width='2.5'/><path d='M30 0v30M0 15h60' stroke='%23fff' stroke-width='10'/><path d='M30 0v30M0 15h60' stroke='%23c8102e' stroke-width='6'/></svg>",
   hello: "Hi!",

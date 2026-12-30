@@ -79,7 +79,7 @@ const wordsDone = new Set();           // words trained in this circle of the ru
 function nameForms(){
   const names = new Set(), up = new Set(), low = new Set();
   [...lessons, ...Object.values(lessonCache), ...Object.values(AT.packs), ...Object.values(reviewLessons), ...BUILTIN].forEach(P =>
-    (P && P.sentences || []).forEach(s => Object.entries(s && s.words || {}).forEach(([w, tr]) => { if (DICT_NAME_MARK.test(String(tr))) names.add(norm(w)); })));
+    (P && P.sentences || []).forEach(s => Object.entries(s && s.words || {}).forEach(([w, tr]) => { if (DICT_NAME_MARK.test(String(tr))) names.add(senseBy(norm(w), tr)); })));
   Object.keys(SRS.deck).forEach(tg => dictWordShows(tg).forEach(({raw, initial}) => {
     if (!initial && !capWord(raw)) (/^\p{Lu}/u.test(raw) ? up : low).add(norm(raw)); }));
   if (!LANG.nounCaps) up.forEach(k => { if (!low.has(k)) names.add(k); });
@@ -90,7 +90,7 @@ function wordOrder(scope){
   const today = SRS.dayKey(), due = dueWords().due, names = nameForms(), out = [];
   wordStats().forEach((x, k) => {
     if (scope && !scope.has(k)) return;
-    const a = wsGet(k), name = names.has(senseWord(k)), easy = x.known || name, now = x.last === today, rare = x.ph <= WORDS_RARE;
+    const a = wsGet(k), name = names.has(k), easy = x.known || name, now = x.last === today, rare = x.ph <= WORDS_RARE;
     const tier = (wsProblem(k) && !(easy && wsOld(a))) || wsUnproven(a) ? 1
       : a[1] && !easy && !now && wsStreak(a) < WORDS_FIXED ? 2
       : due.has(k) && !name && (rare || !easy) ? 3

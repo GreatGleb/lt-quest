@@ -30,7 +30,7 @@ window.LANGS.de = {
     ihnen: [/(^|[^а-яё])(вам|вами|вас)([^а-яё]|$)|(^|[^a-z])you([^a-z]|$)/i, "Sie"],
     morgen: [/завтра(?!к)|tomorrow/i, "morgen"],                                          // der Morgen / morgen
     essen: [/(^|[^а-яё])(есть|едят|едим|кушать)([^а-яё]|$)|to eat|eats?([^a-z]|$)/i, "essen"],   // das Essen / essen
-    weg: [/прочь|нет на месте|пропал|исчез|уш[её]л|ушл|уехал|gone|away/i, "weg"],                    // der Weg / weg
+    weg: [/прочь|нет на месте|(^|[^а-яё])нет([^а-яё]|$)|пропал|исчез|уш[её]л|ушл|уехал|gone|away/i, "weg"],                    // der Weg / weg
   },   // look-alike forms, see js/langs/lt.js
   letters: "äöüß",
   fold: s => s.replace(/ß/g, "ss").replace(/ẞ/g, "SS").normalize("NFD").replace(/[\u0300-\u036f]/g, ""),

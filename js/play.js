@@ -289,7 +289,7 @@ function answeredHTML(step, a){
       if (n < 0) return null;
       const v = (vals[n] || "").trim(), w = words[k];
       const c = norm(v) === norm(w) ? (a.hint ? "meh" : "ok") : v && plain(v) === plain(w) ? "meh" : "bad";
-      return `<span class="av-gap ${c}">${v ? esc(v) : "—"}</span>${esc((part.match(/[.,!?;:…"»“”)]+$/) || [""])[0])}`;
+      return `<span class="av-gap ${c}">${v ? esc(v) : "—"}</span>${esc((part.match(/[.,!?;:…"»«“”‘’')]+$/) || [""])[0])}`;
     })}</div>${got === "" ? dunno : ""}`;
   }
   const text = got == null ? (a.res === "ok" ? s.tg : "") : got;

@@ -82,7 +82,7 @@ applyRead();
 // word's status (⚠️ / 🔁 / ✓ / 🎓 / 🌱 / 🆕), the phrase with the word marked + its translation, and 🔊 / 🐢 / 🔊 фраза.
 function markWordIn(tg, k){
   return tg.split(/(\s+)/).map(part => {
-    const w = part.replace(/^[„"«“(]+|[.,!?;:…"»“”)]+$/g, "");
+    const w = part.replace(/^[„"«»“‚‘'(]+|[.,!?;:…"»«“”‘’')]+$/g, "");
     return w && norm(w) === k ? esc(part).replace(esc(w), `<mark>${esc(w)}</mark>`) : esc(part);
   }).join("");
 }

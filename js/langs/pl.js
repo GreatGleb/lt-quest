@@ -11,12 +11,12 @@ window.LANGS.pl = {
   translateCode: "pl",
   sortLocale: "pl",
   // robi → ["3s"], robią → ["3p"], robiłem → ["1s"], był → ["pm"] (he), byli → ["pp"]. Not sure → [] (nothing is shown).
-  verbInf: "(?:ć|móc|piec|biec|strzec)",
+  verbInf: "(?:ć|óc|iec|zec)",
   verbWho(form, inf, gloss){
     const g = String(gloss || "").toLowerCase();
     // i18n-ignore: glosses of the lesson content (data)
     if (form === inf || /падеж|[а-яё]\. ?п\.|причаст|частиц|существ|participle|particle|noun/.test(g) || /^(пожалуйста|спасибо|добро пожаловать)/.test(g)) return [];
-    if (!/(ć|móc|piec|biec|strzec)$/.test(inf) || /(ość|zęść|reść|wieść|pięść|sześć|pięć|sięć|ześć|amięć|chęć)$|^(sieć|nić|płeć|śmierć|ćwierć)$/.test(inf)) return [];   // nouns and numbers in -ć
+    if (!/(ć|móc|biec|strzec)$|^(u|za|wy|przy|o)?piec$/.test(inf) || /(ość|zęść|reść|wieść|pięść|sześć|pięć|sięć|ześć|amięć|chęć)$|^(sieć|nić|płeć|śmierć|ćwierć)$/.test(inf)) return [];   // nouns and numbers in -ć
     if (/^(padać|świtać|grzmieć)$/.test(inf) && /дожд|снег|свет|грем|rain|snow|dawn|thunder/.test(g)) return [];   // pada: nobody does it. i18n-ignore: glosses (data)
     let f = form;
     const cond = f.match(/^(.+(?:ł|ła|ło|li|ły))by(m|ś|śmy|ście)?$/);                                        // chciałbym, mógłbyś, byłby
