@@ -1699,9 +1699,9 @@ body[data-screen="play"] .wrap{overflow-x:clip}
 .tz-ill-moose{display:none}
 :root[data-course=nb] .tz-ill-moose{display:block}
 :root[data-course=nb] .tz-ill-bag{display:none}
-/* pl — the dragon (Smok w łazience, «W łazience jest smok!») */
-.tz-ill-dragon{display:none}
-:root[data-course=pl] .tz-ill-dragon{display:block}
+/* pl — the folk rooster of the Łowicz paper cut-outs (Kogut na balkonie, «Na balkonie jest kogut!») */
+.tz-ill-rooster{display:none}
+:root[data-course=pl] .tz-ill-rooster{display:block}
 :root[data-course=pl] .tz-ill-bag{display:none}
 
 /* Я9: the course chips of the start screen (js/langpick.js renderStartCourses) */

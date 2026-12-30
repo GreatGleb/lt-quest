@@ -71,8 +71,8 @@ window.LANGS.pl = {
   hello: "Cześć!",
   sample: "Dziadek już pije kawę.",
   praise: {ok: ["Dobrze! ✅", "Super! 🎉", "Brawo! 💪", "Bardzo dobrze! ⭐"], bad: "Nie do końca… 😅", done: ["Super!", "Dobrze!", "Jeszcze raz!"]},
-  teaser: {pre: "W łazience jest ", word: "smok", post: "!",     // the hook of chapter 1 «Smok w łazience»
-    gloss: {ru: "дракон", en: "a dragon"}, tr: {ru: "В ванной дракон!", en: "There's a dragon in the bathroom!"}},
+  teaser: {pre: "Na balkonie jest ", word: "kogut", post: "!",     // the hook of chapter 1 «Kogut na balkonie»
+    gloss: {ru: "петух", en: "a rooster"}, tr: {ru: "На балконе петух!", en: "There's a rooster on the balcony!"}},
   promptNames: {
     ru: {nom: "польский", gen: "польского", nomCap: "Польский"},
     en: {nom: "Polish", gen: "Polish", nomCap: "Polish"},
