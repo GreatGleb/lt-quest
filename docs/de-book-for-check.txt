@@ -1,0 +1,659 @@
+===== Книга «Tim und der Gartenzwerg» (немецкий, A1) — часть 1/5 =====
+
+## Глава 1. 🧙 Der Gartenzwerg ist weg!
+
+### Урок de-zwerg-1 — 🧙 Der Gartenzwerg ist weg! · Урок 1/3
+1. DE: Tim kommt aus Vilnius.
+   RU: Тим родом из Вильнюса.
+   слова: Tim = Тим (имя); kommt = родом, происходит (kommen); aus = из (+ дат. п.); Vilnius = Вильнюс (название; город в Литве)
+   заметка: kommen aus + город или страна — «быть родом из». Ich komme aus… — так говорят о себе при знакомстве.
+2. DE: Jetzt wohnt er in Gräfenroda.
+   RU: Теперь он живёт в Грефенроде.
+   слова: Jetzt = теперь, сейчас; wohnt = живёт (wohnen); er = он; in = в (+ дат. п.: где?); Gräfenroda = Грефенрода (название; городок в Тюрингии)
+   заметка: В обычном утверждении глагол стоит на втором месте: Er wohnt… → Jetzt wohnt er…
+3. DE: Der Ort ist klein, aber berühmt.
+   RU: Городок маленький, но знаменитый.
+   слова: Der = (опред. артикль, муж. р.); Ort = городок, населённый пункт (der Ort); ist = есть, является (sein); klein = маленький; aber = но; berühmt = знаменитый
+   заметка: По-русски «городок маленький», а по-немецки нужен глагол-связка ist: Der Ort ist klein.
+4. DE: Von hier kommen die Gartenzwerge!
+   RU: Отсюда родом садовые гномы!
+   слова: Von = из, от (+ дат. п.); hier = здесь; kommen = родом, происходят (kommen); die = (опред. артикль, мн. ч.); Gartenzwerge = садовые гномы — мн. ч. (der Gartenzwerg)
+   заметка: Грефенрода и правда известна как родина садовых гномов. der Garten (сад) + der Zwerg (гном) = der Gartenzwerg.
+5. DE: „Guten Morgen! Ich heiße Krause“, sagt die Nachbarin.
+   RU: «Доброе утро! Меня зовут Краузе», — говорит соседка.
+   слова: Guten = доброе — вин. п. (gut); Morgen = утро — вин. п. (der Morgen); Ich = я; heiße = зовусь (heißen); Krause = Краузе (имя; фамилия); sagt = говорит (sagen); die = (опред. артикль, ж. р.); Nachbarin = соседка (die Nachbarin)
+   заметка: Все существительные пишутся с большой буквы, не только имена: der Morgen, die Nachbarin.
+6. DE: „Und ich heiße Tim“, sagt er.
+   RU: «А меня зовут Тим», — говорит он.
+   слова: Und = и, а; ich = я; heiße = зовусь (heißen); Tim = Тим (имя); sagt = говорит (sagen); er = он
+   заметка: Ich heiße… — «меня зовут…» (букв. «я зовусь»), поэтому ich, а не mich.
+7. DE: Frau Krause hat einen Garten und viele Blumen.
+   RU: У фрау Краузе есть сад и много цветов.
+   слова: Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия); hat = имеет (haben); einen = (неопред. артикль, муж. р., вин. п.); Garten = сад — вин. п. (der Garten); und = и; viele = много, многие (viel); Blumen = цветы — мн. ч., вин. п. (die Blume)
+   заметка: «У меня есть» — это haben + винительный падеж: ein Garten → sie hat einen Garten.
+8. DE: „Das ist Otto. Er arbeitet hier“, sagt sie.
+   RU: «Это Отто. Он работает здесь», — говорит она.
+   слова: Das = это; ist = есть, является (sein); Otto = Отто (имя); Er = он; arbeitet = работает (arbeiten); hier = здесь; sagt = говорит (sagen); sie = она
+9. DE: Otto ist ein Gartenzwerg mit einer roten Mütze.
+   RU: Отто — садовый гном в красном колпаке.
+   слова: Otto = Отто (имя); ist = есть, является (sein); ein = (неопред. артикль, муж. р.); Gartenzwerg = садовый гном (der Gartenzwerg); mit = с (+ дат. п.); einer = (неопред. артикль, ж. р., дат. п.); roten = красной — дат. п. (rot); Mütze = шапкой, колпаком — дат. п. (die Mütze)
+   заметка: После mit всегда дательный падеж: eine Mütze → mit einer Mütze. По-русски «в колпаке», по-немецки «с колпаком».
+10. DE: „Er ist klein, aber er sieht alles“, sagt Frau Krause.
+   RU: «Он маленький, но он видит всё», — говорит фрау Краузе.
+   слова: Er = он; ist = есть, является (sein); klein = маленький; aber = но; er = он; sieht = видит (sehen); alles = всё; sagt = говорит (sagen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия)
+   заметка: sehen меняет гласную: ich sehe, но er sieht.
+11. DE: In der Nacht hört Tim Schritte im Garten.
+   RU: Ночью Тим слышит шаги в саду.
+   слова: In = в (+ дат. п.: где?); der = (опред. артикль, ж. р., дат. п.); Nacht = ночью — дат. п. (die Nacht); hört = слышит (hören); Tim = Тим (имя); Schritte = шаги — мн. ч., вин. п. (der Schritt); im = в (in dem); Garten = саду — дат. п. (der Garten)
+   заметка: in der Nacht — «ночью», am Morgen — «утром», am Abend — «вечером».
+
+### Урок de-zwerg-2 — 🧙 Der Gartenzwerg ist weg! · Урок 2/3
+1. DE: Am Morgen klopft Frau Krause an die Tür.
+   RU: Утром фрау Краузе стучит в дверь.
+   слова: Am = (о времени: когда?; an dem); Morgen = утром — дат. п. (der Morgen); klopft = стучит (klopfen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия); an = в, к (+ вин. п.: куда?); die = (опред. артикль, ж. р., вин. п.); Tür = дверь — вин. п. (die Tür)
+2. DE: „Hilfe, Tim! Hilfe!“, ruft sie.
+   RU: «Помогите, Тим! Помогите!» — кричит она.
+   слова: Hilfe = помощь; «помогите!» (die Hilfe); Tim = Тим (имя); ruft = кричит, зовёт (rufen); sie = она
+   заметка: На помощь зовут существительным: Hilfe! (букв. «помощь!»).
+3. DE: „Was ist los?“, fragt Tim.
+   RU: «Что случилось?» — спрашивает Тим.
+   слова: Was = что; ist = есть, является (sein); los = (was ist los? — что случилось?); fragt = спрашивает (fragen); Tim = Тим (имя)
+   заметка: Was ist los? — готовая фраза: «Что случилось?»
+4. DE: Der Gartenzwerg ist weg!
+   RU: Садовый гном пропал!
+   слова: Der = (опред. артикль, муж. р.); Gartenzwerg = садовый гном (der Gartenzwerg); ist = есть, является (sein); weg = нет на месте, пропал
+   заметка: weg sein — «пропасть, уйти, не быть на месте»: Er ist weg! А der Weg с большой буквы — «дорога, путь».
+5. DE: Tim geht in den Garten.
+   RU: Тим идёт в сад.
+   слова: Tim = Тим (имя); geht = идёт (gehen); in = в (+ вин. п.: куда?); den = (опред. артикль, муж. р., вин. п.); Garten = сад — вин. п. (der Garten)
+   заметка: Куда? — in + винительный: in den Garten. Где? — in + дательный: im Garten.
+6. DE: Die Blumen sind da, aber Otto ist nicht da.
+   RU: Цветы на месте, но Отто нет на месте.
+   слова: Die = (опред. артикль, мн. ч.); Blumen = цветы — мн. ч. (die Blume); sind = есть, являются (sein); da = на месте, тут; aber = но; Otto = Отто (имя); ist = есть, является (sein); nicht = не
+   заметка: da sein — «быть на месте». Противоположное — weg sein.
+7. DE: „Vielleicht schläft er noch“, sagt Tim.
+   RU: «Может быть, он ещё спит», — говорит Тим.
+   слова: Vielleicht = может быть; schläft = спит (schlafen); er = он; noch = ещё; sagt = говорит (sagen); Tim = Тим (имя)
+   заметка: schlafen: ich schlafe, но er schläft. Если фраза начинается с vielleicht, сразу за ним идёт глагол.
+8. DE: „Otto schläft nie!“, ruft Frau Krause.
+   RU: «Отто никогда не спит!» — кричит фрау Краузе.
+   слова: Otto = Отто (имя); schläft = спит (schlafen); nie = никогда (не); ruft = кричит, зовёт (rufen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия)
+   заметка: В немецком одно отрицание: nie уже значит «никогда не», второе nicht не нужно.
+9. DE: Auf dem Tisch liegt ein Zettel.
+   RU: На столе лежит записка.
+   слова: Auf = на (+ дат. п.: где?); dem = (опред. артикль, муж. р., дат. п.); Tisch = столе — дат. п. (der Tisch); liegt = лежит (liegen); ein = (неопред. артикль, муж. р.); Zettel = записка (der Zettel)
+10. DE: Dort steht: „Ich brauche Urlaub. Dein Otto“.
+   RU: Там написано: «Мне нужен отпуск. Твой Отто».
+   слова: Dort = там; steht = написано; стоит (stehen); Ich = я; brauche = нуждаюсь (brauchen); Urlaub = отпуск — вин. п. (der Urlaub); Dein = твой; Otto = Отто (имя)
+   заметка: О тексте говорят stehen: Dort steht… — «там написано…».
+11. DE: „Ein Zwerg macht Urlaub?“, fragt Tim.
+   RU: «Гном уходит в отпуск?» — спрашивает Тим.
+   слова: Ein = (неопред. артикль, муж. р.); Zwerg = гном (der Zwerg); macht = делает (machen); Urlaub = отпуск — вин. п. (der Urlaub); fragt = спрашивает (fragen); Tim = Тим (имя)
+   заметка: Urlaub machen — «быть в отпуске, отдыхать» (букв. «делать отпуск»).
+
+### Урок de-zwerg-3 — 🧙 Der Gartenzwerg ist weg! · Урок 3/3
+1. DE: Eine Woche später kommt eine Karte.
+   RU: Неделю спустя приходит открытка.
+   слова: Eine = одну — вин. п. (ein); Woche = неделю — вин. п. (die Woche); später = позже (spät); kommt = приходит, приезжает (kommen); eine = (неопред. артикль, ж. р.); Karte = открытка (die Karte)
+   заметка: die Karte — не только «карта», но и «открытка», и «билет».
+2. DE: „Frau Krause, eine Karte aus Hamburg!“, ruft Tim.
+   RU: «Фрау Краузе, открытка из Гамбурга!» — кричит Тим.
+   слова: Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия); eine = (неопред. артикль, ж. р.); Karte = открытка (die Karte); aus = из (+ дат. п.); Hamburg = Гамбург (название; город); ruft = кричит, зовёт (rufen); Tim = Тим (имя)
+3. DE: Auf dem Foto steht Otto am Hafen.
+   RU: На фото Отто стоит в порту.
+   слова: Auf = на (+ дат. п.: где?); dem = (опред. артикль, ср. р., дат. п.); Foto = фото, снимке — дат. п. (das Foto); steht = стоит (stehen); Otto = Отто (имя); am = у, на (an dem); Hafen = порту — дат. п. (der Hafen)
+   заметка: Гамбург — самый большой порт Германии. am = an dem.
+4. DE: Er hat eine Sonnenbrille und einen Koffer.
+   RU: У него солнечные очки и чемодан.
+   слова: Er = он; hat = имеет (haben); eine = (неопред. артикль, ж. р., вин. п.); Sonnenbrille = солнечные очки — вин. п. (die Sonnenbrille); und = и; einen = (неопред. артикль, муж. р., вин. п.); Koffer = чемодан — вин. п. (der Koffer)
+   заметка: «Очки» в немецком — единственное число: die Brille. die Sonne (солнце) + die Brille = die Sonnenbrille.
+5. DE: „Liebe Grüße aus Hamburg! Hier ist es schön.“
+   RU: «Сердечный привет из Гамбурга! Здесь хорошо».
+   слова: Liebe = сердечные, милые — мн. ч. (lieb); Grüße = приветы — мн. ч. (der Gruß); aus = из (+ дат. п.); Hamburg = Гамбург (название; город); Hier = здесь; ist = есть, является (sein); es = это; (формальное подлежащее); schön = красиво, хорошо
+   заметка: Liebe Grüße — самый обычный тёплый привет в открытках и сообщениях.
+6. DE: „Der Fisch ist gut, aber der Wind ist kalt.“
+   RU: «Рыба вкусная, но ветер холодный».
+   слова: Der = (опред. артикль, муж. р.); Fisch = рыба (der Fisch); ist = есть, является (sein); gut = хороший, вкусный; aber = но; der = (опред. артикль, муж. р.); Wind = ветер (der Wind); kalt = холодный
+   заметка: Род часто не совпадает с русским: der Fisch — мужской, «рыба» — женский. Учите слово вместе с артиклем.
+7. DE: „Vergiss die Blumen nicht! Dein Otto“
+   RU: «Не забудь про цветы! Твой Отто»
+   слова: Vergiss = забудь — приказ (vergessen); die = (опред. артикль, мн. ч., вин. п.); Blumen = цветы — мн. ч., вин. п. (die Blume); nicht = не; Dein = твой; Otto = Отто (имя)
+   заметка: В этой просьбе nicht стоит в конце: Vergiss die Blumen nicht!
+8. DE: „Er macht Urlaub, und ich arbeite!“, sagt Frau Krause.
+   RU: «Он отдыхает, а я работаю!» — говорит фрау Краузе.
+   слова: Er = он; macht = делает (machen); Urlaub = отпуск — вин. п. (der Urlaub); und = и, а; ich = я; arbeite = работаю (arbeiten); sagt = говорит (sagen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия)
+9. DE: „Er reist viel, wie meine Enkelin.“
+   RU: «Он много путешествует, как моя внучка».
+   слова: Er = он; reist = путешествует (reisen); viel = много; wie = как; meine = моя (mein); Enkelin = внучка (die Enkelin)
+   заметка: der Enkel — «внук», die Enkelin — «внучка». Так же: der Nachbar — die Nachbarin.
+10. DE: „Aber wer macht die Fotos?“, fragt Tim.
+   RU: «Но кто делает фотографии?» — спрашивает Тим.
+   слова: Aber = но; wer = кто; macht = делает (machen); die = (опред. артикль, мн. ч., вин. п.); Fotos = фотографии — мн. ч., вин. п. (das Foto); fragt = спрашивает (fragen); Tim = Тим (имя)
+11. DE: „Otto hat einen Helfer. Ich finde ihn!“
+   RU: «У Отто есть помощник. Я найду его!»
+   слова: Otto = Отто (имя); hat = имеет (haben); einen = (неопред. артикль, муж. р., вин. п.); Helfer = помощника — вин. п. (der Helfer); Ich = я; finde = найду, нахожу (finden); ihn = его (er)
+   заметка: О близком будущем часто говорят в настоящем времени: Ich finde ihn! — «Я его найду!»
+
+===== конец части 1/5 =====
+
+
+===== Книга «Tim und der Gartenzwerg» (немецкий, A1) — часть 2/5 =====
+
+## Глава 2. 🥖 Brötchen am Morgen
+
+### Урок de-broetchen-1 — 🥖 Brötchen am Morgen · Урок 1/3
+1. DE: Um sechs Uhr ist Tim schon wach.
+   RU: В шесть часов Тим уже не спит.
+   слова: Um = в — о времени по часам; sechs = шесть; Uhr = час — о времени (die Uhr); ist = есть, является (sein); Tim = Тим (имя); schon = уже; wach = бодрствующий, не спит
+   заметка: Um sechs Uhr — «в шесть часов»: слово Uhr здесь не меняется.
+2. DE: Er hat Hunger, aber der Kühlschrank ist leer.
+   RU: Он голоден, но холодильник пуст.
+   слова: Er = он; hat = имеет (haben); Hunger = голод — вин. п. (der Hunger); aber = но; der = (опред. артикль, муж. р.); Kühlschrank = холодильник (der Kühlschrank); ist = есть, является (sein); leer = пустой
+   заметка: Hunger haben — «хотеть есть» (букв. «иметь голод»): Ich habe Hunger.
+3. DE: In der Bäckerei ist es warm.
+   RU: В пекарне тепло.
+   слова: In = в (+ дат. п.: где?); der = (опред. артикль, ж. р., дат. п.); Bäckerei = пекарне — дат. п. (die Bäckerei); ist = есть, является (sein); es = это; (формальное подлежащее); warm = тепло
+   заметка: es ist warm — «тепло». Подлежащего нет, поэтому нужно es.
+4. DE: „Guten Morgen! Was möchten Sie?“, fragt der Bäcker.
+   RU: «Доброе утро! Что вы желаете?» — спрашивает пекарь.
+   слова: Guten = доброе — вин. п. (gut); Morgen = утро — вин. п. (der Morgen); Was = что; möchten = хотели бы (mögen); Sie = Вы (вежливое); fragt = спрашивает (fragen); der = (опред. артикль, муж. р.); Bäcker = пекарь (der Bäcker)
+   заметка: Sie с большой буквы — вежливое «Вы», sie с маленькой — «она» или «они».
+5. DE: „Ich möchte zwei Brötchen, bitte“, sagt Tim.
+   RU: «Я бы хотел две булочки, пожалуйста», — говорит Тим.
+   слова: Ich = я; möchte = хотел бы (mögen); zwei = два, две; Brötchen = булочки — мн. ч., вин. п. (das Brötchen); bitte = пожалуйста; sagt = говорит (sagen); Tim = Тим (имя)
+   заметка: Ich möchte… — вежливо: «я бы хотел…». das Brötchen — «хлебушек», от das Brot; слова на -chen всегда среднего рода.
+6. DE: „Möchten Sie noch etwas?“
+   RU: «Хотите ещё что-нибудь?»
+   слова: Möchten = хотели бы (mögen); Sie = Вы (вежливое); noch = ещё; etwas = что-нибудь
+7. DE: „Nein, danke. Das ist alles.“
+   RU: «Нет, спасибо. Это всё».
+   слова: Nein = нет; danke = спасибо; Das = это; ist = есть, является (sein); alles = всё
+8. DE: „Das macht einen Euro. Ich heiße Becker.“
+   RU: «С вас один евро. Меня зовут Беккер».
+   слова: Das = это; macht = составляет, делает (machen); einen = один — муж. р., вин. п. (ein); Euro = евро — вин. п. (der Euro); Ich = я; heiße = зовусь (heißen); Becker = Беккер (имя; фамилия)
+   заметка: Das macht… — так в магазине называют сумму.
+9. DE: „Der Bäcker heißt Becker!“, lacht Tim.
+   RU: «Пекаря зовут Беккер!» — смеётся Тим.
+   слова: Der = (опред. артикль, муж. р.); Bäcker = пекарь (der Bäcker); heißt = зовётся (heißen); Becker = Беккер (имя; фамилия); lacht = смеётся (lachen); Tim = Тим (имя)
+   заметка: Bäcker и Becker звучат одинаково. Фамилия Becker и правда произошла от профессии пекаря.
+10. DE: Dann sieht er die Tüte an.
+   RU: Потом он смотрит на пакет.
+   слова: Dann = потом; sieht = смотрит (ansehen); er = он; die = (опред. артикль, ж. р., вин. п.); Tüte = пакет — вин. п. (die Tüte); an = приставка (ansehen)
+   заметка: ansehen — «смотреть на». Приставка an отделяется и уходит в конец: er sieht … an.
+11. DE: Auf der Tüte ist ein Zwerg mit Koffer!
+   RU: На пакете гном с чемоданом!
+   слова: Auf = на (+ дат. п.: где?); der = (опред. артикль, ж. р., дат. п.); Tüte = пакете — дат. п. (die Tüte); ist = есть, является (sein); ein = (неопред. артикль, муж. р.); Zwerg = гном (der Zwerg); mit = с (+ дат. п.); Koffer = чемоданом — дат. п. (der Koffer)
+
+### Урок de-broetchen-2 — 🥖 Brötchen am Morgen · Урок 2/3
+1. DE: Tim zeigt Frau Krause die Tüte.
+   RU: Тим показывает фрау Краузе пакет.
+   слова: Tim = Тим (имя); zeigt = показывает (zeigen); Frau = фрау, госпоже — дат. п. (die Frau); Krause = Краузе (имя; фамилия); die = (опред. артикль, ж. р., вин. п.); Tüte = пакет — вин. п. (die Tüte)
+   заметка: Сначала кому, потом что: Tim zeigt Frau Krause die Tüte.
+2. DE: „Das ist Otto! Das ist seine Mütze!“
+   RU: «Это Отто! Это его колпак!»
+   слова: Das = это; ist = есть, является (sein); Otto = Отто (имя); seine = его (о нём; sein); Mütze = шапка, колпак (die Mütze)
+   заметка: sein или seine зависит от рода вещи: sein Koffer (der), seine Mütze (die).
+3. DE: Unter dem Bild steht: „Guten Appetit! Dein Otto“.
+   RU: Под рисунком написано: «Приятного аппетита! Твой Отто».
+   слова: Unter = под (+ дат. п.: где?); dem = (опред. артикль, ср. р., дат. п.); Bild = рисунком — дат. п. (das Bild); steht = написано; стоит (stehen); Guten = хороший — вин. п. (gut); Appetit = аппетит — вин. п. (der Appetit); Dein = твой; Otto = Отто (имя)
+   заметка: Guten Appetit! говорят перед едой. Ответ — Danke, gleichfalls! («Спасибо, и вам!»).
+4. DE: Tim läuft schnell in die Bäckerei.
+   RU: Тим быстро бежит в пекарню.
+   слова: Tim = Тим (имя); läuft = бежит (laufen); schnell = быстро; in = в (+ вин. п.: куда?); die = (опред. артикль, ж. р., вин. п.); Bäckerei = пекарню — вин. п. (die Bäckerei)
+   заметка: Куда? — in die Bäckerei. Где? — in der Bäckerei.
+5. DE: „Woher kommt das Bild?“, fragt er.
+   RU: «Откуда этот рисунок?» — спрашивает он.
+   слова: Woher = откуда; kommt = происходит, берётся (kommen); das = (опред. артикль, ср. р.); Bild = рисунок, картинка (das Bild); fragt = спрашивает (fragen); er = он
+6. DE: „Welches Bild?“, fragt Herr Becker.
+   RU: «Какой рисунок?» — спрашивает господин Беккер.
+   слова: Welches = какой, который — ср. р. (welcher); Bild = рисунок, картинка (das Bild); fragt = спрашивает (fragen); Herr = господин (der Herr); Becker = Беккер (имя; фамилия)
+7. DE: „Ich backe nur Brot. Ich weiß nichts.“
+   RU: «Я только пеку хлеб. Я ничего не знаю».
+   слова: Ich = я; backe = пеку (backen); nur = только; Brot = хлеб — вин. п. (das Brot); weiß = знаю (wissen); nichts = ничего (не)
+   заметка: Снова одно отрицание: Ich weiß nichts — «я ничего не знаю».
+8. DE: Aber sein Gesicht ist rot wie Ottos Mütze.
+   RU: Но его лицо красное, как колпак Отто.
+   слова: Aber = но; sein = его (о нём); Gesicht = лицо (das Gesicht); ist = есть, является (sein); rot = красный; wie = как; Ottos = Отто — чей? (имя; Otto); Mütze = шапка, колпак (die Mütze)
+   заметка: Чей? — имя + s без апострофа: Ottos Mütze, Tims Zug.
+9. DE: Da kommt eine Frau in die Bäckerei.
+   RU: Тут в пекарню приходит женщина.
+   слова: Da = тут, вдруг; kommt = приходит, приезжает (kommen); eine = (неопред. артикль, ж. р.); Frau = женщина (die Frau); in = в (+ вин. п.: куда?); die = (опред. артикль, ж. р., вин. п.); Bäckerei = пекарню — вин. п. (die Bäckerei)
+10. DE: Sie hat eine blaue Jacke und einen großen Rucksack.
+   RU: У неё синяя куртка и большой рюкзак.
+   слова: Sie = она; hat = имеет (haben); eine = (неопред. артикль, ж. р., вин. п.); blaue = синюю — вин. п. (blau); Jacke = куртку — вин. п. (die Jacke); und = и; einen = (неопред. артикль, муж. р., вин. п.); großen = большой — вин. п. (groß); Rucksack = рюкзак — вин. п. (der Rucksack)
+   заметка: Русское слово «рюкзак» пришло из немецкого: der Rücken (спина) + der Sack (мешок).
+11. DE: „Ein Brötchen für mich und eins für meinen Freund!“
+   RU: «Одну булочку для меня и одну для моего друга!»
+   слова: Ein = одно — ср. р., вин. п. (ein); Brötchen = булочку — вин. п. (das Brötchen); für = для, за (+ вин. п.); mich = меня (ich); und = и; eins = одно (ein); meinen = моего — вин. п. (mein); Freund = друга — вин. п. (der Freund)
+   заметка: Перед существительным — ein Brötchen, а без него — eins.
+
+### Урок de-broetchen-3 — 🥖 Brötchen am Morgen · Урок 3/3
+1. DE: „Wo ist Ihr Freund?“, fragt Tim.
+   RU: «Где ваш друг?» — спрашивает Тим.
+   слова: Wo = где; ist = есть, является (sein); Ihr = Ваш (вежливое); Freund = друг (der Freund); fragt = спрашивает (fragen); Tim = Тим (имя)
+   заметка: Ihr с большой буквы — вежливое «Ваш», ihr с маленькой — «её», «их» или «ей».
+2. DE: „Er ist klein und spricht nicht viel“, sagt die Frau.
+   RU: «Он маленький и говорит немного», — говорит женщина.
+   слова: Er = он; ist = есть, является (sein); klein = маленький; und = и; spricht = говорит, разговаривает (sprechen); nicht = не; viel = много; sagt = говорит (sagen); die = (опред. артикль, ж. р.); Frau = женщина (die Frau)
+   заметка: sprechen — «говорить, разговаривать», sagen — «сказать». Гласная меняется: ich spreche, sie spricht.
+3. DE: Herr Becker hustet laut.
+   RU: Господин Беккер громко кашляет.
+   слова: Herr = господин (der Herr); Becker = Беккер (имя; фамилия); hustet = кашляет (husten); laut = громко
+4. DE: „Mein Zug kommt gleich! Tschüss!“, ruft sie.
+   RU: «Мой поезд сейчас придёт! Пока!» — кричит она.
+   слова: Mein = мой; Zug = поезд (der Zug); kommt = приходит, приезжает (kommen); gleich = сейчас, скоро; Tschüss = пока!; ruft = кричит, зовёт (rufen); sie = она
+   заметка: Tschüss! — «пока!». Так прощаются и в магазине. Официально — Auf Wiedersehen!
+5. DE: „Kennen Sie die Frau?“, fragt Tim.
+   RU: «Вы знаете эту женщину?» — спрашивает Тим.
+   слова: Kennen = знаете, знакомы (kennen); Sie = Вы (вежливое); die = (опред. артикль, ж. р., вин. п.); Frau = женщину — вин. п. (die Frau); fragt = спрашивает (fragen); Tim = Тим (имя)
+   заметка: kennen — «быть знакомым» (с человеком, городом), wissen — «знать» (факт).
+6. DE: „Nein. Ja. Vielleicht“, sagt Herr Becker.
+   RU: «Нет. Да. Может быть», — говорит господин Беккер.
+   слова: Nein = нет; Ja = да; Vielleicht = может быть; sagt = говорит (sagen); Herr = господин (der Herr); Becker = Беккер (имя; фамилия)
+7. DE: „Hier, noch ein Brötchen für Sie!“
+   RU: «Вот, ещё одна булочка для вас!»
+   слова: Hier = вот, здесь; noch = ещё; ein = одно — ср. р. (ein); Brötchen = булочка (das Brötchen); für = для, за (+ вин. п.); Sie = Вас (вежливое; Sie)
+8. DE: Tim isst das Brötchen und denkt nach.
+   RU: Тим ест булочку и размышляет.
+   слова: Tim = Тим (имя); isst = ест (essen); das = (опред. артикль, ср. р., вин. п.); Brötchen = булочку — вин. п. (das Brötchen); und = и; denkt = размышляет (nachdenken); nach = приставка (nachdenken)
+   заметка: nachdenken — «размышлять». Приставка nach отделяется: er denkt nach. А просто denken — «думать».
+9. DE: Zu Hause liegt schon eine Karte aus München.
+   RU: Дома уже лежит открытка из Мюнхена.
+   слова: Zu = (zu Hause — дома); Hause = доме — дат. п., в выражении zu Hause «дома» (das Haus); liegt = лежит (liegen); schon = уже; eine = (неопред. артикль, ж. р.); Karte = открытка (die Karte); aus = из (+ дат. п.); München = Мюнхен (название; город)
+   заметка: zu Hause — «дома» (где?), nach Hause — «домой» (куда?).
+10. DE: „Hier esse ich Brezeln. Wie schmecken die Brötchen?“
+   RU: «Здесь я ем бретцели. Как на вкус булочки?»
+   слова: Hier = здесь; esse = ем (essen); ich = я; Brezeln = бретцели — мн. ч., вин. п. (die Brezel); Wie = как; schmecken = на вкус; нравятся на вкус (schmecken); die = (опред. артикль, мн. ч.); Brötchen = булочки — мн. ч. (das Brötchen)
+   заметка: Бретцель — солёный крендель, гордость Баварии. Schmeckt es? — «Вкусно?» — спрашивают за столом.
+11. DE: „Woher weiß Otto das?“, fragt Tim.
+   RU: «Откуда Отто это знает?» — спрашивает Тим.
+   слова: Woher = откуда; weiß = знает (wissen); Otto = Отто (имя); das = это; fragt = спрашивает (fragen); Tim = Тим (имя)
+   заметка: wissen — особый глагол: ich weiß и er weiß одинаковы, без -t.
+
+===== конец части 2/5 =====
+
+
+===== Книга «Tim und der Gartenzwerg» (немецкий, A1) — часть 3/5 =====
+
+## Глава 3. ♻️ Die falsche Tonne
+
+### Урок de-tonne-1 — ♻️ Die falsche Tonne · Урок 1/3
+1. DE: Am Samstag räumt Tim die Küche auf.
+   RU: В субботу Тим убирает кухню.
+   слова: Am = (о времени: когда?; an dem); Samstag = субботу — дат. п. (der Samstag); räumt = убирает, наводит порядок (aufräumen); Tim = Тим (имя); die = (опред. артикль, ж. р., вин. п.); Küche = кухню — вин. п. (die Küche); auf = приставка (aufräumen)
+   заметка: aufräumen — «убирать». Глагол на втором месте, а приставка auf — в самом конце.
+2. DE: Dann bringt er den Müll raus.
+   RU: Потом он выносит мусор.
+   слова: Dann = потом; bringt = выносит (rausbringen); er = он; den = (опред. артикль, муж. р., вин. п.); Müll = мусор — вин. п. (der Müll); raus = приставка (rausbringen)
+   заметка: rausbringen — «выносить»: raus = «наружу».
+3. DE: Im Hof stehen drei Tonnen.
+   RU: Во дворе стоят три мусорных бака.
+   слова: Im = в (in dem); Hof = дворе — дат. п. (der Hof); stehen = стоят (stehen); drei = три; Tonnen = мусорные баки — мн. ч. (die Tonne)
+   заметка: die Tonne — «тонна», а ещё «бочка» и «мусорный бак».
+4. DE: „Blau ist schön“, denkt Tim.
+   RU: «Синий — красивый», — думает Тим.
+   слова: Blau = синий цвет, синее (blau); ist = есть, является (sein); schön = красивый; denkt = думает (denken); Tim = Тим (имя)
+5. DE: Er wirft alles in die blaue Tonne.
+   RU: Он бросает всё в синий бак.
+   слова: Er = он; wirft = бросает (werfen); alles = всё; in = в (+ вин. п.: куда?); die = (опред. артикль, ж. р., вин. п.); blaue = синий — ж. р., вин. п. (blau); Tonne = мусорный бак — вин. п. (die Tonne)
+   заметка: werfen: ich werfe, но er wirft. Куда? — in + винительный падеж.
+6. DE: „Halt! Was machen Sie da?“, ruft jemand.
+   RU: «Стойте! Что вы там делаете?» — кричит кто-то.
+   слова: Halt = стой! стойте!; Was = что; machen = делаете (machen); Sie = Вы (вежливое); da = там; ruft = кричит, зовёт (rufen); jemand = кто-то
+7. DE: Am Fenster steht Herr Schulz.
+   RU: У окна стоит господин Шульц.
+   слова: Am = у, на (an dem); Fenster = окна — дат. п. (das Fenster); steht = стоит (stehen); Herr = господин (der Herr); Schulz = Шульц (имя; фамилия)
+8. DE: „Das ist nur für Papier!“, ruft er.
+   RU: «Это только для бумаги!» — кричит он.
+   слова: Das = это; ist = есть, является (sein); nur = только; für = для, за (+ вин. п.); Papier = бумаги — вин. п. (das Papier); ruft = кричит, зовёт (rufen); er = он
+   заметка: В Германии мусор сортируют. Синий бак — обычно для бумаги, но цвета зависят от района.
+9. DE: „Ist eine Banane Papier?“
+   RU: «Банан — это бумага?»
+   слова: Ist = есть, является (sein); eine = (неопред. артикль, ж. р.); Banane = банан (die Banane); Papier = бумага (das Papier)
+   заметка: Вопрос без вопросительного слова начинается с глагола: Ist…? Kommst du…?
+10. DE: „Nein“, sagt Tim leise.
+   RU: «Нет», — говорит Тим тихо.
+   слова: Nein = нет; sagt = говорит (sagen); Tim = Тим (имя); leise = тихо
+11. DE: Jetzt kommen alle Nachbarn in den Hof.
+   RU: Теперь все соседи приходят во двор.
+   слова: Jetzt = теперь, сейчас; kommen = приходят (kommen); alle = все; Nachbarn = соседи — мн. ч. (der Nachbar); in = в (+ вин. п.: куда?); den = (опред. артикль, муж. р., вин. п.); Hof = двор — вин. п. (der Hof)
+
+### Урок de-tonne-2 — ♻️ Die falsche Tonne · Урок 2/3
+1. DE: „Es ist ganz einfach“, sagt Herr Schulz.
+   RU: «Это совсем просто», — говорит господин Шульц.
+   слова: Es = это; ist = есть, является (sein); ganz = совсем; einfach = просто; sagt = говорит (sagen); Herr = господин (der Herr); Schulz = Шульц (имя; фамилия)
+2. DE: „Papier kommt in die blaue Tonne.“
+   RU: «Бумага — в синий бак».
+   слова: Papier = бумага (das Papier); kommt = идёт; его место — в… (kommen); in = в (+ вин. п.: куда?); die = (опред. артикль, ж. р., вин. п.); blaue = синий — ж. р., вин. п. (blau); Tonne = мусорный бак — вин. п. (die Tonne)
+   заметка: О месте вещи говорят kommen: Das kommt in die Tonne — «это надо класть в бак» (букв. «это приходит в бак»).
+3. DE: „Die Banane kommt in die braune Tonne.“
+   RU: «Банан — в коричневый бак».
+   слова: Die = (опред. артикль, ж. р.); Banane = банан (die Banane); kommt = идёт; его место — в… (kommen); in = в (+ вин. п.: куда?); die = (опред. артикль, ж. р., вин. п.); braune = коричневый — ж. р., вин. п. (braun); Tonne = мусорный бак — вин. п. (die Tonne)
+   заметка: Коричневый бак — обычно для пищевых отходов: die Biotonne.
+4. DE: „Und der Joghurtbecher?“, fragt Tim.
+   RU: «А стаканчик от йогурта?» — спрашивает Тим.
+   слова: Und = и, а; der = (опред. артикль, муж. р.); Joghurtbecher = стаканчик от йогурта (der Joghurtbecher); fragt = спрашивает (fragen); Tim = Тим (имя)
+   заметка: Род сложного слова — по последней части: der Joghurt + der Becher (стакан) = der Joghurtbecher.
+5. DE: „Der kommt in den gelben Sack“, sagt Frau Krause.
+   RU: «Он — в жёлтый мешок», — говорит фрау Краузе.
+   слова: Der = он, этот; kommt = идёт; его место — в… (kommen); in = в (+ вин. п.: куда?); den = (опред. артикль, муж. р., вин. п.); gelben = жёлтый — вин. п. (gelb); Sack = мешок — вин. п. (der Sack); sagt = говорит (sagen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия)
+   заметка: В жёлтый мешок или бак складывают упаковку. В разговоре вместо er часто говорят der: Der kommt…
+6. DE: „Und der Teebeutel?“, fragt Tim.
+   RU: «А чайный пакетик?» — спрашивает Тим.
+   слова: Und = и, а; der = (опред. артикль, муж. р.); Teebeutel = чайный пакетик (der Teebeutel); fragt = спрашивает (fragen); Tim = Тим (имя)
+7. DE: „In die braune Tonne!“, ruft Frau Krause.
+   RU: «В коричневый бак!» — кричит фрау Краузе.
+   слова: In = в (+ вин. п.: куда?); die = (опред. артикль, ж. р., вин. п.); braune = коричневый — ж. р., вин. п. (braun); Tonne = мусорный бак — вин. п. (die Tonne); ruft = кричит, зовёт (rufen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия)
+8. DE: „Nein, in die schwarze Tonne!“, ruft Herr Schulz.
+   RU: «Нет, в чёрный бак!» — кричит господин Шульц.
+   слова: Nein = нет; in = в (+ вин. п.: куда?); die = (опред. артикль, ж. р., вин. п.); schwarze = чёрный — ж. р., вин. п. (schwarz); Tonne = мусорный бак — вин. п. (die Tonne); ruft = кричит, зовёт (rufen); Herr = господин (der Herr); Schulz = Шульц (имя; фамилия)
+   заметка: Чёрный или серый бак — для остального мусора: der Restmüll. А о чайных пакетиках спорят и сами немцы.
+9. DE: Tim wartet zehn Minuten und trinkt Tee.
+   RU: Тим ждёт десять минут и пьёт чай.
+   слова: Tim = Тим (имя); wartet = ждёт (warten); zehn = десять; Minuten = минут — мн. ч. (die Minute); und = и; trinkt = пьёт (trinken); Tee = чай — вин. п. (der Tee)
+10. DE: „Und wohin kommt die Flasche?“, fragt er dann.
+   RU: «А куда бутылку?» — спрашивает он потом.
+   слова: Und = и, а; wohin = куда; kommt = идёт; его место — в… (kommen); die = (опред. артикль, ж. р.); Flasche = бутылка (die Flasche); fragt = спрашивает (fragen); er = он; dann = потом
+   заметка: Wo? — «где?», wohin? — «куда?», woher? — «откуда?».
+11. DE: „Halt!“, rufen alle.
+   RU: «Стой!» — кричат все.
+   слова: Halt = стой! стойте!; rufen = кричат (rufen); alle = все
+
+### Урок de-tonne-3 — ♻️ Die falsche Tonne · Урок 3/3
+1. DE: „Die Flasche ist kein Müll!“, sagt Herr Schulz.
+   RU: «Бутылка — не мусор!» — говорит господин Шульц.
+   слова: Die = (опред. артикль, ж. р.); Flasche = бутылка (die Flasche); ist = есть, является (sein); kein = не, никакой; Müll = мусор (der Müll); sagt = говорит (sagen); Herr = господин (der Herr); Schulz = Шульц (имя; фамилия)
+   заметка: Существительное без определённого артикля отрицают словом kein, а не nicht: Das ist kein Müll.
+2. DE: „Im Supermarkt bekommen Sie fünfundzwanzig Cent.“
+   RU: «В супермаркете вы получите двадцать пять центов».
+   слова: Im = в (in dem); Supermarkt = супермаркете — дат. п. (der Supermarkt); bekommen = получаете, получите (bekommen); Sie = Вы (вежливое); fünfundzwanzig = двадцать пять; Cent = центов — вин. п. (der Cent)
+   заметка: Это залог, das Pfand: 25 центов за одноразовую бутылку. Числа читают наоборот: fünf-und-zwanzig — «пять и двадцать».
+3. DE: „In Deutschland ist Müll Geld!“, sagt Tim.
+   RU: «В Германии мусор — это деньги!» — говорит Тим.
+   слова: In = в (+ дат. п.: где?); Deutschland = Германия (название); ist = есть, является (sein); Müll = мусор (der Müll); Geld = деньги (das Geld); sagt = говорит (sagen); Tim = Тим (имя)
+   заметка: «Деньги» в немецком — единственное число: das Geld ist…
+4. DE: Alle lachen, auch Herr Schulz.
+   RU: Все смеются, даже господин Шульц.
+   слова: Alle = все; lachen = смеются (lachen); auch = тоже, даже; Herr = господин (der Herr); Schulz = Шульц (имя; фамилия)
+5. DE: Dann holt Tim die Banane aus der Tonne.
+   RU: Потом Тим достаёт банан из бака.
+   слова: Dann = потом; holt = достаёт (holen); Tim = Тим (имя); die = (опред. артикль, ж. р., вин. п.); Banane = банан — вин. п. (die Banane); aus = из (+ дат. п.); der = (опред. артикль, ж. р., дат. п.); Tonne = мусорного бака — дат. п. (die Tonne)
+6. DE: Dort liegt ein Zettel: „Danke für die Hilfe! Otto“.
+   RU: Там лежит записка: «Спасибо за помощь! Отто».
+   слова: Dort = там; liegt = лежит (liegen); ein = (неопред. артикль, муж. р.); Zettel = записка (der Zettel); Danke = спасибо; für = для, за (+ вин. п.); die = (опред. артикль, ж. р., вин. п.); Hilfe = помощь — вин. п. (die Hilfe); Otto = Отто (имя)
+   заметка: Danke für… + винительный падеж — «спасибо за…»: Danke für die Karte!
+7. DE: Da geht Herr Schulz schnell nach Hause.
+   RU: Тут господин Шульц быстро уходит домой.
+   слова: Da = тут, вдруг; geht = идёт (gehen); Herr = господин (der Herr); Schulz = Шульц (имя; фамилия); schnell = быстро; nach = (nach Hause — домой); Hause = дому — дат. п., в выражении nach Hause «домой» (das Haus)
+8. DE: Eine Woche später kommt wieder eine Karte: aus Berlin!
+   RU: Неделю спустя снова приходит открытка: из Берлина!
+   слова: Eine = одну — вин. п. (ein); Woche = неделю — вин. п. (die Woche); später = позже (spät); kommt = приходит, приезжает (kommen); wieder = снова; eine = (неопред. артикль, ж. р.); Karte = открытка (die Karte); aus = из (+ дат. п.); Berlin = Берлин (название; город)
+9. DE: „Lieber Tim, eine Banane ist kein Papier! Dein Otto“
+   RU: «Дорогой Тим, банан — не бумага! Твой Отто»
+   слова: Lieber = дорогой, милый (lieb); Tim = Тим (имя); eine = (неопред. артикль, ж. р.); Banane = банан (die Banane); ist = есть, является (sein); kein = не, никакой; Papier = бумага (das Papier); Dein = твой; Otto = Отто (имя)
+   заметка: Письмо другу начинают так: Lieber Tim (ему), Liebe Lea (ей).
+10. DE: „Aber Otto war nicht im Hof!“, ruft Tim.
+   RU: «Но Отто не было во дворе!» — кричит Тим.
+   слова: Aber = но; Otto = Отто (имя); war = был, была (sein); nicht = не; im = в (in dem); Hof = дворе — дат. п. (der Hof); ruft = кричит, зовёт (rufen); Tim = Тим (имя)
+   заметка: war — прошедшее время от sein: ich war, er war, wir waren.
+11. DE: „Schöne Schrift!“, sagt Frau Krause und lächelt.
+   RU: «Красивый почерк!» — говорит фрау Краузе и улыбается.
+   слова: Schöne = красивая — ж. р. (schön); Schrift = почерк, шрифт (die Schrift); sagt = говорит (sagen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия); und = и; lächelt = улыбается (lächeln)
+   заметка: lachen — «смеяться», lächeln — «улыбаться». die Schrift — «почерк» и «шрифт».
+
+===== конец части 3/5 =====
+
+
+===== Книга «Tim und der Gartenzwerg» (немецкий, A1) — часть 4/5 =====
+
+## Глава 4. 🚂 Der Zug hat Verspätung
+
+### Урок de-zug-1 — 🚂 Der Zug hat Verspätung · Урок 1/3
+1. DE: Im November fährt Tim oft nach Erfurt.
+   RU: В ноябре Тим часто ездит в Эрфурт.
+   слова: Im = в (in dem); November = ноябре — дат. п. (der November); fährt = едет (fahren); Tim = Тим (имя); oft = часто; nach = в (+ город: куда?); Erfurt = Эрфурт (название; город в Тюрингии)
+   заметка: В город и почти в любую страну — nach без артикля: nach Erfurt, nach Deutschland.
+2. DE: Dort lernt er Deutsch.
+   RU: Там он учит немецкий.
+   слова: Dort = там; lernt = учит (lernen); er = он; Deutsch = немецкий язык — вин. п. (das Deutsch)
+3. DE: Am Abend wartet er auf den Zug.
+   RU: Вечером он ждёт поезд.
+   слова: Am = (о времени: когда?; an dem); Abend = вечером — дат. п. (der Abend); wartet = ждёт (warten); er = он; auf = (warten auf + вин. п. — ждать кого-то, чего-то); den = (опред. артикль, муж. р., вин. п.); Zug = поезд — вин. п. (der Zug)
+   заметка: «Ждать кого-то, что-то» — с предлогом: warten auf + винительный падеж.
+4. DE: Der Zug hat zwanzig Minuten Verspätung.
+   RU: Поезд опаздывает на двадцать минут.
+   слова: Der = (опред. артикль, муж. р.); Zug = поезд (der Zug); hat = имеет (haben); zwanzig = двадцать; Minuten = минут — мн. ч. (die Minute); Verspätung = опоздание — вин. п. (die Verspätung)
+   заметка: Verspätung haben — «опаздывать» о транспорте (букв. «иметь опоздание»).
+5. DE: „Das ist nicht viel“, denkt Tim.
+   RU: «Это немного», — думает Тим.
+   слова: Das = это; ist = есть, является (sein); nicht = не; viel = много; denkt = думает (denken); Tim = Тим (имя)
+6. DE: Zehn Minuten später hört er: „Vierzig Minuten Verspätung!“
+   RU: Десять минут спустя он слышит: «Сорок минут опоздания!»
+   слова: Zehn = десять; Minuten = минут — мн. ч. (die Minute); später = позже (spät); hört = слышит (hören); er = он; Vierzig = сорок; Verspätung = опоздание (die Verspätung)
+7. DE: „Wartest du auch?“, fragt eine junge Frau.
+   RU: «Ты тоже ждёшь?» — спрашивает молодая женщина.
+   слова: Wartest = ждёшь (warten); du = ты; auch = тоже, также; fragt = спрашивает (fragen); eine = (неопред. артикль, ж. р.); junge = молодая — ж. р. (jung); Frau = женщина (die Frau)
+   заметка: Молодые люди между собой обычно сразу на du, а с соседями постарше — на Sie.
+8. DE: „Ja, ich warte schon lange“, sagt Tim.
+   RU: «Да, я жду уже долго», — говорит Тим.
+   слова: Ja = да; ich = я; warte = жду (warten); schon = уже; lange = долго; sagt = говорит (sagen); Tim = Тим (имя)
+9. DE: „Ich bin Lea, und das ist Emre“, sagt sie.
+   RU: «Я Лея, а это Эмре», — говорит она.
+   слова: Ich = я; bin = есть, являюсь (sein); Lea = Лея (имя); und = и, а; das = это; ist = есть, является (sein); Emre = Эмре (имя); sagt = говорит (sagen); sie = она
+10. DE: „Hallo! Hast du Hunger?“, fragt Emre.
+   RU: «Привет! Ты голоден?» — спрашивает Эмре.
+   слова: Hallo = привет; Hast = имеешь (haben); du = ты; Hunger = голод — вин. п. (der Hunger); fragt = спрашивает (fragen); Emre = Эмре (имя)
+11. DE: „Wir haben Kekse und viel Zeit!“
+   RU: «У нас есть печенье и много времени!»
+   слова: Wir = мы; haben = имеем (haben); Kekse = печенье — мн. ч., вин. п. (der Keks); und = и; viel = много; Zeit = время — вин. п. (die Zeit)
+   заметка: Ложный друг: der Keks — «печенье», а не «кекс». Его считают: ein Keks, zwei Kekse.
+
+### Урок de-zug-2 — 🚂 Der Zug hat Verspätung · Урок 2/3
+1. DE: Sie trinken Tee und essen Kekse.
+   RU: Они пьют чай и едят печенье.
+   слова: Sie = они; trinken = пьют (trinken); Tee = чай — вин. п. (der Tee); und = и; essen = едят (essen); Kekse = печенье — мн. ч., вин. п. (der Keks)
+   заметка: Sie в начале фразы — «она», «они» или «Вы»: смотрите на глагол. sie trinkt — «она пьёт», sie trinken — «они пьют».
+2. DE: „Woher kommst du?“, fragt Lea.
+   RU: «Откуда ты?» — спрашивает Лея.
+   слова: Woher = откуда; kommst = родом, происходишь (kommen); du = ты; fragt = спрашивает (fragen); Lea = Лея (имя)
+3. DE: „Aus Vilnius, aber ich wohne in Gräfenroda.“
+   RU: «Из Вильнюса, но я живу в Грефенроде».
+   слова: Aus = из (+ дат. п.); Vilnius = Вильнюс (название; город в Литве); aber = но; ich = я; wohne = живу (wohnen); in = в (+ дат. п.: где?); Gräfenroda = Грефенрода (название; городок в Тюрингии)
+4. DE: „Dort wohnen die Gartenzwerge!“, sagt Emre.
+   RU: «Там живут садовые гномы!» — говорит Эмре.
+   слова: Dort = там; wohnen = живут (wohnen); die = (опред. артикль, мн. ч.); Gartenzwerge = садовые гномы — мн. ч. (der Gartenzwerg); sagt = говорит (sagen); Emre = Эмре (имя)
+5. DE: „Ja, aber ein Zwerg ist weg. Ich finde ihn nicht!“
+   RU: «Да, но один гном пропал. Я его не нахожу!»
+   слова: Ja = да; aber = но; ein = один — муж. р. (ein); Zwerg = гном (der Zwerg); ist = есть, является (sein); weg = нет на месте, пропал; Ich = я; finde = нахожу (finden); ihn = его (er); nicht = не
+   заметка: nicht стоит после ihn: Ich finde ihn nicht. По-русски «не» — перед глаголом.
+6. DE: Er zeigt eine neue Karte aus Köln.
+   RU: Он показывает новую открытку из Кёльна.
+   слова: Er = он; zeigt = показывает (zeigen); eine = (неопред. артикль, ж. р., вин. п.); neue = новую — вин. п. (neu); Karte = открытку — вин. п. (die Karte); aus = из (+ дат. п.); Köln = Кёльн (название; город)
+7. DE: „Der Dom ist sehr groß. Lernst du Deutsch? Dein Otto“
+   RU: «Собор очень большой. Ты учишь немецкий? Твой Отто»
+   слова: Der = (опред. артикль, муж. р.); Dom = собор (der Dom); ist = есть, является (sein); sehr = очень; groß = большой; Lernst = учишь (lernen); du = ты; Deutsch = немецкий язык — вин. п. (das Deutsch); Dein = твой; Otto = Отто (имя)
+   заметка: Ложный друг: der Dom — «собор», а «дом» — das Haus. Кёльнский собор — одна из самых высоких церквей мира.
+8. DE: „Der Zwerg reist mehr als ich!“, lacht Lea.
+   RU: «Гном путешествует больше, чем я!» — смеётся Лея.
+   слова: Der = (опред. артикль, муж. р.); Zwerg = гном (der Zwerg); reist = путешествует (reisen); mehr = больше (viel); als = чем; ich = я; lacht = смеётся (lachen); Lea = Лея (имя)
+   заметка: Сравнение: mehr als — «больше, чем». Здесь перед als запятой нет.
+9. DE: Da kommt ein langer Zug an.
+   RU: Тут прибывает длинный поезд.
+   слова: Da = тут, вдруг; kommt = прибывает (ankommen); ein = (неопред. артикль, муж. р.); langer = длинный — муж. р. (lang); Zug = поезд (der Zug); an = приставка (ankommen)
+   заметка: ankommen — «прибывать»: Der Zug kommt an. Противоположное — abfahren.
+10. DE: Im Fenster sieht Tim eine rote Mütze.
+   RU: В окне Тим видит красный колпак.
+   слова: Im = в (in dem); Fenster = окне — дат. п. (das Fenster); sieht = видит (sehen); Tim = Тим (имя); eine = (неопред. артикль, ж. р., вин. п.); rote = красную — вин. п. (rot); Mütze = шапку, колпак — вин. п. (die Mütze)
+11. DE: „Das ist Otto! Otto sitzt im Zug!“, ruft er.
+   RU: «Это Отто! Отто сидит в поезде!» — кричит он.
+   слова: Das = это; ist = есть, является (sein); Otto = Отто (имя); sitzt = сидит (sitzen); im = в (in dem); Zug = поезде — дат. п. (der Zug); ruft = кричит, зовёт (rufen); er = он
+
+### Урок de-zug-3 — 🚂 Der Zug hat Verspätung · Урок 3/3
+1. DE: Tim läuft schnell zum Zug.
+   RU: Тим быстро бежит к поезду.
+   слова: Tim = Тим (имя); läuft = бежит (laufen); schnell = быстро; zum = к (zu dem); Zug = поезду — дат. п. (der Zug)
+   заметка: zu — «к», всегда с дательным: zum = zu dem, zur = zu der.
+2. DE: Aber die Türen sind schon zu.
+   RU: Но двери уже закрыты.
+   слова: Aber = но; die = (опред. артикль, мн. ч.); Türen = двери — мн. ч. (die Tür); sind = есть, являются (sein); schon = уже; zu = закрыты
+   заметка: zu sein — «быть закрытым», auf sein — «быть открытым»: Die Tür ist zu.
+3. DE: Der Zug fährt ab, und er ist pünktlich!
+   RU: Поезд отправляется, и он идёт вовремя!
+   слова: Der = (опред. артикль, муж. р.); Zug = поезд (der Zug); fährt = отправляется (abfahren); ab = приставка (abfahren); und = и; er = он; ist = есть, является (sein); pünktlich = пунктуальный, вовремя
+   заметка: abfahren — «отправляться». Приставка ab стоит в конце своей части предложения.
+4. DE: „Ich habe ein Foto!“, ruft Lea.
+   RU: «У меня есть фото!» — кричит Лея.
+   слова: Ich = я; habe = имею (haben); ein = (неопред. артикль, ср. р., вин. п.); Foto = фото, снимок — вин. п. (das Foto); ruft = кричит, зовёт (rufen); Lea = Лея (имя)
+5. DE: Auf dem Foto sind Otto und eine Frau.
+   RU: На фото — Отто и женщина.
+   слова: Auf = на (+ дат. п.: где?); dem = (опред. артикль, ср. р., дат. п.); Foto = фото, снимке — дат. п. (das Foto); sind = есть, находятся (sein); Otto = Отто (имя); und = и; eine = (неопред. артикль, ж. р.); Frau = женщина (die Frau)
+6. DE: Die Frau hat eine blaue Jacke.
+   RU: У женщины синяя куртка.
+   слова: Die = (опред. артикль, ж. р.); Frau = женщина (die Frau); hat = имеет (haben); eine = (неопред. артикль, ж. р., вин. п.); blaue = синюю — вин. п. (blau); Jacke = куртку — вин. п. (die Jacke)
+7. DE: „Sie war in der Bäckerei!“, sagt Tim.
+   RU: «Она была в пекарне!» — говорит Тим.
+   слова: Sie = она; war = был, была (sein); in = в (+ дат. п.: где?); der = (опред. артикль, ж. р., дат. п.); Bäckerei = пекарне — дат. п. (die Bäckerei); sagt = говорит (sagen); Tim = Тим (имя)
+8. DE: „Sie sitzt ganz vorn. Sie ist Lokführerin!“, sagt Emre.
+   RU: «Она сидит в самом начале. Она машинист!» — говорит Эмре.
+   слова: Sie = она; sitzt = сидит (sitzen); ganz = совсем, в самом; vorn = впереди; ist = есть, является (sein); Lokführerin = машинист поезда, о женщине (die Lokführerin); sagt = говорит (sagen); Emre = Эмре (имя)
+   заметка: Профессию называют без артикля: Sie ist Lokführerin. О женщине — с суффиксом -in: der Lokführer → die Lokführerin.
+9. DE: „Und Otto fährt mit!“, lacht Lea.
+   RU: «И Отто едет с ней!» — смеётся Лея.
+   слова: Und = и, а; Otto = Отто (имя); fährt = едет вместе (mitfahren); mit = приставка (mitfahren); lacht = смеётся (lachen); Lea = Лея (имя)
+   заметка: mitfahren — «ехать вместе с кем-то». Приставка mit добавляет значение «вместе».
+10. DE: Dann kommt endlich auch Tims Zug.
+   RU: Потом наконец приходит и поезд Тима.
+   слова: Dann = потом; kommt = приходит, приезжает (kommen); endlich = наконец; auch = тоже, и; Tims = Тима — чей? (имя; Tim); Zug = поезд (der Zug)
+11. DE: „Kommst du am Samstag mit auf den Weihnachtsmarkt?“, fragt Lea.
+   RU: «Пойдёшь в субботу с нами на рождественский рынок?» — спрашивает Лея.
+   слова: Kommst = идёшь, пойдёшь вместе (mitkommen); du = ты; am = в — о дне (an dem); Samstag = субботу — дат. п. (der Samstag); mit = приставка (mitkommen); auf = на (+ вин. п.: куда?); den = (опред. артикль, муж. р., вин. п.); Weihnachtsmarkt = рождественский рынок — вин. п. (der Weihnachtsmarkt); fragt = спрашивает (fragen); Lea = Лея (имя)
+   заметка: mitkommen — «пойти вместе с нами». Kommst du mit? — самое простое приглашение.
+
+===== конец части 4/5 =====
+
+
+===== Книга «Tim und der Gartenzwerg» (немецкий, A1) — часть 5/5 =====
+
+## Глава 5. 🎄 Weihnachtsmarkt
+
+### Урок de-markt-1 — 🎄 Weihnachtsmarkt · Урок 1/3
+1. DE: Im Dezember ist in Erfurt Weihnachtsmarkt.
+   RU: В декабре в Эрфурте рождественский рынок.
+   слова: Im = в (in dem); Dezember = декабре — дат. п. (der Dezember); ist = есть, является (sein); in = в (+ дат. п.: где?); Erfurt = Эрфурт (название; город в Тюрингии); Weihnachtsmarkt = рождественский рынок (der Weihnachtsmarkt)
+   заметка: Рынок в Эрфурте — самый большой в Тюрингии. Открывается он уже в конце ноября.
+2. DE: Tim und Frau Krause fahren zusammen nach Erfurt.
+   RU: Тим и фрау Краузе едут вместе в Эрфурт.
+   слова: Tim = Тим (имя); und = и; Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия); fahren = едут (fahren); zusammen = вместе; nach = в (+ город: куда?); Erfurt = Эрфурт (название; город в Тюрингии)
+3. DE: Lea und Emre warten schon am Dom.
+   RU: Лея и Эмре ждут уже у собора.
+   слова: Lea = Лея (имя); und = и; Emre = Эмре (имя); warten = ждут (warten); schon = уже; am = у, на (an dem); Dom = собора — дат. п. (der Dom)
+   заметка: Главная часть рынка — на Соборной площади: der Dom + der Platz = der Domplatz.
+4. DE: Es ist kalt, aber es riecht sehr gut!
+   RU: Холодно, но пахнет очень хорошо!
+   слова: Es = это; (формальное подлежащее); ist = есть, является (sein); kalt = холодно; aber = но; es = это; (формальное подлежащее); riecht = пахнет (riechen); sehr = очень; gut = хорошо
+5. DE: „Zuerst essen wir eine Bratwurst!“, sagt Frau Krause.
+   RU: «Сначала мы съедим жареную колбаску!» — говорит фрау Краузе.
+   слова: Zuerst = сначала; essen = едим, съедим (essen); wir = мы; eine = (неопред. артикль, ж. р., вин. п.); Bratwurst = жареную колбаску — вин. п. (die Bratwurst); sagt = говорит (sagen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия)
+   заметка: Колбаска с гриля — гордость этих мест: Thüringer Rostbratwurst.
+6. DE: „Zwei Bratwürste, bitte! Haben Sie auch Ketchup?“, fragt Tim.
+   RU: «Две колбаски, пожалуйста! У вас есть и кетчуп?» — спрашивает Тим.
+   слова: Zwei = два, две; Bratwürste = жареные колбаски — мн. ч., вин. п. (die Bratwurst); bitte = пожалуйста; Haben = имеете (haben); Sie = Вы (вежливое); auch = тоже, и; Ketchup = кетчуп — вин. п. (der Ketchup); fragt = спрашивает (fragen); Tim = Тим (имя)
+7. DE: Alle sind still. Hier isst man Senf!
+   RU: Все молчат. Здесь едят горчицу!
+   слова: Alle = все; sind = есть, являются (sein); still = тихий, молчит; Hier = здесь; isst = едят, ест (essen); man = (неопределённое лицо: люди вообще); Senf = горчицу — вин. п. (der Senf)
+   заметка: man — «люди вообще», глагол как с er: Man isst… — «едят…».
+8. DE: Bei den Glaskugeln aus Lauscha steht eine Frau.
+   RU: Возле стеклянных шаров из Лауши стоит женщина.
+   слова: Bei = у, возле (+ дат. п.); den = (опред. артикль, мн. ч., дат. п.); Glaskugeln = стеклянных шаров — мн. ч., дат. п. (die Glaskugel); aus = из (+ дат. п.); Lauscha = Лауша (название; город в Тюрингии); steht = стоит (stehen); eine = (неопред. артикль, ж. р.); Frau = женщина (die Frau)
+   заметка: Лауша — город стеклодувов в Тюрингии, родина стеклянных ёлочных шаров. das Glas (стекло) + die Kugel (шар).
+9. DE: Aus dem Rucksack schaut eine rote Mütze!
+   RU: Из рюкзака выглядывает красный колпак!
+   слова: Aus = из (+ дат. п.); dem = (опред. артикль, муж. р., дат. п.); Rucksack = рюкзака — дат. п. (der Rucksack); schaut = смотрит, выглядывает (schauen); eine = (неопред. артикль, ж. р.); rote = красная — ж. р. (rot); Mütze = шапка, колпак (die Mütze)
+10. DE: „Hallo, Mia!“, sagt Frau Krause und lächelt.
+   RU: «Привет, Миа!» — говорит фрау Краузе и улыбается.
+   слова: Hallo = привет; Mia = Миа (имя); sagt = говорит (sagen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия); und = и; lächelt = улыбается (lächeln)
+11. DE: „Was? Sie kennen die Frau?“, ruft Tim.
+   RU: «Что? Вы знаете эту женщину?» — кричит Тим.
+   слова: Was = что; Sie = Вы (вежливое); kennen = знаете, знакомы (kennen); die = (опред. артикль, ж. р., вин. п.); Frau = женщину — вин. п. (die Frau); ruft = кричит, зовёт (rufen); Tim = Тим (имя)
+
+### Урок de-markt-2 — 🎄 Weihnachtsmarkt · Урок 2/3
+1. DE: „Natürlich! Mia ist meine Enkelin“, sagt Frau Krause.
+   RU: «Конечно! Миа — моя внучка», — говорит фрау Краузе.
+   слова: Natürlich = конечно; Mia = Миа (имя); ist = есть, является (sein); meine = моя (mein); Enkelin = внучка (die Enkelin); sagt = говорит (sagen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия)
+2. DE: Mia ist Lokführerin und fährt durch ganz Deutschland.
+   RU: Миа — машинист и ездит по всей Германии.
+   слова: Mia = Миа (имя); ist = есть, является (sein); Lokführerin = машинист поезда, о женщине (die Lokführerin); und = и; fährt = едет (fahren); durch = через, по (+ вин. п.); ganz = вся, весь; Deutschland = Германия (название)
+3. DE: „Oma, du hast nie Zeit für Urlaub“, sagt Mia.
+   RU: «Бабушка, у тебя никогда нет времени на отпуск», — говорит Миа.
+   слова: Oma = бабушка (die Oma); du = ты; hast = имеешь (haben); nie = никогда (не); Zeit = время — вин. п. (die Zeit); für = для, на (+ вин. п.); Urlaub = отпуск — вин. п. (der Urlaub); sagt = говорит (sagen); Mia = Миа (имя)
+   заметка: Zeit haben für… — «иметь время на…»: Ich habe keine Zeit — «у меня нет времени».
+4. DE: „Also macht Otto Urlaub für dich!“
+   RU: «Поэтому Отто отдыхает за тебя!»
+   слова: Also = значит, поэтому; macht = делает (machen); Otto = Отто (имя); Urlaub = отпуск — вин. п. (der Urlaub); für = для, за (+ вин. п.); dich = тебя (du)
+   заметка: Ложный друг из английского: немецкое also — «значит, итак», а «тоже» — auch.
+5. DE: „Und wer sind deine Helfer?“, fragt Tim.
+   RU: «А кто твои помощники?» — спрашивает Тим.
+   слова: Und = и, а; wer = кто; sind = есть, являются (sein); deine = твои — мн. ч. (dein); Helfer = помощники — мн. ч. (der Helfer); fragt = спрашивает (fragen); Tim = Тим (имя)
+6. DE: Da kommen Herr Becker und Herr Schulz mit Lebkuchen.
+   RU: Тут приходят господин Беккер и господин Шульц с пряниками.
+   слова: Da = тут, вдруг; kommen = приходят (kommen); Herr = господин (der Herr); Becker = Беккер (имя; фамилия); und = и; Schulz = Шульц (имя; фамилия); mit = с (+ дат. п.); Lebkuchen = пряниками — мн. ч., дат. п. (der Lebkuchen)
+   заметка: der Lebkuchen — рождественский пряник. Форма мн. ч. такая же: die Lebkuchen.
+7. DE: „Bist du böse, Oma?“, fragt Mia leise.
+   RU: «Ты сердишься, бабушка?» — спрашивает Миа тихо.
+   слова: Bist = есть, являешься (sein); du = ты; böse = сердитый, злой; Oma = бабушка (die Oma); fragt = спрашивает (fragen); Mia = Миа (имя); leise = тихо
+8. DE: „Nein. Ich weiß es schon lange!“, lacht Frau Krause.
+   RU: «Нет. Я знаю это уже давно!» — смеётся фрау Краузе.
+   слова: Nein = нет; Ich = я; weiß = знаю (wissen); es = это; schon = уже; lange = давно, долго; lacht = смеётся (lachen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия)
+   заметка: schon lange + настоящее время: Ich weiß es schon lange — «я это давно знаю».
+9. DE: „Ich kenne doch deine Schrift!“
+   RU: «Я же знаю твой почерк!»
+   слова: Ich = я; kenne = знаю, знаком (kennen); doch = же, ведь; deine = твой — ж. р., вин. п. (dein); Schrift = почерк — вин. п. (die Schrift)
+   заметка: Словечко doch часто переводится как «же, ведь».
+10. DE: „Aber die Karten waren so schön.“
+   RU: «Но открытки были такие красивые».
+   слова: Aber = но; die = (опред. артикль, мн. ч.); Karten = открытки — мн. ч. (die Karte); waren = были (sein); so = так, такой; schön = красивый
+11. DE: Da gibt Mia ihr ein Geschenk.
+   RU: Тут Миа даёт ей подарок.
+   слова: Da = тут, вдруг; gibt = даёт (geben); Mia = Миа (имя); ihr = ей (sie); ein = (неопред. артикль, ср. р., вин. п.); Geschenk = подарок — вин. п. (das Geschenk)
+   заметка: geben: ich gebe, но sie gibt. Кому? — дательный: sie → ihr.
+
+### Урок de-markt-3 — 🎄 Weihnachtsmarkt · Урок 3/3
+1. DE: Das Geschenk ist ein großes Herz aus Lebkuchen.
+   RU: Подарок — большое сердце из пряника.
+   слова: Das = (опред. артикль, ср. р.); Geschenk = подарок (das Geschenk); ist = есть, является (sein); ein = (неопред. артикль, ср. р.); großes = большое — ср. р. (groß); Herz = сердце (das Herz); aus = из (+ дат. п.); Lebkuchen = пряника — дат. п. (der Lebkuchen)
+   заметка: Такое пряничное сердце с надписью — das Lebkuchenherz — часто дарят на ярмарках.
+2. DE: Dort steht: „Für die beste Oma“.
+   RU: Там написано: «Для лучшей бабушки».
+   слова: Dort = там; steht = написано; стоит (stehen); Für = для (+ вин. п.); die = (опред. артикль, ж. р., вин. п.); beste = лучшую — вин. п. (gut); Oma = бабушку — вин. п. (die Oma)
+3. DE: „Und hier ist eine Fahrkarte ans Meer!“, sagt Mia.
+   RU: «А вот билет к морю!» — говорит Миа.
+   слова: Und = и, а; hier = вот, здесь; ist = есть, является (sein); eine = (неопред. артикль, ж. р.); Fahrkarte = проездной билет (die Fahrkarte); ans = к (an das); Meer = морю — вин. п. (das Meer); sagt = говорит (sagen); Mia = Миа (имя)
+   заметка: ans Meer — «к морю, на море» (куда?), am Meer — «у моря» (где?).
+4. DE: „Und wer gießt meine Blumen?“, fragt Frau Krause.
+   RU: «А кто поливает мои цветы?» — спрашивает фрау Краузе.
+   слова: Und = и, а; wer = кто; gießt = поливает (gießen); meine = мои — мн. ч., вин. п. (mein); Blumen = цветы — мн. ч., вин. п. (die Blume); fragt = спрашивает (fragen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия)
+   заметка: gießen — «поливать» и «лить»: Es gießt! — «Льёт как из ведра!»
+5. DE: „Otto und ich, zusammen!“, sagt Tim.
+   RU: «Отто и я, вместе!» — говорит Тим.
+   слова: Otto = Отто (имя); und = и; ich = я; zusammen = вместе; sagt = говорит (sagen); Tim = Тим (имя)
+6. DE: Im Mai fährt Frau Krause ans Meer.
+   RU: В мае фрау Краузе едет к морю.
+   слова: Im = в (in dem); Mai = мае — дат. п. (der Mai); fährt = едет (fahren); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия); ans = к (an das); Meer = морю — вин. п. (das Meer)
+7. DE: Otto steht wieder im Garten und arbeitet.
+   RU: Отто снова стоит в саду и работает.
+   слова: Otto = Отто (имя); steht = стоит (stehen); wieder = снова; im = в (in dem); Garten = саду — дат. п. (der Garten); und = и; arbeitet = работает (arbeiten)
+8. DE: Tim gießt die Blumen. Hier ist er zu Hause.
+   RU: Тим поливает цветы. Здесь он дома.
+   слова: Tim = Тим (имя); gießt = поливает (gießen); die = (опред. артикль, мн. ч., вин. п.); Blumen = цветы — мн. ч., вин. п. (die Blume); Hier = здесь; ist = есть, является (sein); er = он; zu = (zu Hause — дома); Hause = доме — дат. п., в выражении zu Hause «дома» (das Haus)
+9. DE: Dann kommt eine neue Karte.
+   RU: Потом приходит новая открытка.
+   слова: Dann = потом; kommt = приходит, приезжает (kommen); eine = (неопред. артикль, ж. р.); neue = новая — ж. р. (neu); Karte = открытка (die Karte)
+10. DE: „Liebe Grüße vom Meer! Hier ist es schön.“
+   RU: «Сердечный привет с моря! Здесь хорошо».
+   слова: Liebe = сердечные, милые — мн. ч. (lieb); Grüße = приветы — мн. ч. (der Gruß); vom = с, от (von dem); Meer = моря — дат. п. (das Meer); Hier = здесь; ist = есть, является (sein); es = это; (формальное подлежащее); schön = красиво, хорошо
+11. DE: „Vergesst die Blumen nicht! Eure Oma“
+   RU: «Не забудьте про цветы! Ваша бабушка»
+   слова: Vergesst = забудьте — приказ, мн. ч. (vergessen); die = (опред. артикль, мн. ч., вин. п.); Blumen = цветы — мн. ч., вин. п. (die Blume); nicht = не; Eure = ваша — ж. р. (euer); Oma = бабушка (die Oma)
+   заметка: Одному — Vergiss!, нескольким на «ты» — Vergesst! Теперь фрау Краузе и для Тима — Oma.
+
+===== конец части 5/5 =====
