@@ -150,7 +150,7 @@ I18N.add("uk", {
   "play.video.trouble": "🎬 Відео не завантажилося — фрази читає звичайний голос",
   "play.video.ad": "📺 Реклама YouTube. Фраза прозвучить одразу після неї",
   "play.video.tapOnce": "👆 Натисни ▶ на самому відео один раз — далі фрази звучатимуть із нього",
-  "play.exercises.perevodKod": "RU",
+  "play.exercises.perevodKod": "EN",
   "play.exercises.perevod": "Переклад",
   "play.exercises.snachalaUprazhnenie": "🔒 Спершу зроби вправу — потім покажу переклад",
   "play.meme.page": "\n    <div class=\"task\">😂 Мем {k} з {n} · натискай на слова та 🔊</div>\n    <div class=\"due-legend hidden\" id=\"dueLegend\"></div>\n    {storyHTML}\n    <div class=\"row\" style=\"margin-top:12px\">\n      <button class=\"btn sndbtn small\" id=\"playAllBtn\" data-story-play>▶ Слухати</button>\n      <button class=\"btn ghost small\" id=\"allRuBtn\" data-story-ru>Показати весь переклад</button>\n      <button class=\"btn ghost small rs-btn\" data-readset aria-haspopup=\"dialog\" aria-expanded=\"false\" aria-label=\"Налаштування читання\" title=\"Розмір тексту та інтервал\">Aa</button>\n    </div>\n    <div class=\"gloss sticky\" id=\"gloss\" aria-live=\"polite\">Натисни на слово — побачиш переклад</div>\n    <div class=\"row\" style=\"margin-top:12px\"><button class=\"btn\" id=\"nextBtn\">{next}</button></div>",
