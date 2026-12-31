@@ -1,8 +1,8 @@
 // LT Quest — the learned language «pl» (Polish). Every key is the same as in js/langs/lt.js (read its header comment).
-// Google voice only (no ttsOwn). available: false = a draft: the course is not offered yet (tests switch it on: mksite.sh --pl).
+// Google voice only (no ttsOwn). Switched on 2026-12-31 (tests switch it off unless mksite.sh --pl).
 window.LANGS = window.LANGS || {};
 window.LANGS.pl = {
-  available: false,
+  available: true,
   content: ["ru", "uk", "be"],
   code: "pl",
   name: "Polski",

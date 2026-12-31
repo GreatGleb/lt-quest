@@ -1,5 +1,5 @@
 // LT Quest — the learned language «de» (German). Every key is the same as in js/langs/lt.js (read its header comment).
-// Google voice only (no ttsOwn). available: false = a draft: the course is not offered yet (tests switch it on: mksite.sh --de).
+// Google voice only (no ttsOwn). Switched on 2026-12-31 (tests switch it off unless mksite.sh --de).
 // German nouns are written with a capital everywhere: capital / nounCaps below (tiles, the dictionary, names).
 window.LANGS = window.LANGS || {};
 (() => {
@@ -11,7 +11,7 @@ const promptEx = (title, bridgeTitle, story, ownFix, ownStory, cafe, home) => ({
   bridge: J({pack: bridgeTitle, level: "A1", story: true, sentences: [home]}),
 });
 window.LANGS.de = {
-  available: false,
+  available: true,
   content: ["ru", "uk", "be"],
   code: "de",
   name: "Deutsch",

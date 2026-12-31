@@ -1,5 +1,5 @@
 // LT Quest — the learned language «en» (English). Every key is the same as in js/langs/lt.js (read its header comment).
-// Google voice only (no ttsOwn). available: false = a draft: the course is not offered yet (tests switch it on: mksite.sh --en).
+// Google voice only (no ttsOwn). Switched on 2026-12-31 (tests switch it off unless mksite.sh --en).
 // American spelling and words, the British flag and its colours (Gleb, 2026-12-31). Never explained in English: the English
 // interface shows the Russian translations and prompts (js/i18n.js uiPromptLang), the Ukrainian and Belarusian ones their own.
 window.LANGS = window.LANGS || {};
@@ -12,7 +12,7 @@ const promptEx = (title, bridgeTitle, story, ownFix, ownStory, cafe, home) => ({
   bridge: J({pack: bridgeTitle, level: "A1", story: true, sentences: [home]}),
 });
 window.LANGS.en = {
-  available: false,
+  available: true,
   content: ["ru", "uk", "be"],
   code: "en",
   name: "English",
