@@ -77,7 +77,10 @@ $("#authBack").onclick = () => teaserSheet(false);
 $("#authSheet").addEventListener("click", e => { if (e.target === e.currentTarget) teaserSheet(false); });
 $("#tzTheme").onclick = () => $("#themeBtn").click();          // the same switch as in the header (js/ui.js)
 document.addEventListener("keydown", e => {
-  if (e.key === "Escape" && document.body.dataset.screen === "auth" && $("#auth").classList.contains("sheet-open")) teaserSheet(false);
+  if (e.key !== "Escape") return;
+  const open = document.querySelector(".tz-lang-menu:not(.hidden)");
+  if (open){ tzLangClose(); open.previousElementSibling.focus(); return; }          // the list first, then the sheet
+  if (document.body.dataset.screen === "auth" && $("#auth").classList.contains("sheet-open")) teaserSheet(false);
 });
 // Я8: language button from the very first screen (start screen + sign-in sheet). The chip shows the language that is ON now
 // («🇷🇺 Русский ▾», Gleb 2026-12-31: before it named the other one), a tap opens a short list.
@@ -85,11 +88,12 @@ document.addEventListener("keydown", e => {
 function tzLangDraw(){
   const list = i18nPickable().map(c => ({code: c, ...I18N.langs[c]}));
   document.querySelectorAll("[data-tzlang]").forEach(w => {
+    const had = w.contains(document.activeElement);          // chosen with the keyboard: the focus stays on the button
     w.innerHTML = "";
     if (list.length < 2) return;
     const cur = list.find(x => x.code === UI_LANG) || list[0];
     const b = document.createElement("button");
-    b.type = "button"; b.className = "tz-lang"; b.setAttribute("aria-label", "Language / Язык"); b.title = "Language / Язык";
+    b.type = "button"; b.className = "tz-lang"; b.setAttribute("aria-label", "Language / Язык: " + cur.name); b.title = "Language / Язык";
     b.innerHTML = `<span aria-hidden="true">${esc(cur.flag)}</span> ${esc(cur.name)} <span class="tz-lang-v" aria-hidden="true">▾</span>`;
     w.appendChild(b);
     b.setAttribute("aria-haspopup", "true"); b.setAttribute("aria-expanded", "false");
@@ -98,11 +102,14 @@ function tzLangDraw(){
     w.appendChild(m);
     b.onclick = e => { e.stopPropagation(); const o = m.classList.toggle("hidden"); b.setAttribute("aria-expanded", String(!o)); };
     m.querySelectorAll("[data-l]").forEach(x => x.onclick = () => setUiLang(x.dataset.l));
+    if (had) b.focus();
   });
 }
 function tzLangClose(){
   document.querySelectorAll(".tz-lang-menu:not(.hidden)").forEach(m => { m.classList.add("hidden"); m.previousElementSibling.setAttribute("aria-expanded", "false"); });
 }
 document.addEventListener("click", tzLangClose);
+// Tab out of the list closes it (relatedTarget is empty on a tap in Safari: the list must stay for that tap)
+document.querySelectorAll("[data-tzlang]").forEach(w => w.addEventListener("focusout", e => { if (e.relatedTarget && !w.contains(e.relatedTarget)) tzLangClose(); }));
 tzLangDraw(); onUiLang(tzLangDraw);
 $("#auth").classList.add("tz-ready");          // every handler is bound → the start screen may hide the form (fail-open, above)

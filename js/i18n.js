@@ -34,7 +34,7 @@ const I18N = {
     ru: {name: "Русский", flag: "🇷🇺", locale: "ru", html: "ru", groups: ["core", "play", "words", "extras"], prompts: true},
     // the interface only: no prompts/<code>/ → the lessons' translations and the prompts stay Russian (Gleb 2026-12-31)
     uk: {name: "Українська", flag: "🇺🇦", locale: "uk", html: "uk", groups: ["core", "play", "words", "extras"], fallback: "ru"},
-    be: {name: "Беларуская", flag: "🇧🇾", locale: "be", html: "be", groups: ["core", "play", "words", "extras"], fallback: "ru"},
+    be: {name: "Беларуская", flag: "🇧🇾", locale: "ru", names: "be", html: "be", groups: ["core", "play", "words", "extras"], fallback: "ru"},
     en: {name: "English", flag: "🇬🇧", locale: "en", html: "en", groups: ["core", "play", "words", "extras"], fallback: "ru", prompts: true},
     qps: {name: "Pseudo", flag: "🧪", locale: "ru", html: "ru", pseudo: true, fallback: "ru", test: true},
   },
@@ -135,7 +135,21 @@ function tn(key, n, vars){
 }
 I18N.t = t; I18N.tn = tn;
 const fmtNum = (n, o) => Number(n || 0).toLocaleString(i18nLocale(), o);
-const fmtDate = (d, o) => new Date(d).toLocaleDateString(i18nLocale(), o);
+// Chromium has no Belarusian dates / plurals (Intl falls back to the browser's language) → be counts and writes numbers like ru
+// (the same rules), and the names of months and weekdays come from here
+const I18N_NAMES = {be: {
+  monthLong: ["студзеня", "лютага", "сакавіка", "красавіка", "мая", "чэрвеня", "ліпеня", "жніўня", "верасня", "кастрычніка", "лістапада", "снежня"],
+  monthShort: ["студз.", "лют.", "сак.", "крас.", "мая", "чэрв.", "ліп.", "жн.", "вер.", "кастр.", "ліст.", "снеж."],
+  weekdayLong: ["нядзеля", "панядзелак", "аўторак", "серада", "чацвер", "пятніца", "субота"],
+  weekdayShort: ["нд", "пн", "аў", "ср", "чц", "пт", "сб"],
+}};
+function fmtDate(d, o){
+  const x = new Date(d), N = I18N_NAMES[(I18N.langs[UI_LANG] || {}).names];
+  if (!N || !o || !(o.month === "long" || o.month === "short" || o.weekday)) return x.toLocaleDateString(i18nLocale(), o);
+  return new Intl.DateTimeFormat(i18nLocale(), o).formatToParts(x).map(p =>
+    p.type === "month" && (o.month === "long" || o.month === "short") ? N[o.month === "long" ? "monthLong" : "monthShort"][x.getMonth()]
+    : p.type === "weekday" ? N[o.weekday === "long" ? "weekdayLong" : "weekdayShort"][x.getDay()] : p.value).join("");
+}
 const fmtTime = (d, o) => new Date(d).toLocaleTimeString(i18nLocale(), o);
 function serverMsg(r){
   if (r && r.code && i18nGet("server." + r.code) !== undefined) return t("server." + r.code, r.vars);

@@ -206,7 +206,7 @@ I18N.add("uk", {
   "core.home.povtoritSegodnya": "<button class=\"due-btn\" id=\"dueBtn\">🔁 Повторити сьогодні <b>({n})</b></button>",
   "core.home.prognatProblemnye": "<button class=\"due-btn problems\" id=\"problemsBtn\">⚠️ Пройти проблемні <b>({p})</b></button>",
   "core.home.povtorenoSegodnya": "<div class=\"due-done\">✅ повторено сьогодні: {done} {phrasesWord}</div>",
-  "core.home.vseUrovni": "Усі рівні",
+  "core.home.vseUrovni": "Усі",
   "core.home.vseAdmin": "<option value=\"all\">усі (адмін)</option>",
   "core.home.admin": " (та адмін)",
   "core.home.lichnaya": "приватний",

@@ -207,9 +207,12 @@ function renderLearn(s){
 // The pairs come from the sentence's own "words"; a tile shows a short translation (cleanGloss), the full one stays
 // in the result. A sentence gets this step only with ≥ 3 translated words and at least one decoy (matchable).
 const MATCH_MAX = 6;
-/** "кофе — род. п. (kava)" → "кофе"; "здравствуйте (вежл./мн.ч.)" → "здравствуйте"; long ones end with "…". */
+/** "кофе — род. п. (kava)" → "кофе"; "здравствуйте (вежл./мн.ч.)" → "здравствуйте"; long ones end with "…".
+ *  Brackets go first: a dash inside them («на (smake på — пробовать)») must not cut the text in half. Only brackets with a phrase of
+ *  the learnt language — «(se ut — выглядеть)» → its translation; other lone brackets («(опред. артикль)») → "" = no tile. */
 function cleanGloss(g){
-  let t = String(g || "").split(/\s+[—–-]\s+/)[0].replace(/\([^)]*\)/g, " ").split(/[;,]/)[0].replace(/\s+/g, " ").trim();
+  const s = String(g || ""), cut = x => x.split(/[;,]/)[0].replace(/\s+/g, " ").trim(), dash = /(?:^|\s+)[—–-]\s+/;
+  const t = cut(s.replace(/\([^)]*\)/g, " ").split(dash)[0]) || cut(((s.match(/\(([^)]*)\)/) || [])[1] || "").split(dash)[1] || "");
   return t.length > 22 ? t.slice(0, 21).trim() + "…" : t;
 }
 /** [{w, tr}] in sentence order: translated words, no repeated word or translation, at most MATCH_MAX (longest kept). */
