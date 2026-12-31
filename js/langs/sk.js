@@ -1,10 +1,10 @@
 // LT Quest — the learned language «sk» (Slovak). Every key is the same as in js/langs/lt.js (read its header comment).
-// Differences from lt: Google voice only (no ttsOwn), built-in lessons only with Russian translations (content/sk/ru/builtin.js;
+// Differences from lt: Google voice only (no ttsOwn), built-in lessons with Russian, Ukrainian and Belarusian translations (content/sk/<ntLang>/builtin.js;
 // an English interface shows those Russian lessons, js/content.js contentUse).
 window.LANGS = window.LANGS || {};
 window.LANGS.sk = {
   available: true,
-  content: ["ru"],
+  content: ["ru", "uk", "be"],
   code: "sk",
   name: "Slovenčina",
   flag: "🇸🇰",
@@ -16,7 +16,7 @@ window.LANGS.sk = {
   verbWho(form, inf, gloss){
     const g = String(gloss || "").toLowerCase(), flat = s => s.normalize("NFD").replace(/\p{M}/gu, "");
     // i18n-ignore: glosses of the lesson content (data)
-    if (form === inf || /падеж|[а-яё]\. ?п\.|причаст|частиц|существ|participle|particle|noun/.test(g) || /^(пожалуйста|спасибо|добро пожаловать)/.test(g)) return [];
+    if (form === inf || /падеж|[а-яё]\. ?п\.|причаст|частиц|существ|participle|particle|noun|частк|часціц|відмін|[иы] склон|[а-яіїєґў]\. ?в\.|скл\.|дієприкм|дзеепрым|іменник|назоўнік/.test(g) || /^(пожалуйста|спасибо|добро пожаловать|будь ласка|ласкаво просимо|калі ласка|дзякуй|сардэчна запрашаем|вітаем, )/.test(g)) return [];
     if (/(osť|olesť|ovesť|[čm]asť|vlasť|chuť|česť|isť|hrsť)$|^(ne)?(sieť|pamäť|smrť|niť|púť|labuť|rukoväť|päť|šesť|deväť|desať)$/.test(inf)) return [];   // nouns and numbers in -ť
     if (/^(pršať|snežiť|mrznúť|svitať)$/.test(inf)) return [];                                                 // prší: nobody does it
     let f = form;
@@ -40,13 +40,16 @@ window.LANGS.sk = {
     if (/e$/.test(f)) return ["3s"];
     if (/i$/.test(f)) return f === base ? ["3s"] : ["2s"];                                                    // trápi: he; pozri: you
     // zobuď, čakaj: a command — only when the gloss is one too (hovor is also «разговор»)
-    return /[^aeiouyáéíóúýäôc]$/.test(f) && /^[а-яё]+([йиь]|[йиь]ся|ись)(?![а-яё])/.test(g) ? ["2s"] : [];        // i18n-ignore: glosses (data)
+    return /[^aeiouyáéíóúýäôc]$/.test(f) && (/^[а-яё]+([йиь]|[йиь]ся|ись)(?![а-яёіїєґў])/.test(g) || (typeof ntUkBe === "function" && ntUkBe(g) && /^[а-яёіїєґў']+([йиіыь]|[йиіыь]ся|й[мц]е|ш)(?![а-яёіїєґў])/.test(g))) ? ["2s"] : [];        // i18n-ignore: glosses (data)
   },
   // «3 л. ед. ч., соверш. вид» → «соверш. вид»: the person stands there in words. i18n-ignore: glosses of the lesson content (data)
-  whoNotes: s => s.replace(/\d(-е)? ?л(\.|ицо)( ?(ед|мн)\. ?ч\.)?( будущего времени)?|(ед|мн)\. ?ч\.|(м|ж|ср)\. ?р\./g, (m, a, b, c, d, fut) => fut ? "буд. вр." : "")
-    .split(",").map(x => x.trim()).filter(x => x && !/^(я|ты|он|она|оно|мы|вы|они)$/.test(x)).join(", "),
+  // Ukrainian «3 ос. одн., док. вид» and Belarusian «3 ас. мн. л., зак. трыв.» → «док. вид», «зак. трыв.»
+  whoNotes: s => (/\d(-\S+)? ?(ос|ас)(\.|об)|(мин|теп|майб|пр|цяп)\. ?ч\.|(адз|мн)\. ?л\.|одн\.|(^|[\s,])[чсн]\. ?р\./.test(s) ? s.replace(/\d(-\S+)? ?(ос|ас)(\.|оба)( ?(одн|мн)\.(?! ?л)| ?(адз|мн)\. ?л\.)?( майбутнього часу| будучага часу)?|(адз|мн)\. ?л\.|(одн|мн)\.|(ч|ж|с|м|н)\. ?р\./g,
+      (m, a, o, x, b, c, d, fut) => fut ? (o === "ос" ? "майб. ч." : "буд. ч.") : "")
+    : s.replace(/\d(-е)? ?л(\.|ицо)( ?(ед|мн)\. ?ч\.)?( будущего времени)?|(ед|мн)\. ?ч\.|(м|ж|ср)\. ?р\./g, (m, a, b, c, d, fut) => fut ? "буд. вр." : ""))
+    .split(",").map(x => x.trim()).filter(x => x && !/^(я|ты|он|она|оно|мы|вы|они|ти|він|вона|воно|ми|ви|вони|ён|яна|яно|яны)$/.test(x)).join(", "),
   roots: true,   // js/roots/sk.js: word families for the dictionary (js/family.js)
-  homo: {si: [/вспомогат|auxiliary|you are/i, "byť"]},   // look-alike forms, see js/langs/lt.js
+  homo: {si: [/вспомогат|допом\.|допоміжн|дапам\.|дапаможн|auxiliary|you are/i, "byť"]},   // look-alike forms, see js/langs/lt.js
   letters: "áäčďéíĺľňóôŕšťúýž",
   // ä → a, ô → o, ľ / ĺ → l, ŕ → r, ď → d, ť → t, ň → n (NFD: the letter + a combining mark)
   fold: s => s.normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
@@ -76,6 +79,8 @@ window.LANGS.sk = {
   promptNames: {
     ru: {nom: "словацкий", gen: "словацкого", nomCap: "Словацкий"},
     en: {nom: "Slovak", gen: "Slovak", nomCap: "Slovak"},
+    uk: {nom: "словацька", gen: "словацької", nomCap: "Словацька", acc: "словацьку", adj: "словацький"},   // acc «вчити словацьку мову», adj «словацький текст»
+    be: {nom: "славацкая", gen: "славацкай", nomCap: "Славацкая", acc: "славацкую", adj: "славацкі"},
   },
   promptRules: {
     ru: {
@@ -89,6 +94,18 @@ window.LANGS.sk = {
       lettersParen: "The Slovak letters (á ä č ď é í ĺ ľ ň ó ô ŕ š ť ú ý ž) are always correct.",
       typos: "Typos and missing Slovak letters (a instead of á or ä, c instead of č, l instead of ľ…)",
       split: "at a comma (or before «a», «ale»)",
+    },
+    uk: {
+      letters: "Словацькі літери á ä č ď é í ĺ ľ ň ó ô ŕ š ť ú ý ž — завжди правильно.",
+      lettersParen: "Словацькі літери (á ä č ď é í ĺ ľ ň ó ô ŕ š ť ú ý ž) — завжди правильно.",
+      typos: "Одруківки й пропущені словацькі літери (a замість á або ä, c замість č, l замість ľ…)",
+      split: "за комою (або перед «a», «ale»)",
+    },
+    be: {
+      letters: "Славацкія літары á ä č ď é í ĺ ľ ň ó ô ŕ š ť ú ý ž — заўсёды правільна.",
+      lettersParen: "Славацкія літары (á ä č ď é í ĺ ľ ň ó ô ŕ š ť ú ý ž) — заўсёды правільна.",
+      typos: "Апіскі і прапушчаныя славацкія літары (a замест á або ä, c замест č, l замест ľ…)",
+      split: "па косцы (або перад «a», «ale»)",
     },
   },
   promptExamples: {
@@ -222,5 +239,20 @@ window.LANGS.sk = {
   ]
 }`,
     },
+    // only the translations: the phrases are those of ru (js/prompts.js promptExOf)
+    uk: {from: "ru", why: "літера á",
+      story: [["Ян повертається додому пізно ввечері.", ["Ян (ім'я)", "-ся (зворотна частка)", "повертає (vracať sa — повертатися)", "додому", "пізно", "увечері (večer — вечір)"]],
+        ["Де мої ключі?", ["де", "є (byť)", "мої", "ключі — наз. в. мн. (kľúč)"], "kde? — де?"],
+        ["Сусідка дивиться у вікно.", ["сусідка", "дивиться (pozerať)", "через (+ знах. в.)", "вікно — знах. в. (okno)"]]],
+      own: ["Доброго ранку, я Ян.", ["добрий", "ранок", "я", "є — 1 ос. одн. (byť)", "Ян (ім'я)"]],
+      cafe: ["Я б хотів каву з молоком.", ["хотів (chcieť)", "би", "я (допоміжне дієслово byť)", "каву — знах. в. (káva)", "з (+ оруд. в.)", "молоком — оруд. в. (mlieko)"], "s + орудний відмінок"],
+      home: ["Ян живе в маленькому будинку.", ["Ян (ім'я)", "живе (bývať)", "в (+ місц. в.)", "маленькому — місц. в. (malý)", "будинку — місц. в. (dom)"], "місцевий відмінок: kde? — v dome, v meste, v kaviarni"]},
+    be: {from: "ru", why: "літара á",
+      story: [["Ян вяртаецца дадому позна ўвечары.", ["Ян (імя)", "-ся, -ца (зваротная часціца)", "вяртае (vracať sa — вяртацца)", "дадому", "позна", "увечары (večer — вечар)"]],
+        ["Дзе мае ключы?", ["дзе", "ёсць (byť)", "мае", "ключы — наз. скл. мн. л. (kľúč)"], "kde? — дзе?"],
+        ["Суседка глядзіць у акно.", ["суседка", "глядзіць (pozerať)", "праз (+ він. скл.)", "акно — він. скл. (okno)"]]],
+      own: ["Добрай раніцы, я Ян.", ["добры", "раніца", "я", "ёсць — 1 ас. адз. л. (byť)", "Ян (імя)"]],
+      cafe: ["Я хацеў бы каву з малаком.", ["хацеў (chcieť)", "бы", "я (дапаможны дзеяслоў byť)", "каву — він. скл. (káva)", "з (+ твор. скл.)", "малаком — твор. скл. (mlieko)"], "s + творны склон"],
+      home: ["Ян жыве ў маленькім доме.", ["Ян (імя)", "жыве (bývať)", "у (+ месн. скл.)", "маленькім — месн. скл. (malý)", "доме — месн. скл. (dom)"], "месны склон: kde? — v dome, v meste, v kaviarni"]},
   },
 };

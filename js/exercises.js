@@ -58,7 +58,7 @@ function twPhrase(tg, own){
 }
 /** the phrase line of match / listen with the translation key at its side, as in the reading */
 // the button shows the translation: named by its language (the lessons of a course may be Russian only in the English interface)
-const ntCode = nt => /[а-яё]/i.test(nt) ? "RU" : t("play.exercises.perevodKod");   // i18n-ignore
+const ntCode = nt => /[а-яёіїєґў]/i.test(nt) ? {ru: "RU", uk: "UA", be: "BY"}[ntOfText(nt)] || "RU" : t("play.exercises.perevodKod");   // i18n-ignore
 const exLine = (line, nt) => `<div class="ex-lt">${line}<button class="sbtn" type="button" id="exNt" title="${t("play.exercises.perevod")}">${ntCode(nt)}</button></div><div class="sru hidden" id="exNtText"></div>`;
 const stepAnswered = () => !!document.querySelector("#fb .feedback");
 $("#stage").addEventListener("click", e => {
@@ -390,25 +390,29 @@ function wireLetterKeys(getInput){
 // A Cyrillic note: every word with Latin letters goes. A Latin one (English): words with the language's own letters, the
 // answer or its relatives, a lone word in brackets; its main translation (before the first bracket / «;») is not touched.
 const GRAM_RE = /падеж|тельный|числ|лиц[оа]|род(?![а-яё])|форм|причаст|инфинитив|[а-яё]\. ?п\.|(^|\s)(п|ч|л|вр|р)\.|\b(acc|gen|dat|loc|instr|nom|voc|pl|sg|accusative|genitive|dative|locative|instrumental|nominative|vocative|case|plural|singular|feminine|masculine|neuter|participle|infinitive|form|person|tense)\b/i;
+// the same in Ukrainian and Belarusian glosses («род. в. мн.», «3 ос. одн.», «вин. скл.», «мн. л.»). i18n-ignore: data
+const GRAM_UKBE = /відмін|скланенн|[иы] склон(?![а-яёіїєґў])|(^|\s)(в|скл|ос|ас|одн|адз|мн)\.|множин|однин|(множн|адзіночн)[а-яёіїєґў]* лік|особ[аи](?![а-яёіїєґў])|асоб[аы](?![а-яёіїєґў])|рід(?![а-яёіїєґў])|дієприкм|дзеепрым|[іи]нф[іи]н[іи]т/i;
+const isGram = (x, ukbe) => ukbe ? GRAM_UKBE.test(x) || GRAM_RE.test(x.replace(/род(?=[іїєґў])|числе/gi, "")) : GRAM_RE.test(x);
 function blankHint(gloss, answer){
-  const g = String(gloss || ""), cyr = /[а-яё]/i.test(g), a = plain(answer);
+  const g = String(gloss || ""), cyr = /[а-яёіїєґў]/i.test(g), a = plain(answer), ukbe = cyr && ntUkBe(g);
   const own = new RegExp("[" + LANG.letters + "]", "i");
   const foreign = w => cyr ? /\p{Script=Latin}/u.test(w) : own.test(w) || plain(w) === a || (a.length > 3 && plain(w).slice(0, 3) === a.slice(0, 3));
   const WORD = /[\p{L}\p{M}\p{N}'’-]+/gu;
-  const strip = t => t.replace(/(^|\s)(?:от|from|of)\s+([\p{L}\p{M}\p{N}'’-]+)/gu, (m, sp, w) => foreign(w) ? sp : m).replace(WORD, w => foreign(w) ? "" : w);
+  const FROM = ukbe ? /(^|\s)(?:от|від|ад)\s+([\p{L}\p{M}\p{N}'’-]+)/gu : /(^|\s)(?:от|from|of)\s+([\p{L}\p{M}\p{N}'’-]+)/gu;   // i18n-ignore: data
+  const strip = t => t.replace(FROM, (m, sp, w) => foreign(w) ? sp : m).replace(WORD, w => foreign(w) ? "" : w);
   const piece = (t, main) => {                          // one part between «;»
     if (main) return cyr ? strip(t) : t;
     if (!(t.match(WORD) || []).some(foreign)) return t;
     const left = t.split(/\s+[—–=]\s+/).map(x => {
       const n = (x.match(WORD) || []).filter(foreign).length;
       return !n ? x : n === 1 ? strip(x) : "";
-    }).filter(x => GRAM_RE.test(x));                    // "važiuoti — ехать" says nothing new, "kava — род. п." does
+    }).filter(x => isGram(x, ukbe));                    // "važiuoti — ехать" says nothing new, "kava — род. п." does
     return left.join(" — ");
   };
   const tidy = t => t.replace(/[«„“"]\s*[»“”"]/g, "").replace(/\s+/g, " ").replace(/\s+([,;.)])/g, "$1").replace(/^[\s,;:=—–]+|[\s,;:=—–]+$/g, "");
   const pieces = (t, main) => t.split(";").map((x, i) => tidy(piece(x, main && !i))).filter(Boolean).join("; ");
   const inside = t => {
-    if (!cyr && /^\s*[\p{L}\p{M}'’-]+\s*$/u.test(t) && !GRAM_RE.test(t)) return "";   // "friend (draugas)"
+    if (!cyr && /^\s*[\p{L}\p{M}'’-]+\s*$/u.test(t) && !isGram(t, ukbe)) return "";   // "friend (draugas)"
     const x = pieces(t, false); return x ? "(" + x + ")" : "";
   };
   const notes = [];

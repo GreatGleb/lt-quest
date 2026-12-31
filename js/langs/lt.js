@@ -6,6 +6,7 @@
 // promptExamples.<ui> — example phrases: strings go into the templates as {{EXAMPLE_<NAME>}}, objects are put into JSON
 //   examples by the prompt builders (js/prompt.js, js/owntext.js); the keys of the phrases are the course code and the
 //   translation language (lt / ru), as in the lesson JSON.
+//   uk / be: {from: "ru", …} = only the translations of the same phrases (js/prompts.js promptExOf).
 window.LANGS = window.LANGS || {};
 // Я3 keys (the logic reads them through LANG, js/core.js — never a literal "lt"):
 //   available     — Я6: a course the player can choose («Какой язык учишь»); content of a course: content/<code>/<ntLang>/builtin.js
@@ -45,7 +46,7 @@ window.LANGS = window.LANGS || {};
 //   whoNotes      — optional, with verbWho: (the grammar note of a gloss, «3 л. ед. ч., сов. вид») → what is left of it beside the person
 window.LANGS.lt = {
   available: true,     // Я6: the course can be chosen (a language with a config but without `available` is a draft)
-  content: ["ru", "en"],     // Я6: translation languages with built-in lessons: content/lt/<ntLang>/builtin.js
+  content: ["ru", "en", "uk", "be"],     // Я6: translation languages with built-in lessons: content/lt/<ntLang>/builtin.js
   code: "lt",
   name: "Lietuvių",
   flag: "🇱🇹",
@@ -58,25 +59,25 @@ window.LANGS.lt = {
   // The dictionary makes two cards of them (js/vocab.js senseOf), «Однокоренные» takes the right family (js/family.js).
   // Only different words get here, not two wordings of one meaning («снова» / «снова, опять»): those are joined in one card.
   homo: {
-    ...Object.fromEntries("kelias kelis kelių kelios keliems kelioms keliais keliose".split(" ").map(w => [w, [/нескольк|several|a few/i, "keli"]])),
-    ...Object.fromEntries("padėti padeda padedu padedi padedame padedate padėjo padėjau padėk padėkite padės padėsiu".split(" ").map(w => [w, [/клад|клас|полож|став|puts?( |$|,)|lay|place/i, "padėti"]])),
-    kartus: [/(^|[^а-яё])раз(а|ы)?([^а-яё]|$)|times/i, "kartas"],
-    jo: [/(^|[^а-яё])(ага|да)([^а-яё]|$)|yeah|yes/i, "jo"],
-    kasa: [/копа|роет|digs/i, "kasti"],
-    palaukė: [/жда|wait/i, "palaukti"],
-    siūlė: [/предл|offer/i, "siūlyti"],
-    vertė: [/перев|translat/i, "versti"],
-    keisti: [/странн|strange|odd|weird/i, "keistas"],
-    kalti: [/винов|guilty/i, "kaltas"],
-    verti: [/стоящ|сто[ия]т|достойн|worth/i, "vertas"],
-    prasti: [/плохи|bad|poor/i, "prastas"],
-    lenkė: [/гну|bent|bow/i, "lenkti"],
+    ...Object.fromEntries("kelias kelis kelių kelios keliems kelioms keliais keliose".split(" ").map(w => [w, [/нескольк|(^|[^а-яёіїєґў])(де)?кільк|некальк|several|a few/i, "keli"]])),
+    ...Object.fromEntries("padėti padeda padedu padedi padedame padedate padėjo padėjau padėk padėkite padės padėsiu".split(" ").map(w => [w, [/клад|клас|полож|став|клав|клаў|покла[влс]|пакла[лс]|puts?( |$|,)|lay|place/i, "padėti"]])),
+    kartus: [/(^|[^а-яёіїєґў])раз(а|ы|и|у|ів|оў)?([^а-яёіїєґў]|$)|times/i, "kartas"],
+    jo: [/(^|[^а-яёіїєґў])(ага|да|так)([^а-яёіїєґў]|$)|yeah|yes/i, "jo"],
+    kasa: [/копа|роет|риє|капа[еюў]|рые|digs/i, "kasti"],
+    palaukė: [/жда|чека|чака|wait/i, "palaukti"],
+    siūlė: [/предл|пропон|прапан|offer/i, "siūlyti"],
+    vertė: [/перев|перекла|translat/i, "versti"],
+    keisti: [/странн|дивн|дзіўн|strange|odd|weird/i, "keistas"],
+    kalti: [/винов|винн|винув|вінав|guilty/i, "kaltas"],
+    verti: [/стоящ|сто[ия]т|достойн|варт|гідн|дастойн|worth/i, "vertas"],
+    prasti: [/плохи|поган|дрэнн|благі|bad|poor/i, "prastas"],
+    lenkė: [/гну|згина|згіна|bent|bow/i, "lenkti"],
   },
   // atėjo → ["3"], atėjai → ["2s"]: by the ending, the infinitive tells the stem and the reflexive verbs. Not sure → [] (nothing is shown).
   verbWho(form, inf, gloss){
     const refl = /tis$/.test(inf), base = inf.replace(/tis?$/, ""), g = String(gloss || "").toLowerCase();
     if (!/ti(s)?$/.test(inf) || form === inf || form + "i" === inf || form + "is" === inf) return [];         // the infinitive, also «sustot»
-    if (/падеж|[а-яё]\. ?п\.|причаст|participle|существ|noun/.test(g)) return [];   // i18n-ignore: glosses of the lesson content (data)
+    if (/падеж|[а-яё]\. ?п\.|причаст|participle|существ|noun|відмін|[иы] склон|[а-яіїєґў]\. ?в\.|скл\.|дієприкм|дзеепрым|іменник|назоўнік/.test(g)) return [];   // i18n-ignore: glosses of the lesson content (data)
     if (/(^|be|pra|su)(ly|snig|tem|auš|reikė|skaudė)$/.test(base)) return [];                                 // lyja, reikia, skauda: nobody does it
     let f = form;
     if (refl){                                                                                               // the ending without -si / -s
@@ -104,7 +105,8 @@ window.LANGS.lt = {
     if (/[aoė]$/.test(f)) return ["3"];
     if (/i$/.test(f)){
       if (/(nor|gal|myl|tur|žiūr|sėd|gird|tik|gul|stov|tyl|min|dėv|av|žyd|bud|lyd|reg|spind|pavyd|rūp|smird|čiulb|per)ė$/.test(base)) return ["2s", "3"];   // nori: you and he
-      return !/шь(ся)?([^а-яё]|$)/.test(g) && /[а-яё]т(ся)?([^а-яё]|$)/.test(g.replace(/\([^)]*\)/g, "")) ? [] : ["2s"];                         // the gloss says «он …т» of a verb we don't know → silent
+      if (typeof ntUkBe === "function" && ntUkBe(g)) return /(^|[^а-яёіїєґў])(ти|ты) |ш(ся)?([^а-яёіїєґў]|$)/.test(g.replace(/\([^)]*\)/g, "")) ? ["2s"] : [];   // Ukrainian / Belarusian «говориш», «кажаш»
+      return !/шь(ся)?([^а-яёіїєґў]|$)/.test(g) && /[а-яё]т(ся)?([^а-яёіїєґў]|$)/.test(g.replace(/\([^)]*\)/g, "")) ? [] : ["2s"];                         // the gloss says «он …т» of a verb we don't know → silent
     }
     return [];
   },
@@ -127,6 +129,8 @@ window.LANGS.lt = {
   promptNames: {
     ru: {nom: "литовский", gen: "литовского", nomCap: "Литовский"},
     en: {nom: "Lithuanian", gen: "Lithuanian", nomCap: "Lithuanian"},
+    uk: {nom: "литовська", gen: "литовської", nomCap: "Литовська", acc: "литовську", adj: "литовський"},   // acc «вчити литовську мову», adj «литовський текст»
+    be: {nom: "літоўская", gen: "літоўскай", nomCap: "Літоўская", acc: "літоўскую", adj: "літоўскі"},
   },
   promptRules: {
     ru: {
@@ -140,6 +144,18 @@ window.LANGS.lt = {
       lettersParen: "The Lithuanian letters (ą č ę ė į š ų ū ž) are always correct.",
       typos: "Typos and missing Lithuanian letters (a instead of ą, s instead of š, e instead of ė…)",
       split: "at a comma (or before «ir», «bet»)",
+    },
+    uk: {
+      letters: "Литовські літери ą č ę ė į š ų ū ž — завжди правильно.",
+      lettersParen: "Литовські літери (ą č ę ė į š ų ū ž) — завжди правильно.",
+      typos: "Одруківки й пропущені литовські літери (a замість ą, s замість š, e замість ė…)",
+      split: "за комою (або перед «ir», «bet»)",
+    },
+    be: {
+      letters: "Літоўскія літары ą č ę ė į š ų ū ž — заўсёды правільна.",
+      lettersParen: "Літоўскія літары (ą č ę ė į š ų ū ž) — заўсёды правільна.",
+      typos: "Апіскі і прапушчаныя літоўскія літары (a замест ą, s замест š, e замест ė…)",
+      split: "па косцы (або перад «ir», «bet»)",
     },
   },
   promptExamples: {
@@ -275,5 +291,20 @@ window.LANGS.lt = {
   ]
 }`,
     },
+    // only the translations: the phrases are those of ru (js/prompts.js promptExOf)
+    uk: {from: "ru", why: "літера š",
+      story: [["Йонас повертається додому пізно ввечері.", ["Йонас (ім'я)", "повертається (grįžti)", "додому", "пізно", "увечері — місц. в. (vakaras)"]],
+        ["Де мої ключі?", ["де", "мій, мої", "ключі — наз. в. мн. (raktas)"], "kur? — де?"],
+        ["Сусідка дивиться у вікно.", ["сусідка", "дивиться (žiūrėti)", "через, крізь (+ знах. в.)", "вікно — знах. в. (langas)"]]],
+      own: ["Доброго ранку, я Йонас.", ["добрий", "ранок", "я", "Йонас (ім'я)"]],
+      cafe: ["Я б хотів кави з молоком.", ["я б хотів", "кави — род. в. (kava)", "з (+ оруд. в.)", "молоком — оруд. в. (pienas)"], "su + орудний відмінок"],
+      home: ["Йонас живе в маленькому будинку.", ["Йонас (ім'я)", "живе (gyventi)", "маленькому — місц. в. (mažas)", "будинку — місц. в. (namas)"], "місцевий відмінок: kur? — name, mieste, kavinėje"]},
+    be: {from: "ru", why: "літара š",
+      story: [["Ёнас вяртаецца дадому позна ўвечары.", ["Ёнас (імя)", "вяртаецца (grįžti)", "дадому", "позна", "увечары — месн. скл. (vakaras)"]],
+        ["Дзе мае ключы?", ["дзе", "мой, мае", "ключы — наз. скл. мн. л. (raktas)"], "kur? — дзе?"],
+        ["Суседка глядзіць у акно.", ["суседка", "глядзіць (žiūrėti)", "праз, скрозь (+ він. скл.)", "акно — він. скл. (langas)"]]],
+      own: ["Добрай раніцы, я Ёнас.", ["добры", "раніца", "я", "Ёнас (імя)"]],
+      cafe: ["Я хацеў бы кавы з малаком.", ["я хацеў бы", "кавы — род. скл. (kava)", "з (+ твор. скл.)", "малаком — твор. скл. (pienas)"], "su + творны склон"],
+      home: ["Ёнас жыве ў маленькім доме.", ["Ёнас (імя)", "жыве (gyventi)", "маленькім — месн. скл. (mažas)", "доме — месн. скл. (namas)"], "месны склон: kur? — name, mieste, kavinėje"]},
   },
 };

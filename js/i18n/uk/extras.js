@@ -6,7 +6,7 @@ I18N.add("uk", {
   "extras.report.kindProblems": "⚠️ Помилки (проблемні)",
   "extras.report.kindWords": "🎯 Тренування слів",
   // the closing line of the report the player copies for ChatGPT
-  "extras.report.updateProgress": "Онови мій прогрес і дай наступний урок. Переклади в уроці — російською мовою.",
+  "extras.report.updateProgress": "Онови мій прогрес і дай наступний урок. Переклади в уроці — українською мовою.",
   "extras.report.timeTotal": "<div class=\"card\" id=\"timeTotal\">\n    <div class=\"row\"><div style=\"flex:1\"><b style=\"font-size:18px\">⏱ Усього у грі: {all}</b><br>\n      <span class=\"muted\" style=\"font-size:14px\">{days} {dw} занять · з {first}</span></div></div>\n    <div class=\"muted\" style=\"font-size:13px;margin-top:8px\">Враховується лише час в уроках і вправах — розминка, 🔁 повторення,\n      ⚠️ проблемні, 🎯 слова. Головна, словник та історія не враховуються. Якщо понад хвилину немає жодних дій\n      (ні натискань, ні введення, ні руху миші чи пальця), далі час не йде.</div></div>",
   "extras.push.freq3d": "3 рази на день",
   "extras.push.freq1d": "Щодня",
@@ -128,7 +128,7 @@ I18N.add("uk", {
   "extras.report.byliOshibkiNoIspravil": "🔁 Були помилки, але виправлено ({length}):",
   "extras.report.podrobnoUrokam": "──────── Докладно по уроках ────────",
   "extras.report.uzheOtpravlyalsya2": " (📨 уже надсилався)",
-  "extras.report.etoOtchetNeskolkoDney": "Це звіт за кілька днів. Онови мій прогрес і дай наступний урок. Переклади в уроці — російською мовою.",
+  "extras.report.etoOtchetNeskolkoDney": "Це звіт за кілька днів. Онови мій прогрес і дай наступний урок. Переклади в уроці — українською мовою.",
   "extras.report.skopirovanoVstavChatgpt": "✅ Скопійовано — встав у ChatGPT",
   "extras.report.skopirovalos": "⚠️ не скопіювалося",
   "extras.report.povtorah": "{m} {ans} у повтореннях",

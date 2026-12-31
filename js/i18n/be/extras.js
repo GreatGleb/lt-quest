@@ -6,7 +6,7 @@ I18N.add("be", {
   "extras.report.kindProblems": "⚠️ Памылкі (праблемныя)",
   "extras.report.kindWords": "🎯 Трэніроўкі слоў",
   // the closing line of the report the player copies for ChatGPT
-  "extras.report.updateProgress": "Абнаві мой прагрэс і дай наступны ўрок. Пераклады ва ўроку — па-руску.",
+  "extras.report.updateProgress": "Абнаві мой прагрэс і дай наступны ўрок. Пераклады ва ўроку — па-беларуску.",
   "extras.report.timeTotal": "<div class=\"card\" id=\"timeTotal\">\n    <div class=\"row\"><div style=\"flex:1\"><b style=\"font-size:18px\">⏱ Усяго ў гульні: {all}</b><br>\n      <span class=\"muted\" style=\"font-size:14px\">{days} {dw} заняткаў · з {first}</span></div></div>\n    <div class=\"muted\" style=\"font-size:13px;margin-top:8px\">Лічыцца толькі час ва ўроках і практыкаваннях — размінка, 🔁 паўтарэнне,\n      ⚠️ праблемныя, 🎯 словы. Галоўная, слоўнік і гісторыя не лічацца. Калі больш за хвіліну няма ніякіх дзеянняў\n      (ні націсканняў, ні ўводу, ні руху мышы ці пальца), далей час не ідзе.</div></div>",
   "extras.push.freq3d": "3 разы на дзень",
   "extras.push.freq1d": "Кожны дзень",
@@ -128,7 +128,7 @@ I18N.add("be", {
   "extras.report.byliOshibkiNoIspravil": "🔁 Былі памылкі, але выправіў ({length}):",
   "extras.report.podrobnoUrokam": "──────── Падрабязна па ўроках ────────",
   "extras.report.uzheOtpravlyalsya2": " (📨 ужо адпраўлялася)",
-  "extras.report.etoOtchetNeskolkoDney": "Гэта справаздача за некалькі дзён. Абнаві мой прагрэс і дай наступны ўрок. Пераклады ва ўроку — па-руску.",
+  "extras.report.etoOtchetNeskolkoDney": "Гэта справаздача за некалькі дзён. Абнаві мой прагрэс і дай наступны ўрок. Пераклады ва ўроку — па-беларуску.",
   "extras.report.skopirovanoVstavChatgpt": "✅ Скапіявана — устаў у ChatGPT",
   "extras.report.skopirovalos": "⚠️ не скапіявалася",
   "extras.report.povtorah": "{m} {ans} падчас паўтораў",

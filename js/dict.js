@@ -74,13 +74,18 @@ function dictLessonOf(ref){
 // (идёт / идут, «снова» / «снова, опять», grammar notes, a dictionary form): [«за — предлог», «для, ради»] → [«для», «ради»]
 // i18n-ignore: matches the Russian glosses of the lesson content (data)
 const DICT_GRAM = /падеж|\d.{0,3}лиц|множеств|единств|артикл|предлог|частиц|возвратн|вспомог|выражени|прош\.|наст\.|мн\.|ед\.|(муж|жен|средн?)\S* род|^(вин|род|дат|тв|мест|местн|им|пр|зв)\S*\.? ?п\.|^(имя|название)(\s|$)/;
+// the same in Ukrainian and Belarusian glosses. i18n-ignore: data
+const DICT_GRAM_UKBE = /відмін|скланенн|[иы] склон(\s|$)|(^|\s)(наз|род|дав|знах|оруд|місц|клич)\.? ?в\.|(^|\s)\S+ ?скл\.|\d.{0,3}(ос|ас)(\.|об)|множин|однин|(множн|адзіночн)\S* лік|артыкл|прийменник|прыназоўнік|(^|\s)(частк|часціц|сполучник|злучнік)|зворотн|зваротн|допом\.|допоміжн|дапам\.|дапаможн|(вираз|выраз)[іе]|(мин|теп|майб|пр|цяп|буд)\. ?ч\.|(мн|одн|адз)\.|(^|\s)[чжсмн]\. ?р\.|(чол|жін|сер|муж|жан|ніяк)\S* р[оі]д|^(ім'я|імя|назва)(\s|$)/;
 function dictMeanings(first, all){
-  const cyr = /[а-яё]/i.test(first), fold = s => s.toLowerCase().replace(/ё/g, "е");
+  const cyr = /[а-яёіїєґў]/i.test(first), fold = s => s.toLowerCase().replace(/ё/g, "е");
+  const gram = x => DICT_GRAM.test(fold(x)) || (ntUkBe(x) && DICT_GRAM_UKBE.test(fold(x)));
   const atoms = g => { const a = String(g).replace(/\([^)]*\)/g, " ").split(/\s[—–]\s/)[0].split(/[,;/]|\s\/\s/).map(x => x.replace(/[«»"…]/g, "").replace(/\s+/g, " ").trim());
-    return (cyr ? a.filter(x => /^[^a-z]*[а-яё][^a-z]*$/i.test(x) && !DICT_GRAM.test(fold(x))) : a.slice(0, 1).map(x => x.replace(/^(to|the|an?) /i, ""))).filter(Boolean); };
+    return (cyr ? a.filter(x => /^[^a-z]*[а-яёіїєґў][^a-z]*$/i.test(x) && !gram(x)) : a.slice(0, 1).map(x => x.replace(/^(to|the|an?) /i, ""))).filter(Boolean); };
   const near = (a, b) => { let i = 0; while (i < a.length && a[i] === b[i]) i++; const n = Math.min(a.length, b.length); return a === b || (i >= 2 && (i > n / 2 || (n > 3 && i === n / 2))); };
+  // у / в, і / й, з / із: one Ukrainian or Belarusian word, not another meaning. i18n-ignore: data
+  const one = x => { const f = fold(x); return ntUkBe(x) && {"у": "в", "ў": "в", "й": "і", "із": "з", "зі": "з"}[f] || f; };
   const same = (x, y) => { const X = fold(x).split(" "), Y = fold(y).split(" "), long = w => w.length > 3;
-    return fold(x) === fold(y) || (X.length === 1 && Y.length === 1 ? near(X[0], Y[0]) : X.some(a => Y.some(b => a === b ? long(a) || X.length === 1 || Y.length === 1 : long(a) && long(b) && near(a, b)))); };
+    return one(x) === one(y) || (X.length === 1 && Y.length === 1 ? near(X[0], Y[0]) : X.some(a => Y.some(b => a === b ? long(a) || X.length === 1 || Y.length === 1 : long(a) && long(b) && near(a, b)))); };
   const have = atoms(first), out = [];
   if (have.length) all.forEach(g => { if (!DICT_NAME_MARK.test(g)) atoms(g).forEach(x => { if (out.length < 3 && !have.some(y => same(x, y))){ have.push(x); out.push(x.charAt(0).toLowerCase() + x.slice(1)); } }); });
   return out;
@@ -97,7 +102,7 @@ function dictMeanings(first, all){
 // «labas» a name; a quoted name («kavinėje „Saulė“») keeps its capital only through the «(название)» mark.
 const DICT_SENT_END = /[:.!?…]$/, DICT_END_QUOTES = /[“”"»«‘’']+$/;
 // i18n-ignore: matches the Russian glosses of the lesson content (data)
-const DICT_OPEN = /^[„"«»“‚‘']/, DICT_NAME_MARK = /\((имя|название|name|title)[\s,;:)]/i;   // the mark = the first word in brackets: «(имя, муж.)», «(название; …)»; English glosses: «(name)», «(title; …)»
+const DICT_OPEN = /^[„"«»“‚‘']/, DICT_NAME_MARK = /\((имя|название|ім'я|імя|назва|name|title)[\s,;:)]/i;   // the mark = the first word in brackets: «(имя, муж.)», «(название; …)»; English glosses: «(name)», «(title; …)»; Ukrainian «(ім'я)», «(назва)», Belarusian «(імя)», «(назва)»
 function dictWordShows(tg){
   const out = [];
   let start = true;
@@ -239,7 +244,7 @@ function dictCounts(words){
 function dictMatch(e, q){
   if (!q) return true;
   const ql = q.toLowerCase(), qp = plain(q);
-  return e.k.includes(ql) || (qp && e.plain.includes(qp)) || e.ntLow.includes(ql);
+  return e.k.includes(ql) || (qp && e.plain.includes(qp)) || e.ntLow.includes(ql) || e.ntLow.includes(ql.replace(/[’ʼ`]/g, "'"));   // a phone types «ім’я», the glosses have the plain '
 }
 
 // ---------- drawing ----------

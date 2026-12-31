@@ -32,9 +32,10 @@ const I18N = {
   // fallback = where a missing key is looked up next; pseudo = made from the fallback on the fly; prompts = has prompts/<code>/
   langs: {
     ru: {name: "Русский", flag: "🇷🇺", locale: "ru", html: "ru", groups: ["core", "play", "words", "extras"], prompts: true},
-    // the interface only: no prompts/<code>/ → the lessons' translations and the prompts stay Russian (Gleb 2026-12-31)
-    uk: {name: "Українська", flag: "🇺🇦", locale: "uk", html: "uk", groups: ["core", "play", "words", "extras"], fallback: "ru"},
-    be: {name: "Беларуская", flag: "🇧🇾", locale: "ru", names: "be", html: "be", groups: ["core", "play", "words", "extras"], fallback: "ru"},
+    // uk / be: the lessons' translations and the prompts are in these languages too (Gleb 2026-12-31); a course without a file
+    // content/<course>/<code>/builtin.js shows its Russian lessons (js/content.js)
+    uk: {name: "Українська", flag: "🇺🇦", locale: "uk", html: "uk", groups: ["core", "play", "words", "extras"], fallback: "ru", prompts: true},
+    be: {name: "Беларуская", flag: "🇧🇾", locale: "ru", names: "be", html: "be", groups: ["core", "play", "words", "extras"], fallback: "ru", prompts: true},
     en: {name: "English", flag: "🇬🇧", locale: "en", html: "en", groups: ["core", "play", "words", "extras"], fallback: "ru", prompts: true},
     qps: {name: "Pseudo", flag: "🧪", locale: "ru", html: "ru", pseudo: true, fallback: "ru", test: true},
   },
@@ -160,6 +161,16 @@ const uiPromptLang = () => (I18N.langs[UI_LANG] || {}).prompts && !(typeof CURRE
 // Я6: the language the lessons' translations are in = the language ChatGPT writes them in = the one of prompts/<ui>/ (a language with a
 // dictionary but no prompts yet works on Russian lessons; a pseudo-locale too). The lessons list, the site's own lessons and a new lesson (ntLang) use it.
 const uiNtLang = uiPromptLang;
+// Is this translation / gloss (data, a Cyrillic text) Ukrainian or Belarusian? Its own letters say so, else the language of the lessons now.
+// The code that reads the glosses (js/dict.js, js/exercises.js, js/langs/*.js verbWho) then looks for the Ukrainian and Belarusian grammar
+// marks too — a Russian / English text in a Russian / English interface is read exactly as before. i18n-ignore: data
+const ntUkBe = s => /[іїєґў]/i.test(s) || uiNtLang() === "uk" || uiNtLang() === "be";
+// the language of a Cyrillic translation, by its letters; no letter that tells → the language of the lessons now. i18n-ignore: data
+const ntOfText = s => { const nt = uiNtLang();
+  if (/[їєґ]/i.test(s)) return "uk";
+  if (/ў/i.test(s) || (/і/i.test(s) && /[ыэё]/i.test(s))) return "be";
+  if (/і/i.test(s)) return nt === "be" ? "be" : "uk";
+  return /[ъщ]/i.test(s) && nt !== "uk" || nt === "uk" && /[ыэёъ]/i.test(s) || nt === "be" && /и/i.test(s) || nt === "en" ? "ru" : nt; };
 
 // ---------- static HTML ----------
 // onlyLang (Я9): only the elements whose text names the learned language («{tg…}», see i18nLangVars) — a course switch

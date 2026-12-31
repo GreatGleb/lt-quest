@@ -12,7 +12,7 @@ const promptEx = (title, bridgeTitle, story, ownFix, ownStory, cafe, home) => ({
 });
 window.LANGS.de = {
   available: false,
-  content: ["ru"],
+  content: ["ru", "uk", "be"],
   code: "de",
   name: "Deutsch",
   flag: "🇩🇪",
@@ -21,16 +21,16 @@ window.LANGS.de = {
   sortLocale: "de",
   // a noun: its gloss names it with the article, «собака (der Hund)»; Sie / Ihnen «Вы» (not sie «она, они»). i18n-ignore: glosses of the lesson content (data)
   nounCaps: true,
-  capital: (w, g) => /\((?:[^()]*[\s,;])?(?:der|die|das)\s+\p{Lu}/u.test(g) || (/^(sie|ihnen)$/.test(w) && /(^|[^а-яё])(вы|вас|вам|вами)([^а-яё]|$)|(^|[^a-z])you([^a-z]|$)/i.test(g))
-    || (/^ihr(e|en|em|er|es)?$/.test(w) && /(^|[^а-яё])ваш|(^|[^a-z])your/i.test(g)),
+  capital: (w, g) => /\((?:[^()]*[\s,;])?(?:der|die|das)\s+\p{Lu}/u.test(g) || (/^(sie|ihnen)$/.test(w) && /(^|[^а-яёіїєґў])(вы|вас|вам|вами|ви|вамі)([^а-яёіїєґў]|$)|(^|[^a-z])you([^a-z]|$)/i.test(g))
+    || (/^ihr(e|en|em|er|es)?$/.test(w) && /(^|[^а-яёіїєґў])ваш|(^|[^a-z])your/i.test(g)),
   homo: {
-    ...Object.fromEntries("ihr ihre ihren ihrem ihrer ihres".split(" ").map(w => [w, [/(^|[^а-яё])ваш|(^|[^a-z])your/i, "Ihr"]])),   // Ihr «Ваш» / ihr «её, их, вы»
-    weiß: [/бел|white/i, "weiß"],                                                    // ich weiß / white
-    sie: [/(^|[^а-яё])(вы|вас)([^а-яё]|$)|(^|[^a-z])you([^a-z]|$)/i, "Sie"],       // Sie «Вы» / sie «она, они»
-    ihnen: [/(^|[^а-яё])(вам|вами|вас)([^а-яё]|$)|(^|[^a-z])you([^a-z]|$)/i, "Sie"],
-    morgen: [/завтра(?!к)|tomorrow/i, "morgen"],                                          // der Morgen / morgen
-    essen: [/(^|[^а-яё])(есть|едят|едим|кушать)([^а-яё]|$)|to eat|eats?([^a-z]|$)/i, "essen"],   // das Essen / essen
-    weg: [/прочь|нет на месте|(^|[^а-яё])нет([^а-яё]|$)|пропал|исчез|уш[её]л|ушл|уехал|gone|away/i, "weg"],                    // der Weg / weg
+    ...Object.fromEntries("ihr ihre ihren ihrem ihrer ihres".split(" ").map(w => [w, [/(^|[^а-яёіїєґў])ваш|(^|[^a-z])your/i, "Ihr"]])),   // Ihr «Ваш» / ihr «её, их, вы»
+    weiß: [/бел|біл|white/i, "weiß"],                                                    // ich weiß / white
+    sie: [/(^|[^а-яёіїєґў])(вы|вас|ви)([^а-яёіїєґў]|$)|(^|[^a-z])you([^a-z]|$)/i, "Sie"],       // Sie «Вы» / sie «она, они»
+    ihnen: [/(^|[^а-яёіїєґў])(вам|вами|вас|вамі)([^а-яёіїєґў]|$)|(^|[^a-z])you([^a-z]|$)/i, "Sie"],
+    morgen: [/завтра(?!к)|заўтра|tomorrow/i, "morgen"],                                          // der Morgen / morgen
+    essen: [/(^|[^а-яёіїєґў])(есть|едят|едим|кушать|([зп]о?'?)?(їсти|їдять|їмо|есці|ядуць|ядзім|едзім))([^а-яёіїєґў]|$)|to eat|eats?([^a-z]|$)/i, "essen"],   // das Essen / essen
+    weg: [/прочь|нет на месте|(^|[^а-яёіїєґў])нет([^а-яёіїєґў]|$)|пропал|исчез|уш[её]л|ушл|уехал|геть|нема|зник|пішов|пішл|поїхал|поїхав|прэч|няма|прапа[лў]|знік|пайшо|пайшл|паехал|паехаў|gone|away/i, "weg"],                    // der Weg / weg
   },   // look-alike forms, see js/langs/lt.js
   letters: "äöüß",
   digraphs: s => s.replace(/ä/g, "ae").replace(/ö/g, "oe").replace(/ü/g, "ue"),   // Muetze ≈ Mütze («почти»), as in German without these keys
@@ -56,6 +56,8 @@ window.LANGS.de = {
   promptNames: {
     ru: {nom: "немецкий", gen: "немецкого", nomCap: "Немецкий"},
     en: {nom: "German", gen: "German", nomCap: "German"},
+    uk: {nom: "німецька", gen: "німецької", nomCap: "Німецька", acc: "німецьку", adj: "німецький"},   // acc «вчити німецьку мову», adj «німецький текст»
+    be: {nom: "нямецкая", gen: "нямецкай", nomCap: "Нямецкая", acc: "нямецкую", adj: "нямецкі"},
   },
   promptRules: {
     ru: {
@@ -71,6 +73,20 @@ window.LANGS.de = {
       typos: "Typos and missing German letters (a or ae instead of ä, ss instead of ß, a noun without a capital…)",
       words: "In «words» a noun has its base form with the article in brackets: «dog — accusative (der Hund)», «keys — plural (der Schlüssel)». A separable verb (Ich stehe um sieben auf): stehe — «get up (aufstehen)», auf — «prefix (aufstehen)».",
       split: "at a comma (or before «und», «aber»)",
+    },
+    uk: {
+      letters: "Німецькі літери ä ö ü ß — завжди правильно; усі іменники — з великої літери. У «words» іменник має в дужках початкову форму з артиклем: «собаку — знах. в. (der Hund)», «ключі — мн. (der Schlüssel)». Відокремлюване дієслово (Ich stehe um sieben auf): stehe — «встаю (aufstehen)», auf — «префікс (aufstehen)».",
+      lettersParen: "Німецькі літери (ä ö ü ß) — завжди правильно; усі іменники — з великої літери. У «words» іменник має в дужках початкову форму з артиклем: «собаку — знах. в. (der Hund)», «ключі — мн. (der Schlüssel)». Відокремлюване дієслово (Ich stehe um sieben auf): stehe — «встаю (aufstehen)», auf — «префікс (aufstehen)».",
+      typos: "Одруківки й пропущені німецькі літери (a або ae замість ä, ss замість ß, іменник з малої літери…)",
+      words: "У «words» іменник має в дужках початкову форму з артиклем: «собаку — знах. в. (der Hund)», «ключі — мн. (der Schlüssel)». Відокремлюване дієслово (Ich stehe um sieben auf): stehe — «встаю (aufstehen)», auf — «префікс (aufstehen)».",
+      split: "за комою (або перед «und», «aber»)",
+    },
+    be: {
+      letters: "Нямецкія літары ä ö ü ß — заўсёды правільна; усе назоўнікі — з вялікай літары. У «words» назоўнік мае ў дужках пачатковую форму з артыклем: «сабаку — він. скл. (der Hund)», «ключы — мн. л. (der Schlüssel)». Аддзяляльны дзеяслоў (Ich stehe um sieben auf): stehe — «устаю (aufstehen)», auf — «прыстаўка (aufstehen)».",
+      lettersParen: "Нямецкія літары (ä ö ü ß) — заўсёды правільна; усе назоўнікі — з вялікай літары. У «words» назоўнік мае ў дужках пачатковую форму з артыклем: «сабаку — він. скл. (der Hund)», «ключы — мн. л. (der Schlüssel)». Аддзяляльны дзеяслоў (Ich stehe um sieben auf): stehe — «устаю (aufstehen)», auf — «прыстаўка (aufstehen)».",
+      typos: "Апіскі і прапушчаныя нямецкія літары (a або ae замест ä, ss замест ß, назоўнік з малой літары…)",
+      words: "У «words» назоўнік мае ў дужках пачатковую форму з артыклем: «сабаку — він. скл. (der Hund)», «ключы — мн. л. (der Schlüssel)». Аддзяляльны дзеяслоў (Ich stehe um sieben auf): stehe — «устаю (aufstehen)», auf — «прыстаўка (aufstehen)».",
+      split: "па косцы (або перад «und», «aber»)",
     },
   },
   promptExamples: {
@@ -90,6 +106,21 @@ window.LANGS.de = {
       {"de": "Guten Morgen, ich heiße Jörg.", "en": "Good morning, my name is Jörg.", "scene": "home", "emoji": ["👋", "🌅", "👨"], "words": {"Guten": "good — accusative (gut)", "Morgen": "morning — accusative (der Morgen)", "ich": "I", "heiße": "am called (heißen)", "Jörg": "Jörg (name)"}},
       {"de": "Ich möchte einen Kaffee mit Milch.", "en": "I would like a coffee with milk.", "scene": "cafe", "emoji": ["🙋‍♂️", "☕", "🥛"], "words": {"Ich": "I", "möchte": "would like (mögen)", "einen": "a (masculine, accusative)", "Kaffee": "coffee — accusative (der Kaffee)", "mit": "with (+ dative)", "Milch": "milk — dative (die Milch)"}, "note": "ein → einen: the masculine accusative"},
       {"de": "Jonas wohnt in einem kleinen Haus.", "en": "Jonas lives in a small house.", "scene": "home", "emoji": ["👦", "🏠"], "words": {"Jonas": "Jonas (name)", "wohnt": "lives (wohnen)", "in": "in (+ dative: where?)", "einem": "a (neuter, dative)", "kleinen": "small — dative (klein)", "Haus": "house — dative (das Haus)"}, "note": "in + dative: where? — in einem Haus"}),
+    // only the translations: the phrases are those of ru (js/prompts.js promptExOf)
+    uk: {from: "ru", why: "літера ö",
+      story: [["Йонас пізно приходить додому.", ["Йонас (ім'я)", "приходить (kommen)", "пізно", "до (+ дав. в.)", "дім — у виразі nach Hause «додому» (das Haus)"], "У звичайному реченні дієслово стоїть на другому місці: Jonas kommt…"],
+        ["Де мої ключі?", ["де", "є (sein)", "мої (mein)", "ключі — мн. (der Schlüssel)"]],
+        ["Сусідка дивиться з вікна.", ["(озн. артикль, ж. р.)", "сусідка (die Nachbarin)", "дивиться (schauen)", "з (+ дав. в.)", "(озн. артикль, дав. в.)", "вікна — дав. в. (das Fenster)"]]],
+      own: ["Доброго ранку, мене звати Йорг.", ["добрий — знах. в. (gut)", "ранок — знах. в. (der Morgen)", "я", "звуся (heißen)", "Йорг (ім'я)"]],
+      cafe: ["Я б хотів каву з молоком.", ["я", "хотів би (mögen)", "(неозн. артикль, ч. р., знах. в.)", "каву — знах. в. (der Kaffee)", "з (+ дав. в.)", "молоком — дав. в. (die Milch)"], "ein → einen: знахідний відмінок чоловічого роду"],
+      home: ["Йонас живе в маленькому будинку.", ["Йонас (ім'я)", "живе (wohnen)", "в (+ дав. в.: де?)", "(неозн. артикль, с. р., дав. в.)", "маленькому — дав. в. (klein)", "будинку — дав. в. (das Haus)"], "in + давальний відмінок: де? — in einem Haus"]},
+    be: {from: "ru", why: "літара ö",
+      story: [["Ёнас позна прыходзіць дадому.", ["Ёнас (імя)", "прыходзіць (kommen)", "позна", "да (+ дав. скл.)", "дом — у выразе nach Hause «дадому» (das Haus)"], "У звычайным сказе дзеяслоў стаіць на другім месцы: Jonas kommt…"],
+        ["Дзе мае ключы?", ["дзе", "ёсць (sein)", "мае (mein)", "ключы — мн. л. (der Schlüssel)"]],
+        ["Суседка глядзіць з акна.", ["(азн. артыкль, ж. р.)", "суседка (die Nachbarin)", "глядзіць (schauen)", "з (+ дав. скл.)", "(азн. артыкль, дав. скл.)", "акна — дав. скл. (das Fenster)"]]],
+      own: ["Добрай раніцы, мяне завуць Ёрг.", ["добры — він. скл. (gut)", "раніца — він. скл. (der Morgen)", "я", "завуся (heißen)", "Ёрг (імя)"]],
+      cafe: ["Я хацеў бы каву з малаком.", ["я", "хацеў бы (mögen)", "(неазн. артыкль, м. р., він. скл.)", "каву — він. скл. (der Kaffee)", "з (+ дав. скл.)", "малаком — дав. скл. (die Milch)"], "ein → einen: вінавальны склон мужчынскага роду"],
+      home: ["Ёнас жыве ў маленькім доме.", ["Ёнас (імя)", "жыве (wohnen)", "у (+ дав. скл.: дзе?)", "(неазн. артыкль, н. р., дав. скл.)", "маленькім — дав. скл. (klein)", "доме — дав. скл. (das Haus)"], "in + давальны склон: дзе? — in einem Haus"]},
   },
 };
 })();

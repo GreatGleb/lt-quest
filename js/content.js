@@ -32,9 +32,13 @@ function contentSync(){
   if (CONTENT.key === key) return Promise.resolve(false);
   const course = CURRENT_COURSE, use = contentUse();
   BUILTIN.length = 0;
-  return CONTENT.run = (use ? contentScript(`content/${course}/${use}/builtin.js`) : Promise.resolve(false)).then(ok => {
-    if (!ok) BUILTIN.length = 0;
-    CONTENT.extra.filter(e => e.course === course && e.nt === (use || "ru")).forEach(e => Array.prototype.push.call(BUILTIN, e.pack));
+  const file = nt => contentScript(`content/${course}/${nt}/builtin.js`).then(ok => { if (!ok) BUILTIN.length = 0; return ok; });
+  const hasRu = ((LANG && LANG.content) || []).includes("ru");
+  let shown = use;                                    // what is really on the screen
+  return CONTENT.run = (use ? file(use) : Promise.resolve(false)).then(async ok => {
+    // the file of the interface language did not come (not published yet, a bad connection) → the Russian one meanwhile
+    if (!ok && use && use !== "ru" && hasRu && await file("ru")) shown = "ru";
+    CONTENT.extra.filter(e => e.course === course && e.nt === (shown || "ru")).forEach(e => Array.prototype.push.call(BUILTIN, e.pack));
     // Я8 (N3): a file that failed to load is not «done»: the key stays unset → the next sync / init() tries again (the chapters are not lost until a reload)
     if (ok || !use) CONTENT.key = key;
     CONTENT.run = null;

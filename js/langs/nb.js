@@ -1,11 +1,11 @@
 // LT Quest — the learned language «nb» (Norwegian Bokmål, Я10). Every key is the same as in js/langs/lt.js (read its header comment).
-// Like sk: Google voice only (no ttsOwn; Google's code for Norwegian is «no»), built-in lessons only with Russian translations
-// (content/nb/ru/builtin.js; an English interface shows those Russian lessons, js/content.js contentUse).
+// Like sk: Google voice only (no ttsOwn; Google's code for Norwegian is «no»), built-in lessons with Russian, Ukrainian and Belarusian translations
+// (content/nb/<ntLang>/builtin.js; an English interface shows those Russian lessons, js/content.js contentUse).
 // The course code is «nb» (ISO 639-1 Bokmål), not «no»: Nynorsk is another written standard.
 window.LANGS = window.LANGS || {};
 window.LANGS.nb = {
   available: true,
-  content: ["ru"],
+  content: ["ru", "uk", "be"],
   code: "nb",
   name: "Norsk",
   flag: "🇳🇴",
@@ -13,7 +13,7 @@ window.LANGS.nb = {
   translateCode: "no",
   sortLocale: "nb",
   roots: true,   // js/roots/nb.js: word families for the dictionary (js/family.js)
-  homo: {så: [/видел|saw/i, "se"], vant: [/выигр|побед|won/i, "vinne"], lett: [/искал|searched|looked/i, "lete"]},   // look-alike forms, see js/langs/lt.js
+  homo: {så: [/видел|бачи|saw/i, "se"], vant: [/выигр|побед|вигра|выйгра|перем[оі]|перамо|won/i, "vinne"], lett: [/искал|шука|searched|looked/i, "lete"]},   // look-alike forms, see js/langs/lt.js
   letters: "æøå",
   // æ ø å are letters of their own (sorted after z), but a missing one is only «почти»: ø → o, å → a, æ → ae
   // (the usual stand-ins on a keyboard without them), é → e (kafé, idé)
@@ -44,6 +44,8 @@ window.LANGS.nb = {
   promptNames: {
     ru: {nom: "норвежский", gen: "норвежского", nomCap: "Норвежский"},
     en: {nom: "Norwegian", gen: "Norwegian", nomCap: "Norwegian"},
+    uk: {nom: "норвезька", gen: "норвезької", nomCap: "Норвезька", acc: "норвезьку", adj: "норвезький"},   // acc «вчити норвезьку мову», adj «норвезький текст»
+    be: {nom: "нарвежская", gen: "нарвежскай", nomCap: "Нарвежская", acc: "нарвежскую", adj: "нарвежскі"},
   },
   promptRules: {
     ru: {
@@ -57,6 +59,18 @@ window.LANGS.nb = {
       lettersParen: "The Norwegian letters (æ ø å) are always correct (Norwegian Bokmål, not Nynorsk).",
       typos: "Typos and missing Norwegian letters (o instead of ø, a instead of å, ae instead of æ…)",
       split: "at a comma (or before «og», «men»)",
+    },
+    uk: {
+      letters: "Норвезькі літери æ ø å — завжди правильно (норвезька букмол, не нюношк).",
+      lettersParen: "Норвезькі літери (æ ø å) — завжди правильно (норвезька букмол, не нюношк).",
+      typos: "Одруківки й пропущені норвезькі літери (o замість ø, a замість å, ae замість æ…)",
+      split: "за комою (або перед «og», «men»)",
+    },
+    be: {
+      letters: "Нарвежскія літары æ ø å — заўсёды правільна (нарвежская букмал, не нюношк).",
+      lettersParen: "Нарвежскія літары (æ ø å) — заўсёды правільна (нарвежская букмал, не нюношк).",
+      typos: "Апіскі і прапушчаныя нарвежскія літары (o замест ø, a замест å, ae замест æ…)",
+      split: "па косцы (або перад «og», «men»)",
     },
   },
   promptExamples: {
@@ -192,5 +206,20 @@ window.LANGS.nb = {
   ]
 }`,
     },
+    // only the translations: the phrases are those of ru (js/prompts.js promptExOf)
+    uk: {from: "ru", why: "літера ø",
+      story: [["Йонас повертається додому пізно ввечері.", ["Йонас (ім'я)", "приходить (å komme)", "додому", "пізно", "у (про час доби)", "вечір — озн. ф. (en kveld)"]],
+        ["Де мої ключі?", ["де", "є (å være)", "ключі — озн. ф. мн. (en nøkkel)", "мої (min)"], "nøklene mine — присвійне слово після іменника в означеній формі"],
+        ["Сусід дивиться у вікно.", ["сусід — озн. ф. (en nabo)", "дивиться (å se)", "назовні", "із", "вікно — озн. ф. (et vindu)"]]],
+      own: ["Доброго ранку, мене звати Йорген.", ["добрий", "ранок", "я", "звуся (å hete)", "Йорген (ім'я)"]],
+      cafe: ["Я б хотів каву з молоком.", ["я", "хочу (å ville)", "охоче", "мати, взяти (å ha)", "(неозн. артикль, ч./спільн. р.)", "кава (en kaffe)", "з", "молоко (en melk)"], "Jeg vil gjerne ha… — ввічливе «я б хотів…»"],
+      home: ["Йонас живе в маленькому будинку.", ["Йонас (ім'я)", "живе (å bo)", "в", "(неозн. артикль, с. р.)", "маленький — с. р. (liten)", "будинок (et hus)"], "et hus — середній рід: et lite hus (liten → lite)"]},
+    be: {from: "ru", why: "літара ø",
+      story: [["Ёнас вяртаецца дадому позна ўвечары.", ["Ёнас (імя)", "прыходзіць (å komme)", "дадому", "позна", "у (пра час сутак)", "вечар — азн. ф. (en kveld)"]],
+        ["Дзе мае ключы?", ["дзе", "ёсць (å være)", "ключы — азн. ф. мн. л. (en nøkkel)", "мае (min)"], "nøklene mine — прыналежнае слова пасля назоўніка ў азначанай форме"],
+        ["Сусед глядзіць у акно.", ["сусед — азн. ф. (en nabo)", "глядзіць (å se)", "вонкі", "з", "акно — азн. ф. (et vindu)"]]],
+      own: ["Добрай раніцы, мяне завуць Ёрген.", ["добры", "раніца", "я", "завуся (å hete)", "Ёрген (імя)"]],
+      cafe: ["Я хацеў бы каву з малаком.", ["я", "хачу (å ville)", "ахвотна", "мець, узяць (å ha)", "(неазн. артыкль, м./агульн. р.)", "кава (en kaffe)", "з", "малако (en melk)"], "Jeg vil gjerne ha… — ветлівае «я хацеў бы…»"],
+      home: ["Ёнас жыве ў маленькім доме.", ["Ёнас (імя)", "жыве (å bo)", "у", "(неазн. артыкль, н. р.)", "маленькі — н. р. (liten)", "дом (et hus)"], "et hus — ніякі род: et lite hus (liten → lite)"]},
   },
 };

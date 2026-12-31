@@ -8,7 +8,7 @@
 // - The person of a verb form (LANG.verbWho) stands after its translation, as the case of a noun does: «пришёл — он, она, они (ateiti)».
 //   The infinitive comes from the gloss or the table; worked out for the drawing only, e.nt / the search / the lessons stay as they are.
 const FAM_SHOW = 8;                                   // more → «ещё N»
-const FAM_NAME = /\((имя|name)[\s,;:)]/i;             // i18n-ignore: matches the glosses of the lesson content (data)
+const FAM_NAME = /\((имя|ім'я|імя|name)[\s,;:)]/i;        // i18n-ignore: matches the glosses of the lesson content (data)
 let famTab = null;                                    // {lang, fams: word → [family numbers], order: word → place, forms: form → [lemmas]}
 function famTable(){
   if (!LANG || !LANG.families) return null;
@@ -21,7 +21,7 @@ function famTable(){
 }
 // the lemma(s) a gloss names for the word k; [] = it names none
 function famGlossLemmas(k, gloss){
-  const T = famTable(), g = String(gloss || "").toLowerCase(), cyr = /[а-яё]/.test(g), out = [], cut = (LANG.famRules || {}).strip || (s => s);
+  const T = famTable(), g = String(gloss || "").toLowerCase(), cyr = /[а-яёіїєґў]/.test(g), out = [], cut = (LANG.famRules || {}).strip || (s => s);
   const W = new RegExp("^[a-z" + LANG.letters + "]{2,}$"), near = c => plain(c).slice(0, 3) === plain(k).slice(0, 3);
   const add = c => { if (c !== k && !out.includes(c)) out.push(c); };
   for (const [, inner] of g.matchAll(/\(([^)]*)\)/g)){
@@ -103,7 +103,7 @@ function famWho(e){
 // text = the translation → with the persons before the dictionary form in brackets; a translation that begins with the pronoun keeps it alone
 function famAddWho(e, text){
   const who = text ? famWho(e) : [];
-  if (!who.length || /^(я|ты|мы|вы|он|она|они|i|you|we|he|she|they)\s/i.test(text)) return text;   // i18n-ignore: glosses of the lesson content (data)
+  if (!who.length || /^(я|ты|мы|вы|он|она|они|ти|ми|ви|він|вона|вони|ён|яна|яны|i|you|we|he|she|they)\s/i.test(text)) return text;   // i18n-ignore: glosses of the lesson content (data)
   const w = " — " + who.map(p => t("words.dict.who" + p)).join(" / "), i = text.search(/\s*\([^)]*[a-z][^)]*\)/i);
   if (!i) return text;                                                                          // only a note in brackets, no translation
   const head = i > 0 ? text.slice(0, i) : text, tail = i > 0 ? text.slice(i) : "", d = LANG.whoNotes ? head.search(/\s[—–]\s/) : -1;

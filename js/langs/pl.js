@@ -3,7 +3,7 @@
 window.LANGS = window.LANGS || {};
 window.LANGS.pl = {
   available: false,
-  content: ["ru"],
+  content: ["ru", "uk", "be"],
   code: "pl",
   name: "Polski",
   flag: "🇵🇱",
@@ -15,9 +15,9 @@ window.LANGS.pl = {
   verbWho(form, inf, gloss){
     const g = String(gloss || "").toLowerCase();
     // i18n-ignore: glosses of the lesson content (data)
-    if (form === inf || /падеж|[а-яё]\. ?п\.|причаст|частиц|существ|participle|particle|noun/.test(g) || /^(пожалуйста|спасибо|добро пожаловать)/.test(g)) return [];
+    if (form === inf || /падеж|[а-яё]\. ?п\.|причаст|частиц|существ|participle|particle|noun|частк|часціц|відмін|[иы] склон|[а-яіїєґў]\. ?в\.|скл\.|дієприкм|дзеепрым|іменник|назоўнік/.test(g) || /^(пожалуйста|спасибо|добро пожаловать|будь ласка|ласкаво просимо|калі ласка|дзякуй|сардэчна запрашаем)/.test(g)) return [];
     if (!/(ć|móc|biec|strzec)$|^(u|za|wy|przy|o)?piec$/.test(inf) || /(ość|zęść|reść|wieść|pięść|sześć|pięć|sięć|ześć|amięć|chęć)$|^(sieć|nić|płeć|śmierć|ćwierć)$/.test(inf)) return [];   // nouns and numbers in -ć
-    if (/^(padać|świtać|grzmieć)$/.test(inf) && /дожд|снег|свет|грем|rain|snow|dawn|thunder/.test(g)) return [];   // pada: nobody does it. i18n-ignore: glosses (data)
+    if (/^(padać|świtać|grzmieć)$/.test(inf) && /дожд|снег|свет|грем|дощ|сніг|світ|грим|даждж|грым|rain|snow|dawn|thunder/.test(g)) return [];   // pada: nobody does it. i18n-ignore: glosses (data)
     let f = form;
     const cond = f.match(/^(.+(?:ł|ła|ło|li|ły))by(m|ś|śmy|ście)?$/);                                        // chciałbym, mógłbyś, byłby
     if (cond){
@@ -45,13 +45,16 @@ window.LANGS.pl = {
     if (/e$/.test(f)) return ["3s"];
     if (/^(stoi|śpi|boi)$/.test(f)) return ["3s"];
     // czekaj, chodź: a command — only when the gloss is one too
-    return /[^aeiouyąęó]$/.test(f) && /^[а-яё]+([йиь]|[йиь]ся|ись|йте|ьте|ите)(?![а-яё])/.test(g) ? ["2s"] : [];     // i18n-ignore: glosses (data)
+    return /[^aeiouyąęó]$/.test(f) && (/^[а-яё]+([йиь]|[йиь]ся|ись|йте|ьте|ите)(?![а-яёіїєґў])/.test(g) || (typeof ntUkBe === "function" && ntUkBe(g) && /^[а-яёіїєґў']+([йиіыь]|[йиіыь]ся|[йь]те|іть|[йьіы]це)(?![а-яёіїєґў])/.test(g))) ? ["2s"] : [];     // i18n-ignore: glosses (data)
   },
   // «3 л. ед. ч., соверш. вид» → «соверш. вид»: the person stands there in words. i18n-ignore: glosses of the lesson content (data)
-  whoNotes: s => s.replace(/\d(-е)? ?л(\.|ицо)( ?(ед|мн)\. ?ч\.)?( будущего времени)?|(ед|мн)\. ?ч\.|(м|ж|ср)\. ?р\./g, (m, a, b, c, d, fut) => fut ? "буд. вр." : "")
-    .split(",").map(x => x.trim()).filter(x => x && !/^(я|ты|он|она|оно|мы|вы|они)$/.test(x)).join(", "),
-  homo: {mają: [/май[яею]|maja/i, "Maja"], maja: [/(^|[^а-яё])мая([^а-яё]|$)|(^|[^a-z])may([^a-z]|$)/i, "maj"],   // Mają: with Maja (a name) / they have
-    piec: [/печк|stove|oven/i, "piec"], je: [/(^|[^а-яё])их([^а-яё]|$)|them/i, "one"], mam: [/мам|mums?|moms?|mothers?/i, "mama"]},   // look-alike forms, see js/langs/lt.js
+  // Ukrainian «3 ос. одн., док. вид» and Belarusian «3 ас. мн. л., зак. трыв.» → «док. вид», «зак. трыв.»
+  whoNotes: s => (/\d(-\S+)? ?(ос|ас)(\.|об)|(мин|теп|майб|пр|цяп)\. ?ч\.|(адз|мн)\. ?л\.|одн\.|(^|[\s,])[чсн]\. ?р\./.test(s) ? s.replace(/\d(-\S+)? ?(ос|ас)(\.|оба)( ?(одн|мн)\.(?! ?л)| ?(адз|мн)\. ?л\.)?( майбутнього часу| будучага часу)?|(адз|мн)\. ?л\.|(одн|мн)\.|(ч|ж|с|м|н)\. ?р\./g,
+      (m, a, o, x, b, c, d, fut) => fut ? (o === "ос" ? "майб. ч." : "буд. ч.") : "")
+    : s.replace(/\d(-е)? ?л(\.|ицо)( ?(ед|мн)\. ?ч\.)?( будущего времени)?|(ед|мн)\. ?ч\.|(м|ж|ср)\. ?р\./g, (m, a, b, c, d, fut) => fut ? "буд. вр." : ""))
+    .split(",").map(x => x.trim()).filter(x => x && !/^(я|ты|он|она|оно|мы|вы|они|ти|він|вона|воно|ми|ви|вони|ён|яна|яно|яны)$/.test(x)).join(", "),
+  homo: {mają: [/май[яеює]|маєю|маяй|maja/i, "Maja"], maja: [{test: g => /(^|[^а-яёіїєґў])мая([^а-яёіїєґў]|$)|травня|(^|[^a-z])may([^a-z]|$)/i.test(g) && !(/(^|[^а-яёіїєґў])Мая/.test(g) && typeof ntUkBe === "function" && ntUkBe(g))}, "maj"],   // Mają: with Maja (a name) / they have; Ukrainian and Belarusian «Мая» is the name
+    piec: [/печк|(^|[^а-яёіїєґў])піч|(^|[^а-яёіїєґў])печ([^а-яёіїєґў]|$)|stove|oven/i, "piec"], je: [/(^|[^а-яёіїєґў])(их|їх|іх)([^а-яёіїєґў]|$)|them/i, "one"], mam: [/мам|mums?|moms?|mothers?/i, "mama"]},   // look-alike forms, see js/langs/lt.js
   letters: "ąćęłńóśźż",
   // ł has no combining mark (NFD leaves it alone): ł → l by hand
   fold: s => s.replace(/ł/g, "l").replace(/Ł/g, "L").normalize("NFD").replace(/[\u0300-\u036f]/g, ""),
@@ -80,6 +83,8 @@ window.LANGS.pl = {
   promptNames: {
     ru: {nom: "польский", gen: "польского", nomCap: "Польский"},
     en: {nom: "Polish", gen: "Polish", nomCap: "Polish"},
+    uk: {nom: "польська", gen: "польської", nomCap: "Польська", acc: "польську", adj: "польський"},   // acc «вчити польську мову», adj «польський текст»
+    be: {nom: "польская", gen: "польскай", nomCap: "Польская", acc: "польскую", adj: "польскі"},
   },
   promptRules: {
     ru: {
@@ -95,6 +100,20 @@ window.LANGS.pl = {
       typos: "Typos and missing Polish letters (a instead of ą, l instead of ł, z instead of ż…)",
       split: "at a comma (or before «i», «ale»)",
       words: "Polish, «words»: the translation of a reflexive verb stands at the verb, «się» is «oneself (nazywać się)»; a noun gets its case and base form: «coffee — accusative (kawa)».",
+    },
+    uk: {
+      letters: "Польські літери ą ć ę ł ń ó ś ź ż — завжди правильно.",
+      lettersParen: "Польські літери (ą ć ę ł ń ó ś ź ż) — завжди правильно.",
+      typos: "Одруківки й пропущені польські літери (a замість ą, l замість ł, z замість ż…)",
+      split: "за комою (або перед «i», «ale»)",
+      words: "Польська, «words»: у зворотного дієслова переклад — біля дієслова, а біля «się» — «-ся (nazywać się)»; в іменника — відмінок і початкова форма: «каву — знах. в. (kawa)».",
+    },
+    be: {
+      letters: "Польскія літары ą ć ę ł ń ó ś ź ż — заўсёды правільна.",
+      lettersParen: "Польскія літары (ą ć ę ł ń ó ś ź ż) — заўсёды правільна.",
+      typos: "Апіскі і прапушчаныя польскія літары (a замест ą, l замест ł, z замест ż…)",
+      split: "па косцы (або перад «i», «ale»)",
+      words: "Польская, «words»: у зваротнага дзеяслова пераклад — каля дзеяслова, а каля «się» — «-ся (nazywać się)»; у назоўніка — склон і пачатковая форма: «каву — він. скл. (kawa)».",
     },
   },
   promptExamples: (() => {
@@ -137,6 +156,21 @@ window.LANGS.pl = {
           words: {"Poproszę": "I'll ask for (poprosić)", "kawę": "coffee — accusative (kawa)", z: "with (+ instrumental)", mlekiem: "milk — instrumental (mleko)"}, note: "z + the instrumental case"},
         {pl: "Jan mieszka w małym domu.", en: "Jan lives in a small house.", scene: "home", emoji: ["👦", "🏠"],
           words: {Jan: "Jan (name)", mieszka: "lives (mieszkać)", w: "in (+ locative)", "małym": "small — locative (mały)", domu: "house — locative (dom)"}, note: "the locative case: gdzie? — w domu, w mieście, w kawiarni"}),
+      // only the translations: the phrases are those of ru (js/prompts.js promptExOf)
+      uk: {from: "ru", why: "літера ł",
+        story: [["Ян повертається додому пізно ввечері.", ["Ян (ім'я)", "повертається (wracać)", "до (+ род. в.)", "дім — род. в. (dom)", "пізно", "увечері (wieczór)"], "do domu — додому: do + родовий відмінок"],
+          ["Де мої ключі?", ["де", "є (być)", "мої", "ключі — мн. (klucz)"]],
+          ["Сусідка дивиться у вікно.", ["сусідка", "дивиться (patrzeć)", "через (+ знах. в.)", "вікно — знах. в. (okno)"]]],
+        own: ["Добрий день, мене звати Павел.", ["день", "добрий", "маю (mieć)", "на", "ім'я", "Павел (ім'я)"]],
+        cafe: ["Каву з молоком, будь ласка.", ["попрошу (poprosić)", "каву — знах. в. (kawa)", "з (+ оруд. в.)", "молоком — оруд. в. (mleko)"], "z + орудний відмінок"],
+        home: ["Ян живе в маленькому будинку.", ["Ян (ім'я)", "живе (mieszkać)", "в (+ місц. в.)", "маленькому — місц. в. (mały)", "будинку — місц. в. (dom)"], "місцевий відмінок: gdzie? — w domu, w mieście, w kawiarni"]},
+      be: {from: "ru", why: "літара ł",
+        story: [["Ян вяртаецца дадому позна ўвечары.", ["Ян (імя)", "вяртаецца (wracać)", "да (+ род. скл.)", "дом — род. скл. (dom)", "позна", "увечары (wieczór)"], "do domu — дадому: do + родны склон"],
+          ["Дзе мае ключы?", ["дзе", "ёсць (być)", "мае", "ключы — мн. л. (klucz)"]],
+          ["Суседка глядзіць у акно.", ["суседка", "глядзіць (patrzeć)", "праз (+ він. скл.)", "акно — він. скл. (okno)"]]],
+        own: ["Добры дзень, мяне завуць Павел.", ["дзень", "добры", "маю (mieć)", "на", "імя", "Павел (імя)"]],
+        cafe: ["Каву з малаком, калі ласка.", ["папрашу (poprosić)", "каву — він. скл. (kawa)", "з (+ твор. скл.)", "малаком — твор. скл. (mleko)"], "z + творны склон"],
+        home: ["Ян жыве ў маленькім доме.", ["Ян (імя)", "жыве (mieszkać)", "у (+ месн. скл.)", "маленькім — месн. скл. (mały)", "доме — месн. скл. (dom)"], "месны склон: gdzie? — w domu, w mieście, w kawiarni"]},
     };
   })(),
 };

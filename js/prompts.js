@@ -7,7 +7,7 @@
 //   from the language config LANGS[course] (js/langs/<code>.js), for the interface language <ui>:
 //     promptNames.<ui>.x    → {{TARGET_X}}   (nom → TARGET_NOM, gen → TARGET_GEN, nomCap → TARGET_NOM_CAP — the cases the text needs)
 //     promptRules.<ui>.x    → {{RULE_X}}     (letters → RULE_LETTERS …: language-specific rule sentences)
-//     promptExamples.<ui>.x → {{EXAMPLE_X}}  (only the STRING examples; object ones are used by the builders in JS)
+//     promptExamples.<ui>.x → {{EXAMPLE_X}}  (only the STRING examples; object ones are used by the builders in JS; uk / be: promptExOf)
 //   always: {{SITE}} (site address), {{TG}} (course code: the field of the phrase in the lesson JSON), {{NT}} (translation
 //   language = the interface language).
 //   from the builder (js/prompt.js, js/owntext.js): STYLE, LEVEL, … — see the templates.
@@ -50,13 +50,26 @@ function promptBase(ui = promptUi(), course = promptCourse()){
   // RULE_WORDS is optional («» → its line is left out): only some languages need more to say about «words» (de, en, pl)
   const V = {RULE_WORDS: "", SITE: PROMPT_SITE, TG: course, NT: ui, FLAG: L.flag || "", TARGET_EN: ((L.promptNames || {}).en || {}).nom || L.name || course};
   [["promptNames", "TARGET_"], ["promptRules", "RULE_"], ["promptExamples", "EXAMPLE_"]].forEach(([sec, pre]) => {
-    const o = L[sec] && L[sec][ui];
+    const o = sec === "promptExamples" ? promptExOf(ui, course) : L[sec] && L[sec][ui];
     if (!o) throw new Error(`prompts: ${course} has no ${sec}.${ui}`);
     Object.keys(o).forEach(k => { if (typeof o[k] === "string") V[pre + promptSnake(k)] = o[k]; });
   });
   return V;
 }
-const promptExample = (key, ui = promptUi(), course = promptCourse()) => window.LANGS[course].promptExamples[ui][key];
+const promptExample = (key, ui = promptUi(), course = promptCourse()) => promptExOf(ui, course)[key];
+// the examples of an interface language: written out in the config, or {from: "ru", why, story, own, cafe, home} — only the translations
+// ([phrase, [glosses in the order of the words], note]) of the phrases of another language's examples
+function promptExOf(ui, course){
+  const all = (window.LANGS[course] || {}).promptExamples || {}, o = all[ui];
+  if (!o || !o.from) return o;
+  const b = all[o.from], J = x => JSON.stringify(x, null, 2);
+  const tr = (s, [nt, glosses, note]) => { const out = {};
+    Object.keys(s).forEach(k => { out[k === o.from ? ui : k] = k === o.from ? nt : k === "words" ? Object.fromEntries(Object.keys(s.words).map((w, i) => [w, glosses[i]])) : k === "note" ? note : s[k]; });
+    return out; };
+  const one = (text, x) => { const p = JSON.parse(text); return J({...p, sentences: [tr(p.sentences[0], x)]}); };
+  const story = {...b.story, story: b.story.story.map((s, i) => tr(s, o.story[i]))};
+  return {story, ownFix: {...b.ownFix, why: o.why}, ownStory: tr(b.ownStory, o.own), bridgeTitle: b.bridgeTitle, playerStory: J(story), pack: one(b.pack, o.cafe), bridge: one(b.bridge, o.home)};
+}
 
 // fill one template text
 function promptFill(tpl, vars, name){
