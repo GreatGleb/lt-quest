@@ -15,8 +15,9 @@ body{background:radial-gradient(900px 560px at 88% 30%,#2b2a12 0%,transparent 70
 .logo{font-size:36px;font-weight:800;letter-spacing:-1px;margin-bottom:20px}
 .logo span,h1 em{color:var(--accent-text);font-style:normal}
 h1{font-size:66px;line-height:1.04;margin:0 0 26px;font-weight:800;letter-spacing:-2.2px;white-space:nowrap}
-.lang{display:flex;align-items:center;gap:20px;width:440px;font-size:40px;font-weight:800;letter-spacing:-.8px;padding:8px 24px;margin-bottom:12px;border-radius:22px;background:var(--surface-2);box-shadow:0 4px 0 var(--edge)}
-.lang i{font-style:normal;font-size:46px;line-height:1.15}
+.langs{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px;width:548px}
+.lang{display:flex;align-items:center;gap:11px;font-size:31px;font-weight:800;letter-spacing:-1px;padding:9px 14px;border-radius:22px;background:var(--surface-2);box-shadow:0 4px 0 var(--edge)}
+.lang i{font-style:normal;font-size:40px;line-height:1.2}
 .ui{margin-top:26px;font-size:25px;font-weight:700;color:var(--muted);line-height:1.4}
 .ui b{color:var(--text);font-weight:800}
 .box{position:absolute;background:var(--surface);border-radius:28px;box-shadow:0 5px 0 var(--edge),0 26px 50px -20px rgba(0,0,0,.8);overflow:hidden}
@@ -37,9 +38,14 @@ h1{font-size:66px;line-height:1.04;margin:0 0 26px;font-weight:800;letter-spacin
   <div class="left">
     <div class="logo">🧳 LT <span>Quest</span></div>
     <h1>Учи язык<br><em>по историям</em></h1>
-    <div class="lang"><i>🇱🇹</i>литовский</div>
-    <div class="lang"><i>🇸🇰</i>словацкий</div>
-    <div class="lang"><i>🇳🇴</i>норвежский</div>
+    <div class="langs">
+      <div class="lang"><i>🇱🇹</i>литовский</div>
+      <div class="lang"><i>🇵🇱</i>польский</div>
+      <div class="lang"><i>🇩🇪</i>немецкий</div>
+      <div class="lang"><i>🇬🇧</i>английский</div>
+      <div class="lang"><i>🇸🇰</i>словацкий</div>
+      <div class="lang"><i>🇳🇴</i>норвежский</div>
+    </div>
     <div class="ui">Интерфейс: <b>рус · укр · бел · eng</b></div>
   </div>
   <div class="box read"><div class="h">📖 Чтение</div><div class="lt">Bet <span class="w">lagamine<span class="pop">в чемодане</span></span> ne jos daiktai!</div></div>
