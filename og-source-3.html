@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- Source of og3.png (the link preview of the whole site, 1200×630): the languages one can learn, the languages of the interface,
+     reading / memes / YouTube. Render: python3 with Playwright, viewport 1200×630, a screenshot of this file.
+     A new course switched on → add its flag here, render under a NEW file name (messengers cache the picture by its address), fix index.html. -->
+<html lang="ru"><head><meta charset="utf-8">
+<style>
+@font-face{font-family:Manrope;font-weight:200 800;src:url(fonts/manrope-latin.woff2) format("woff2");unicode-range:U+0000-00FF,U+2000-206F}
+@font-face{font-family:Manrope;font-weight:200 800;src:url(fonts/manrope-latin-ext.woff2) format("woff2");unicode-range:U+0100-02AF}
+@font-face{font-family:Manrope;font-weight:200 800;src:url(fonts/manrope-cyrillic.woff2) format("woff2");unicode-range:U+0400-045F}
+:root{--bg:#0b1310;--surface:#141f1a;--surface-2:#1f3029;--edge:#060d0a;--text:#f3f6f2;--muted:#a9baaf;--accent:#ffb420;--accent-text:#ffc24a}
+*{box-sizing:border-box}
+html,body{margin:0;width:1200px;height:630px;overflow:hidden}
+body{background:radial-gradient(900px 560px at 88% 30%,#2b2a12 0%,transparent 70%),var(--bg);font-family:Manrope,system-ui,sans-serif;color:var(--text);position:relative}
+.left{position:absolute;left:56px;top:46px;width:560px}
+.logo{font-size:36px;font-weight:800;letter-spacing:-1px;margin-bottom:20px}
+.logo span,h1 em{color:var(--accent-text);font-style:normal}
+h1{font-size:66px;line-height:1.04;margin:0 0 26px;font-weight:800;letter-spacing:-2.2px;white-space:nowrap}
+.lang{display:flex;align-items:center;gap:20px;width:440px;font-size:40px;font-weight:800;letter-spacing:-.8px;padding:8px 24px;margin-bottom:12px;border-radius:22px;background:var(--surface-2);box-shadow:0 4px 0 var(--edge)}
+.lang i{font-style:normal;font-size:46px;line-height:1.15}
+.ui{margin-top:26px;font-size:25px;font-weight:700;color:var(--muted);line-height:1.4}
+.ui b{color:var(--text);font-weight:800}
+.box{position:absolute;background:var(--surface);border-radius:28px;box-shadow:0 5px 0 var(--edge),0 26px 50px -20px rgba(0,0,0,.8);overflow:hidden}
+.h{font-size:32px;font-weight:800;letter-spacing:-.5px;display:flex;align-items:center;gap:12px}
+.read{left:640px;top:46px;width:512px;height:206px;padding:22px 28px}
+.lt{font-size:35px;font-weight:800;letter-spacing:-.6px;margin-top:54px;white-space:nowrap}
+.w{position:relative;background:rgba(255,180,32,.2);color:var(--accent-text);border-radius:8px;padding:0 6px}
+.pop{position:absolute;left:0;bottom:calc(100% + 11px);white-space:nowrap;letter-spacing:0;background:var(--text);color:var(--bg);font-size:23px;font-weight:800;padding:6px 15px;border-radius:13px}
+.pop::after{content:"";position:absolute;left:26px;bottom:-6px;width:13px;height:13px;background:inherit;transform:rotate(45deg);border-radius:2px}
+.meme{left:640px;top:276px;width:246px;height:308px}
+.meme .h,.yt .h{padding:14px 20px 12px}
+.meme img{display:block;width:214px;height:auto;margin:4px 16px 0;border-radius:12px}
+.yt{left:906px;top:276px;width:246px;height:308px}
+.scr{height:142px;margin:4px 16px 0;border-radius:18px;background:linear-gradient(150deg,#35506b,#1c2b3b);display:flex;align-items:center;justify-content:center}
+.yt p{margin:16px 20px 0;font-size:23px;line-height:1.3;font-weight:700;color:var(--muted)}
+</style></head>
+<body>
+  <div class="left">
+    <div class="logo">🧳 LT <span>Quest</span></div>
+    <h1>Учи язык<br><em>по историям</em></h1>
+    <div class="lang"><i>🇱🇹</i>литовский</div>
+    <div class="lang"><i>🇸🇰</i>словацкий</div>
+    <div class="lang"><i>🇳🇴</i>норвежский</div>
+    <div class="ui">Интерфейс: <b>рус · укр · бел · eng</b></div>
+  </div>
+  <div class="box read"><div class="h">📖 Чтение</div><div class="lt">Bet <span class="w">lagamine<span class="pop">в чемодане</span></span> ne jos daiktai!</div></div>
+  <div class="box meme"><div class="h">😂 Мемы</div><img src="content/memes/lt/bear.webp" alt=""></div>
+  <div class="box yt"><div class="h">YouTube</div>
+    <div class="scr"><svg width="104" height="74" viewBox="0 0 104 74"><rect width="104" height="74" rx="20" fill="#f03"/><path d="M42 21v32l28-16z" fill="#fff"/></svg></div>
+    <p>учись фраза<br>за фразой</p></div>
+</body></html>
