@@ -32,6 +32,7 @@ function contentSync(){
   if (CONTENT.key === key) return Promise.resolve(false);
   const course = CURRENT_COURSE, use = contentUse();
   BUILTIN.length = 0;
+  if (typeof reviewLessons === "object") Object.keys(reviewLessons).forEach(k => delete reviewLessons[k]);   // they hold the site's lessons in the old language
   const file = nt => contentScript(`content/${course}/${nt}/builtin.js`).then(ok => { if (!ok) BUILTIN.length = 0; return ok; });
   const hasRu = ((LANG && LANG.content) || []).includes("ru");
   let shown = use;                                    // what is really on the screen

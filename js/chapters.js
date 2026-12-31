@@ -257,14 +257,18 @@ function lastTouch(g){
 const foreignPrivate = l => l.access === "private" && !isMine(l);
 // the whole list: the lessons I can play (+ the built-in ones — only the tests have one) ; all = with foreign private
 // Я6: by default only the lessons whose translation is in the interface language (l.ntLang, no key = ru) — those with progress
-// or an attempt stay anyway; «🌐 Все языки перевода» (js/home.js, ltq_ntall) shows the rest. allNt = true: no such filter
+// or an attempt stay anyway, with the WHOLE chapter they belong to (else a half-read chapter looks finished and can't be continued),
+// and my own lessons; «🌐 Все языки перевода» (js/home.js, ltq_ntall) shows the rest. allNt = true: no such filter
 // (the dictionary and the review read every lesson).
 const lessonNt = l => l.ntLang || "ru";
 const ntShowAll = () => !!store.get("ltq_ntall", false);
 const hasOtherNt = () => lessons.some(l => lessonNt(l) !== uiNtLang());
-const ntVisible = l => lessonNt(l) === uiNtLang() || ntShowAll() || !!(progress.packs || {})[l.id] || attemptsFor(l).length > 0;
+const ntStarted = l => !!(progress.packs || {})[l.id] || attemptsFor(l).length > 0;
+const ntVisible = l => lessonNt(l) === uiNtLang() || ntShowAll() || isMine(l) || ntStarted(l);
+const chStem = l => { const c = chapterOf(l); return c ? chKeyStem(c.base || chKeyOf(l, c)) : ""; };
 function allLessons(all, allNt){
-  const list = lessons.filter(l => (all || !foreignPrivate(l)) && (allNt || ntVisible(l)));
+  const begun = allNt ? null : new Set(lessons.filter(l => lessonNt(l) !== uiNtLang() && (isMine(l) || ntStarted(l))).map(chStem).filter(Boolean));
+  const list = lessons.filter(l => (all || !foreignPrivate(l)) && (allNt || ntVisible(l) || begun.has(chStem(l))));
   BUILTIN.forEach(B => { if (!list.some(x => x.id === B.id || sentKey(x) === sentKey(B))) list.push({...B, ...assessLevel(B.sentences)}); });
   return list;
 }

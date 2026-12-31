@@ -13,7 +13,7 @@ window.LANGS.nb = {
   translateCode: "no",
   sortLocale: "nb",
   roots: true,   // js/roots/nb.js: word families for the dictionary (js/family.js)
-  homo: {så: [/видел|бачи|saw/i, "se"], vant: [/выигр|побед|вигра|выйгра|перем[оі]|перамо|won/i, "vinne"], lett: [/искал|шука|searched|looked/i, "lete"]},   // look-alike forms, see js/langs/lt.js
+  homo: {så: [/видел|(^|[^а-яёіїєґў])(по)?бач(ив|ил|ыў|ыл)|saw/i, "se"], vant: [/выигр|побед|вигра|выйгра|перем[оі]г|перем[оі]ж|перамо[гж]|won/i, "vinne"], lett: [/искал|шука|searched|looked/i, "lete"]},   // look-alike forms, see js/langs/lt.js
   letters: "æøå",
   // æ ø å are letters of their own (sorted after z), but a missing one is only «почти»: ø → o, å → a, æ → ae
   // (the usual stand-ins on a keyboard without them), é → e (kafé, idé)

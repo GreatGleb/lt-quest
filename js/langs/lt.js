@@ -62,14 +62,14 @@ window.LANGS.lt = {
     ...Object.fromEntries("kelias kelis kelių kelios keliems kelioms keliais keliose".split(" ").map(w => [w, [/нескольк|(^|[^а-яёіїєґў])(де)?кільк|некальк|several|a few/i, "keli"]])),
     ...Object.fromEntries("padėti padeda padedu padedi padedame padedate padėjo padėjau padėk padėkite padės padėsiu".split(" ").map(w => [w, [/клад|клас|полож|став|клав|клаў|покла[влс]|пакла[лс]|puts?( |$|,)|lay|place/i, "padėti"]])),
     kartus: [/(^|[^а-яёіїєґў])раз(а|ы|и|у|ів|оў)?([^а-яёіїєґў]|$)|times/i, "kartas"],
-    jo: [/(^|[^а-яёіїєґў])(ага|да|так)([^а-яёіїєґў]|$)|yeah|yes/i, "jo"],
+    jo: [/(^|[^а-яёіїєґў])(ага|да)([^а-яёіїєґў]|$)|^так(, (ага|гэтак))?( \(|$)|yeah|yes/i, "jo"],
     kasa: [/копа|роет|риє|капа[еюў]|рые|digs/i, "kasti"],
     palaukė: [/жда|чека|чака|wait/i, "palaukti"],
     siūlė: [/предл|пропон|прапан|offer/i, "siūlyti"],
     vertė: [/перев|перекла|translat/i, "versti"],
     keisti: [/странн|дивн|дзіўн|strange|odd|weird/i, "keistas"],
     kalti: [/винов|винн|винув|вінав|guilty/i, "kaltas"],
-    verti: [/стоящ|сто[ия]т|достойн|варт|гідн|дастойн|worth/i, "vertas"],
+    verti: [/стоящ|сто[ия]т|достойн|(^|[^а-яёіїєґў])(варт|гідн|дастойн)|worth/i, "vertas"],
     prasti: [/плохи|поган|дрэнн|благі|bad|poor/i, "prastas"],
     lenkė: [/гну|згина|згіна|bent|bow/i, "lenkti"],
   },
@@ -105,7 +105,7 @@ window.LANGS.lt = {
     if (/[aoė]$/.test(f)) return ["3"];
     if (/i$/.test(f)){
       if (/(nor|gal|myl|tur|žiūr|sėd|gird|tik|gul|stov|tyl|min|dėv|av|žyd|bud|lyd|reg|spind|pavyd|rūp|smird|čiulb|per)ė$/.test(base)) return ["2s", "3"];   // nori: you and he
-      if (typeof ntUkBe === "function" && ntUkBe(g)) return /(^|[^а-яёіїєґў])(ти|ты) |ш(ся)?([^а-яёіїєґў]|$)/.test(g.replace(/\([^)]*\)/g, "")) ? ["2s"] : [];   // Ukrainian / Belarusian «говориш», «кажаш»
+      if (typeof ntUkBe === "function" && ntUkBe(g)) return /(^|[^а-яёіїєґў])(ти|ты) |шь?(ся)?([^а-яёіїєґў]|$)/.test(g.replace(/\([^)]*\)/g, "")) ? ["2s"] : [];   // Ukrainian / Belarusian «говориш», «кажаш»
       return !/шь(ся)?([^а-яёіїєґў]|$)/.test(g) && /[а-яё]т(ся)?([^а-яёіїєґў]|$)/.test(g.replace(/\([^)]*\)/g, "")) ? [] : ["2s"];                         // the gloss says «он …т» of a verb we don't know → silent
     }
     return [];

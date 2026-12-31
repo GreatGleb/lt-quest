@@ -56,7 +56,7 @@ async function appendToChapter(key, chs, err){
     // i18n-ignore: matches the Russian text of the (old) server answer
   catch(e){ if (e.code === "chapter_lessons_needed" || /unknown path|нужны уроки главы/.test(e.message || "")) throw new Error(t("words.append.serverIgryEscheObnovlen")); throw e; }
     (r.renamed || []).forEach(x => { const l = lessons.find(y => y.id === x.id); if (l){ l.pack = x.pack; l.chapter = x.chapter; } if (lessonCache[x.id]) Object.assign(lessonCache[x.id], {pack: x.pack, chapter: x.chapter}); });
-    return (r.lessons || []).map(L => { lessonCache[L.id] = L; if (!lessons.some(x => x.id === L.id)) lessons.unshift(metaOf(L)); return {lesson: L, duplicate: false}; });
+    return (r.lessons || []).map(L => { lessonCache[L.id] = L; if (!lessons.some(x => x.id === L.id)) lessons.unshift({...metaOf(L), ...(uiNtLang() !== "ru" ? {ntLang: uiNtLang()} : {})}); return {lesson: L, duplicate: false}; });
   }
   // someone else's chapter: continuations pointing to it
   if (pub && !confirm(t("words.append.opublikovatProdolzhenieChuzhoy", {title: g.title}))) $("#publishNow").checked = false;

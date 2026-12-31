@@ -138,16 +138,22 @@ function dictBuild(){
   // lesson sentences already in the browser: their word glosses and phrase translations
   const pools = [...lessons, ...Object.values(lessonCache), ...Object.values(AT.packs),
                  ...(typeof reviewLessons === "object" ? Object.values(reviewLessons) : []), ...BUILTIN];
-  const sentOf = new Map(), anyGloss = new Map(), allGloss = new Map();   // allGloss: key → every gloss of the form (js/family.js)
+  // Ukrainian / Belarusian: the Russian lessons met before stay in the browser → what the own language says goes first and is not mixed with
+  // them («ранок; утро»). ownGloss: key → the glosses in the language of the interface; a word met only in Russian stays Russian
+  const ntUi = uiNtLang(), ub = ntUi === "uk" || ntUi === "be", ownGloss = new Map(), isOwn = P => !!P && ntOfSents(P.sentences) === ntUi;
+  const addOwn = (k, g) => { const a = ownGloss.get(k); if (!a) ownGloss.set(k, [g]); else if (!a.includes(g)) a.push(g); };
+  if (ub) pools.sort((a, b) => isOwn(b) - isOwn(a));
+  const sentOf = new Map(), sentOwn = new Set(), anyGloss = new Map(), allGloss = new Map();   // allGloss: key → every gloss of the form (js/family.js)
   const named = new Map();                                       // key → capital form of a word glossed «(имя)» / «(название)»
   pools.forEach(P => (P && P.sentences || []).forEach(s => {
     if (!s || !s.tg) return;
-    if (!sentOf.has(s.tg)) sentOf.set(s.tg, s);
+    if (!sentOf.has(s.tg)){ sentOf.set(s.tg, s); if (ub && isOwn(P)) sentOwn.add(s.tg); }
     Object.entries(s.words || {}).forEach(([w, tr]) => {
       const k = norm(w); if (!k || !tr) return;
       if (!anyGloss.has(k)) anyGloss.set(k, String(tr));
       if (!allGloss.has(k)) allGloss.set(k, new Set());
       allGloss.get(k).add(String(tr));
+      if (ub && isOwn(P)) addOwn(k, String(tr));
       const id = senseBy(k, tr);                                 // Mają «Майей» is a name, mają «имеют» is not
       if (named.has(id) || !DICT_NAME_MARK.test(String(tr))) return;
       const raw = String(w).trim().replace(/^[„"«»“‚‘'(]+|[.,!?;:…"»«“”‘’')]+$/g, ""), inText = /^\p{Lu}/u.test(raw) ? "" : tokens(s.tg).find(t => norm(t) === k && /^\p{Lu}/u.test(t));
@@ -156,12 +162,13 @@ function dictBuild(){
   }));
   // lessons not loaded here: their words as the server keeps them; what is loaded wins
   const stored = typeof glossMaps === "function" ? glossMaps() : new Map();
-  stored.forEach(m => m.forEach((gs, k) => gs.forEach(g => {
+  stored.forEach(m => { const own = ub && ntOfJoined([...m.values()].flat().join(" ")) === ntUi; m.forEach((gs, k) => gs.forEach(g => {
+    if (own) addOwn(k, g);
     if (!anyGloss.has(k)) anyGloss.set(k, g);
     if (!allGloss.has(k)) allGloss.set(k, new Set());
     allGloss.get(k).add(g);
     if (!named.has(senseBy(k, g)) && DICT_NAME_MARK.test(g)) named.set(senseBy(k, g), k.charAt(0).toUpperCase() + k.slice(1));
-  })));
+  })); });
   const dw = dict.dw = dueWords();
   // lt → {lesson key → {id, pack, when}}: from the finished lesson sessions, then the lesson of the SRS card
   const met = new Map(), meet = (tg, id, pack, when) => {
@@ -193,7 +200,7 @@ function dictBuild(){
   const shows = new Map();                                      // key → first capitalized form in a non-initial place (proper noun)
   phrases.forEach(p => {
     const c = p.card, s = sentOf.get(p.tg), r = (progress.sentences || {})[p.tg];
-    if (!p.nt && s && s.nt) p.nt = s.nt;
+    if (s && s.nt && (!p.nt || sentOwn.has(p.tg))) p.nt = s.nt;       // (shown only: the card keeps its own)
     p.refs = [...(met.get(p.tg) || new Map()).values()].sort((a, b) => String(b.when).localeCompare(String(a.when)));
     p.added = first.get(p.tg) || (c && c.added ? String(c.added) : "");   // no lesson session → the SRS card day
     p.when = [c && c.last_review, c && c.added, r && r.last, p.refs[0] && p.refs[0].when].filter(Boolean).map(String).sort().pop() || "";
@@ -216,6 +223,8 @@ function dictBuild(){
   });
   const out = [...words.values()];
   out.forEach(e => {
+    const mine = (ownGloss.get(e.k) || []).filter(g => !homoOf(e.k) || senseBy(e.k, g) === e.id);
+    if (mine.length){ const keep = e.nts.filter(g => mine.includes(g)); e.nts = keep.length ? keep : [mine[0]]; e.nt = e.nts[0]; }
     if (homoOf(e.k)) e.gl = new Set([...(allGloss.get(e.k) || []), ...e.nts].filter(g => senseBy(e.k, g) === e.id));
     if (!e.nt) e.nt = (e.gl ? [...e.gl][0] : anyGloss.get(e.k)) || "";
     e.nt1 = e.nt; e.nt = [e.nt, ...dictMeanings(e.nt, e.nts)].join("; ");

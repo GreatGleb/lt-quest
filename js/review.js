@@ -179,6 +179,7 @@ async function reviewLesson(id){
 function reviewSentence(card){
   const pools = [reviewLessons[card.lesson_id], ...Object.values(reviewLessons), ...Object.values(lessonCache),
                  ...lessons, ...Object.values(AT.packs), ...BUILTIN];
+  if (/^(uk|be)$/.test(uiNtLang())) pools.unshift(...BUILTIN);     // an old Russian copy of the site's lesson must not win
   let s = null, src = [];
   for (const P of pools){
     const x = P && (P.sentences || []).find(y => y.tg === card.tg);

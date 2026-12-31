@@ -58,7 +58,11 @@ function twPhrase(tg, own){
 }
 /** the phrase line of match / listen with the translation key at its side, as in the reading */
 // the button shows the translation: named by its language (the lessons of a course may be Russian only in the English interface)
-const ntCode = nt => /[а-яёіїєґў]/i.test(nt) ? {ru: "RU", uk: "UA", be: "BY"}[ntOfText(nt)] || "RU" : t("play.exercises.perevodKod");   // i18n-ignore
+// S = the sentences the phrase comes with: their whole text says the language; without them — the lesson in this browser that has the phrase
+const ntCode = (nt, S) => { if (!/[а-яёіїєґў]/i.test(nt)) return t("play.exercises.perevodKod");                                     // i18n-ignore
+  const has = P => P && P.sentences && P.sentences.some(s => s && s.nt === nt), from = S || ([...BUILTIN, ...Object.values(lessonCache), ...Object.values(AT.packs),
+    ...(typeof reviewLessons === "object" ? Object.values(reviewLessons) : []), ...lessons, G && G.pack].find(P => has(P) && (P.sentences.length > 3 || BUILTIN.includes(P))) || {}).sentences;
+  return {ru: "RU", uk: "UA", be: "BY"}[from ? ntOfSents(from) : ntOfText(nt)] || "RU"; };
 const exLine = (line, nt) => `<div class="ex-lt">${line}<button class="sbtn" type="button" id="exNt" title="${t("play.exercises.perevod")}">${ntCode(nt)}</button></div><div class="sru hidden" id="exNtText"></div>`;
 const stepAnswered = () => !!document.querySelector("#fb .feedback");
 $("#stage").addEventListener("click", e => {
@@ -149,7 +153,7 @@ async function playStory(from){
   if (run === storyRun) stopStory();
 }
 function storyHTML(sents, dw){
-  return `<div class="story">${sents.map((s,k)=>t("play.exercises.ru", {k, length: (s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:"", tgWords: tgWords(s, dw), nt: esc(s.nt), ntCode: ntCode(s.nt)})).join("")}</div>`;
+  return `<div class="story">${sents.map((s,k)=>t("play.exercises.ru", {k, length: (s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:"", tgWords: tgWords(s, dw), nt: esc(s.nt), ntCode: ntCode(s.nt, sents)})).join("")}</div>`;
 }
 function wireStory(root, sents){
   ttsAhead(sents.filter(x => !vidUse(x)).map(x => x.tg), [...new Set(sents.flatMap(x => tokens(x.tg)))]);   // 🔮 the whole text ahead (js/sound.js)

@@ -171,6 +171,21 @@ const ntOfText = s => { const nt = uiNtLang();
   if (/ў/i.test(s) || (/і/i.test(s) && /[ыэё]/i.test(s))) return "be";
   if (/і/i.test(s)) return nt === "be" ? "be" : "uk";
   return /[ъщ]/i.test(s) && nt !== "uk" || nt === "uk" && /[ыэёъ]/i.test(s) || nt === "be" && /и/i.test(s) || nt === "en" ? "ru" : nt; };
+// the language of a whole text (the translations of a lesson joined): one phrase often has no letter that tells, a lesson always has.
+// → "ru" | "uk" | "be"; "en" = no Cyrillic; a short text → as one phrase. i18n-ignore: data
+function ntOfJoined(T){
+  const n = re => (T.match(re) || []).length;
+  if (!/[а-яёіїєґў]/i.test(T)) return "en";
+  if (T.length < 60) return ntOfText(T);
+  if (n(/[іїєґў]/gi) < T.length / 100) return "ru";
+  return n(/[їєґи]/gi) >= n(/[ўыэё]/gi) ? "uk" : "be";
+}
+const ntSentsMem = new WeakMap();                              // sentences of a lesson → their language
+function ntOfSents(S){
+  if (!Array.isArray(S) || !S.length) return "";
+  if (!ntSentsMem.has(S)) ntSentsMem.set(S, ntOfJoined(S.map(s => s && s.nt || "").join(" ")));
+  return ntSentsMem.get(S);
+}
 
 // ---------- static HTML ----------
 // onlyLang (Я9): only the elements whose text names the learned language («{tg…}», see i18nLangVars) — a course switch

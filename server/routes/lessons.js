@@ -266,13 +266,13 @@ async function appendLessons(t, me, ids, packs) {
     if (l) { l.pack = name; l.chapter = { title, k, n: N }; await t.set('lessons', e.id, Object.assign(d, { data: JSON.stringify(l) })); }
     renamed.push({ id: e.id, pack: name, chapter: { title, k, n: N } });
   }
-  const priv = isPriv(idx.items[rows[0]]), added = [];
+  const priv = isPriv(idx.items[rows[0]]), added = [];      // the new lessons: in the translation language of the request (the interface), not of the old chapter
   for (let j = 0; j < clean.length; j++) {
     const p = clean[j];
     p.pack = nameTitle + ' · Урок ' + (n + j + 1) + '/' + N;
     p.chapter = { title, k: n + j + 1, n: N };
     p.private = packs[j] && packs[j].private === false ? false : priv;
-    added.push(await insertLesson(t, idx, me, p, lessonHash(p), idx.items[rows[0]].ntLang));
+    added.push(await insertLesson(t, idx, me, p, lessonHash(p)));
   }
   await saveIdx(t, idx);
   return { lessons: added, renamed };
