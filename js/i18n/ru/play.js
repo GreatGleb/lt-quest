@@ -149,6 +149,7 @@ I18N.add("ru", {
   "play.video.title": "Видео урока",
   "play.video.trouble": "🎬 Видео не загрузилось — фразы читает обычный голос",
   "play.video.ad": "📺 Реклама YouTube. Фраза прозвучит сразу после неё",
+  "play.video.adTry": "📺 Реклама YouTube. После неё фразы зазвучат из видео",
   "play.video.tapOnce": "👆 Нажми ▶ на самом видео один раз — дальше фразы будут звучать из него",
   "play.exercises.perevodKod": "RU",
   "play.exercises.perevod": "Перевод",

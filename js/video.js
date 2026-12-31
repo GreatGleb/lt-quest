@@ -151,7 +151,7 @@ function vidPlay(v, slow, onTick, probe){
     let ad = false, seen = null, again = 0;                 // YouTube's advert before the video: state -1 while the clock runs (its own, from 0)
     const rate = slow ? VID_SLOW : 1, wait = probe ? VID_WAIT - VID.waited : VID_WAIT_LIVE; let hush = false;
     const end = r => { if (over) return; over = true; clearInterval(timer); if (VID.end === end) VID.end = null;
-      if (ad && !moved) vidMsg("");
+      if (ad && (!moved || probe)) vidMsg("");
       // a browser that tells nothing (iPhone) and never let the sound start: it waits for a tap
       if (r === "late"){ if (!VID_TELLS_BLOCK && !VID.sounded) r = "blocked"; else { vidPause(); vidUnknown(); VID.live = false; } }
       if (probe && r === "cut" && !ad) VID.waited += Date.now() - since;      // quick taps one after another: the time adds up
@@ -179,7 +179,7 @@ function vidPlay(v, slow, onTick, probe){
           // the advert plays to its end (or the viewer skips it), then comes the phrase; if the video began elsewhere → to the phrase
           else if (runs && (st === -1 || (ad && st === 1))){
             since = ms;
-            if (!ad){ ad = true; vidMsg(t("play.video.ad")); }
+            if (!ad){ ad = true; vidMsg(t(probe ? "play.video.adTry" : "play.video.ad")); }   // a silent try: no phrase waits for the end of the advert
             else if (st === 1 && ms - again > 2000){ again = ms; try { VID.p.seekTo(v.a, true); } catch(e){} }
           }
           else if (!probe){ if (ms - since > wait) end("late"); }

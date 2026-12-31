@@ -148,6 +148,7 @@ I18N.add("en", {
   "play.video.title": "Lesson video",
   "play.video.trouble": "🎬 The video did not load — the usual voice reads the phrases",
   "play.video.ad": "📺 A YouTube advert. The phrase plays right after it",
+  "play.video.adTry": "📺 A YouTube advert. After it the phrases will come from the video",
   "play.video.tapOnce": "👆 Tap ▶ on the video itself once — after that the phrases play from it",
   "play.exercises.perevodKod": "EN",
   "play.exercises.perevod": "Translation",
