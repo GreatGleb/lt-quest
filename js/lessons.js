@@ -275,7 +275,7 @@ function splitStory(text){
 }
 async function gtranslate(lines){
   let r;
-  try { r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + LANG.translateCode + "&tl=" + (UI_LANG === CURRENT_COURSE ? "ru" : UI_LANG) + "&dt=t&q=" + encodeURIComponent(lines.join("\n"))); }
+  try { r = await fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=" + LANG.translateCode + "&tl=" + uiNtLang() + "&dt=t&q=" + encodeURIComponent(lines.join("\n"))); }
   catch(e){ throw new Error(t("words.lessons.netSvyaziGoogleTranslate")); }
   if (!r.ok) throw new Error(t("words.lessons.googleTranslateOtvetil", {status: r.status}));
   const d = await r.json();

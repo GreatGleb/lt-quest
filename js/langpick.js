@@ -88,7 +88,7 @@ function renderLangCard(){
     prof.insertBefore(card, theme ? theme.closest(".card") : null);
   }
   // Я10: 3+ items = an even grid (.many) instead of wrapping one item alone onto a second line
-  const seg = (attr, items, cur, label) => `<div class="seg-sw lang-sw${items.length > 2 ? " many" : ""}" role="group" aria-label="${esc(label)}">` +
+  const seg = (attr, items, cur, label) => `<div class="seg-sw lang-sw${items.length > 2 ? " many" : ""}${items.length === 4 ? " four" : ""}" role="group" aria-label="${esc(label)}">` +
     items.map(x => `<button type="button" ${attr}="${esc(x.code)}" class="${x.code === cur ? "on" : ""}" aria-pressed="${x.code === cur}"><span>${langFlag(x)}</span> <span class="lsn">${esc(attr === "data-course" ? courseUiName(x) : x.name)}</span></button>`).join("") + `</div>`;
   card.innerHTML =
     (uis.length > 1 ? `<div class="theme-row lang-row"><div><div class="task" style="margin:0">${t("core.langpick.yazykInterfeysa")}</div></div>${seg("data-ui", uis, UI_LANG, t("core.langpick.yazykInterfeysa"))}</div>` : "") +

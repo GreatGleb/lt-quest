@@ -45,6 +45,8 @@ window.LANGS.en = {
   uiNames: {
     ru: {nom: "английский", nomCap: "Английский", prep: "английском", adv: "по-английски", pl: "английские", genPl: "английских"},
     en: {nom: "English", nomCap: "English"},
+    uk: {nom: "англійська", nomCap: "Англійська", prep: "англійській", adv: "англійською", pl: "англійські", genPl: "англійських"},
+    be: {nom: "англійская", nomCap: "Англійская", prep: "англійскай", adv: "па-англійску", pl: "англійскія", genPl: "англійскіх"},
   },
   wordForms: ["go", "went"],
   stopWords: "i you he she it we they me him her us them my your his its our their mine yours a an the and or but if that this these those not no yes who what where when why how here there is are am was were be been being do does did dont doesnt didnt have has had will would can could cant wont im youre hes shes theyre isnt arent wasnt werent thats whats theres lets youve weve theyve to of in on at for from with by about into over under up down out off as so too also just only very then now than some any all ive it's we're we'll we'd she'll she'd he'll i'll i'd".split(" "),
@@ -54,7 +56,8 @@ window.LANGS.en = {
   sample: "Grandpa is already drinking coffee.",
   praise: {ok: ["Correct! ✅", "Great! 🎉", "Well done! 💪", "Very good! ⭐"], bad: "Not quite… 😅", done: ["Great!", "Good!", "One more time!"]},
   teaser: {pre: "There's a ", word: "guard", post: " in the kitchen!",     // the hook of chapter 1 «The Guard in the Kitchen»
-    gloss: {ru: "гвардеец", en: "гвардеец"}, tr: {ru: "На кухне гвардеец!", en: "На кухне гвардеец!"}},
+    gloss: {ru: "гвардеец", en: "гвардеец", uk: "гвардієць", be: "гвардзеец"},
+    tr: {ru: "На кухне гвардеец!", en: "На кухне гвардеец!", uk: "На кухні гвардієць!", be: "На кухні гвардзеец!"}},
   promptNames: {
     ru: {nom: "английский", gen: "английского", nomCap: "Английский"},
     en: {nom: "English", gen: "English", nomCap: "English"},

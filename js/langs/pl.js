@@ -60,6 +60,8 @@ window.LANGS.pl = {
   uiNames: {
     ru: {nom: "польский", nomCap: "Польский", prep: "польском", adv: "по-польски", pl: "польские", genPl: "польских"},
     en: {nom: "Polish", nomCap: "Polish"},
+    uk: {nom: "польська", nomCap: "Польська", prep: "польській", adv: "польською", pl: "польські", genPl: "польських"},
+    be: {nom: "польская", nomCap: "Польская", prep: "польскай", adv: "па-польску", pl: "польскія", genPl: "польскіх"},
   },
   wordForms: ["kawę", "kawy"],
   stopWords: ("ja ty on ona ono my wy oni one pan pani i a ale albo ani lub ze czy nie tak kto co gdzie kiedy dlaczego jak ile tu tam " +
@@ -73,7 +75,8 @@ window.LANGS.pl = {
   sample: "Dziadek już pije kawę.",
   praise: {ok: ["Dobrze! ✅", "Super! 🎉", "Brawo! 💪", "Bardzo dobrze! ⭐"], bad: "Nie do końca… 😅", done: ["Super!", "Dobrze!", "Jeszcze raz!"]},
   teaser: {pre: "Na balkonie jest ", word: "kogut", post: "!",     // the hook of chapter 1 «Kogut na balkonie»
-    gloss: {ru: "петух", en: "a rooster"}, tr: {ru: "На балконе петух!", en: "There's a rooster on the balcony!"}},
+    gloss: {ru: "петух", en: "a rooster", uk: "півень", be: "певень"},
+    tr: {ru: "На балконе петух!", en: "There's a rooster on the balcony!", uk: "На балконі півень!", be: "На балконе певень!"}},
   promptNames: {
     ru: {nom: "польский", gen: "польского", nomCap: "Польский"},
     en: {nom: "Polish", gen: "Polish", nomCap: "Polish"},

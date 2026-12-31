@@ -40,6 +40,8 @@ window.LANGS.de = {
   uiNames: {
     ru: {nom: "немецкий", nomCap: "Немецкий", prep: "немецком", adv: "по-немецки", pl: "немецкие", genPl: "немецких"},
     en: {nom: "German", nomCap: "German"},
+    uk: {nom: "німецька", nomCap: "Німецька", prep: "німецькій", adv: "німецькою", pl: "німецькі", genPl: "німецьких"},
+    be: {nom: "нямецкая", nomCap: "Нямецкая", prep: "нямецкай", adv: "па-нямецку", pl: "нямецкія", genPl: "нямецкіх"},
   },
   wordForms: ["Haus", "Häuser"],
   stopWords: "ich du er sie es wir ihr mich mir dich dir ihn ihm uns euch ihnen mein meine dein deine sein seine unser unsere der die das den dem des ein eine einen einem einer kein keine und oder aber denn dass wenn weil als ob ja nein nicht wer was wo wann warum wie hier da dort ist sind bin bist war hat habe haben hast wird in im an am auf aus bei mit nach von vom zu zum zur fur uber unter vor um bis auch nur noch sehr so dann jetzt sich man doch mal".split(" "),
@@ -49,7 +51,8 @@ window.LANGS.de = {
   sample: "Opa trinkt schon Kaffee.",
   praise: {ok: ["Richtig! ✅", "Super! 🎉", "Toll! 💪", "Sehr gut! ⭐"], bad: "Nicht ganz… 😅", done: ["Super!", "Gut!", "Noch einmal!"]},
   teaser: {pre: "Der ", word: "Gartenzwerg", post: " ist weg!",     // the hook of chapter 1 «Der Gartenzwerg»
-    gloss: {ru: "садовый гном", en: "garden gnome"}, tr: {ru: "Садовый гном пропал!", en: "The garden gnome is gone!"}},
+    gloss: {ru: "садовый гном", en: "garden gnome", uk: "садовий гном", be: "садовы гном"},
+    tr: {ru: "Садовый гном пропал!", en: "The garden gnome is gone!", uk: "Садовий гном зник!", be: "Садовы гном прапаў!"}},
   promptNames: {
     ru: {nom: "немецкий", gen: "немецкого", nomCap: "Немецкий"},
     en: {nom: "German", gen: "German", nomCap: "German"},

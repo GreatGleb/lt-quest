@@ -114,6 +114,8 @@ window.LANGS.lt = {
   uiNames: {
     ru: {nom: "литовский", nomCap: "Литовский", prep: "литовском", adv: "по-литовски", pl: "литовские", genPl: "литовских"},
     en: {nom: "Lithuanian", nomCap: "Lithuanian"},
+    uk: {nom: "литовська", nomCap: "Литовська", prep: "литовській", adv: "литовською", pl: "литовські", genPl: "литовських"},
+    be: {nom: "літоўская", nomCap: "Літоўская", prep: "літоўскай", adv: "па-літоўску", pl: "літоўскія", genPl: "літоўскіх"},
   },
   wordForms: ["kavą", "kavos"],
   stopWords: ("as tu jis ji mes jus jie jos ir o bet ar ne nei taip kad kas kur kada kodel kaip kiek cia ten tai tas ta tie tos tuo sis si yra buvo bus esu esi esame esate man tau jam jai mums jums jiems mane tave ja jo ju mano tavo musu jusu savo su be is ant prie per uz apie po pries iki nuo pas tarp labai dar jau tik net gal taip pat viskas visi kitas kita labas aciu prasau").split(" "),

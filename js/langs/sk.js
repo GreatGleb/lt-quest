@@ -55,6 +55,8 @@ window.LANGS.sk = {
   uiNames: {
     ru: {nom: "словацкий", nomCap: "Словацкий", prep: "словацком", adv: "по-словацки", pl: "словацкие", genPl: "словацких"},
     en: {nom: "Slovak", nomCap: "Slovak"},
+    uk: {nom: "словацька", nomCap: "Словацька", prep: "словацькій", adv: "словацькою", pl: "словацькі", genPl: "словацьких"},
+    be: {nom: "славацкая", nomCap: "Славацкая", prep: "славацкай", adv: "па-славацку", pl: "славацкія", genPl: "славацкіх"},
   },
   wordForms: ["kávu", "kávy"],
   stopWords: ("ja ty on ona ono my vy oni ony a aj ale alebo ani ze ci nie ano tak kto co kde kedy preco ako kolko tu tam " +
@@ -69,7 +71,8 @@ window.LANGS.sk = {
   sample: "Dedko už pije kávu.",
   praise: {ok: ["Správne! ✅", "Výborne! 🎉", "Super! 💪", "Veľmi dobre! ⭐"], bad: "Nie celkom… 😅", done: ["Výborne!", "Dobre!", "Ešte raz!"]},
   teaser: {pre: "To je kľúč od ", word: "schránky", post: "!",     // the hook of chapter 1 «Nesprávny kľúč» (sk-kluc-2)
-    gloss: {ru: "от почтового ящика", en: "of the mailbox"}, tr: {ru: "Это ключ от почтового ящика!", en: "It's the mailbox key!"}},
+    gloss: {ru: "от почтового ящика", en: "of the mailbox", uk: "від поштової скриньки", be: "ад паштовай скрыні"},
+    tr: {ru: "Это ключ от почтового ящика!", en: "It's the mailbox key!", uk: "Це ключ від поштової скриньки!", be: "Гэта ключ ад паштовай скрыні!"}},
   promptNames: {
     ru: {nom: "словацкий", gen: "словацкого", nomCap: "Словацкий"},
     en: {nom: "Slovak", gen: "Slovak", nomCap: "Slovak"},

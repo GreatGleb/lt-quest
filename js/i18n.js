@@ -32,6 +32,9 @@ const I18N = {
   // fallback = where a missing key is looked up next; pseudo = made from the fallback on the fly; prompts = has prompts/<code>/
   langs: {
     ru: {name: "Русский", flag: "🇷🇺", locale: "ru", html: "ru", groups: ["core", "play", "words", "extras"], prompts: true},
+    // the interface only: no prompts/<code>/ → the lessons' translations and the prompts stay Russian (Gleb 2026-12-31)
+    uk: {name: "Українська", flag: "🇺🇦", locale: "uk", html: "uk", groups: ["core", "play", "words", "extras"], fallback: "ru"},
+    be: {name: "Беларуская", flag: "🇧🇾", locale: "be", html: "be", groups: ["core", "play", "words", "extras"], fallback: "ru"},
     en: {name: "English", flag: "🇬🇧", locale: "en", html: "en", groups: ["core", "play", "words", "extras"], fallback: "ru", prompts: true},
     qps: {name: "Pseudo", flag: "🧪", locale: "ru", html: "ru", pseudo: true, fallback: "ru", test: true},
   },

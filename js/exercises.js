@@ -354,17 +354,19 @@ function tileNext(box, b, ...rest){
 
 // ---------- typing helpers (shared by "type" and "listen") ----------
 const letterKeysHTML = () => !LANG.letters ? "" : `<div class="row" style="margin-top:8px" id="ltkeys">${LANG.letters.split("").map(c=>`<button class="btn ghost small" data-c="${c}">${c}</button>`).join("")}</div>`;
-// typed in Russian layout? convert by key position: тщкшг → noriu (and show the tip #layoutTip)
+// typed in a Russian / Ukrainian / Belarusian layout? convert by key position: тщкшг → noriu (and show the tip #layoutTip)
 function wireRuLayout(inp){
   // i18n-ignore: keyboard layout / stored grade kind: data
   const RU = "йцукенгшщзфывапролдячсмить", EN = "qwertyuiopasdfghjklzxcvbnm";
   inp.oninput = () => {
     // i18n-ignore: keyboard layout / stored grade kind: data
-    if (!/[а-яё]/i.test(inp.value)) return;
+    if (!/[а-яёіїєґў]/i.test(inp.value)) return;
     const p = inp.selectionStart;
     // i18n-ignore: keyboard layout / stored grade kind: data
-    inp.value = inp.value.replace(/[а-яё]/gi, ch => {
-      const i = RU.indexOf(ch.toLowerCase());
+    // «і» is the S key of the Ukrainian layout and the B key of the Belarusian one; «ў» = O, «є» = the key of «э»
+    const same = {"і": UI_LANG === "be" ? "и" : "ы", "ў": "щ", "є": "э"};
+    inp.value = inp.value.replace(/[а-яёіїєґў]/gi, x => {
+      const low = same[x.toLowerCase()] || x.toLowerCase(), ch = x === x.toLowerCase() ? low : low.toUpperCase(), i = RU.indexOf(low);
       if (i < 0) return (LANG.ruKeys || {})[ch.toLowerCase()] || "";
       return ch === ch.toLowerCase() ? EN[i] : EN[i].toUpperCase();
     });
