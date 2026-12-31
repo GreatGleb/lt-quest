@@ -39,6 +39,8 @@ window.LANGS = window.LANGS || {};
 //   verbWho       — optional: (form, infinitive, gloss) → the persons of a verb form, ["1s" | "2s" | "3" | "1p" | "2p"], [] = not a personal
 //                   form / not sure; the dictionary writes them after the translation («пришёл — он, она, они», js/family.js dictNt)
 //                   every code is a text words.dict.who<code>; sk has its own: "3s" | "3p", the past tense "pm" | "pf" | "pn" | "pp"
+//   capital       — optional: (word in lower case, its gloss) → true = it is written with a capital though not a name (de: nouns, en: I, Monday)
+//   nounCaps      — optional: true = a capital inside a phrase says nothing about names (German): only the mark «(имя)» / «(название)» does
 //   verbInf       — optional, with verbWho: the end of an infinitive (a piece of a RegExp), none = Lithuanian «tis?»
 //   whoNotes      — optional, with verbWho: (the grammar note of a gloss, «3 л. ед. ч., сов. вид») → what is left of it beside the person
 window.LANGS.lt = {
@@ -112,6 +114,8 @@ window.LANGS.lt = {
   uiNames: {
     ru: {nom: "литовский", nomCap: "Литовский", prep: "литовском", adv: "по-литовски", pl: "литовские", genPl: "литовских"},
     en: {nom: "Lithuanian", nomCap: "Lithuanian"},
+    uk: {nom: "литовська", nomCap: "Литовська", prep: "литовській", adv: "литовською", pl: "литовські", genPl: "литовських"},
+    be: {nom: "літоўская", nomCap: "Літоўская", prep: "літоўскай", adv: "па-літоўску", pl: "літоўскія", genPl: "літоўскіх"},
   },
   wordForms: ["kavą", "kavos"],
   stopWords: ("as tu jis ji mes jus jie jos ir o bet ar ne nei taip kad kas kur kada kodel kaip kiek cia ten tai tas ta tie tos tuo sis si yra buvo bus esu esi esame esate man tau jam jai mums jums jiems mane tave ja jo ju mano tavo musu jusu savo su be is ant prie per uz apie po pries iki nuo pas tarp labai dar jau tik net gal taip pat viskas visi kitas kita labas aciu prasau").split(" "),

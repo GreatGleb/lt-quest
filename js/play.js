@@ -288,8 +288,8 @@ function answeredHTML(step, a){
       const n = a.marks.indexOf(k);
       if (n < 0) return null;
       const v = (vals[n] || "").trim(), w = words[k];
-      const c = norm(v) === norm(w) ? (a.hint ? "meh" : "ok") : v && plain(v) === plain(w) ? "meh" : "bad";
-      return `<span class="av-gap ${c}">${v ? esc(v) : "—"}</span>${esc((part.match(/[.,!?;:…"»“)]+$/) || [""])[0])}`;
+      const c = norm(v) === norm(w) ? (a.hint ? "meh" : "ok") : v && almost(v, w) ? "meh" : "bad";
+      return `<span class="av-gap ${c}">${v ? esc(v) : "—"}</span>${esc((part.match(/[.,!?;:…"»«“”‘’')]+$/) || [""])[0])}`;
     })}</div>${got === "" ? dunno : ""}`;
   }
   const text = got == null ? (a.res === "ok" ? s.tg : "") : got;
@@ -332,7 +332,8 @@ function drawStep(step, i){
 // as it opens; hints and a long feedback may scroll, as in the other exercises.
 const SCENE_FIT = {match:1, listen:1, translate:1}, SCENE_LOW = 76;   // px, css .scene.low
 const stepFitId = (st, i) => [st.type, st.s && st.s.tg, st.easy ? "e" : "", st.warm ? "w" : "", i === 0 || i === warmCount() ? i : ""].join("|");
-const fitLongMsg = () => t("play.play.pochtiProverBukvyHvostikami");
+const almostMsg = () => t(LANG.letters ? "play.play.pochtiProverBukvyHvostikami" : "play.play.pochtiProverApostrof");   // en has no letters of its own
+const fitLongMsg = almostMsg;
 function fitStage(){
   const card = $(".stage-card"), w = card.clientWidth;
   const key = [w, G.queue.map(q => q.type).join(), !!listenOffHTML(), warmCount(), noXP(), document.body.classList.contains("vid-on"), document.body.classList.contains("meme-on")].join("|");
@@ -622,7 +623,7 @@ function grade(s, res, kind, got, hints=0, marks=null, ws=null, bad=null){
   G.pendingAdvance = true; saveSession();  // answer counted → on resume go to the next step
   closeWordPop();                              // a word card opened before the check: locked, and over the result
   const P = langPraise();   // Я9: in the learned language (js/langs/<code>.js)
-  const msg = {ok: P.ok[Math.random()*P.ok.length|0], meh: hints ? t("play.play.estPodskazkoy") : t("play.play.pochtiProverBukvyHvostikami"), bad: P.bad}[res];
+  const msg = {ok: P.ok[Math.random()*P.ok.length|0], meh: hints ? t("play.play.estPodskazkoy") : almostMsg(), bad: P.bad}[res];
   showFeedback(s, G.answers[G.pos], msg);
   settleStage();                               // the feedback is in: the card may only grow, the navbar stays put
 }

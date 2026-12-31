@@ -252,7 +252,7 @@ function typedWordRes(typed, tg){
   tokens(tg).forEach((w, i) => {
     const k = norm(w); if (!/\p{L}/u.test(k)) return;
     const r = (got[i] && norm(got[i]) === k) || got.some(g => norm(g) === k) ? "ok"
-            : got.some(g => plain(g) === plain(w)) ? "meh" : "bad";
+            : got.some(g => almost(g, w)) ? "meh" : "bad";
     out[k] = wsWorst(out[k], r);
   });
   return out;

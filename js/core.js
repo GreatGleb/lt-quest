@@ -23,7 +23,12 @@ const ckey = name => CURRENT_COURSE === "lt" ? name : name + "~" + CURRENT_COURS
 // `let`: setCourse() (js/langpick.js) switches the course on the fly.
 const courseAvailable = c => !!(window.LANGS[c] && window.LANGS[c].available);
 const courseList = () => Object.values(window.LANGS).filter(c => c.available);
-if (!courseAvailable(CURRENT_COURSE)) CURRENT_COURSE = "lt";
+if (!courseAvailable(CURRENT_COURSE)){
+  // a link «?de» while the course is off: not a choice — it must not open German one day. No config at all = its file did not load
+  // this time (the network): the saved choice stays
+  if (window.LANGS[CURRENT_COURSE]) try { localStorage.removeItem("ltq_course"); } catch(e){}
+  CURRENT_COURSE = "lt";
+}
 // Я9: the course the static Russian texts of index.html name («литовский»): another course rewrites them (js/langpick.js)
 const HTML_COURSE = "lt";
 // Я9: the cheers of the game in the learned language (LANG.praise); a config without them gets emoji only
@@ -63,14 +68,19 @@ function focusBack(from){
 let shuffle = a => { a=[...a]; for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]} return a };
 // a word = a part with a letter or a digit: a lone dash of a dialogue («– Labas! – sako jis.») is not a word
 const isWordPart = w => /[\p{L}\p{N}]/u.test(w);
-const tokens = s => s.split(/\s+/).map(w=>w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"")).filter(isWordPart);
-const norm = s => s.toLowerCase().replace(/[.,!?;:…„"«»“()\-–—]/g,"").replace(/\s+/g," ").trim();
+const tokens = s => s.split(/\s+/).map(w=>w.replace(/^[„"«»“‚‘'(]+|[.,!?;:…"»«“”‘’')]+$/g,"")).filter(isWordPart);
+// “…” and „…” go whole; a typographic apostrophe = the plain one (don’t = don't: a phone types ’ by itself)
+const norm = s => s.toLowerCase().replace(/[’‘ʼ`´]/g,"'").replace(/[.,!?;:…„"«»“”‚()\-–—]/g,"").replace(/(^|\s)'+|'+(?=\s|$)/g,"$1").replace(/\s+/g," ").trim();
 const plain = s => LANG.fold(norm(s));
+// «almost»: the same without the diacritics; de: also ue / oe / ae for ü / ö / ä (LANG.digraphs)
+const almost = (a, b) => plain(a) === plain(b) || !!LANG.digraphs && plain(LANG.digraphs(norm(a))) === plain(LANG.digraphs(norm(b)));
 const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+// a word that keeps its capital though it is not a name: a German noun («der Hund»), the English «I» (LANG.capital, js/langs/<code>.js)
+const capWord = (w, g) => !!LANG.capital && LANG.capital(norm(w), String(g || ""));
 function glossFor(s, w){
   const g = s.words||{};
   if (g[w]) return g[w];
-  const k = Object.keys(g).find(k=>k.toLowerCase()===w.toLowerCase());
+  const k = Object.keys(g).find(k=>k.toLowerCase()===w.toLowerCase()) || Object.keys(g).find(k=>norm(k)===norm(w));   // don't / don’t
   return k ? g[k] : null;
 }
 // Same estimate as assessLevel_ in gas/Code.gs (server is authoritative in cloud mode).

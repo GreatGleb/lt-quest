@@ -16,7 +16,7 @@ function tgWords(s, dw){
   return s.tg.split(/(\s+)/).map(part=>{
     if (/^\s+$/.test(part)) return part;
     if (!isWordPart(part)) return esc(part);       // a dialogue dash: plain text, not a word to tap
-    const w = part.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g,"");
+    const w = part.replace(/^[„"«»“‚‘'(]+|[.,!?;:…"»«“”‘’')]+$/g,"");
     const m = wordMark(s, w, marks);
     const data = !m ? "" : m.cls === "prob" ? ` data-err="${m.err}"` : ` data-due="${esc(m.tg)}"`;
     const tab = first ? 0 : -1; first = false;
@@ -41,7 +41,7 @@ function wireWords(s){
 //   all — no example phrase in the card (it would show the gaps). After the check the card is the full one.
 /** one part of the phrase (split by spaces) as HTML: the punctuation stays outside the word. first: the phrase's Tab stop. */
 function twWord(part, first, cls, why){
-  const m = /^([„"«(]*)(.*?)([.,!?;:…"»“)]*)$/.exec(part);
+  const m = /^([„"«»“‚‘'(]*)(.*?)([.,!?;:…"»«“”‘’')]*)$/.exec(part);
   return `${esc(m[1])}<span class="w${cls ? " " + cls : ""}" data-tw data-w="${esc(m[2])}"${why ? ` data-why="${esc(why)}"` : ""} role="button" tabindex="${first ? 0 : -1}">${esc(m[2])}</span>${esc(m[3])}`;
 }
 /** the phrase with every word tappable; own(k, part) → HTML for the word number k (as in tokens()) or null = the usual word */
@@ -57,7 +57,9 @@ function twPhrase(tg, own){
   }).join("");
 }
 /** the phrase line of match / listen with the translation key at its side, as in the reading */
-const exLine = line => `<div class="ex-lt">${line}<button class="sbtn" type="button" id="exNt" title="${t("play.exercises.perevod")}">${t("play.exercises.perevodKod")}</button></div><div class="sru hidden" id="exNtText"></div>`;
+// the button shows the translation: named by its language (the lessons of a course may be Russian only in the English interface)
+const ntCode = nt => /[а-яё]/i.test(nt) ? "RU" : t("play.exercises.perevodKod");   // i18n-ignore
+const exLine = (line, nt) => `<div class="ex-lt">${line}<button class="sbtn" type="button" id="exNt" title="${t("play.exercises.perevod")}">${ntCode(nt)}</button></div><div class="sru hidden" id="exNtText"></div>`;
 const stepAnswered = () => !!document.querySelector("#fb .feedback");
 $("#stage").addEventListener("click", e => {
   const step = G && G.queue && G.queue[G.pos], s = step && step.s;
@@ -147,7 +149,7 @@ async function playStory(from){
   if (run === storyRun) stopStory();
 }
 function storyHTML(sents, dw){
-  return `<div class="story">${sents.map((s,k)=>t("play.exercises.ru", {k, length: (s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:"", tgWords: tgWords(s, dw), nt: esc(s.nt)})).join("")}</div>`;
+  return `<div class="story">${sents.map((s,k)=>t("play.exercises.ru", {k, length: (s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:"", tgWords: tgWords(s, dw), nt: esc(s.nt), ntCode: ntCode(s.nt)})).join("")}</div>`;
 }
 function wireStory(root, sents){
   ttsAhead(sents.filter(x => !vidUse(x)).map(x => x.tg), [...new Set(sents.flatMap(x => tokens(x.tg)))]);   // 🔮 the whole text ahead (js/sound.js)
@@ -205,9 +207,12 @@ function renderLearn(s){
 // The pairs come from the sentence's own "words"; a tile shows a short translation (cleanGloss), the full one stays
 // in the result. A sentence gets this step only with ≥ 3 translated words and at least one decoy (matchable).
 const MATCH_MAX = 6;
-/** "кофе — род. п. (kava)" → "кофе"; "здравствуйте (вежл./мн.ч.)" → "здравствуйте"; long ones end with "…". */
+/** "кофе — род. п. (kava)" → "кофе"; "здравствуйте (вежл./мн.ч.)" → "здравствуйте"; long ones end with "…".
+ *  Brackets go first: a dash inside them («на (smake på — пробовать)») must not cut the text in half. Only brackets with a phrase of
+ *  the learnt language — «(se ut — выглядеть)» → its translation; other lone brackets («(опред. артикль)») → "" = no tile. */
 function cleanGloss(g){
-  let t = String(g || "").split(/\s+[—–-]\s+/)[0].replace(/\([^)]*\)/g, " ").split(/[;,]/)[0].replace(/\s+/g, " ").trim();
+  const s = String(g || ""), cut = x => x.split(/[;,]/)[0].replace(/\s+/g, " ").trim(), dash = /(?:^|\s+)[—–-]\s+/;
+  const t = cut(s.replace(/\([^)]*\)/g, " ").split(dash)[0]) || cut(((s.match(/\(([^)]*)\)/) || [])[1] || "").split(dash)[1] || "");
   return t.length > 22 ? t.slice(0, 21).trim() + "…" : t;
 }
 /** [{w, tr}] in sentence order: translated words, no repeated word or translation, at most MATCH_MAX (longest kept). */
@@ -259,7 +264,7 @@ function renderMatch(s){
   const pairs = matchWords(s);
   const decoys = s.matchDecoys || matchDecoys(s, G.pack.sentences, pairs);   // review / warm-up: chosen when the round was made
   const right = shuffle([...pairs.map((p, k) => ({tr: p.tr, k})), ...decoys.map(tr => ({tr, k: -1}))]);
-  $("#stage").innerHTML = t("play.exercises.soediniParyPovtoritMedlenno", {sceneHTML: sceneHTML(s), line: exLine(`<div class="match-lt tw">${(s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:""}${twPhrase(s.tg)}</div>`), join: pairs.map((p, k) => `<button class="mt lt-t" data-k="${k}">${esc(p.w)}</button>`).join(""), join2: right.map((r, j) => `<button class="mt" data-j="${j}">${esc(r.tr)}</button>`).join("")});
+  $("#stage").innerHTML = t("play.exercises.soediniParyPovtoritMedlenno", {sceneHTML: sceneHTML(s), line: exLine(`<div class="match-lt tw">${(s.emoji||[]).length?`<span class="semo">${s.emoji.slice(0,3).map(esc).join("")}</span> `:""}${twPhrase(s.tg)}</div>`, s.nt), join: pairs.map((p, k) => `<button class="mt lt-t" data-k="${k}">${esc(p.w)}</button>`).join(""), join2: right.map((r, j) => `<button class="mt" data-j="${j}">${esc(r.tr)}</button>`).join("")});
   wireScene();
   $("#mSay").onclick = () => saySent(s);
   $("#mSlow").onclick = () => saySent(s, true);
@@ -311,8 +316,10 @@ function renderBuild(s, step){
   if (easy){
     const isName = w => G.pack.sentences.some(x => DICT_NAME_MARK.test(String(glossFor(x, w) || "")));
     const shows = dictWordShows(s.tg);
-    words.forEach((w, i) => { if (!isName(w) && !(shows[i] && !shows[i].initial && /^\p{Lu}/u.test(w))) lc[w] = 1; });
-    extra.forEach(w => { if (!isName(w)) lc[w] = 1; });
+    // German nouns / the English «I» keep the capital; a German word without a gloss stays as it is written (it may be a noun)
+    const caps = w => { const x = glossFor(s, w) ? s : G.pack.sentences.find(x => glossFor(x, w)); return x ? capWord(w, glossFor(x, w)) : !!LANG.nounCaps || capWord(w); };
+    words.forEach((w, i) => { if (!isName(w) && !caps(w) && !(shows[i] && !shows[i].initial && /^\p{Lu}/u.test(w))) lc[w] = 1; });
+    extra.forEach(w => { if (!isName(w) && !caps(w)) lc[w] = 1; });
   }
   const cls = w => lc[w] ? "tile lc" : "tile";
   let picked = [];
@@ -349,19 +356,21 @@ function tileNext(box, b, ...rest){
 }
 
 // ---------- typing helpers (shared by "type" and "listen") ----------
-const letterKeysHTML = () => `<div class="row" style="margin-top:8px" id="ltkeys">${LANG.letters.split("").map(c=>`<button class="btn ghost small" data-c="${c}">${c}</button>`).join("")}</div>`;
-// typed in Russian layout? convert by key position: тщкшг → noriu (and show the tip #layoutTip)
+const letterKeysHTML = () => !LANG.letters ? "" : `<div class="row" style="margin-top:8px" id="ltkeys">${LANG.letters.split("").map(c=>`<button class="btn ghost small" data-c="${c}">${c}</button>`).join("")}</div>`;
+// typed in a Russian / Ukrainian / Belarusian layout? convert by key position: тщкшг → noriu (and show the tip #layoutTip)
 function wireRuLayout(inp){
   // i18n-ignore: keyboard layout / stored grade kind: data
   const RU = "йцукенгшщзфывапролдячсмить", EN = "qwertyuiopasdfghjklzxcvbnm";
   inp.oninput = () => {
     // i18n-ignore: keyboard layout / stored grade kind: data
-    if (!/[а-яё]/i.test(inp.value)) return;
+    if (!/[а-яёіїєґў]/i.test(inp.value)) return;
     const p = inp.selectionStart;
     // i18n-ignore: keyboard layout / stored grade kind: data
-    inp.value = inp.value.replace(/[а-яё]/gi, ch => {
-      const i = RU.indexOf(ch.toLowerCase());
-      if (i < 0) return "";
+    // «і» is the S key of the Ukrainian layout and the B key of the Belarusian one; «ў» = O, «є» = the key of «э»
+    const same = {"і": UI_LANG === "be" ? "и" : "ы", "ў": "щ", "є": "э"};
+    inp.value = inp.value.replace(/[а-яёіїєґў]/gi, x => {
+      const low = same[x.toLowerCase()] || x.toLowerCase(), ch = x === x.toLowerCase() ? low : low.toUpperCase(), i = RU.indexOf(low);
+      if (i < 0) return (LANG.ruKeys || {})[ch.toLowerCase()] || "";
       return ch === ch.toLowerCase() ? EN[i] : EN[i].toUpperCase();
     });
     inp.setSelectionRange(p, p);
@@ -417,11 +426,11 @@ function renderType(s){
   const target = (want && cands.find(c => norm(c.w) === want)) || cands[0];
   const shown = twPhrase(s.tg, (k, part) => {
     if (k !== target.i) return null;
-    const punct = (part.match(/[.,!?;:…"»“)]+$/)||[""])[0];
+    const punct = (part.match(/[.,!?;:…"»«“”‘’')]+$/)||[""])[0];
     return `<span id="blank" style="color:var(--accent);letter-spacing:.08em">${"_".repeat(target.w.length)}</span>${esc(punct)}`;
   });
   const hint = blankHint(glossFor(s, target.w), target.w);
-  $("#stage").innerHTML = t("play.exercises.vpishiPropuschennoeSlovo", {sceneHTML: sceneHTML(s), shown, nt: esc(s.nt), hint: hint?` <span style="color:var(--accent)">· (${esc(hint)})</span>`:"", letterKeysHTML: letterKeysHTML()});
+  $("#stage").innerHTML = t("play.exercises.vpishiPropuschennoeSlovo", {sceneHTML: sceneHTML(s), shown, nt: esc(s.nt), hint: hint?` <span style="color:var(--accent-text)">· (${esc(hint)})</span>`:"", letterKeysHTML: letterKeysHTML(), typeNote: t(LANG.letters ? "play.exercises.typeLetters" : "play.exercises.typeLatin")});
   wireScene();
   const inp = $("#typeIn"); inp.focus();
   wireRuLayout(inp);
@@ -447,7 +456,7 @@ function renderType(s){
     const v = skip ? "" : inp.value.trim();
     let res = "bad";
     if (norm(v)===norm(target.w)) res = "ok";
-    else if (v && plain(v)===plain(target.w)) res = "meh";
+    else if (v && almost(v, target.w)) res = "meh";
     inp.disabled = true; ["#checkBtn","#skipBtn","#ltkeys","#hintBtn","#letters","#typeHint"].forEach(q=>{const e=$(q); if(e) e.remove()});
     saySent(s);
     // the answer line marks the word that was asked — not the whole phrase
@@ -474,12 +483,12 @@ function translateSkeleton(tg, full){   // full: how many first words are shown 
     if (/^\s+$/.test(part) || !isWordPart(part)) return part;
     k++;
     if (k < full) return part;
-    return part.replace(/[^\s.,!?;:…"»“„«()\-]/g, (c, i) => i === part.search(/[^.,!?;:…"»“„«()\-]/) ? c : "_");
+    return part.replace(/[^\s.,!?;:…"»“”„«()\-]/g, (c, i) => i === part.search(/[^.,!?;:…"»“”„«()\-]/) ? c : "_");
   }).join("");
 }
 const sameWords = (a, b, f) => { const x = f(a).split(" ").sort().join(" "), y = f(b).split(" ").sort().join(" "); return !!x && x === y; };
 function renderTranslate(s){
-  $("#stage").innerHTML = t("play.exercises.perevediLitovskiyPechatay", {sceneHTML: sceneHTML(s), nt: esc(s.nt), letterKeysHTML: letterKeysHTML()});
+  $("#stage").innerHTML = t("play.exercises.perevediLitovskiyPechatay", {sceneHTML: sceneHTML(s), nt: esc(s.nt), letterKeysHTML: letterKeysHTML(), typeNote: t(LANG.letters ? "play.exercises.typeLetters" : "play.exercises.typeLatin")});
   wireScene();
   const inp = $("#trIn"); inp.focus();
   wireRuLayout(inp);
@@ -496,7 +505,7 @@ function renderTranslate(s){
     const v = skip ? "" : inp.value.trim();
     let res = "bad";
     if (norm(v) === norm(s.tg)) res = "ok";
-    else if (v && plain(v) === plain(s.tg)) res = "meh";
+    else if (v && almost(v, s.tg)) res = "meh";
     const order = res === "bad" && !!v && sameWords(v, s.tg, plain);
     if (order) res = "meh";
     inp.disabled = true; inp.classList.add(res);
@@ -536,7 +545,7 @@ function listenBlanks(s){
   const known = knownForms();
   const meaningful = ({w}) => { const p = plain(w); return p.length >= 3 && !dueStop().has(p); };
   const all = words.map((w, i) => ({w, i}));
-  const hard = all.filter(x => meaningful(x) && !(x.i > 0 && /^[A-ZĄČĘĖĮŠŲŪŽ]/.test(x.w)) && !known.has(norm(x.w)));
+  const hard = all.filter(x => meaningful(x) && !(LANG.nounCaps ? DICT_NAME_MARK.test(String(glossFor(s, x.w) || "")) : x.i > 0 && /^\p{Lu}/u.test(x.w) && !capWord(x.w)) && !known.has(norm(x.w)));
   const pool = hard.length ? hard : (all.filter(meaningful).length ? all.filter(meaningful) : all);
   const n = hard.length && words.length >= 6 ? 2 : 1;
   return [...pool].sort((a, b) => b.w.length - a.w.length || a.i - b.i).slice(0, n).map(x => x.i).sort((a, b) => a - b);
@@ -545,11 +554,11 @@ function renderListen(s){
   const blanks = listenBlanks(s), words = tokens(s.tg);
   const line = blanks ? twPhrase(s.tg, (k, part) => {
     if (!blanks.includes(k)) return null;
-    const punct = (part.match(/[.,!?;:…"»“)]+$/) || [""])[0];
+    const punct = (part.match(/[.,!?;:…"»«“”‘’')]+$/) || [""])[0];
     return `<input type="text" class="lgap" data-k="${k}" autocomplete="off" autocapitalize="off" spellcheck="false" style="width:${Math.max(5, words[k].length + 3)}ch">${esc(punct)}`;
   }) : "";
-  $("#stage").innerHTML = t("play.exercises.napishiChtoUslyshalMedlenno", {sceneHTML: sceneHTML(s), blanks: blanks ? exLine(`<div class="tg listen-lt">${line}</div>`)
-             : t("play.exercises.text"), letterKeysHTML: letterKeysHTML()});
+  $("#stage").innerHTML = t("play.exercises.napishiChtoUslyshalMedlenno", {sceneHTML: sceneHTML(s), blanks: blanks ? exLine(`<div class="tg listen-lt">${line}</div>`, s.nt)
+             : t("play.exercises.text"), letterKeysHTML: letterKeysHTML(), typeNote: t(LANG.letters ? "play.exercises.typeLetters" : "play.exercises.typeLatin")});
   wireScene();
   $("#noListenBtn").onclick = pauseListening;
   applySoundUI();
@@ -576,7 +585,7 @@ function renderListen(s){
   inputs[0].focus();
   const check = (skip) => {
     const vals = inputs.map(x => skip ? "" : x.value.trim());
-    const res1 = vals.map((v, i) => norm(v) === norm(targets[i]) ? "ok" : v && plain(v) === plain(targets[i]) ? "meh" : "bad");
+    const res1 = vals.map((v, i) => norm(v) === norm(targets[i]) ? "ok" : v && almost(v, targets[i]) ? "meh" : "bad");
     const res = res1.includes("bad") ? "bad" : res1.includes("meh") ? "meh" : "ok";
     inputs.forEach((x, i) => { x.disabled = true; x.classList.add(res1[i]); });
     ["#checkBtn","#skipBtn","#ltkeys","#noListenBtn","#typeHint"].forEach(q => { const e = $(q); if (e) e.remove(); });

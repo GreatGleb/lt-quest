@@ -19,8 +19,8 @@ def pauses(A):
     e = np.convolve((A.reshape(-1, 160) ** 2).mean(1), np.ones(5) / 5, 'same'); d = np.diff(np.r_[False, e < 10 ** -3.6, False].astype(int))
     return [(x / 100, y / 100) for x, y in zip(np.where(d == 1)[0], np.where(d == -1)[0]) if y - x >= 20]
 
-def align(texts, W, sil):
-    """texts: sentences in order; W: [[from, to, word, p]…] → for every sentence [a, b, share of its words heard by Whisper] or None"""
+def align(texts, W, sil, raw=None):
+    """texts: sentences in order; W: [[from, to, word, p]…] → for every sentence [a, b, share of its words heard by Whisper] or None; raw (a list) gets the places by the words alone"""
     W = [(a, b, norm(w)) for a, b, w, *_ in W if norm(w)]
     F = [(i, norm(w)) for i, t in enumerate(texts) for w in t.split() if norm(w)]; T = [None] * len(F); hit = [False] * len(F)
     for op, a, b, c, d in difflib.SequenceMatcher(None, [w[2] for w in W], [f[1] for f in F], False).get_opcodes():
@@ -33,6 +33,7 @@ def align(texts, W, sil):
     for i in range(len(texts)):
         n = [k for k, f in enumerate(F) if f[0] == i]; ok = [T[k] for k in n if T[k]]
         B.append([ok[0][0], ok[-1][1], sum(hit[k] for k in n) / len(n)] if ok else None)
+    if raw is not None: raw[:] = B
     def gap(e, s):   # the pause between a sentence ending near e and the next one starting near s: long and close wins
         lo, hi = min(e, s) - .6, max(e, s) + .6; best = None
         for p in sil:
@@ -55,6 +56,17 @@ def align(texts, W, sil):
     for i in R:
         a, b = max(E[i][0], last), E[i][1]
         if b - a >= .25: out[i] = [round(a, 2), round(b, 2), round(B[i][2], 2)]; last = b
+    return out
+
+def edges(texts, W, T, raw):
+    """what looks wrong with the cut pieces: other speech inside (a translation, a false start) or the last word left outside"""
+    out = []
+    for t, x, r in zip(texts, T, raw):
+        if not x: out.append(''); continue
+        n = sum(1 for w in t.split() if norm(w)); m = sum(1 for a, b, w, *_ in W if norm(w) and x[0] <= (a + b) / 2 <= x[1]); why = []
+        if m - n >= 2: why.append(f'в отрезке лишняя речь: слов {m} вместо {n}')
+        if r[1] - x[1] > .3: why.append('конец фразы может быть обрезан')
+        out.append('; '.join(why))
     return out
 
 def heard(texts, got):

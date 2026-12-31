@@ -9,7 +9,7 @@ vm.runInContext(`var LANG = window.LANGS.${C}, plain = s => LANG.fold(s.toLowerC
 const packs = [...BUILTIN, ...args.flatMap(f => Object.values(JSON.parse(fs.readFileSync(f, "utf8"))))];
 const G = new Map();
 packs.forEach(p => (p.sentences || p.story || []).forEach(s => Object.entries(s.words || {}).forEach(([w, tr]) => {
-  const k = w.toLowerCase().replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, ""); if (!/\p{L}/u.test(k)) return;
+  const k = w.toLowerCase().replace(/^[„"«»“‚‘'(]+|[.,!?;:…"»«“”‘’')]+$/g, ""); if (!/\p{L}/u.test(k)) return;
   if (!G.has(k)) G.set(k, new Set()); G.get(k).add(String(tr));
 })));
 ctx.words = [...G].map(([k, g]) => ({k, nt: [...g][0]})); ctx.G = G;

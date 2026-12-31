@@ -24,6 +24,8 @@ window.LANGS.nb = {
   uiNames: {
     ru: {nom: "норвежский", nomCap: "Норвежский", prep: "норвежском", adv: "по-норвежски", pl: "норвежские", genPl: "норвежских"},
     en: {nom: "Norwegian", nomCap: "Norwegian"},
+    uk: {nom: "норвезька", nomCap: "Норвезька", prep: "норвезькій", adv: "норвезькою", pl: "норвезькі", genPl: "норвезьких"},
+    be: {nom: "нарвежская", nomCap: "Нарвежская", prep: "нарвежскай", adv: "па-нарвежску", pl: "нарвежскія", genPl: "нарвежскіх"},
   },
   wordForms: ["kaffe", "kaffen"],
   stopWords: ("jeg du han hun den det vi dere de meg deg ham henne oss dem min mitt mine din ditt dine sin sitt sine hans hennes var " +
@@ -37,7 +39,8 @@ window.LANGS.nb = {
   sample: "Bestefar drikker allerede kaffe.",
   praise: {ok: ["Riktig! ✅", "Supert! 🎉", "Bra jobba! 💪", "Veldig bra! ⭐"], bad: "Ikke helt… 😅", done: ["Supert!", "Bra!", "En gang til!"]},
   teaser: {pre: "Det er en ", word: "elg", post: " i hagen!",     // the hook of chapter 1 «Elgen i hagen» (nb-elg-2)
-    gloss: {ru: "лось", en: "moose"}, tr: {ru: "В саду лось!", en: "There's a moose in the garden!"}},
+    gloss: {ru: "лось", en: "moose", uk: "лось", be: "лось"},
+    tr: {ru: "В саду лось!", en: "There's a moose in the garden!", uk: "У саду лось!", be: "У садзе лось!"}},
   promptNames: {
     ru: {nom: "норвежский", gen: "норвежского", nomCap: "Норвежский"},
     en: {nom: "Norwegian", gen: "Norwegian", nomCap: "Norwegian"},

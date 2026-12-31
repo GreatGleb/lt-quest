@@ -6,8 +6,8 @@ usage: worker.py          one question (and the job, if there is one)
 import fcntl, json, os, re, shutil, subprocess, sys, time, urllib.request
 HERE = os.path.dirname(os.path.abspath(__file__)); HOME = os.environ.get('LTQ_YT_HOME') or os.path.expanduser('~/.local/share/ltq-yt')
 CFG = HOME + '/config.json'
-WHISPER = {'lt': 'lt', 'sk': 'sk', 'nb': 'no'}; SUBS = {'lt': 'lt', 'sk': 'sk', 'nb': 'nb,no'}
-NTS = {'lt': ['ru', 'en'], 'sk': ['ru'], 'nb': ['ru']}; LES = {'ru': 'Урок', 'en': 'Lesson'}
+WHISPER = {'lt': 'lt', 'sk': 'sk', 'nb': 'no', 'pl': 'pl', 'de': 'de', 'en': 'en'}; SUBS = dict(WHISPER, nb='nb,no')
+NTS = {'lt': ['ru', 'en'], 'sk': ['ru'], 'nb': ['ru'], 'pl': ['ru'], 'de': ['ru'], 'en': ['ru']}; LES = {'ru': 'Урок', 'en': 'Lesson'}
 NEED_MB = 5000
 WHY = {'live': 'это прямой эфир', 'long': 'видео длиннее 45 минут', 'embed': 'автор запретил показывать видео на других сайтах',
        'account': 'Firefox вошёл в YouTube под другим аккаунтом'}
@@ -77,6 +77,18 @@ def lessons_cut(S):
     if len(out) > 1 and len(out[-1]) < 5: last = out.pop(); out[-1] += last
     return out
 
+def no_repeats(S):
+    """videos for beginners say a phrase two or three times: it stays once, where it is heard best"""
+    key = lambda s: ' '.join(re.findall(r'\w+', s['t'].lower())); best = {}
+    for s in S:
+        k = key(s); q = (not s['doubt'], not s.get('edge'), s['hit'] + s['again'])
+        if k not in best or q > best[k][0]: best[k] = (q, s)
+    keep = {id(s) for _, s in best.values()}; topic = False; out = []
+    for s in S:
+        topic = topic or s['topic']
+        if id(s) in keep: out.append(dict(s, topic=topic)); topic = False
+    return out
+
 def short(t, n): return t if len(t) <= n else t[:n - 1].rstrip() + '…'
 def title_of(channel, name):
     """«Channel — name»; of «Name | tags for the search | …» as many parts as make it recognisable"""
@@ -125,9 +137,10 @@ def work(cfg, site, job):
         S += r['sentences']; left += r['left_out']; levels.append(r['level'])
     level = max(sorted(set(levels)), key=levels.count)
     # 4. where every phrase is, then the cut pieces are heard again
-    T = times.align([s['t'] for s in S], W, times.pauses(A)); doubts = [dict(tg='', why='пропущено: ' + x['why'], at=x['at']) for x in left]
+    raw = []; T = times.align([s['t'] for s in S], W, times.pauses(A), raw); doubts = [dict(tg='', why='пропущено: ' + x['why'], at=x['at']) for x in left]
     last = 0
-    for s, t in zip(S, T):
+    for s, t, e in zip(S, T, times.edges([s['t'] for s in S], W, T, raw)):
+        s['edge'] = e
         if t: s['a'], s['b'], s['hit'] = t; last = s['b']
         else: doubts.append(dict(tg=s['t'], why='не нашлось место в звуке, фраза не вошла', at=last))
     S = [s for s, t in zip(S, T) if t]
@@ -145,8 +158,10 @@ def work(cfg, site, job):
         why = [s['doubt']] if s['doubt'] else []
         if s['hit'] < .5: why.append('текст сильно отличается от того, что услышал Whisper')
         if s['again'] < .6: why.append('в вырезанном куске слышно не всё: проверь начало и конец')
+        if s['edge']: why.append(s['edge'])
         if why: doubts.append(dict(tg=s['t'], why='; '.join(why), at=s['a']))
-    S = [s for s in S if not s['out']]
+    S = no_repeats([s for s in S if not s['out']]); kept = {s['t'] for s in S}
+    doubts = [x for x in doubts if x['tg'] not in kept or any(s['t'] == x['tg'] and s['a'] == x['at'] for s in S) or 'не вошла' in x['why']]
     if len(S) < 4: raise Stop('почти все фразы слышно ненадёжно')
     doubts.sort(key=lambda x: x['at']); save(d + '/doubts.json', doubts)
     # 5. Claude: translation, words, notes

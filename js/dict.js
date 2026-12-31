@@ -95,14 +95,14 @@ function dictMeanings(first, all){
 // "Sentence-initial": the first word of a phrase, a word after [:.!?…], after a speech dash «—», and the first word
 // after an opening quote „ " « — always, even a single quoted word: «Jis sakė „Labas“ ir išėjo.» does not make
 // «labas» a name; a quoted name («kavinėje „Saulė“») keeps its capital only through the «(название)» mark.
-const DICT_SENT_END = /[:.!?…]$/, DICT_END_QUOTES = /[“”"»]+$/;
+const DICT_SENT_END = /[:.!?…]$/, DICT_END_QUOTES = /[“”"»«‘’']+$/;
 // i18n-ignore: matches the Russian glosses of the lesson content (data)
-const DICT_OPEN = /^[„"«]/, DICT_NAME_MARK = /\((имя|название|name|title)[\s,;:)]/i;   // the mark = the first word in brackets: «(имя, муж.)», «(название; …)»; English glosses: «(name)», «(title; …)»
+const DICT_OPEN = /^[„"«»“‚‘']/, DICT_NAME_MARK = /\((имя|название|name|title)[\s,;:)]/i;   // the mark = the first word in brackets: «(имя, муж.)», «(название; …)»; English glosses: «(name)», «(title; …)»
 function dictWordShows(tg){
   const out = [];
   let start = true;
   for (const w of String(tg || "").split(/\s+/)){
-    const raw = w.replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, "");   // same stripping as tokens() (js/core.js)
+    const raw = w.replace(/^[„"«»“‚‘'(]+|[.,!?;:…"»«“”‘’')]+$/g, "");   // same stripping as tokens() (js/core.js)
     if (!raw) continue;
     out.push({raw, initial: DICT_OPEN.test(w) || start});
     // a dash introduces direct speech — the next word starts a sentence; it must not clear the flag
@@ -143,9 +143,10 @@ function dictBuild(){
       if (!anyGloss.has(k)) anyGloss.set(k, String(tr));
       if (!allGloss.has(k)) allGloss.set(k, new Set());
       allGloss.get(k).add(String(tr));
-      if (named.has(k) || !DICT_NAME_MARK.test(String(tr))) return;
-      const raw = String(w).trim().replace(/^[„"«(]+|[.,!?;:…"»“)]+$/g, ""), inText = /^\p{Lu}/u.test(raw) ? "" : tokens(s.tg).find(t => norm(t) === k && /^\p{Lu}/u.test(t));
-      named.set(k, /^\p{Lu}/u.test(raw) ? raw : inText || k.charAt(0).toUpperCase() + k.slice(1));
+      const id = senseBy(k, tr);                                 // Mają «Майей» is a name, mają «имеют» is not
+      if (named.has(id) || !DICT_NAME_MARK.test(String(tr))) return;
+      const raw = String(w).trim().replace(/^[„"«»“‚‘'(]+|[.,!?;:…"»«“”‘’')]+$/g, ""), inText = /^\p{Lu}/u.test(raw) ? "" : tokens(s.tg).find(t => norm(t) === k && /^\p{Lu}/u.test(t));
+      named.set(id, /^\p{Lu}/u.test(raw) ? raw : inText || k.charAt(0).toUpperCase() + k.slice(1));
     });
   }));
   // lessons not loaded here: their words as the server keeps them; what is loaded wins
@@ -154,7 +155,7 @@ function dictBuild(){
     if (!anyGloss.has(k)) anyGloss.set(k, g);
     if (!allGloss.has(k)) allGloss.set(k, new Set());
     allGloss.get(k).add(g);
-    if (!named.has(k) && DICT_NAME_MARK.test(g)) named.set(k, k.charAt(0).toUpperCase() + k.slice(1));
+    if (!named.has(senseBy(k, g)) && DICT_NAME_MARK.test(g)) named.set(senseBy(k, g), k.charAt(0).toUpperCase() + k.slice(1));
   })));
   const dw = dict.dw = dueWords();
   // lt → {lesson key → {id, pack, when}}: from the finished lesson sessions, then the lesson of the SRS card
@@ -217,7 +218,7 @@ function dictBuild(){
     e.when = e.phrases[0].when; e.n = e.phrases.length; e.problem = wsProblem(e.id); e.pinned = isPinned(e.id); e.seen = wsGet(e.id)[0];
     e.stage = e.problem ? "problem" : e.due ? "due" : e.learned ? "learned" : "learning";
     e.plain = plain(e.k); e.ntLow = e.nt.toLowerCase();
-    const sh = shows.get(e.k); e.disp = named.get(e.k) || (sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
+    const sh = shows.get(e.k); e.disp = named.get(e.id) || (capWord(e.k, e.nts.join(" / ") || e.nt) ? e.k.charAt(0).toUpperCase() + e.k.slice(1) : !homoOf(e.k) && sh && sh.cap) || e.k;   // proper noun keeps its capital; the key stays lower case for grouping/search
   });
   famSync(out, allGloss);
   return out;
@@ -437,7 +438,7 @@ function dictPhrase(p, k){
     if (!/\S/.test(w)) return esc(w);
     const key = norm(w), m = marks.get(key);
     if (key !== k && (!m || m.cls === "fresh")) return esc(w);
-    const [, a, mid, z] = w.match(/^([„"«(]*)(.*?)([.,!?;:…"»“)]*)$/);   // punctuation stays outside the mark
+    const [, a, mid, z] = w.match(/^([„"«»“‚‘'(]*)(.*?)([.,!?;:…"»«“”‘’')]*)$/);   // punctuation stays outside the mark
     if (key === k) return `${esc(a)}<mark>${esc(mid)}</mark>${esc(z)}`;
     return `${esc(a)}<span class="w ${m.cls}" title="${m.cls === "prob" ? t("words.dict.oshibkaEtomSlove") : t("words.dict.poraPovtorit")}">${esc(mid)}</span>${esc(z)}`;
   }).join("");
