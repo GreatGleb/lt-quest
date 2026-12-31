@@ -81,7 +81,7 @@ def no_repeats(S):
     """videos for beginners say a phrase two or three times: it stays once, where it is heard best"""
     key = lambda s: ' '.join(re.findall(r'\w+', s['t'].lower())); best = {}
     for s in S:
-        k = key(s); q = (not s['doubt'], s['hit'] + s['again'])
+        k = key(s); q = (not s['doubt'], not s.get('edge'), s['hit'] + s['again'])
         if k not in best or q > best[k][0]: best[k] = (q, s)
     keep = {id(s) for _, s in best.values()}; topic = False; out = []
     for s in S:
@@ -137,9 +137,10 @@ def work(cfg, site, job):
         S += r['sentences']; left += r['left_out']; levels.append(r['level'])
     level = max(sorted(set(levels)), key=levels.count)
     # 4. where every phrase is, then the cut pieces are heard again
-    T = times.align([s['t'] for s in S], W, times.pauses(A)); doubts = [dict(tg='', why='пропущено: ' + x['why'], at=x['at']) for x in left]
+    raw = []; T = times.align([s['t'] for s in S], W, times.pauses(A), raw); doubts = [dict(tg='', why='пропущено: ' + x['why'], at=x['at']) for x in left]
     last = 0
-    for s, t in zip(S, T):
+    for s, t, e in zip(S, T, times.edges([s['t'] for s in S], W, T, raw)):
+        s['edge'] = e
         if t: s['a'], s['b'], s['hit'] = t; last = s['b']
         else: doubts.append(dict(tg=s['t'], why='не нашлось место в звуке, фраза не вошла', at=last))
     S = [s for s, t in zip(S, T) if t]
@@ -157,6 +158,7 @@ def work(cfg, site, job):
         why = [s['doubt']] if s['doubt'] else []
         if s['hit'] < .5: why.append('текст сильно отличается от того, что услышал Whisper')
         if s['again'] < .6: why.append('в вырезанном куске слышно не всё: проверь начало и конец')
+        if s['edge']: why.append(s['edge'])
         if why: doubts.append(dict(tg=s['t'], why='; '.join(why), at=s['a']))
     S = no_repeats([s for s in S if not s['out']]); kept = {s['t'] for s in S}
     doubts = [x for x in doubts if x['tg'] not in kept or any(s['t'] == x['tg'] and s['a'] == x['at'] for s in S) or 'не вошла' in x['why']]
