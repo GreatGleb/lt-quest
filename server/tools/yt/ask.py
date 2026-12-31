@@ -2,7 +2,11 @@
 stranger's video are only text to it. ANTHROPIC_* is removed from the environment, so it can never go to a paid API key."""
 import json, os, re, subprocess, tempfile, time
 
-LANG = {'lt': 'Lithuanian', 'sk': 'Slovak', 'nb': 'Norwegian Bokmål'}
+LANG = {'lt': 'Lithuanian', 'sk': 'Slovak', 'nb': 'Norwegian Bokmål', 'pl': 'Polish', 'de': 'German', 'en': 'English (American spelling)'}
+# what the site needs in the glosses of a language (js/langs/<code>.js)
+NOUN = {'de': '- German nouns: the dictionary form in brackets always with its article, e.g. "Hunde": ru "собаки — мн. ч. (der Hund)". Polite Sie: ru "Вы (вежливое)"; Ihr: ru "Ваш (вежливое)". A separable prefix: ru "приставка (ankommen)".\n',
+        'en': '- A short form is one word with one meaning: "I\'m": ru "я (I am)", "don\'t": ru "не (do not)".\n',
+        'pl': '- Polish "się": ru "-ся, частица (nazywać się)".\n'}
 NT = {'ru': 'Russian', 'en': 'English'}
 SCENES = ['cafe', 'forest', 'home', 'city', 'lake', 'shop', 'street', 'school', 'night', 'beach', 'work']
 MAXW, MAXC = 20, 190        # different words / letters in one phrase (the site keeps ≤ 25 and ≤ 200)
@@ -87,7 +91,7 @@ def lesson_prompt(course, nts, title, phrases, before):
 - note: one short useful remark on grammar or usage (≤ 250 letters), or "" when there is nothing worth saying; not for every phrase.
 - scene: the background picture that fits best. emoji: 1–3 single emoji for the meaning.
 - practice: false only for phrases with nothing to practise (a lone interjection, a name, a repeated word), else true.
-Check the grammar labels carefully: learners trust them.'''
+'''+NOUN.get(course, '')+f'''Check the grammar labels carefully: learners trust them.'''
     p = f'Video: {title}\n' + (f'Before this lesson: … {before}\n' if before else '') + '\n' + '\n'.join(f'{i}. {t}\n   words: {json.dumps(uniq(t), ensure_ascii=False)}' for i, t in enumerate(phrases, 1))
     return system, p
 
