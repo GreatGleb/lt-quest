@@ -436,7 +436,7 @@ function blankHint(gloss, answer){
 }
 
 // «Jis kainuoja…» — «Она стоит…» (stiklainis is masculine, «банка» feminine): a phrase met without its story gives no way to know it.
-// As many he / she / it in the phrase as in its translation, and exactly one differs in gender → {nt, tg, g}; else null (not sure = no note).
+// As many he / she / it in the phrase as in its translation, and exactly one differs in gender → {nt, tg, g, ng} (ng = the gender in the translation); else null (not sure = no note).
 // Works for every lesson, the player's own too. i18n-ignore: data
 const NT_PRON = {
   ru: {m: "он", f: "она ее ей ней нее нею", n: "оно", mn: "его ему него нему нем"},
@@ -444,15 +444,18 @@ const NT_PRON = {
   be: {m: "ён", f: "яна яе ёй ёю", n: "яно", mn: "яго яму"},
 };
 function pronNote(s){
-  const T = LANG.pron, N = s && s.nt && /[а-яё]/i.test(s.nt) && NT_PRON[ntOfText(s.nt)]; if (!T || !N) return null;
+  const T = LANG.pron, cyr = s && s.nt && /[а-яё]/i.test(s.nt); if (!T || !cyr) return null;
   const find = (txt, P, yo) => tokens(txt).map(w => { const k = yo ? norm(w).replace(/ё/g, "е") : norm(w), g = Object.keys(P).find(g => P[g].split(" ").includes(k)); return g && {w: norm(w), g}; }).filter(Boolean);
-  const a = find(s.tg, T), b = find(s.nt, N, N === NT_PRON.ru); if (!a.length || a.length !== b.length) return null;
+  const a = find(s.tg, T), l0 = ntOfText(s.nt);
+  // a short phrase may have no letter that tells its language («Она стоит» in the Ukrainian interface): the pronoun itself does
+  const l = [l0, "ru", "uk", "be"].find(l => NT_PRON[l] && find(s.nt, NT_PRON[l], l === "ru").length), b = l ? find(s.nt, NT_PRON[l], l === "ru") : []; if (!a.length || a.length !== b.length) return null;
   const fit = (x, y) => [...x.g].some(c => y.g.includes(c));
   const left = a.filter(x => { const i = b.findIndex(y => fit(x, y)); if (i >= 0) b.splice(i, 1); return i < 0; });
-  return left.length === 1 && left[0].g.length === 1 ? {nt: b[0].w, tg: left[0].w, g: left[0].g} : null;
+  return left.length === 1 && left[0].g.length === 1 ? {nt: b[0].w, tg: left[0].w, g: left[0].g, ng: b[0].g, own: UI_LANG === l} : null;
 }
 // the note says the gender, not the word: the word may be the answer
-const pronText = p => p ? t("play.exercises.pron_" + p.g, {w: p.nt}) : "";
+const pronText = p => { if (!p) return ""; const T = k => t("play.exercises.pron_" + k);
+  return t("play.exercises.pron_" + (p.ng.length === 1 ? "text" : "other"), {w: p.nt[0].toUpperCase() + p.nt.slice(1), g1: p.ng.length === 1 ? T(p.ng) : "", g2: T(p.g), own: T(p.own ? "own" : "tr")}); };   // «его»: m or n, not known
 const pronHTML = s => { const x = pronText(pronNote(s)); return x ? `<div class="pron-note">💡 ${esc(x)}</div>` : ""; };
 
 function renderType(s){
