@@ -4,7 +4,7 @@
 window.LANGS = window.LANGS || {};
 window.LANGS.sk = {
   available: true,
-  content: ["ru", "uk", "be"],
+  content: ["ru", "uk", "be", "en"],
   code: "sk",
   name: "Slovenčina",
   flag: "🇸🇰",
@@ -16,7 +16,7 @@ window.LANGS.sk = {
   verbWho(form, inf, gloss){
     const g = String(gloss || "").toLowerCase(), flat = s => s.normalize("NFD").replace(/\p{M}/gu, "");
     // i18n-ignore: glosses of the lesson content (data)
-    if (form === inf || /падеж|[а-яё]\. ?п\.|причаст|частиц|существ|participle|particle|noun|частк|часціц|відмін|[иы] склон|[а-яіїєґў]\. ?в\.|скл\.|дієприкм|дзеепрым|іменник|назоўнік/.test(g) || /^(пожалуйста|спасибо|добро пожаловать|будь ласка|ласкаво просимо|калі ласка|дзякуй|сардэчна запрашаем|вітаем, )/.test(g)) return [];
+    if (form === inf || !/ť$/.test(inf) || /падеж|[а-яё]\. ?п\.|причаст|частиц|существ|participle|particle|noun|\b(acc|gen|dat|loc|instr|nom)\b|частк|часціц|відмін|[иы] склон|[а-яіїєґў]\. ?в\.|скл\.|дієприкм|дзеепрым|іменник|назоўнік/.test(g) || /^(welcome|пожалуйста|спасибо|добро пожаловать|будь ласка|ласкаво просимо|калі ласка|дзякуй|сардэчна запрашаем|вітаем, )/.test(g)) return [];
     if (/(osť|olesť|ovesť|[čm]asť|vlasť|chuť|česť|isť|hrsť)$|^(ne)?(sieť|pamäť|smrť|niť|púť|labuť|rukoväť|päť|šesť|deväť|desať)$/.test(inf)) return [];   // nouns and numbers in -ť
     if (/^(pršať|snežiť|mrznúť|svitať)$/.test(inf)) return [];                                                 // prší: nobody does it
     let f = form;
@@ -40,7 +40,7 @@ window.LANGS.sk = {
     if (/e$/.test(f)) return ["3s"];
     if (/i$/.test(f)) return f === base ? ["3s"] : ["2s"];                                                    // trápi: he; pozri: you
     // zobuď, čakaj: a command — only when the gloss is one too (hovor is also «разговор»)
-    return /[^aeiouyáéíóúýäôc]$/.test(f) && (/^[а-яё]+([йиь]|[йиь]ся|ись)(?![а-яёіїєґў])/.test(g) || (typeof ntUkBe === "function" && ntUkBe(g) && /^[а-яёіїєґў']+([йиіыь]|[йиіыь]ся|й[мц]е|ш)(?![а-яёіїєґў])/.test(g))) ? ["2s"] : [];        // i18n-ignore: glosses (data)
+    return /[^aeiouyáéíóúýäôc]$/.test(f) && (/\bimperative\b/.test(g) || /^[а-яё]+([йиь]|[йиь]ся|ись)(?![а-яёіїєґў])/.test(g) || (typeof ntUkBe === "function" && ntUkBe(g) && /^[а-яёіїєґў']+([йиіыь]|[йиіыь]ся|й[мц]е|ш)(?![а-яёіїєґў])/.test(g))) ? ["2s"] : [];        // i18n-ignore: glosses (data)
   },
   // «3 л. ед. ч., соверш. вид» → «соверш. вид»: the person stands there in words. i18n-ignore: glosses of the lesson content (data)
   // Ukrainian «3 ос. одн., док. вид» and Belarusian «3 ас. мн. л., зак. трыв.» → «док. вид», «зак. трыв.»

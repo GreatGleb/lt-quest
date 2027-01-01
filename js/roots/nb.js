@@ -1,5 +1,5 @@
 // LT Quest — word families of the course «nb» (js/family.js). The rules of the file: js/roots/lt.js. Compounds stand with each of their parts. Part of the compound links: Norsk ordbank (Språkbanken, CC BY).
-window.LANGS.nb.famRules = {skip: /^(dyrt|dyrere|dyrest)$/, strip: s => s.replace(/^(en|ei|et|å)\s+/, "")};   // «en kaffe» → kaffe, «å ta» → ta; dyrt (dyr = expensive) is not dyr = animal
+window.LANGS.nb.famRules = {base: /^(ha|få|måtte|skulle|ville|kunne|du|jeg|bli|seg)$/, skip: /^(dyrt|dyrere|dyrest)$/, strip: s => s.replace(/^(en|ei|et|å)\s+/, "")};   // «en kaffe» → kaffe, «å ta» → ta; dyrt (dyr = expensive) is not dyr = animal
 window.LANGS.nb.families = `
 kaffe kaffekopp kaffetrakter kaffepause kaffebønne kaffebar iskaffe ettermiddagskaffe kirkekaffe morgenkaffe
 te tekopp tepose tekanne tekjøkken

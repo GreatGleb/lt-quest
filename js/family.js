@@ -21,13 +21,15 @@ function famTable(){
 }
 // the lemma(s) a gloss names for the word k; [] = it names none
 function famGlossLemmas(k, gloss){
-  const T = famTable(), g = String(gloss || "").toLowerCase(), cyr = /[а-яёіїєґў]/.test(g), out = [], cut = (LANG.famRules || {}).strip || (s => s);
+  const T = famTable(), g = String(gloss || "").toLowerCase(), cyr = /[а-яёіїєґў]/.test(g), out = [], R = LANG.famRules || {}, cut = R.strip || (s => s);
+  const note = /^(name|title|polite|formal|informal|plural|singular|people|person|thing|things|object|animal|place|man|men|woman|women|male|female|food|negation|direction)$/;
+  const enGram = !cyr && /\s[—–]\s.*\b(acc|gen|dat|loc|instr|nom|object form|definite form)\b/.test(g.replace(/\([^)]*\)/g, " "));   // «me — acc. (ja)»: the word in brackets is the dictionary form
   const W = new RegExp("^[a-z" + LANG.letters + "]{2,}$"), near = c => plain(c).slice(0, 3) === plain(k).slice(0, 3);
   const add = c => { if (c !== k && !out.includes(c)) out.push(c); };
   for (const [, inner] of g.matchAll(/\(([^)]*)\)/g)){
     // the first part with Latin letters: «(kava)», «(kava, …)», «(название; Bratislava)»; not a word → nothing: «(kjempe- = очень, god)»
-    const parts = inner.split(/\s*[,;:—–]\s*/).map(x => cut(x.trim())), i = parts.findIndex(x => /[a-z]/.test(x)), c = parts[i];
-    if (c && W.test(c) && (near(c) || (!i && (cyr || T.fams.has(c))))) add(c);   // an English gloss has plain words in brackets too: «(name)»
+    const all = inner.split(/\s*[,;:—–]\s*/).map(x => cut(x.trim())), named = !cyr && all[0] === "name", parts = named ? all.slice(1) : all, i = parts.findIndex(x => /[a-z]/.test(x)), c = parts[i];
+    if (c && W.test(c) && (near(c) || (!i && (cyr || T.fams.has(c) || (!named && enGram && parts.length === 1 && !note.test(c)) || (!cyr && R.base && R.base.test(c)))))) add(c);   // an English gloss has plain words in brackets too: «(name)»
   }
   if (!out.length && cyr) (g.replace(/\([^)]*\)/g, " ").match(new RegExp("[a-z" + LANG.letters + "]{3,}", "g")) || []).forEach(c => { if (near(c)) add(c); });
   return T.fams.has(k) ? out.filter(c => T.fams.has(c)) : out;       // «skaityti (skaitau)»: the word itself is the dictionary form
@@ -104,11 +106,17 @@ function famWho(e){
 function famAddWho(e, text){
   const who = text ? famWho(e) : [];
   if (!who.length || /^(я|ты|мы|вы|он|она|они|ти|ми|ви|він|вона|вони|ён|яна|яны|i|you|we|he|she|they)\s/i.test(text)) return text;   // i18n-ignore: glosses of the lesson content (data)
-  const w = " — " + who.map(p => t("words.dict.who" + p)).join(" / "), i = text.search(/\s*\([^)]*[a-z][^)]*\)/i);
+  const w = " — " + who.map(p => LANG.code === "sk" ? t("words.dict.who" + p) : t("words.dict.who" + p).replace(/\s*\([^)]*\)/, "")).join(" / ");   // «он (я, ты — с som, si)» is about Slovak only
+  let i = text.search(/\s*\([^)]*[a-z][^)]*\)/i);
+  if (i > 0 && LANG.whoNotes && !/[а-яёіїєґў]/i.test(text)){                                     // «caught (by hunting) — past tense (uloviť)», «rings (the doorbell) (zvoniť)»: a note of the translation, not the dictionary form
+    const m = text.slice(i).match(/^\s*\([^)]*\)(?=\s+[—–]\s|\s*\()/), j = m ? text.slice(i + m[0].length).search(/\s*\(/) : 0;
+    if (m) i = j < 0 ? -1 : i + m[0].length + j;
+  }
   if (!i) return text;                                                                          // only a note in brackets, no translation
   const head = i > 0 ? text.slice(0, i) : text, tail = i > 0 ? text.slice(i) : "", d = LANG.whoNotes ? head.search(/\s[—–]\s/) : -1;
   if (d < 0) return head + w + tail;
-  const rest = LANG.whoNotes(head.slice(d + 3));      // «съест — 3 л. ед. ч., соверш. вид» → «съест — он, она, оно; соверш. вид»
+  const en = s => /[а-яёіїєґў]/i.test(s) ? s : s.replace(/\b[123](?:st|nd|rd) person(?: (?:sg|pl)\.?)?( future tense)?|\b(?:sg|pl)\.|\b(?:masculine|feminine|neuter)\b/g, (m, fut) => fut ? "future tense" : "").replace(/ +/g, " ");
+  const rest = LANG.whoNotes(en(head.slice(d + 3)));      // «съест — 3 л. ед. ч., соверш. вид» → «съест — он, она, оно; соверш. вид»
   return head.slice(0, d) + w + (rest ? "; " + rest : "") + tail;
 }
 const dictNt = e => famAddWho(e, e.nt || "");

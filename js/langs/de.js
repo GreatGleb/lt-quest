@@ -12,7 +12,8 @@ const promptEx = (title, bridgeTitle, story, ownFix, ownStory, cafe, home) => ({
 });
 window.LANGS.de = {
   available: true,
-  content: ["ru", "uk", "be"],
+  hintOwn: /^(?:(?:der|die|das) \S+|(?:in|an|zu|von|bei) (?:dem|das|der)|\S+en; \S+|(?:in|an|zu|von|bei) \+ (?:dem|das|der)\b.*|\S+en auf \+.*)$/,   // js/exercises.js blankHint: a bracket of an English gloss that holds only words of the course
+  content: ["ru", "uk", "be", "en"],
   code: "de",
   name: "Deutsch",
   flag: "🇩🇪",

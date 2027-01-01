@@ -397,15 +397,24 @@ const GRAM_RE = /падеж|тельный|числ|лиц[оа]|род(?![а-я
 // the same in Ukrainian and Belarusian glosses («род. в. мн.», «3 ос. одн.», «вин. скл.», «мн. л.»). i18n-ignore: data
 const GRAM_UKBE = /відмін|скланенн|[иы] склон(?![а-яёіїєґў])|(^|\s)(в|скл|ос|ас|одн|адз|мн)\.|множин|однин|(множн|адзіночн)[а-яёіїєґў]* лік|особ[аи](?![а-яёіїєґў])|асоб[аы](?![а-яёіїєґў])|рід(?![а-яёіїєґў])|дієприкм|дзеепрым|[іи]нф[іи]н[іи]т/i;
 const isGram = (x, ukbe) => ukbe ? GRAM_UKBE.test(x) || GRAM_RE.test(x.replace(/род(?=[іїєґў])|числе/gi, "")) : GRAM_RE.test(x);
+// one English word in brackets that is a note, not the dictionary form
+const HINT_NOTE = /^\s*(name|title|polite|formal|informal|conjunction|interjection|direction|negation|transport|possessive|personally|here|food|woman)\s*$/i;
 function blankHint(gloss, answer){
   const g = String(gloss || ""), cyr = /[а-яёіїєґў]/i.test(g), a = plain(answer), ukbe = cyr && ntUkBe(g);
   const own = new RegExp("[" + LANG.letters + "]", "i");
-  const foreign = w => cyr ? /\p{Script=Latin}/u.test(w) : own.test(w) || plain(w) === a || (a.length > 3 && plain(w).slice(0, 3) === a.slice(0, 3));
+  // an English gloss: the dictionary form in its brackets «took — past tense (ta); ta fram — to take out» is a word of the course anywhere after the translation
+  const lem = new Set(cyr ? [] : [...g.matchAll(/\(([^()]*)\)/g)].map(m => m[1].trim().replace(/^(en|ei|et|å|der|die|das) | (seg|sich|sa|si|się)$/g, "")).filter(x => /^[\p{L}\p{M}'’-]+$/u.test(x) && !HINT_NOTE.test(x) && !isGram(x, ukbe)).map(x => plain(x)));
+  const foreign = w => cyr ? /\p{Script=Latin}/u.test(w) : own.test(w) || lem.has(plain(w)) || plain(w) === a || (a.length > 3 && plain(w).slice(0, 3) === a.slice(0, 3));
   const WORD = /[\p{L}\p{M}\p{N}'’-]+/gu;
   const FROM = ukbe ? /(^|\s)(?:от|від|ад)\s+([\p{L}\p{M}\p{N}'’-]+)/gu : /(^|\s)(?:от|from|of)\s+([\p{L}\p{M}\p{N}'’-]+)/gu;   // i18n-ignore: data
   const strip = t => t.replace(FROM, (m, sp, w) => foreign(w) ? sp : m).replace(WORD, w => foreign(w) ? "" : w);
   const piece = (t, main) => {                          // one part between «;»
-    if (main) return cyr ? strip(t) : t;
+    if (main && cyr) return strip(t);
+    if (main){                                          // the translation as it is; its grammar without «short form of gehe», «instead of gehe», «short for zu + der»
+      const d = t.search(/\s[—–]\s/); if (d < 0) return t;
+      return t.slice(0, d) + t.slice(d).replace(/\b(short form) of [\p{L}]+/gu, "$1").replace(/,? *\binstead of [\p{L}]+/gu, "").replace(/\bshort for [\p{L}]+( \+ [\p{L}]+)?/gu, "short form");
+    }
+    if (!cyr && LANG.hintOwn && LANG.hintOwn.test(t.trim())) return "";
     if (!(t.match(WORD) || []).some(foreign)) return t;
     const left = t.split(/\s+[—–=]\s+/).map(x => {
       const n = (x.match(WORD) || []).filter(foreign).length;
@@ -416,7 +425,8 @@ function blankHint(gloss, answer){
   const tidy = t => t.replace(/[«„“"]\s*[»“”"]/g, "").replace(/\s+/g, " ").replace(/\s+([,;.)])/g, "$1").replace(/^[\s,;:=—–]+|[\s,;:=—–]+$/g, "");
   const pieces = (t, main) => t.split(";").map((x, i) => tidy(piece(x, main && !i))).filter(Boolean).join("; ");
   const inside = t => {
-    if (!cyr && /^\s*[\p{L}\p{M}'’-]+\s*$/u.test(t) && !isGram(t, ukbe)) return "";   // "friend (draugas)"
+    if (!cyr && (HINT_NOTE.test(t) || /^(I|you|we|they)$/.test(t))) return "(" + t.trim() + ")";
+    if (!cyr && ((/^\s*[\p{L}\p{M}'’-]+\s*$/u.test(t) && !isGram(t, ukbe)) || (LANG.hintOwn && LANG.hintOwn.test(t.trim())))) return "";   // "friend (draugas)", "in the (in dem)"
     const x = pieces(t, false); return x ? "(" + x + ")" : "";
   };
   const notes = [];

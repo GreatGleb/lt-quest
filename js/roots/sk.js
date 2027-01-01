@@ -1,5 +1,6 @@
 // LT Quest — word families of the course «sk» (js/family.js). The rules of the file: js/roots/lt.js. Reflexive verbs stand without sa / si.
 window.LANGS.sk.famRules = {
+  base: /^(aký|sa|vy|ja|ty|on|my|ten)$/,          // short dictionary forms an English gloss names in brackets: «(aký)»
   strip: s => s.replace(/\s+(sa|si)$/, ""),            // «otvoriť sa» → otvoriť
   skip: /^(sa|si)$/,
   neg: "ne",

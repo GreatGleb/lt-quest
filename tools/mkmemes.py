@@ -34,6 +34,21 @@ TEXT = {
   "zebra": ["På jobbintervjuet spurte personalsjefen: «Har du noen spørsmål?» Og jeg begynte å spørre: «Hvor ble det av den forrige programmereren deres?» «Hvor stort overskudd hadde firmaet i fjor?» «Og hvilke muligheter er det her om fem år?»"],
   "together": ["Så synd at vi ikke kan være sammen…", "Hvorfor kan vi ikke det?", "Fordi jeg ikke vil!"],
   "general": ["General, 45", "Et sted mellom hovedkvarteret og frontlinjen.", "Jeg leter ikke etter kjærlighet. *Jeg leter etter en alliert.*", "Taktikk, orden, svart kaffe.", "_Røde flagg:_ Ikke engang tenk på å komme for sent."]},
+ "pl": {"bear": ["Czasami trudno jest znaleźć motywację.", "A czasami motywacja znajduje ciebie."],
+  "vika": ["Powiedz mi, Ksiusza, czy jestem złą matką?", "Ja jestem Wika."],
+  "zebra": ["Na rozmowie kwalifikacyjnej rekruter zapytał: „Czy ma pan jakieś pytania?” I zacząłem pytać: „A dokąd odszedł wasz poprzedni programista?” „A jaki zysk firma miała w zeszłym roku?” „A jakie są tu perspektywy za pięć lat?”"],
+  "together": ["Jaka szkoda, że nie możemy być razem…", "Dlaczego nie możemy?", "Bo ja nie chcę!"],
+  "general": ["Generał, 45", "Gdzieś między sztabem a linią frontu.", "Nie szukam miłości. *Szukam sojusznika.*", "Taktyka, porządek, czarna kawa.", "_Czerwone flagi:_ o spóźnieniu nawet nie myśl."]},
+ "de": {"bear": ["Manchmal ist es schwer, Motivation zu finden.", "Und manchmal findet die Motivation dich."],
+  "vika": ["Sag mal, Ksjuscha, bin ich eine schlechte Mutter?", "Ich bin Wika."],
+  "zebra": ["Beim Vorstellungsgespräch fragte der Personaler: „Haben Sie noch Fragen?“ Und ich begann zu fragen: „Wohin ist Ihr letzter Programmierer gegangen?“ „Wie viel Gewinn hat die Firma letztes Jahr gemacht?“ „Und wie sind hier die Perspektiven in fünf Jahren?“"],
+  "together": ["Wie schade, dass wir nicht zusammen sein können!", "Warum können wir das nicht?", "Weil ich nicht will!"],
+  "general": ["General, 45", "Irgendwo zwischen Hauptquartier und Front.", "Ich suche keine Liebe. *Ich suche einen Verbündeten.*", "Taktik, Ordnung, schwarzer Kaffee.", "_Rote Flaggen:_ Komm bloß nicht zu spät!"]},
+ "en": {"bear": ["Sometimes it's hard to find motivation.", "And sometimes motivation finds you."],
+  "vika": ["Tell me, Ksyusha, am I a bad mother?", "I'm Vika."],
+  "zebra": ["At the job interview, the recruiter asked, “Do you have any questions?” And I started asking: “Where did your last programmer go?” “How much profit did the company make last year?” “And what are the prospects here in five years?”"],
+  "together": ["What a shame we can't be together…", "Why can't we?", "Because I don't want to!"],
+  "general": ["General, 45", "Somewhere between headquarters and the front line.", "I'm not looking for love. *I'm looking for an ally.*", "Tactics, order, black coffee.", "_Red flags:_ don't even think about being late."]},
 }
 def fit(d, text, box, path, size, stroke):
     """the biggest size at which the text, wrapped by words, fits the box → (font, lines, line height)"""

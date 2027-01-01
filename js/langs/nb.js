@@ -5,7 +5,8 @@
 window.LANGS = window.LANGS || {};
 window.LANGS.nb = {
   available: true,
-  content: ["ru", "uk", "be"],
+  hintOwn: /^(?:(?:en|ei|et|å) \S+|\S+ seg|ha|se ut\b.*)$/,   // js/exercises.js blankHint: a bracket of an English gloss that holds only words of the course
+  content: ["ru", "uk", "be", "en"],
   code: "nb",
   name: "Norsk",
   flag: "🇳🇴",
