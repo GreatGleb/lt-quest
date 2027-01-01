@@ -1,6 +1,7 @@
 // Cloud Functions entry (rehearsal deploy: firebase deploy --only functions:api — the jobs below are NOT exported unless LTQ_JOBS=on; region europe-central2 — ПЛАН-РЕФАКТОР.md В4).
 // api: POST {path, token, body} as text/plain (no CORS preflight), JSON answer, always HTTP 200 — as Apps Script did.
 const { onRequest } = require('firebase-functions/v2/https');
+const v1 = require('firebase-functions/v1');
 const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { defineString } = require('firebase-functions/params');
 const admin = require('firebase-admin');
@@ -15,12 +16,23 @@ admin.initializeApp();
 const store = firestoreStore(admin.firestore());
 const app = makeApp(store);
 
-exports.api = onRequest({ region: 'europe-central2', cors: true, maxInstances: 10 }, async (req, res) => {
+async function answer(req, res) {
   res.set('Access-Control-Allow-Origin', '*');
   if (req.method === 'GET') { res.json({ ok: true, app: 'lt-quest' }); return; }
   const raw = typeof req.body === 'string' ? req.body : req.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(req.body || {});
   try { await sendJson(req, res, await app.handle(raw)); }
   catch (e) { console.error(e); res.status(503).send('unavailable'); }
+}
+// api = 2nd gen: traffic to the players in Europe is paid from the first byte. api1 = the same answers from a 1st gen function: 5 GiB a month
+// from europe-central2 are free. The site calls api1 (js/config.js); api stays for old tabs, Code.gs forwarding and the video worker.
+// 1st gen: one request per instance at a time (so more instances), and the processor grows with the memory (256MB = a sixth of a core).
+exports.api = onRequest({ region: 'europe-central2', cors: true, maxInstances: 10 }, answer);
+exports.api1 = v1.region('europe-central2').runWith({ memory: '1GB', timeoutSeconds: 60, maxInstances: 30 }).https.onRequest((req, res) => {
+  if (req.method === 'OPTIONS') {   // what `cors: true` does for api
+    res.set({ 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET,POST', 'Access-Control-Allow-Headers': req.get('Access-Control-Request-Headers') || 'Content-Type' });
+    res.status(204).send(''); return;
+  }
+  return answer(req, res);
 });
 
 // JOBS GUARD: pushTick and mirror are exported ONLY when LTQ_JOBS=on (firebase reads server/.env at deploy time). Without it a deploy
