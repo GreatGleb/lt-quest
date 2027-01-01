@@ -119,8 +119,8 @@ function wordPopPlace(el){
 // the card's content (made once per word tap; a language switch makes it again, open or not: the card lives on in the step)
 function wordPopFill(gloss, s, el, o = {}){
   wordPopFill.last = [gloss, s, el, o];
-  const w = el.dataset.w, k = norm(w), g = o.lock ? t("play.exercises.snachalaUprazhnenie") : glossFor(s, w) || t("core.ui.sprosiChatgpt"), m = dueGloss(el);
-  gloss.innerHTML = `<span class="gw">${esc(w)}</span> — <span class="gt">${esc(g)}</span>${m ? `<span class="gm">${esc(m)}</span>` : ""}`;
+  const w = el.dataset.w, k = norm(w), g = o.lock ? t("play.exercises.snachalaUprazhnenie") : glossFor(s, w) || t("core.ui.sprosiChatgpt"), m = dueGloss(el), pr = !o.lock && pronNote(s);
+  gloss.innerHTML = `<span class="gw">${esc(w)}</span> — <span class="gt">${esc(g)}</span>${m ? `<span class="gm">${esc(m)}</span>` : ""}${pr && pr.tg === k ? `<span class="gp">💡 ${esc(pronText(pr))}</span>` : ""}`;
   let pop = gloss.closest(".wpop");
   if (!pop){
     pop = document.createElement("div"); pop.className = "wpop"; pop.setAttribute("role", "dialog"); pop.setAttribute("aria-label", t("core.ui.slovo"));

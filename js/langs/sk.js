@@ -11,6 +11,7 @@ window.LANGS.sk = {
   tts: "sk",
   translateCode: "sk",
   sortLocale: "sk",
+  pron: {m: "on", f: "ona ju ňu jej ňou", n: "ono", mn: "jeho ho mu jemu neho"},
   // vidí → ["3s"], vidia → ["3p"], bol → ["pm"] (the past tells the gender; the person is in som / si / sme / ste). Not sure → [].
   verbInf: "ť",
   verbWho(form, inf, gloss){

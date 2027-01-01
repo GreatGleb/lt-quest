@@ -44,6 +44,8 @@ window.LANGS = window.LANGS || {};
 //   nounCaps      — optional: true = a capital inside a phrase says nothing about names (German): only the mark «(имя)» / «(название)» does
 //   verbInf       — optional, with verbWho: the end of an infinitive (a piece of a RegExp), none = Lithuanian «tis?»
 //   whoNotes      — optional, with verbWho: (the grammar note of a gloss, «3 л. ед. ч., сов. вид») → what is left of it beside the person
+//   pron          — optional: the words for he / she / it by gender, «m» | «f» | «n» | «mn» (either) → the note «here it is a masculine word»
+//                   when the translation has another gender (js/exercises.js pronNote); only forms that mean nothing else
 window.LANGS.lt = {
   available: true,     // Я6: the course can be chosen (a language with a config but without `available` is a draft)
   content: ["ru", "en", "uk", "be"],     // Я6: translation languages with built-in lessons: content/lt/<ntLang>/builtin.js
@@ -54,6 +56,7 @@ window.LANGS.lt = {
   ttsOwn: "",   // 2026-12-25: back to the Google voice. Our Ingutė (2× slower, tts/engine.py VOICES) again = ttsOwn: "ingute-x2.r2"
   translateCode: "lt",
   sortLocale: "lt",
+  pron: {m: "jis jį jo jam juo jame", f: "ji ją jos jai ja joje"},
   roots: true,   // js/roots/lt.js: word families for the dictionary (js/family.js)
   // homo: look-alike forms, two different words written the same: form → [gloss of the SECOND word, its dictionary form].
   // The dictionary makes two cards of them (js/vocab.js senseOf), «Однокоренные» takes the right family (js/family.js).

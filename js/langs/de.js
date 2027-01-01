@@ -20,6 +20,7 @@ window.LANGS.de = {
   tts: "de",
   translateCode: "de",
   sortLocale: "de",
+  pron: {m: "er ihn", f: "sie", n: "es", mn: "ihm"},
   // a noun: its gloss names it with the article, «собака (der Hund)»; Sie / Ihnen «Вы» (not sie «она, они»). i18n-ignore: glosses of the lesson content (data)
   nounCaps: true,
   capital: (w, g) => /\((?:[^()]*[\s,;])?(?:der|die|das)\s+\p{Lu}/u.test(g) || (/^(sie|ihnen)$/.test(w) && /(^|[^а-яёіїєґў])(вы|вас|вам|вами|ви|вамі)([^а-яёіїєґў]|$)|(^|[^a-z])you([^a-z]|$)/i.test(g))
