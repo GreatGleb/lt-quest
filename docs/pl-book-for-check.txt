@@ -13,7 +13,7 @@
    заметка: Местоимение ona («она») не нужно: лицо видно по окончанию глагола. Город на реке — nad + творительный: nad Wisłą.
 3. PL: Ma mały pokój i duży balkon.
    RU: У неё маленькая комната и большой балкон.
-   слова: Ma = имеет (mieć); mały = маленькую — вин. п. (mały); pokój = комнату — вин. п. (pokój); i = и; duży = большой — вин. п. (duży); balkon = балкон — вин. п. (balkon)
+   слова: Ma = имеет (mieć); mały = маленькую — вин. п. м. р. (mały); pokój = комнату — вин. п. (pokój); i = и; duży = большой — вин. п. (duży); balkon = балкон — вин. п. (balkon)
    заметка: Ложный друг: pokój — «комната» (а ещё «мир»). Польское слово мужского рода, поэтому mały pokój. «У неё есть» — просто ma («имеет»).
 4. PL: Jest wiosna, piąta rano. Maja śpi.
    RU: Весна, пять утра. Майя спит.
@@ -235,7 +235,7 @@
    слова: Oj = ой; mój = мой; ząb = зуб; krzyczy = кричит (krzyczeć); Maja = Майя (имя)
 6. PL: W pierogu jest mały złoty guzik.
    RU: В варенике маленькая золотая пуговица.
-   слова: W = в (+ мест. п.); pierogu = варенике — мест. п. (pieróg); jest = есть (być); mały = маленькая (mały); złoty = золотая (złoty); guzik = пуговица
+   слова: W = в (+ мест. п.); pierogu = варенике — мест. п. (pieróg); jest = есть (być); mały = маленькая — м. р. (mały); złoty = золотая — м. р. (złoty); guzik = пуговица
    заметка: guzik («пуговица») — мужского рода, поэтому mały, złoty.
 7. PL: – Masz szczęście! – cieszy się babcia.
    RU: Тебе повезло! — радуется бабушка.
@@ -286,7 +286,7 @@
    слова: Nie = нет; Potrzebujesz = нуждаешься, тебе нужно (potrzebować); tylko = только; papieru = бумаги — род. п. (papier); i = и; nożyczek = ножниц — род. п. (nożyczki)
 7. PL: Babcia daje Mai czerwony papier i nożyczki.
    RU: Бабушка даёт Майе красную бумагу и ножницы.
-   слова: Babcia = бабушка; daje = даёт (dawać); Mai = Майе — дат. п. (имя; Maja); czerwony = красную — вин. п. (czerwony); papier = бумагу — вин. п. (papier); i = и; nożyczki = ножницы — вин. п. (только мн. ч.)
+   слова: Babcia = бабушка; daje = даёт (dawać); Mai = Майе — дат. п. (имя; Maja); czerwony = красную — вин. п. м. р. (czerwony); papier = бумагу — вин. п. (papier); i = и; nożyczki = ножницы — вин. п. (только мн. ч.)
    заметка: papier («бумага») — мужского рода: czerwony papier. czerwony — «красный» (сравни «червонный»), а piękny — «красивый».
 8. PL: – Najpierw składamy papier na pół.
    RU: Сначала складываем бумагу пополам.
@@ -340,12 +340,12 @@
    слова: Ale = но; ta = эта (ten); kura = курица; nie = не; ma = имеет (mieć); oka = глаза — род. п. (oko); mówi = говорит (mówić); Maja = Майя (имя)
 11. PL: Nagle Filip kładzie na papier złoty guzik!
    RU: Вдруг Филип кладёт на бумагу золотую пуговицу!
-   слова: Nagle = вдруг; Filip = Филип (имя; петух); kładzie = кладёт (kłaść); na = на (+ вин. п.); papier = бумагу — вин. п. (papier); złoty = золотую — вин. п. (złoty); guzik = пуговицу — вин. п. (guzik)
+   слова: Nagle = вдруг; Filip = Филип (имя; петух); kładzie = кладёт (kłaść); na = на (+ вин. п.); papier = бумагу — вин. п. (papier); złoty = золотую — вин. п. м. р. (złoty); guzik = пуговицу — вин. п. (guzik)
 
 ### Урок pl-wycinanka-3 — ✂️ Wycinanka · Урок 3/3
 1. PL: Teraz kura ma złote oko.
    RU: Теперь у курицы золотой глаз.
-   слова: Teraz = теперь, сейчас; kura = курица; ma = имеет (mieć); złote = золотой — вин. п. (złoty); oko = глаз — вин. п. (oko)
+   слова: Teraz = теперь, сейчас; kura = курица; ma = имеет (mieć); złote = золотой — вин. п. ср. р. (złoty); oko = глаз — вин. п. (oko)
    заметка: oko — «глаз», как старое русское «око»; среднего рода: złote oko.
 2. PL: Maja wiesza wycinankę w oknie.
    RU: Майя вешает вытинанку в окне.
@@ -370,10 +370,10 @@
    заметка: skrzypce («скрипка») — только множественное число, как «ножницы»: ze skrzypcami.
 8. PL: Długo patrzy na złote oko kury.
    RU: Он долго смотрит на золотой глаз курицы.
-   слова: Długo = долго; patrzy = смотрит (patrzeć); na = на (+ вин. п.); złote = золотой — вин. п. (złoty); oko = глаз — вин. п. (oko); kury = курицы — род. п. (kura)
+   слова: Długo = долго; patrzy = смотрит (patrzeć); na = на (+ вин. п.); złote = золотой — вин. п. ср. р. (złoty); oko = глаз — вин. п. (oko); kury = курицы — род. п. (kura)
 9. PL: – Znam ten guzik – mówi cicho.
    RU: Я знаю эту пуговицу, — тихо говорит он.
-   слова: Znam = знаю (znać); ten = эту — вин. п. (ten); guzik = пуговицу — вин. п. (guzik); mówi = говорит (mówić); cicho = тихо
+   слова: Znam = знаю (znać); ten = эту — вин. п. м. р. (ten); guzik = пуговицу — вин. п. (guzik); mówi = говорит (mówić); cicho = тихо
    заметка: znać — «знать, быть знакомым» (человека, вещь), wiedzieć — «знать» факт: Nie wiem.
 10. PL: Maja biegnie na ulicę, ale pana już nie ma.
    RU: Майя бежит на улицу, но мужчины уже нет.
@@ -403,7 +403,7 @@
    заметка: obok + родительный: studnia → obok studni. Деревянный колодец на площади — одна из достопримечательностей Казимежа.
 5. PL: – To on! – krzyczy Maja. – On zna mój guzik!
    RU: Это он! — кричит Майя. — Он знает мою пуговицу!
-   слова: To = это; on = он; krzyczy = кричит (krzyczeć); Maja = Майя (имя); On = он; zna = знает (znać); mój = мою — вин. п. (mój); guzik = пуговицу — вин. п. (guzik)
+   слова: To = это; on = он; krzyczy = кричит (krzyczeć); Maja = Майя (имя); On = он; zna = знает (znać); mój = мою — вин. п. м. р. (mój); guzik = пуговицу — вин. п. (guzik)
 6. PL: Ale skrzypek jest bardzo smutny.
    RU: Но скрипач очень грустный.
    слова: Ale = но; skrzypek = скрипач; jest = есть (być); bardzo = очень; smutny = грустный
@@ -459,7 +459,7 @@
    слова: Maja = Майя (имя); daje = даёт (dawać); Filipowi = Филипу — дат. п. (имя; Filip); chleb = хлеб — вин. п. (chleb); i = и; bierze = берёт (brać); kapelusz = шляпу — вин. п. (kapelusz)
 10. PL: – Jaki ciepły kapelusz! – śmieje się skrzypek.
    RU: Какая тёплая шляпа! — смеётся скрипач.
-   слова: Jaki = какая (jaki); ciepły = тёплая (ciepły); kapelusz = шляпа; śmieje = смеётся (śmiać się); się = -ся, частица (śmiać się); skrzypek = скрипач
+   слова: Jaki = какая — м. р. (jaki); ciepły = тёплая — м. р. (ciepły); kapelusz = шляпа; śmieje = смеётся (śmiać się); się = -ся, частица (śmiać się); skrzypek = скрипач
    заметка: kapelusz («шляпа») — мужского рода: jaki ciepły kapelusz.
 11. PL: Nagle ktoś otwiera drzwi. To babcia Zosia.
    RU: Вдруг кто-то открывает дверь. Это бабушка Зося.
@@ -477,13 +477,13 @@
 3. PL: Kamizelka Staszka ma pięć złotych guzików.
    RU: У жилетки Сташека пять золотых пуговиц.
    слова: Kamizelka = жилетка; Staszka = Сташека — род. п. (имя; Staszek); ma = имеет (mieć); pięć = пять; złotych = золотых — род. п. мн. ч. (złoty); guzików = пуговиц — род. п. мн. ч. (guzik)
-   заметка: После пяти и больше — родительный множественного, как в русском: pięć guzików.
+   заметка: После pięć, sześć, siedem… — родительный множественного, как в русском: pięć guzików.
 4. PL: – A gdzie jest szósty guzik? – pyta Maja.
    RU: А где шестая пуговица? — спрашивает Майя.
-   слова: A = а; gdzie = где; jest = есть (być); szósty = шестая (szósty); guzik = пуговица; pyta = спрашивает (pytać); Maja = Майя (имя)
+   слова: A = а; gdzie = где; jest = есть (być); szósty = шестая — м. р. (szósty); guzik = пуговица; pyta = спрашивает (pytać); Maja = Майя (имя)
 5. PL: – Zgubiłem go tu pięćdziesiąt lat temu.
    RU: Я потерял её тут пятьдесят лет назад.
-   слова: Zgubiłem = потерял — прош. вр., м. р. (zgubić); go = её (пуговицу) — вин. п. (on); tu = тут, здесь; pięćdziesiąt = пятьдесят; lat = лет — род. п. мн. ч. (rok); temu = назад (о времени)
+   слова: Zgubiłem = потерял — прош. вр., м. р. (zgubić); go = её (пуговицу) — вин. п. м. р. (on); tu = тут, здесь; pięćdziesiąt = пятьдесят; lat = лет — род. п. мн. ч. (rok); temu = назад (о времени)
    заметка: temu — «(тому) назад», стоит после времени: pięćdziesiąt lat temu. Rok — «год», lat — «лет».
 6. PL: – Cały wieczór tańczyliśmy na rynku – mówi babcia.
    RU: Весь вечер мы танцевали на площади, — говорит бабушка.
@@ -540,7 +540,7 @@
 7. PL: – Dwanaście? Ale jesteśmy tylko we dwie!
    RU: Двенадцать? Но нас только двое!
    слова: Dwanaście = двенадцать; Ale = но; jesteśmy = есть, являемся (być); tylko = только; we = (we dwie — вдвоём); dwie = две — ж. р. (dwa)
-   заметка: «Нас двое» — jesteśmy we dwie, если говорят две женщины.
+   заметка: «Нас двое» — jesteśmy we dwie, если говорят две женщины. Двое мужчин — we dwóch, мужчина и женщина — we dwoje.
 8. PL: – Potrzebujemy też siana – mówi babcia.
    RU: Нам нужно ещё и сено, — говорит бабушка.
    слова: Potrzebujemy = нуждаемся, нам нужно (potrzebować); też = тоже, ещё и; siana = сено — род. п. (siano); mówi = говорит (mówić); babcia = бабушка
@@ -569,14 +569,14 @@
    слова: Jest = есть (być); Widzę = вижу (widzieć); gwiazdę = звезду — вин. п. (gwiazda); cieszy = радуется (cieszyć się); się = -ся, частица (cieszyć się); Maja = Майя (имя)
 4. PL: Na stole jest biały obrus, a pod obrusem siano.
    RU: На столе белая скатерть, а под скатертью сено.
-   слова: Na = на (+ мест. п.); stole = столе — мест. п. (stół); jest = есть (być); biały = белая (biały); obrus = скатерть; a = а; pod = под (+ твор. п.); obrusem = скатертью — твор. п. (obrus); siano = сено
+   слова: Na = на (+ мест. п.); stole = столе — мест. п. (stół); jest = есть (być); biały = белая — м. р. (biały); obrus = скатерть; a = а; pod = под (+ твор. п.); obrusem = скатертью — твор. п. (obrus); siano = сено
    заметка: obrus («скатерть») — мужского рода: biały obrus.
 5. PL: – Dlaczego są trzy talerze? – pyta Maja.
    RU: Почему три тарелки? — спрашивает Майя.
    слова: Dlaczego = почему; są = есть — мн. ч. (być); trzy = три; talerze = тарелки — мн. ч. (talerz); pyta = спрашивает (pytać); Maja = Майя (имя)
 6. PL: – Jeden talerz jest dla gościa – mówi babcia.
    RU: Одна тарелка для гостя, — говорит бабушка.
-   слова: Jeden = одна (jeden); talerz = тарелка; jest = есть (być); dla = для (+ род. п.); gościa = гостя — род. п. (gość); mówi = говорит (mówić); babcia = бабушка
+   слова: Jeden = одна — м. р. (jeden); talerz = тарелка; jest = есть (być); dla = для (+ род. п.); gościa = гостя — род. п. (gość); mówi = говорит (mówić); babcia = бабушка
    заметка: В Сочельник за столом оставляют пустое место — для неожиданного гостя.
 7. PL: – Może dzisiaj przyjdzie gość.
    RU: Может быть, сегодня придёт гость.
@@ -610,7 +610,7 @@
    слова: Oj = ой; mój = мой; ząb = зуб; krzyczy = кричит (krzyczeć); nagle = вдруг; Staszek = Сташек (имя)
 5. PL: W pierogu jest kapusta, grzyb i złoty guzik!
    RU: В варенике капуста, гриб и золотая пуговица!
-   слова: W = в (+ мест. п.); pierogu = варенике — мест. п. (pieróg); jest = есть (być); kapusta = капуста; grzyb = гриб; i = и; złoty = золотая (złoty); guzik = пуговица
+   слова: W = в (+ мест. п.); pierogu = варенике — мест. п. (pieróg); jest = есть (być); kapusta = капуста; grzyb = гриб; i = и; złoty = золотая — м. р. (złoty); guzik = пуговица
 6. PL: Maja patrzy na kurę w oknie. Kura nie ma oka!
    RU: Майя смотрит на курицу в окне. У курицы нет глаза!
    слова: Maja = Майя (имя); patrzy = смотрит (patrzeć); na = на (+ вин. п.); kurę = курицу — вин. п. (kura); w = в (+ мест. п.); oknie = окне — мест. п. (okno); Kura = курица; nie = не; ma = имеет (mieć); oka = глаза — род. п. (oko)
