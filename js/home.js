@@ -75,10 +75,14 @@ function renderDue(){
 }
 
 // The lesson list = chapters and single lessons together (js/chapters.js groups them). Default view (all levels, no
-// search, «по порядку») is compact: «✅ Пройдено ранее (N)» folded on top, the last finished one, the current chapter
-// open, the rest of this CEFR band, higher bands folded, no level last. A filter / search / other sort → a plain list.
+// search, «по порядку») is compact: «✅ Пройдено ранее (N)» folded on top, the last finished one, the current chapter,
+// the rest of this CEFR band, higher bands folded, no level last. A filter / search / other sort → a plain list.
 // Lesson rows keep the old markup (#packList .pk … [data-i]) — the tests click them.
 const foldOpen = {earlier: false, advanced: false};
+// Books and chapters are all closed at first (one open book hid every other lesson); what the player opened stays open
+// until the page is reloaded. Not stored: a reload shows the short list again. Per course.
+const chOpened = {};
+const chOpenMap = () => chOpened[ckey("ltq_chopen")] = chOpened[ckey("ltq_chopen")] || {};
 function renderLessons(){
   $("#levelChips").innerHTML = ["all","A1","A2","B1","B2"].map(l=>`<button data-l="${l}" class="${filt.level===l?"on":""}">${l==="all"?t("core.home.vseUrovni"):l}</button>`).join("");
   $("#levelChips").querySelectorAll("button[data-l]").forEach(b=>b.onclick=()=>{ filt.level=b.dataset.l; renderLessons(); });
@@ -103,7 +107,7 @@ function renderLessons(){
   if (filt.sort==="todo") groups = groups.filter(g=>!g.finished);
   if (filt.sort==="popular") groups.sort((a,b)=>b.lessons.reduce((n,l)=>n+(l.plays||0),0)-a.lessons.reduce((n,l)=>n+(l.plays||0),0));
   else if (!compact) groups = baseSort(groups);
-  const chOpen = store.get(ckey("ltq_chopen"), {});
+  const chOpen = chOpenMap();
   const rows = [], chs = [];             // data-i → lesson, data-ch* → chapter group
   // 🔒 личный / 🌐 общий — shown on lessons I may manage (mine; the admin: all)
   const accBadge = ls => !CLOUD || !ls.some(canManage) ? ""
@@ -136,17 +140,17 @@ function renderLessons(){
       <div><b>${!inCh && st ? "✓ " : ""}${esc(inCh ? t("core.home.urok", {_k: l._k}) : l.pack)}</b><br><span class="muted" style="font-size:13px">${info}</span></div>
       ${btns}${more(tools)}</div>`;
   };
-  // 📚 a book: its chapters inside (js/chapters.js bookGroups); the chapter to do now is open
-  const book = (B, isCurrent) => {
-    const n = B.chapters.length, open = B.key in chOpen ? chOpen[B.key] : (compact ? !!isCurrent : true);
-    return t("core.home.kniga", {open: open?" open":"", finished: B.finished?" fin":"", key: esc(B.key), finished2: B.finished?"✓ ":"", title: titleHTML(B.title), join: B.levels.map(levelBadge).join("") + (B.lessons.some(hasVideo) ? ytBadge() : ""), authorChip: authorChip(B.lessons[0]), done: B.done, count: tn("core.home.glav", n), round: Math.round(100*B.done/n), join2: B.chapters.map(g=>group(g, g===B.cur)).join("")});
+  // 📚 a book: its chapters inside (js/chapters.js bookGroups)
+  const book = B => {
+    const n = B.chapters.length, open = !!chOpen[B.key];
+    return t("core.home.kniga", {open: open?" open":"", finished: B.finished?" fin":"", key: esc(B.key), finished2: B.finished?"✓ ":"", title: titleHTML(B.title), join: B.levels.map(levelBadge).join("") + (B.lessons.some(hasVideo) ? ytBadge() : ""), authorChip: authorChip(B.lessons[0]), done: B.done, count: tn("core.home.glav", n), round: Math.round(100*B.done/n), join2: B.chapters.map(g=>group(g)).join("")});
   };
-  const group = (g, isCurrent) => {
-    if (g.isBook) return book(g, isCurrent);
+  const group = g => {
+    if (g.isBook) return book(g);
     if (!g.chapter) return row(g, g.lessons[0]);
     const n = g.lessons.length, l0 = g.lessons[0], story = g.lessons.some(l=>l.story);
     const inBook = !!g.bookKey, chLocked = !!(g.bookPrev && !g.bookPrev.finished);
-    const open = g.key in chOpen ? chOpen[g.key] : (compact || inBook ? !!isCurrent : true);
+    const open = !!chOpen[g.key];
     // the head's tools act on the chapter's OWN lessons only (never on the continuations of other players)
     const c = chs.push(g) - 1, own = g.lessons.filter(l => !isContinuation(l)).some(canManage);
     const who = inBook ? `<span class="nw">${g.done} / ${tn("core.home.urokov", n)}</span>${chLocked ? t("core.home.snachalaProydiGlavu", {bookNo: g.bookNo-1}) : ""}`
@@ -166,7 +170,7 @@ function renderLessons(){
     const span = lv.length ? (lv[0] === lv[lv.length-1] ? lv[0] : lv[0] + "–" + lv[lv.length-1]) : "";
     const arch = archivedLines();
     html = fold("earlier", t("core.home.proydenoRanee", {length: L.earlier.length + arch.length}), L.earlier, arch.map(archLine).join("")) +
-      (L.last ? group(L.last) : "") + (L.current ? group(L.current, true) : "") + L.main.map(g=>group(g)).join("") +
+      (L.last ? group(L.last) : "") + (L.current ? group(L.current) : "") + L.main.map(g=>group(g)).join("") +
       fold("advanced", t("core.home.prodvinutyeUrovni", {span, length: L.advanced.length}), L.advanced) + L.nolevel.map(g=>group(g)).join("");
   } else html = groups.map(g=>group(g)).join("");
   const box = $("#packList");
@@ -189,8 +193,8 @@ function renderLessons(){
   box.querySelectorAll("[data-chdel]").forEach(b=>b.onclick=e=>{ e.stopPropagation(); closeMore(); const g = chs[+b.dataset.chdel]; lessonsAccess(chList(g), "delete", g.title); });
   const key = (el, fn) => { el.onclick = fn; el.onkeydown = e => { if (e.target === el && (e.key === "Enter" || e.key === " ")){ e.preventDefault(); fn(); } }; };
   box.querySelectorAll(".ch-head").forEach(h=>key(h, ()=>{
-    const c = h.parentElement, open = c.classList.toggle("open"), m = store.get(ckey("ltq_chopen"), {});
-    m[c.dataset.ch] = open; store.set(ckey("ltq_chopen"), m);
+    const c = h.parentElement;
+    chOpenMap()[c.dataset.ch] = c.classList.toggle("open");
   }));
   box.querySelectorAll(".pk.arch").forEach(r=>key(r, ()=>openGone(r.dataset.arch.split(","), r.dataset.archTitle)));
   box.querySelectorAll(".fold-head").forEach(h=>key(h, ()=>{ const f = h.parentElement; foldOpen[f.dataset.fold] = f.classList.toggle("open"); }));
