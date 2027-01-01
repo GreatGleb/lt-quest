@@ -5,6 +5,7 @@ const { onSchedule } = require('firebase-functions/v2/scheduler');
 const { defineString } = require('firebase-functions/params');
 const admin = require('firebase-admin');
 const { makeApp } = require('./app');
+const { sendJson } = require('./zip');
 const { firestoreStore } = require('./store/firestore');
 const { pushTickAt } = require('./routes/push');
 const { pushMsg } = require('./push');
@@ -18,7 +19,7 @@ exports.api = onRequest({ region: 'europe-central2', cors: true, maxInstances: 1
   res.set('Access-Control-Allow-Origin', '*');
   if (req.method === 'GET') { res.json({ ok: true, app: 'lt-quest' }); return; }
   const raw = typeof req.body === 'string' ? req.body : req.rawBody ? req.rawBody.toString('utf8') : JSON.stringify(req.body || {});
-  try { res.json(await app.handle(raw)); }
+  try { await sendJson(req, res, await app.handle(raw)); }
   catch (e) { console.error(e); res.status(503).send('unavailable'); }
 });
 
