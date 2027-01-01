@@ -197,7 +197,7 @@ function renderRead(){
 }
 
 function renderLearn(s){
-  $("#stage").innerHTML = t("play.exercises.novoePredlozhenieNazhimaySlova", {sceneHTML: sceneHTML(s), tgWords: tgWords(s, dueWords()), nt: esc(s.nt), note: s.note?`<div class="note">💡 ${esc(s.note)}</div>`:""});
+  $("#stage").innerHTML = t("play.exercises.novoePredlozhenieNazhimaySlova", {sceneHTML: sceneHTML(s), tgWords: tgWords(s, dueWords()), nt: esc(s.nt) + pronHTML(s), note: s.note?`<div class="note">💡 ${esc(s.note)}</div>`:""});
   wireScene(); wireWords(s); fillDueLegend();
   $("#sayBtn").onclick = ()=>saySent(s);
   $("#slowBtn").onclick = ()=>saySent(s, true);
@@ -327,7 +327,7 @@ function renderBuild(s, step){
   }
   const cls = w => lc[w] ? "tile lc" : "tile";
   let picked = [];
-  $("#stage").innerHTML = t("play.exercises.proverit", {easy: !easy ? t("play.exercises.soberiLitovski") : words.length > 1 ? t("play.exercises.soberiBezLishnihSlov") : t("play.exercises.vyberiSlovoLitovski"), sceneHTML: sceneHTML(s), nt: esc(s.nt), join: tiles.map((t,i)=>`<button class="${cls(t)}" data-i="${i}">${esc(t)}</button>`).join("")});
+  $("#stage").innerHTML = t("play.exercises.proverit", {easy: !easy ? t("play.exercises.soberiLitovski") : words.length > 1 ? t("play.exercises.soberiBezLishnihSlov") : t("play.exercises.vyberiSlovoLitovski"), sceneHTML: sceneHTML(s), nt: esc(s.nt) + pronHTML(s), join: tiles.map((t,i)=>`<button class="${cls(t)}" data-i="${i}">${esc(t)}</button>`).join("")});
   wireScene();
   const redraw = () => {
     $("#ans").innerHTML = picked.map((i,k)=>`<button class="${cls(tiles[i])}" data-k="${k}">${esc(tiles[i])}</button>`).join("");
@@ -435,6 +435,26 @@ function blankHint(gloss, answer){
   return tidy(out);
 }
 
+// «Jis kainuoja…» — «Она стоит…» (stiklainis is masculine, «банка» feminine): a phrase met without its story gives no way to know it.
+// As many he / she / it in the phrase as in its translation, and exactly one differs in gender → {nt, tg, g}; else null (not sure = no note).
+// Works for every lesson, the player's own too. i18n-ignore: data
+const NT_PRON = {
+  ru: {m: "он", f: "она ее ей ней нее нею", n: "оно", mn: "его ему него нему нем"},
+  uk: {m: "він", f: "вона її їй неї ній нею", n: "воно", mn: "його йому нього ньому"},
+  be: {m: "ён", f: "яна яе ёй ёю", n: "яно", mn: "яго яму"},
+};
+function pronNote(s){
+  const T = LANG.pron, N = s && s.nt && /[а-яё]/i.test(s.nt) && NT_PRON[ntOfText(s.nt)]; if (!T || !N) return null;
+  const find = (txt, P, yo) => tokens(txt).map(w => { const k = yo ? norm(w).replace(/ё/g, "е") : norm(w), g = Object.keys(P).find(g => P[g].split(" ").includes(k)); return g && {w: norm(w), g}; }).filter(Boolean);
+  const a = find(s.tg, T), b = find(s.nt, N, N === NT_PRON.ru); if (!a.length || a.length !== b.length) return null;
+  const fit = (x, y) => [...x.g].some(c => y.g.includes(c));
+  const left = a.filter(x => { const i = b.findIndex(y => fit(x, y)); if (i >= 0) b.splice(i, 1); return i < 0; });
+  return left.length === 1 && left[0].g.length === 1 ? {nt: b[0].w, tg: left[0].w, g: left[0].g} : null;
+}
+// the note says the gender, not the word: the word may be the answer
+const pronText = p => p ? t("play.exercises.pron_" + p.g, {w: p.nt}) : "";
+const pronHTML = s => { const x = pronText(pronNote(s)); return x ? `<div class="pron-note">💡 ${esc(x)}</div>` : ""; };
+
 function renderType(s){
   const words = tokens(s.tg);
   // hide the most "interesting" word: prefer glossed & longest; 🎯 a phrase picked for a word (s.focus, review.js) or
@@ -448,7 +468,7 @@ function renderType(s){
     return `<span id="blank" style="color:var(--accent);letter-spacing:.08em">${"_".repeat(target.w.length)}</span>${esc(punct)}`;
   });
   const hint = blankHint(glossFor(s, target.w), target.w);
-  $("#stage").innerHTML = t("play.exercises.vpishiPropuschennoeSlovo", {sceneHTML: sceneHTML(s), shown, nt: esc(s.nt), hint: hint?` <span style="color:var(--accent-text)">· (${esc(hint)})</span>`:"", letterKeysHTML: letterKeysHTML(), typeNote: t(LANG.letters ? "play.exercises.typeLetters" : "play.exercises.typeLatin")});
+  $("#stage").innerHTML = t("play.exercises.vpishiPropuschennoeSlovo", {sceneHTML: sceneHTML(s), shown, nt: esc(s.nt), hint: (hint?` <span style="color:var(--accent-text)">· (${esc(hint)})</span>`:"") + pronHTML(s), letterKeysHTML: letterKeysHTML(), typeNote: t(LANG.letters ? "play.exercises.typeLetters" : "play.exercises.typeLatin")});
   wireScene();
   const inp = $("#typeIn"); inp.focus();
   wireRuLayout(inp);
@@ -506,7 +526,7 @@ function translateSkeleton(tg, full){   // full: how many first words are shown 
 }
 const sameWords = (a, b, f) => { const x = f(a).split(" ").sort().join(" "), y = f(b).split(" ").sort().join(" "); return !!x && x === y; };
 function renderTranslate(s){
-  $("#stage").innerHTML = t("play.exercises.perevediLitovskiyPechatay", {sceneHTML: sceneHTML(s), nt: esc(s.nt), letterKeysHTML: letterKeysHTML(), typeNote: t(LANG.letters ? "play.exercises.typeLetters" : "play.exercises.typeLatin")});
+  $("#stage").innerHTML = t("play.exercises.perevediLitovskiyPechatay", {sceneHTML: sceneHTML(s), nt: esc(s.nt) + pronHTML(s), letterKeysHTML: letterKeysHTML(), typeNote: t(LANG.letters ? "play.exercises.typeLetters" : "play.exercises.typeLatin")});
   wireScene();
   const inp = $("#trIn"); inp.focus();
   wireRuLayout(inp);

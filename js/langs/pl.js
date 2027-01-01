@@ -10,6 +10,7 @@ window.LANGS.pl = {
   tts: "pl",
   translateCode: "pl",
   sortLocale: "pl",
+  pron: {m: "on", f: "ona ją jej nią niej", n: "ono", mn: "jego go jemu mu niego niemu"},
   // robi → ["3s"], robią → ["3p"], robiłem → ["1s"], był → ["pm"] (he), byli → ["pp"]. Not sure → [] (nothing is shown).
   verbInf: "(?:ć|óc|iec|zec)",
   verbWho(form, inf, gloss){
