@@ -74,7 +74,7 @@
 7. DE: „Vielleicht schläft er noch“, sagt Tim.
    RU: «Может быть, он ещё спит», — говорит Тим.
    слова: Vielleicht = может быть; schläft = спит (schlafen); er = он; noch = ещё; sagt = говорит (sagen); Tim = Тим (имя)
-   заметка: schlafen: ich schlafe, но er schläft. Если фраза начинается с vielleicht, сразу за ним идёт глагол.
+   заметка: schlafen: ich schlafe, но er schläft. После vielleicht — сразу глагол: он всегда на втором месте.
 8. DE: „Otto schläft nie!“, ruft Frau Krause.
    RU: «Отто никогда не спит!» — кричит фрау Краузе.
    слова: Otto = Отто (имя); schläft = спит (schlafen); nie = никогда (не); ruft = кричит, зовёт (rufen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия)
@@ -84,7 +84,7 @@
    слова: Auf = на (+ дат. п.: где?); dem = (опред. артикль, муж. р., дат. п.); Tisch = столе — дат. п. (der Tisch); liegt = лежит (liegen); ein = (неопред. артикль, муж. р.); Zettel = записка (der Zettel)
 10. DE: Dort steht: „Ich brauche Urlaub. Dein Otto“.
    RU: Там написано: «Мне нужен отпуск. Твой Отто».
-   слова: Dort = там; steht = написано; стоит (stehen); Ich = я; brauche = нуждаюсь (brauchen); Urlaub = отпуск — вин. п. (der Urlaub); Dein = твой; Otto = Отто (имя)
+   слова: Dort = там; steht = написано; стоит (stehen); Ich = я; brauche = нуждаюсь, мне нужен (brauchen); Urlaub = отпуск — вин. п. (der Urlaub); Dein = твой; Otto = Отто (имя)
    заметка: О тексте говорят stehen: Dort steht… — «там написано…».
 11. DE: „Ein Zwerg macht Urlaub?“, fragt Tim.
    RU: «Гном в отпуске?» — спрашивает Тим.
@@ -122,9 +122,9 @@
 8. DE: „Er macht Urlaub, und ich arbeite!“, sagt Frau Krause.
    RU: «Он в отпуске, а я работаю!» — говорит фрау Краузе.
    слова: Er = он; macht = делает (machen); Urlaub = отпуск — вин. п. (der Urlaub); und = и, а; ich = я; arbeite = работаю (arbeiten); sagt = говорит (sagen); Frau = фрау, госпожа (die Frau); Krause = Краузе (имя; фамилия)
-9. DE: „Er reist viel, wie meine Enkelin.“
-   RU: «Он много путешествует, как моя внучка».
-   слова: Er = он; reist = путешествует (reisen); viel = много; wie = как; meine = моя (mein); Enkelin = внучка (die Enkelin)
+9. DE: „Er reist viel, genau wie meine Enkelin.“
+   RU: «Он много путешествует, точно как моя внучка».
+   слова: Er = он; reist = путешествует (reisen); viel = много; genau = точно, как раз; wie = как; meine = моя (mein); Enkelin = внучка (die Enkelin)
    заметка: der Enkel — «внук», die Enkelin — «внучка». Так же: der Nachbar — die Nachbarin.
 10. DE: „Aber wer macht die Fotos?“, fragt Tim.
    RU: «Но кто делает фотографии?» — спрашивает Тим.
@@ -180,9 +180,9 @@
    RU: Потом он смотрит на пакет.
    слова: Dann = потом; sieht = смотрит (ansehen); er = он; die = (опред. артикль, ж. р., вин. п.); Tüte = пакет — вин. п. (die Tüte); an = приставка (ansehen)
    заметка: ansehen — «смотреть на». Приставка an отделяется и уходит в конец: er sieht … an.
-11. DE: Auf der Tüte ist ein Zwerg mit Koffer!
+11. DE: Auf der Tüte ist ein Zwerg mit einem Koffer!
    RU: На пакете — гном с чемоданом!
-   слова: Auf = на (+ дат. п.: где?); der = (опред. артикль, ж. р., дат. п.); Tüte = пакете — дат. п. (die Tüte); ist = есть, является (sein); ein = (неопред. артикль, муж. р.); Zwerg = гном (der Zwerg); mit = с (+ дат. п.); Koffer = чемоданом — дат. п. (der Koffer)
+   слова: Auf = на (+ дат. п.: где?); der = (опред. артикль, ж. р., дат. п.); Tüte = пакете — дат. п. (die Tüte); ist = есть, является (sein); ein = (неопред. артикль, муж. р.); Zwerg = гном (der Zwerg); mit = с (+ дат. п.); einem = (неопред. артикль, муж. р., дат. п.); Koffer = чемоданом — дат. п. (der Koffer)
 
 ### Урок de-broetchen-2 — 🥖 Brötchen am Morgen · Урок 2/3
 1. DE: Tim zeigt Frau Krause die Tüte.
@@ -263,7 +263,7 @@
    заметка: zu Hause — «дома» (где?), nach Hause — «домой» (куда?).
 10. DE: „Hier esse ich Brezeln. Wie schmecken die Brötchen?“
    RU: «Здесь я ем бретцели. Как на вкус булочки?»
-   слова: Hier = здесь; esse = ем (essen); ich = я; Brezeln = бретцели — мн. ч., вин. п. (die Brezel); Wie = как; schmecken = на вкус; нравятся на вкус (schmecken); die = (опред. артикль, мн. ч.); Brötchen = булочки — мн. ч. (das Brötchen)
+   слова: Hier = здесь; esse = ем (essen); ich = я; Brezeln = бретцели — мн. ч., вин. п. (die Brezel); Wie = как; schmecken = каковы на вкус; вкусные (schmecken); die = (опред. артикль, мн. ч.); Brötchen = булочки — мн. ч. (das Brötchen)
    заметка: Бретцель — солёный крендель, гордость Баварии. Schmeckt es? — «Вкусно?» — спрашивают за столом.
 11. DE: „Woher weiß Otto das?“, fragt Tim.
    RU: «Откуда Отто это знает?» — спрашивает Тим.
@@ -452,7 +452,7 @@
 1. DE: Sie trinken Tee und essen Kekse.
    RU: Они пьют чай и едят печенье.
    слова: Sie = они; trinken = пьют (trinken); Tee = чай — вин. п. (der Tee); und = и; essen = едят (essen); Kekse = печенье — мн. ч., вин. п. (der Keks)
-   заметка: Sie в начале фразы — «она», «они» или «Вы»: смотрите на глагол. sie trinkt — «она пьёт», sie trinken — «они пьют».
+   заметка: Sie в начале фразы — «она», «они» или «Вы»: смотрите на глагол. sie trinkt — «она пьёт», sie trinken — «они пьют», Sie trinken — «Вы пьёте».
 2. DE: „Woher kommst du?“, fragt Lea.
    RU: «Откуда ты родом?» — спрашивает Лея.
    слова: Woher = откуда; kommst = родом, происходишь (kommen); du = ты; fragt = спрашивает (fragen); Lea = Лея (имя)
@@ -514,7 +514,7 @@
    RU: «Она была в пекарне!» — говорит Тим.
    слова: Sie = она; war = был, была (sein); in = в (+ дат. п.: где?); der = (опред. артикль, ж. р., дат. п.); Bäckerei = пекарне — дат. п. (die Bäckerei); sagt = говорит (sagen); Tim = Тим (имя)
 8. DE: „Sie sitzt ganz vorn. Sie ist Lokführerin!“, sagt Emre.
-   RU: «Она сидит в самом начале. Она машинист!» — говорит Эмре.
+   RU: «Она сидит в самом начале поезда. Она машинист!» — говорит Эмре.
    слова: Sie = она; sitzt = сидит (sitzen); ganz = совсем, в самом; vorn = впереди; ist = есть, является (sein); Lokführerin = машинист поезда, о женщине (die Lokführerin); sagt = говорит (sagen); Emre = Эмре (имя)
    заметка: Профессию называют без артикля: Sie ist Lokführerin. О женщине — с суффиксом -in: der Lokführer → die Lokführerin.
 9. DE: „Und Otto fährt mit!“, lacht Lea.
@@ -560,7 +560,7 @@
    слова: Zwei = два, две; Bratwürste = жареные колбаски — мн. ч., вин. п. (die Bratwurst); bitte = пожалуйста; Haben = имеете (haben); Sie = Вы (вежливое); auch = тоже, и; Ketchup = кетчуп — вин. п. (der Ketchup); fragt = спрашивает (fragen); Tim = Тим (имя)
 7. DE: Alle sind still. Hier isst man Bratwurst mit Senf!
    RU: Все молчат. Здесь едят колбаску с горчицей!
-   слова: Alle = все; sind = есть, являются (sein); still = тихие, молчат; Hier = здесь; isst = едят, ест (essen); man = (неопределённое лицо: люди вообще); Bratwurst = жареную колбаску — вин. п. (die Bratwurst); mit = с (+ дат. п.); Senf = горчицей — дат. п. (der Senf)
+   слова: Alle = все; sind = есть, являются (sein); still = тихие (sind still — молчат); Hier = здесь; isst = едят, ест (essen); man = (неопределённое лицо: люди вообще); Bratwurst = жареную колбаску — вин. п. (die Bratwurst); mit = с (+ дат. п.); Senf = горчицей — дат. п. (der Senf)
    заметка: man — «люди вообще», глагол как с er: Man isst… — «едят…».
 8. DE: Bei den Glaskugeln aus Lauscha steht eine Frau.
    RU: Возле стеклянных шаров из Лауши стоит женщина.
@@ -588,7 +588,7 @@
    слова: Oma = бабушка (die Oma); du = ты; hast = имеешь (haben); nie = никогда (не); Zeit = время — вин. п. (die Zeit); für = для, на (+ вин. п.); Urlaub = отпуск — вин. п. (der Urlaub); sagt = говорит (sagen); Mia = Миа (имя)
    заметка: Zeit haben für… — «иметь время на…»: Ich habe keine Zeit — «у меня нет времени».
 4. DE: „Also macht Otto Urlaub für dich!“
-   RU: «Поэтому Отто отдыхает за тебя!»
+   RU: «Значит, Отто отдыхает за тебя!»
    слова: Also = значит, поэтому; macht = делает (machen); Otto = Отто (имя); Urlaub = отпуск — вин. п. (der Urlaub); für = для, за (+ вин. п.); dich = тебя (du)
    заметка: Ложный друг из английского: немецкое also — «значит, итак», а «тоже» — auch.
 5. DE: „Und wer sind deine Helfer?“, fragt Tim.
